@@ -1,0 +1,137 @@
+name: Compilar y Publicar FabiClient (Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Etiqueta de versión opcional (ej. v1.6.0). Si se deja vacío usa la versión de package.json"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar existencia de package-lock.json
+        id: lockfile
+        shell: pwsh
+        run: |
+          if (Test-Path "package-lock.json") {
+            "exists=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "exists=false" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Configurar Node.js (con caché si existe lockfile)
+        if: steps.lockfile.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Configurar Node.js (sin caché)
+        if: steps.lockfile.outputs.exists != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Instalar Rust estable (Windows MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Caché de dependencias de Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Instalar dependencias de Node.js
+        shell: pwsh
+        run: |
+          if (Test-Path "package-lock.json") {
+            npm ci --legacy-peer-deps --no-audit --no-fund
+          } else {
+            npm install --legacy-peer-deps --no-audit --no-fund
+          }
+
+      - name: Obtener versión del tag y mensaje completo del commit
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+          } elseif ("${{ inputs.tag_name }}" -ne "") {
+            $tag = "${{ inputs.tag_name }}"
+          } else {
+            $pkgVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+            $tag = "v$pkgVersion"
+          }
+          $commitMessage = git log -1 --pretty=%B
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "commit_message<<EOF_COMMIT_MSG" >> $env:GITHUB_OUTPUT
+          $commitMessage >> $env:GITHUB_OUTPUT
+          "EOF_COMMIT_MSG" >> $env:GITHUB_OUTPUT
+
+      - name: Verificar clave de firma del updater
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            Write-Host "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY. Genera las claves con 'npx tauri signer generate -w keys/fabiclient.key' y añade SOLO ese secreto en Settings → Secrets and variables → Actions."
+            Write-Host "::error::Importante: TAURI_SIGNING_PRIVATE_KEY_PASSWORD NO se crea (GitHub no permite secretos vacíos). Si el secreto no existe, GitHub lo evalúa como cadena vacía, que es exactamente lo que necesita una clave generada sin contraseña."
+            exit 1
+          }
+          Write-Host "Clave de firma presente: el updater y latest.json se generaran correctamente"
+
+      - name: Compilar Tauri v2 (instalador NSIS) y publicar Release en GitHub
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Firma de los artefactos de actualización (updater). Sin ella el build falla
+          # porque bundle.createUpdaterArtifacts está activado.
+          # TAURI_SIGNING_PRIVATE_KEY_PASSWORD: NO crear ese secreto. GitHub evalúa
+          # los secretos inexistentes como cadena vacía, y la clave fue generada
+          # sin contraseña, así que este env queda vacío y la firma funciona.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: "."
+          tagName: ${{ steps.meta.outputs.tag }}
+          releaseName: "${{ steps.meta.outputs.tag }} - FabiClient"
+          releaseBody: ${{ steps.meta.outputs.commit_message }}
+          releaseDraft: false
+          prerelease: false
+
+      - name: Verificar y adjuntar instalador NSIS al Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $dir = "src-tauri/target/release/bundle/nsis"
+          $setup = Get-ChildItem -Path $dir -Filter "*-setup.exe" -File | Select-Object -First 1
+          if ($null -eq $setup) {
+            Write-Host "::error::No se encontró el instalador NSIS en $dir"
+            exit 1
+          }
+          # Copia con nombre claro para el Release: FabiClient-v1.8.0-instalador-windows.exe
+          $friendly = "FabiClient-$tag-instalador-windows.exe"
+          Copy-Item $setup.FullName $friendly
+          gh release upload $tag $friendly --clobber
+          Write-Host "Instalador publicado en el Release: $friendly ($([math]::Round($setup.Length / 1MB, 1)) MB)"
