@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.fabiclient.mixin",
+  "compatibilityLevel": "JAVA_${java_ver}",
+  "client": [
+    "FovMixin",
+    "OptionInstanceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

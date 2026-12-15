@@ -72,8 +72,7 @@ const write = (key: string, value: string | null) => {
   }
 }
 
-/// Only inside the app (a Vite build sets DEV or PROD): unit tests never reach the network.
-export const remoteI18nEnabled = (): boolean => !!(import.meta.env.DEV || import.meta.env.PROD) && read(OFF_KEY) !== '0'
+export const remoteI18nEnabled = (): boolean => !!(import.meta.env.DEV || import.meta.env.PROD) && read(OFF_KEY) === '1'
 
 interface Stored {
   sha256: string

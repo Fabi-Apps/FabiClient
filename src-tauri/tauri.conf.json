@@ -232,7 +232,7 @@
         "languages": ["Spanish", "English"]
       }
     },
-    "createUpdaterArtifacts": false
+    "createUpdaterArtifacts": true
   },
   "plugins": {
     "deep-link": {

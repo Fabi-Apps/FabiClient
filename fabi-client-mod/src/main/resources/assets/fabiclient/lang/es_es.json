@@ -1,0 +1,14 @@
+{
+  "category.fabiclient": "FabiClient",
+  "key.category.fabiclient.main": "FabiClient",
+  "key.fabiclient.zoom": "Zoom",
+  "key.fabiclient.sprint": "Alternar Sprint",
+  "key.fabiclient.fullbright": "Fullbright (Brillo)",
+  "key.fabiclient.hud": "Mostrar/Ocultar HUD",
+  "msg.fabiclient.sprint_on": "[FabiClient] Sprint automático activado",
+  "msg.fabiclient.sprint_off": "[FabiClient] Sprint automático desactivado",
+  "msg.fabiclient.bright_on": "[FabiClient] Fullbright activado",
+  "msg.fabiclient.bright_off": "[FabiClient] Fullbright desactivado",
+  "msg.fabiclient.hud_on": "[FabiClient] HUD visible",
+  "msg.fabiclient.hud_off": "[FabiClient] HUD oculto"
+}

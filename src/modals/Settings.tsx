@@ -259,13 +259,13 @@ export function Settings({ on }: { on: boolean }) {
   const [accent, setAccent] = useState(initialAccent)
   const [customHex, setCustomHex] = useState(initialCustomHex)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [overlay, setOverlay] = useState<OverlayState>({
-    enabled: false,
+  const [overlay, setOverlay] = useState<OverlayState>(() => ({
+    enabled: !hasTauri() && typeof localStorage !== 'undefined' ? localStorage.getItem('m-overlay-web') === '1' : false,
     toasts: true,
     cardMs: CARD_TTL_MS,
-  })
-  const [modOn, setModOn] = useState(true)
-  const [autoRam, setAutoRam] = useState(true)
+  }))
+  const [modOn, setModOn] = useState(() => (!hasTauri() && typeof localStorage !== 'undefined' ? localStorage.getItem('m-mod-web') !== '0' : true))
+  const [autoRam, setAutoRam] = useState(() => (!hasTauri() && typeof localStorage !== 'undefined' ? localStorage.getItem('m-auto-ram-web') !== '0' : true))
   const showSnapshots = useMcVersionList((s) => s.show)
   const [cacheMb, setCacheMb] = useState<number | null>(null)
   const [clearing, setClearing] = useState(false)
@@ -920,14 +920,21 @@ export function Settings({ on }: { on: boolean }) {
             />
           </Row>
         ) : null}
-        <Row title={t('Мод Millida')} hint={t('Скины, плащи и эмоции в игре')} keys="мод эмоции плащи">
+        <Row title={t('Мод FabiClient')} hint={t('Скины, плащи и эмоции в игре')} keys="мод эмоции плащи">
           <Toggle
             id="setMillidaMod"
-            label={t('Мод Millida')}
+            label={t('Мод FabiClient')}
             on={modOn}
             onChange={() => {
               const next = !modOn
               setModOn(next)
+              if (!hasTauri()) {
+                try {
+                  localStorage.setItem('m-mod-web', next ? '1' : '0')
+                } catch {}
+                showToast(next ? t('Мод вернётся при следующем запуске сборки') : t('Мод убран из сборок'))
+                return
+              }
               setMillidaModEnabled(next)
                 .then(() => showToast(next ? t('Мод вернётся при следующем запуске сборки') : t('Мод убран из сборок')))
                 .catch((err) => {
@@ -967,6 +974,12 @@ export function Settings({ on }: { on: boolean }) {
             onChange={() => {
               const next = !autoRam
               setAutoRam(next)
+              if (!hasTauri()) {
+                try {
+                  localStorage.setItem('m-auto-ram-web', next ? '1' : '0')
+                } catch {}
+                return
+              }
               setAutoTuneGlobal(next).catch((err) => {
                 console.error('[settings] auto ram', err)
                 setAutoRam(!next)
@@ -1008,6 +1021,12 @@ export function Settings({ on }: { on: boolean }) {
             onChange={() => {
               const next = !overlay.enabled
               setOverlay({ ...overlay, enabled: next })
+              if (!hasTauri()) {
+                try {
+                  localStorage.setItem('m-overlay-web', next ? '1' : '0')
+                } catch {}
+                return
+              }
               overlaySetEnabled(next).catch((err) => {
                 console.error('[settings] overlay', err)
                 setOverlay({ ...overlay, enabled: !next })

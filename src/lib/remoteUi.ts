@@ -55,11 +55,12 @@ export interface RemoteUiModule {
 
 export function remoteUiEnabled(now = Date.now()): boolean {
   try {
+    if (localStorage.getItem('m-remote-ui-on') !== '1') return false
     if (localStorage.getItem(OFF_KEY) === '1') return false
     const off = Number(localStorage.getItem(SITE_OFF_KEY) || 0)
     return !(off && now - off < OFF_RETRY_MS)
   } catch {
-    return true
+    return false
   }
 }
 
@@ -273,6 +274,7 @@ let refreshing: Promise<RemoteUiBundle | null> | null = null
 
 // The new bundle becomes current for the next opening; the running one is kept as the fallback.
 export function refreshRemoteUi(current?: RemoteUiBundle | null): Promise<RemoteUiBundle | null> {
+  if (!remoteUiEnabled()) return Promise.resolve(null)
   refreshing ??= downloadBundle(REMOTE_UI_BASE, current?.manifest.version)
     .then(async (b) => {
       if (b === 'off') {
@@ -473,6 +475,7 @@ export interface RemoteUiLoad {
 
 // From disk at once (refreshing in the background) or, with an empty cache, from the network. null = use the built-in screen.
 export async function loadRemoteUi(): Promise<RemoteUiLoad | null> {
+  if (!remoteUiEnabled()) return null
   let current = await idbGet<RemoteUiBundle>('current')
   if (!(await bundleOk(current))) {
     const prev = await idbGet<RemoteUiBundle>('prev')
