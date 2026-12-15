@@ -16,7 +16,7 @@ import { playerUuid } from '../../lib/playerUuid'
 import { noted } from '../../lib/noted'
 import { useViewPrefs } from '../../state/viewPrefs'
 import { useLiteMode } from '../../lib/liteMode'
-import { LOOK_EVENT, catalogKnowing, loadCosmeticCatalog, loadWornCosmetics, lookVersion } from '../../lib/gameProfile'
+import { LOOK_EVENT, catalogKnowing, loadCosmeticCatalog, loadLocalWorn, loadWornCosmetics, lookVersion } from '../../lib/gameProfile'
 import type { CosmeticItem } from '../../lib/gameProfile'
 import { useHasMillida } from '../../state/auth'
 import { getAccount, lookOwner, useAccounts } from '../../state/accounts'
@@ -196,7 +196,7 @@ function loadLook(nick: string, signedIn: boolean): { first: Promise<Look>; full
   )
   void skin.then((s) => keepLookSkin(nick, s), noted('lobby-look-keep'))
   // С прошлого раза — скин и вещи: первый кадр уже одет, а не голый скин до ответа сети.
-  const first = Promise.all([keptLookSkin(nick), signedIn ? keptLookOutfit<Look['items'][number]>(nick) : []]).then(
+  const first = Promise.all([keptLookSkin(nick), keptLookOutfit<Look['items'][number]>(nick)]).then(
     ([k, items]): Promise<Look> => (k ? Promise.resolve({ ...k, items, show: [] }) : staged.first),
   )
   return { first, full: staged.full }
@@ -220,8 +220,6 @@ function takeLook(nick: string, signedIn: boolean): ReturnType<typeof loadLook> 
   return p && p.key === lookAsk(nick, signedIn) && Date.now() - p.at <= PREFETCH_FRESH_MS ? p.look : loadLook(nick, signedIn)
 }
 
-/** Вне лобби образ меняют гардероб и магазин («Надеть»): отложенная сцена переодевается, когда
- *  интерфейс затих, — не в такте, где открывается гардероб и надеваются вещи (кнопки подвисали). */
 const AWAY_LOOK_QUIET_MS = 1000
 const AWAY_LOOK_MAX_MS = 8000
 
@@ -234,21 +232,18 @@ async function loadLookOutfit(signedIn: boolean): Promise<Pick<Look, 'items' | '
   })
   const pickShow = (items: CosmeticItem[]) =>
     LOBBY_EMOTES.map((id) => items.find((c) => c.id === id)).filter((c): c is CosmeticItem => Boolean(c && c.model))
-  if (!signedIn) {
-    look.show = pickShow((await catalogAsked).items || [])
-    return look
-  }
-  // Вещи только что надели здесь же (lib/lookHint) — тот список, что приняла служба, без запросов.
   const applied = lookHint(lookOwner())?.worn
   const [catalog, worn] = await Promise.all([
     catalogAsked,
     applied ??
-      playerUuid()
-        .then((uuid) => (uuid ? loadWornCosmetics(uuid) : []))
-        .catch(() => {
-          failed = true
-          return []
-        }),
+      (signedIn
+        ? playerUuid()
+            .then((uuid) => (uuid ? loadWornCosmetics(uuid) : loadLocalWorn(lookOwner())))
+            .catch(() => {
+              failed = true
+              return loadLocalWorn(lookOwner())
+            })
+        : Promise.resolve(loadLocalWorn(lookOwner()))),
   ])
   look.show = pickShow(catalog.items || [])
   // Каталог в памяти живёт час: надетую вещь, которой в нём ещё нет, досматриваем в свежем.
@@ -460,7 +455,7 @@ export function LobbyCharacter({
         // Прочитанным образ считается, только когда он пришёл: ушли из лобби до ответа — чтение
         // отменилось, и отложенная сцена прочтёт его снова, а не останется раздетой.
         readVer.current = lookVer
-        if (signedIn) void keepLookOutfit(nick, l.items)
+        void keepLookOutfit(nick, l.items)
         if (lookKey(l) === lookKey(lastLook) && lastLook) return setLook((cur) => (cur && !cur.provisional ? cur : lastLook))
         lastLook = l
         setLook(l)

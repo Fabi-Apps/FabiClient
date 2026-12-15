@@ -216,7 +216,7 @@ export function PartyInviteList({ close }: { close: () => void }) {
                 className="btn sm primary"
                 onClick={() => {
                   close()
-                  setScreen('friends')
+                  setScreen('play')
                 }}
               >
                 {t('Найти друзей')}

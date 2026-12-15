@@ -13,10 +13,7 @@ import { apiGate, backoffError, isPolledRoute } from './net/backoff'
 // Dev-приложение открыто с http://localhost:5173, а прод по CORS пускает только
 // tauri://localhost — прямые запросы (каталог Modrinth, скины в WebGL) падали.
 // В dev с localhost ходим через прокси Vite (/papi → api.millida.net).
-const DEV_LOCAL =
-  import.meta.env.DEV && typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
-// Подмена адреса API через localStorage — только в dev: в релизе запись в
-// localStorage (XSS, чужое расширение) иначе увела бы все запросы с токеном.
+const DEV_LOCAL = import.meta.env.DEV && !hasTauri()
 const API_OVERRIDE = import.meta.env.DEV ? localStorage.getItem('m-api') : null
 export const LAUNCHER_API = API_OVERRIDE || (DEV_LOCAL ? '/papi/v2' : 'https://api.millida.net/v2')
 

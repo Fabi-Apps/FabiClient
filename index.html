@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Millida Launcher</title>
+<title>FabiClient</title>
+<meta name="description" content="FabiClient — Launcher personal de Minecraft con cosméticos y capas desbloqueadas.">
+<meta property="og:title" content="FabiClient">
+<meta property="og:description" content="FabiClient — Launcher personal de Minecraft con cosméticos y capas desbloqueadas.">
+<link rel="icon" type="image/png" href="/favicon.png">
 <script src="/boot.js"></script>
 <script>
 // This runs even when an old WebKit cannot parse the application bundle.
@@ -12,7 +16,7 @@ setTimeout(function () {
   if (!boot || boot.className.indexOf('gone') !== -1) return;
   var note = document.createElement('p');
   note.id = 'boot-recovery';
-  note.textContent = 'The launcher window is taking long to open. It will try to fix this by itself in a minute, please wait. / Окно лаунчера долго открывается. Через минуту лаунчер попробует исправить это сам, подожди.';
+  note.textContent = 'La ventana de FabiClient está tardando en abrirse. Intentará solucionarlo automáticamente en un minuto, por favor espera.';
   boot.appendChild(note);
 }, 30000);
 </script>
@@ -29,7 +33,7 @@ setTimeout(function () {
 </style>
 </head>
 <body>
-<div id="boot"><img src="/millida-logo.svg" alt=""></div>
+<div id="boot"><img src="/fabiclient-logo.png" alt="FabiClient"></div>
 <div id="root"></div>
 <script type="module" src="/src/main.tsx"></script>
 </body>

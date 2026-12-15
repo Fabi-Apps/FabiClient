@@ -7,20 +7,15 @@ import { Head } from './Head'
 import { accKindLabel } from '../lib/format'
 import { getAccount, isMillidaKind, useAccounts } from '../state/accounts'
 import { useGameNick } from '../state/gameNick'
-import { unreadTotal, useFriends } from '../state/friends'
-import { roomsUnreadTotal, useRooms } from '../state/rooms'
 import { showToast, useUi } from '../state/ui'
 import { hideNavHint, noteHostingOpen, restoreNavHint, useNavHint } from '../state/navHint'
 import { useNewHint } from '../state/newHint'
 import type { ScreenId } from '../state/ui'
 import type { HintStage } from '../state/navHint'
-import { useHasMillida } from '../state/auth'
-import { usePlus } from '../state/plus'
 import { PL_STAGES, cancelPrelaunch } from '../lib/launch'
 import { preloadScreen } from '../screens/registry'
 import { t, tx, useT } from '../i18n'
 
-/** hub: раздел «Во что играем» — false «Мои сборки» (сборки и рекомендации), true «Каталог». */
 const NAV: { id: ScreenId; icon: string; label: string; pill?: string; hub?: boolean }[] = [
   { id: 'play', icon: 'i-play', get label() { return t('Играть') } },
   { id: 'hosting', icon: 'i-hosting', get label() { return t('Мой сервер') } },
@@ -28,18 +23,10 @@ const NAV: { id: ScreenId; icon: string; label: string; pill?: string; hub?: boo
   { id: 'playhub', icon: 'i-blocks', get label() { return t('Каталог') }, hub: true },
   { id: 'servers', icon: 'i-server', get label() { return t('Серверы') } },
   { id: 'skins', icon: 'i-shirt', get label() { return t('Скины') } },
-  { id: 'rubies', icon: 'i-gem', get label() { return t('Магазин') } },
-  { id: 'top', icon: 'i-trophy', get label() { return t('Топ') } },
-  { id: 'friends', icon: 'i-users', get label() { return t('Друзья') } },
 ]
 
 const NAV_BOTTOM: { id: ScreenId; icon: string; label: string }[] = [{ id: 'settings', icon: 'i-settings', get label() { return t('Настройки') } }]
 
-/**
- * Подсказка «бесплатно» продаёт хостинг только тому, кто его ещё не пробовал:
- * дальше она сама тускнеет и исчезает (см. state/navHint), а правый клик по
- * пункту убирает её сразу.
- */
 function pillOf(
   id: ScreenId,
   pill: string | undefined,
@@ -48,8 +35,6 @@ function pillOf(
 ): string | undefined {
   if (!pill) return undefined
   if (id === 'hosting' && hosting === 'off') return undefined
-  // «Новое» у скинов гаснет, когда человек открыл сами украшения, а не раздел:
-  // раздел старый, новинка внутри него.
   if (id === 'skins' && cosmeticsSeen) return undefined
   return pill
 }
@@ -64,17 +49,11 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
   const t = useT()
   const screen = useUi((s) => s.screen)
   const prelaunch = useUi((s) => s.prelaunch)
-  const friends = useFriends((s) => s.friends)
-  const reqIn = useFriends((s) => s.reqIn)
-  const rooms = useRooms((s) => s.rooms)
-  const millida = useHasMillida()
   const hostingHint = useNavHint((s) => s.hosting)
-  const plusActive = usePlus((s) => s.active)
   const cosmeticsSeen = useNewHint((s) => s.cosmeticsSeen)
   useAccounts()
   const acc = getAccount()
   const gameName = useGameNick((s) => s.name)
-  // The Millida game profile has its own name, and that is what the server sees.
   const inGameNick = acc && isMillidaKind(acc.kind) && gameName ? gameName : acc ? acc.nick : ''
   const otherAccountNick = acc && inGameNick !== acc.nick ? acc.nick : ''
   const chipRef = useRef<HTMLDivElement>(null)
@@ -97,29 +76,19 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
   useEffect(() => {
     if (!menuOpen) return
     const onDoc = (e: MouseEvent) => {
-      const t = e.target as HTMLElement
-      if (t.closest('#accMenu') || t.closest('.account')) return
+      const target = e.target as HTMLElement
+      if (target.closest('#accMenu') || target.closest('.account')) return
       setMenuOpen(false)
     }
     document.addEventListener('click', onDoc)
     return () => document.removeEventListener('click', onDoc)
   }, [menuOpen])
 
-  useEffect(() => {
-    void usePlus.getState().load()
-  }, [millida])
-
   const hubAll = useHubTab((s) => s.all)
-  // Старые входы «Сборки» и «Каталог» (экраны builds и mods) подсвечивают те же пункты.
   const isOn = (n: (typeof NAV)[number]) =>
     n.hub === undefined
       ? screen === n.id
       : (screen === 'playhub' && hubAll === n.hub) || screen === (n.hub ? 'mods' : 'builds')
-
-  const frOnline = millida ? friends.filter((f) => f.online).length : 0
-  // Непрочитанное в группах считается тем же счётчиком: для человека это одно
-  // и то же «мне написали», а не два разных места.
-  const frAlerts = millida ? unreadTotal(friends) + roomsUnreadTotal(rooms) + reqIn.length : 0
 
   return (
     <aside className={'sidebar' + (collapsed ? ' collapsed' : '')}>
@@ -156,20 +125,6 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
             <span className="nav-label">{n.label}</span>
             {pillOf(n.id, n.pill, hostingHint, cosmeticsSeen) ? (
               <span className={'nav-pill' + (hostingHint === 'quiet' ? ' quiet' : '')}>{n.pill}</span>
-            ) : null}
-            {n.id === 'friends' ? (
-              <>
-                {frOnline ? (
-                  <span className="nav-count" id="frOnline" title={t('Друзья в сети')}>
-                    {frOnline}
-                  </span>
-                ) : null}
-                {frAlerts ? (
-                  <span className="nav-badge" title={t('Новые сообщения и заявки')}>
-                    {frAlerts > 99 ? '99+' : frAlerts}
-                  </span>
-                ) : null}
-              </>
             ) : null}
           </button>
         ))}
@@ -233,7 +188,7 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
         ref={chipRef}
         onClick={() => setMenuOpen((v) => !v)}
       >
-        <span className={'ava' + (plusActive ? ' is-plus' : '')}>
+        <span className="ava">
           <Head
             nick={inGameNick || 'MHF_Steve'}
             kind={acc ? acc.kind : undefined}

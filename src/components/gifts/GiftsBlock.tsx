@@ -144,7 +144,7 @@ export function GiftsBlock() {
               <small>{t('Подарить вещь другу можно в магазине')}</small>
             </span>
             <span className="s2-ctl">
-              <button className="btn sm secondary" data-track="gift_history_shop" onClick={() => setScreen('rubies')}>
+              <button className="btn sm secondary" data-track="gift_history_shop" onClick={() => setScreen('skins')}>
                 {t('В магазин')}
               </button>
             </span>

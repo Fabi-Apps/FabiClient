@@ -84,7 +84,7 @@ export const useBoards = create<State>((set, get) => ({
 /** Открыть экран досок на нужной (огонь серии → «Огоньки», место недели → «Неделя»). */
 export function openTop(board: Board) {
   useBoards.getState().setBoard(board)
-  setScreen('top')
+  setScreen('play')
 }
 
 /** Значение строки: «42 ч», «7,5 ч» или дни серии. */

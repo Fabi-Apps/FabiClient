@@ -53,7 +53,7 @@ export const useShopGift = create<GiftState>((set) => ({
         label: t('Смотреть'),
         run: () => {
           set({ tab: 'wish' })
-          setScreen('rubies')
+          setScreen('skins')
         },
       })
     set({ gift: day.gift ?? null, known: true, wishNew: fresh })

@@ -29,7 +29,7 @@ function Preview() {
       <SvgSprite />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 196 }}>
         <DailyChest hero />
-        <HubTile kind="shop" />
+        <HubTile kind="wardrobe" />
         <HubTile kind="server" />
       </div>
     </div>

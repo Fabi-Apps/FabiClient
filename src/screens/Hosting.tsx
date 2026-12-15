@@ -18,23 +18,18 @@ import { buildForServer } from '../lib/joinServer'
 import { serverVersions } from '../lib/mcVersion'
 import { anyGameRunning, isGameRunning } from '../state/game'
 import { uiConfirm } from '../state/confirm'
-import { setScreen, showToast } from '../state/ui'
-import { Head } from '../components/Head'
-import { openChat, useFriends } from '../state/friends'
-import { encodeInvite } from '../lib/invite'
+import { showToast } from '../state/ui'
 import { usePolling } from '../lib/usePolling'
 import { noteMyServers } from '../state/playInvite'
-import { InviteChip } from '../components/friends/InviteChip'
 import { hostPlanFacts } from '../components/hosting/HostRoads'
 import type { HostPlanLite } from '../components/hosting/HostRoads'
 import { HostScene, HostStat } from '../components/hosting/HostScene'
-import { BalancePill } from '../components/hosting/HostKit'
 // Стиль экрана подключается здесь: App импортируется в main.tsx после кита и
 // 12-pixel.css, поэтому порядок правил сохраняется.
 import '../styles/pixel/hosting2.css'
 import '../styles/pixel/hosting-scene.css'
 import '../styles/pixel/hosting-panel.css'
-import { hostingPlanPrice, useMoney } from '../lib/useMoney'
+import { hostingPlanPrice } from '../lib/useMoney'
 import { RemoteScreen } from '../components/RemoteScreen'
 import { remoteUiEnabled } from '../lib/remoteUi'
 import { makeRemoteBridge } from '../lib/remoteUiBridge'
@@ -103,13 +98,11 @@ function HostSkeleton() {
 
 export function Hosting({ on }: { on: boolean }) {
   const t = useT()
-  useMoney()
   const [view, setView] = useState<View>('initial')
   const [err, setErr] = useState('')
   const [list, setList] = useState<HostServer[]>([])
   const [manageId, setManageId] = useState<string | null>(null)
   const [remoteFailed, setRemoteFailed] = useState(false)
-  const [inviteFor, setInviteFor] = useState<string | null>(null)
   const [picker, setPicker] = useState<{
     mode: 'create' | 'upgrade'
     serverId?: string
@@ -117,7 +110,6 @@ export function Hosting({ on }: { on: boolean }) {
     focus?: 'free' | 'paid'
   } | null>(null)
   const [plans, setPlans] = useState<HostPlanLite[]>([])
-  const friends = useFriends((s) => s.friends)
   const millida = useHasMillida()
   // Экран с сайта сам ходит за списком; родной список в это время не опрашивает и тарифы не тянет.
   const remoteActive = millida && remoteUiEnabled() && !remoteFailed
@@ -136,31 +128,6 @@ export function Hosting({ on }: { on: boolean }) {
       alive = false
     }
   }, [on, remoteActive])
-
-  useEffect(() => {
-    if (!inviteFor) return
-    const close = (e: MouseEvent) => {
-      if ((e.target as HTMLElement).closest('.host-invite-wrap')) return
-      setInviteFor(null)
-    }
-    document.addEventListener('click', close)
-    return () => document.removeEventListener('click', close)
-  }, [inviteFor])
-
-  const invite = async (uid: string, nick: string, s: HostServer) => {
-    setInviteFor(null)
-    const addr = s.address || ''
-    if (!addr) {
-      showToast(t('Сервер ещё запускается — адрес появится позже'), 'error')
-      return
-    }
-    const text = encodeInvite(addr, s.name || t('Мой сервер'))
-    try {
-      await api('/friends/chat/' + encodeURIComponent(uid), { method: 'POST', body: JSON.stringify({ text }) })
-    } catch {}
-    await openChat(uid, nick)
-    showToast(t('Приглашение отправлено: {nick}', { nick }))
-  }
 
   const load = async (silent?: boolean) => {
     if (!hasMillidaAccount()) {
@@ -321,39 +288,6 @@ export function Hosting({ on }: { on: boolean }) {
               <button className="btn lg secondary host-manage-btn" onClick={() => setManageId(s.id)}>
                 <Icon id="i-server-cog" /> {t('Управлять')}
               </button>
-              <div className="host-invite-wrap">
-                <button
-                  className="btn lg secondary host-invite"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setInviteFor(inviteFor === s.id ? null : s.id)
-                  }}
-                >
-                  <Icon id="i-users" /> {t('Позвать')}
-                </button>
-                {inviteFor === s.id ? (
-                  <div className="host-invite-pop" onClick={(e) => e.stopPropagation()}>
-                    <div className="host-invite-cap">{t('Кого позвать')}</div>
-                    {friends.length ? (
-                      friends.map((f) => (
-                        <button
-                          key={f.userId}
-                          className="host-invite-friend"
-                          onClick={() => void invite(f.userId, f.nickname || '', s)}
-                        >
-                          <Head nick={f.nickname} size={40} />
-                          <span className="host-invite-nick">{f.nickname || ''}</span>
-                          <span className={'host-invite-dot' + (f.online ? ' on' : '')}></span>
-                        </button>
-                      ))
-                    ) : (
-                      <button className="btn sm secondary hs-invite-empty" onClick={() => setScreen('friends')}>
-                        <Icon id="i-plus" /> {t('Найти друзей')}
-                      </button>
-                    )}
-                  </div>
-                ) : null}
-              </div>
             </>
           }
           stats={
@@ -423,8 +357,6 @@ export function Hosting({ on }: { on: boolean }) {
       <section className={'screen' + (on ? ' on' : '')} id="s-hosting">
         <TopbarPortal>
           <div className="tb-actions">
-            <InviteChip />
-            <BalancePill />
             <button className="btn sm ghost" id="hostPanel" onClick={() => openExt('https://millida.net/hosting')}>
               {t('Веб-панель')}
               <Icon id="i-ext" />
@@ -459,8 +391,6 @@ export function Hosting({ on }: { on: boolean }) {
           «← Лобби» (владелец 25.09.2026). */}
       <TopbarPortal>
         <div className="tb-actions">
-          <InviteChip />
-          {millida ? <BalancePill /> : null}
           {view === 'list' && millida ? (
             <button className="btn sm secondary" onClick={() => setPicker({ mode: 'create', focus: 'paid' })}>
               <Icon id="i-plus" /> {t('Новый сервер')}

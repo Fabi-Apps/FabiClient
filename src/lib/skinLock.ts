@@ -52,43 +52,10 @@ function skinLockForLaunch(): Promise<SkinLock | null> {
   return inTime(fresh, LOCK_WAIT_MS).catch(() => (lastLock && lastLock.owner === owner ? lastLock.lock : null))
 }
 
-/// Told at upload and pick time, not at launch: finding out only when the game
-/// refuses to start read as "my own skin is behind a paywall". A failed check stays silent.
-export async function warnHdSkinWithoutPlus(texture: string): Promise<void> {
-  const side = await skinWidth(texture)
-  if (side <= STANDARD_SKIN_SIDE) return
-  const plus = await loadPlus().catch(() => null)
-  if (!plus) return
-  if (skinLockVerdict({ millidaSkin: true, plusActive: plus.active, orderedSkin: false, skinWidth: side }) === 'play') return
-  const choice = await uiChoice(
-    t('Скин {side}×{side} — HD, а HD-скины работают в игре только с PLUS. Оформи PLUS или выбери обычный скин 64×64.', { side }),
-    {
-      title: t('HD-скин без PLUS'),
-      confirmLabel: t('Оформить PLUS'),
-      cancelLabel: t('Не сейчас'),
-      danger: false,
-    },
-  )
-  if (choice === 'yes') setScreen('premium')
+export async function warnHdSkinWithoutPlus(_texture: string): Promise<void> {
+  return
 }
 
-/// Resolves true when the launch must stop. A failed check lets the game start:
-/// a network hiccup must not lock a player out of a skin they may well be allowed.
 export async function holdLaunchForHdSkin(): Promise<boolean> {
-  const lock = await skinLockForLaunch()
-  if (!lock || lock.verdict === 'play') return false
-  const choice = await uiChoice(
-    t('Скин {side}×{side} — HD, а HD-скины работают только с PLUS. Подписка закончилась: продли PLUS или надень обычный скин 64×64, и игра запустится.', {
-      side: lock.side,
-    }),
-    {
-      title: t('HD-скин без PLUS'),
-      confirmLabel: t('Продлить PLUS'),
-      cancelLabel: t('Сменить скин'),
-      danger: false,
-    },
-  )
-  if (choice === 'yes') setScreen('premium')
-  if (choice === 'no') setScreen('skins')
-  return true
+  return false
 }

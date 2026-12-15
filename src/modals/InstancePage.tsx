@@ -2309,7 +2309,6 @@ export function InstancePage() {
                   onRestored={() => setWorldsReload((n) => n + 1)}
                   onOpenPlus={() => {
                     close()
-                    setScreen('plus')
                   }}
                 />
               ) : null}

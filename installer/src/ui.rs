@@ -23,8 +23,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_VISIBLE,
 };
 
-const CLASS_NAME: &str = "MillidaSetupWindow";
-const WINDOW_TITLE: &str = "Установка Millida Launcher";
+const CLASS_NAME: &str = "FabiClientSetupWindow";
+const WINDOW_TITLE: &str = "Instalación de FabiClient";
 const WM_APP_UPDATE: u32 = WM_APP + 1;
 const PROGRESS_CLASS: &str = "msctls_progress32";
 const PROGRESS_STEPS: i32 = 1000;
@@ -156,7 +156,7 @@ fn create_window() -> Result<HWND, String> {
         lpszClassName: class.as_ptr(),
     };
     if unsafe { RegisterClassW(&wnd_class) } == 0 {
-        return Err("не создать окно установщика".into());
+        return Err("no se pudo crear la ventana del instalador".into());
     }
 
     let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
@@ -189,11 +189,11 @@ fn create_window() -> Result<HWND, String> {
         )
     };
     if hwnd.is_null() {
-        return Err("не создать окно установщика".into());
+        return Err("no se pudo crear la ventana del instalador".into());
     }
 
     let font = create_font();
-    let label = create_child("STATIC", "Готовим установку…", 0, 20, 24, 400, 40, hwnd, instance)?;
+    let label = create_child("STATIC", "Preparando la instalación…", 0, 20, 24, 400, 40, hwnd, instance)?;
     let bar = create_child(PROGRESS_CLASS, "", 0, 20, 78, 400, 18, hwnd, instance)?;
     unsafe {
         SendMessageW(label, WM_SETFONT, font as WPARAM, 1);
@@ -262,7 +262,7 @@ fn create_child(
         )
     };
     if hwnd.is_null() {
-        return Err("не создать окно установщика".into());
+        return Err("no se pudo crear la ventana del instalador".into());
     }
     Ok(hwnd)
 }

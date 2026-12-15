@@ -5,7 +5,7 @@ fn main() {
     let for_windows = std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
     #[cfg(not(windows))]
     if for_windows {
-        panic!("the Windows setup must be built on a Windows host: its manifest and icon are compiled there");
+        panic!("el instalador de Windows debe compilarse en un host Windows: allí se compilan su manifiesto e icono");
     }
     #[cfg(windows)]
     if for_windows {
@@ -14,14 +14,14 @@ fn main() {
         let mut res = winresource::WindowsResource::new();
         res.set_icon("../src-tauri/icons/icon.ico");
         res.set_manifest_file("setup.manifest");
-        res.set("ProductName", "Millida Launcher");
-        res.set("FileDescription", "Установщик Millida Launcher");
-        res.set("CompanyName", "Roman Babaskin");
-        res.set("LegalCopyright", "© 2026 Millida (Roman Babaskin)");
-        res.set("OriginalFilename", "MillidaLauncherSetup.exe");
+        res.set("ProductName", "FabiClient");
+        res.set("FileDescription", "Instalador de FabiClient");
+        res.set("CompanyName", "FabiClient");
+        res.set("LegalCopyright", "© 2026 FabiClient");
+        res.set("OriginalFilename", "FabiClientSetup.exe");
         res.set_version_info(winresource::VersionInfo::FILEVERSION, 1 << 48);
         res.set_version_info(winresource::VersionInfo::PRODUCTVERSION, 1 << 48);
-        res.compile().expect("не собрались ресурсы установщика");
+        res.compile().expect("no se pudieron compilar los recursos del instalador");
         static_vcruntime();
     }
 }

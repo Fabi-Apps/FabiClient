@@ -754,7 +754,7 @@ export function useShop(on: boolean) {
   /** Свой тариф — продлить и управлять: экран подписки. */
   const doManage = () => {
     if (!signedIn) return showLogin()
-    useUi.getState().setScreen('plus')
+    useUi.getState().setScreen('skins')
   }
 
   const doWalletTopUp = (s: MoneyShortfall) => {
@@ -1017,7 +1017,7 @@ export function useShop(on: boolean) {
       run: () => {
         track('afford_notice_click', { item: hit.card.item.code })
         useShopGift.getState().setTab('today')
-        useUi.getState().setScreen('rubies')
+        useUi.getState().setScreen('skins')
       },
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps

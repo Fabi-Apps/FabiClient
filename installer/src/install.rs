@@ -40,7 +40,7 @@ const PART_BUFFER: usize = 256 * 1024;
 #[cfg(windows)]
 fn base_dir() -> PathBuf {
     match std::env::var_os("LOCALAPPDATA") {
-        Some(local) if !local.is_empty() => PathBuf::from(local).join("Millida").join("setup"),
+        Some(local) if !local.is_empty() => PathBuf::from(local).join("FabiClient").join("setup"),
         _ => std::env::temp_dir(),
     }
 }
@@ -51,13 +51,13 @@ fn base_dir() -> PathBuf {
 fn base_dir() -> PathBuf {
     let home = home_dir().ok();
     #[cfg(target_os = "macos")]
-    let dir = home.map(|h| h.join("Library").join("Caches").join("Millida").join("setup"));
+    let dir = home.map(|h| h.join("Library").join("Caches").join("FabiClient").join("setup"));
     #[cfg(not(target_os = "macos"))]
     let dir = std::env::var_os("XDG_CACHE_HOME")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
         .or_else(|| home.map(|h| h.join(".cache")))
-        .map(|cache| cache.join("millida").join("setup"));
+        .map(|cache| cache.join("fabiclient").join("setup"));
     dir.unwrap_or_else(std::env::temp_dir)
 }
 
@@ -66,17 +66,17 @@ pub fn home_dir() -> Result<PathBuf, String> {
     std::env::var_os("HOME")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
-        .ok_or_else(|| "не найдена домашняя папка: переменная HOME пуста".to_string())
+        .ok_or_else(|| "no se encontró la carpeta personal: la variable HOME está vacía".to_string())
 }
 
 /// The file the manifest points at for this platform: an NSIS installer, an
 /// AppImage or a packed .app.
 #[cfg(windows)]
-pub const PAYLOAD_NAME: &str = "millida-launcher-setup.exe";
+pub const PAYLOAD_NAME: &str = "fabiclient-setup.exe";
 #[cfg(target_os = "linux")]
-pub const PAYLOAD_NAME: &str = "millida-launcher.AppImage";
+pub const PAYLOAD_NAME: &str = "fabiclient.AppImage";
 #[cfg(target_os = "macos")]
-pub const PAYLOAD_NAME: &str = "millida-launcher.app.tar.gz";
+pub const PAYLOAD_NAME: &str = "fabiclient.app.tar.gz";
 
 /// Removes the working directory on every path out, including the error ones:
 /// a half-downloaded installer left behind is what an antivirus reports.
@@ -87,9 +87,9 @@ impl Workspace {
         static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = base_dir().join(format!("{}{}", own_prefix(), seq));
-        // Deletes only our own work folder millida-setup-<process id> inside the installer directory.
+        // Deletes only our own work folder fabiclient-setup-<process id> inside the installer directory.
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).map_err(|e| format!("не создать рабочую папку: {}", e))?;
+        std::fs::create_dir_all(&dir).map_err(|e| format!("no se pudo crear la carpeta de trabajo: {}", e))?;
         Ok(Self(dir))
     }
 
@@ -109,7 +109,7 @@ impl Drop for Workspace {
 }
 
 fn own_prefix() -> String {
-    format!("millida-setup-{}-", std::process::id())
+    format!("fabiclient-setup-{}-", std::process::id())
 }
 
 /// Closing the window kills the process before Drop runs, so leftovers from an
@@ -121,7 +121,7 @@ pub fn sweep_stale() {
     let mine = own_prefix();
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if !name.starts_with("millida-setup-") || name.starts_with(&mine) {
+        if !name.starts_with("fabiclient-setup-") || name.starts_with(&mine) {
             continue;
         }
         // The folder is shared by every session of one user, the mutex is not:
@@ -190,10 +190,10 @@ pub fn single_instance() -> Instance {
     Instance::Unknown
 }
 
-// HTTP client: User-Agent MillidaLauncherSetup/1, no cookies, no logins. Redirects are off, we follow them ourselves.
+// HTTP client: User-Agent FabiClientSetup/1, no cookies, no logins. Redirects are off, we follow them ourselves.
 pub fn client() -> Result<Client, String> {
     Client::builder()
-        .user_agent("MillidaLauncherSetup/1")
+        .user_agent("FabiClientSetup/1")
         .connect_timeout(Duration::from_secs(15))
         // The blocking client only has a whole-request timeout, and its default
         // of 30 seconds would not cover half the installer. Generous enough for
@@ -201,7 +201,7 @@ pub fn client() -> Result<Client, String> {
         .timeout(Duration::from_secs(7200))
         .redirect(reqwest::redirect::Policy::none())
         .build()
-        .map_err(|e| format!("не поднять сетевой клиент: {}", e))
+        .map_err(|e| format!("no se pudo iniciar el cliente de red: {}", e))
 }
 
 /// reqwest's Display stops at "error sending request"; the reason that tells a
@@ -219,13 +219,13 @@ fn network_error(e: &(dyn std::error::Error + 'static)) -> String {
     let detail = parts.join(": ");
     let low = detail.to_lowercase();
     let hint = if low.contains("certificate") || low.contains("tls") || low.contains("handshake") {
-        " — соединение подменяет антивирус или прокси: отключите проверку HTTPS/SSL или добавьте установщик в исключения"
+        " — el antivirus o proxy está interceptando la conexión: desactiva la inspección HTTPS/SSL o agrega el instalador a las exclusiones"
     } else if low.contains("dns") || low.contains("lookup") || low.contains("resolve") {
-        " — адрес сервера не определился: проверьте DNS, VPN и антивирус"
+        " — no se pudo resolver la dirección del servidor: revisa tu DNS, VPN y antivirus"
     } else if low.contains("timed out") || low.contains("timeout") {
-        " — сервер не ответил вовремя: проверьте интернет и VPN"
+        " — el servidor no respondió a tiempo: revisa tu conexión a internet y VPN"
     } else if low.contains("connect") || low.contains("reset") || low.contains("refused") {
-        " — соединение не установилось: проверьте брандмауэр, VPN и антивирус"
+        " — no se pudo establecer la conexión: revisa el cortafuegos, VPN y antivirus"
     } else {
         ""
     };
@@ -260,26 +260,26 @@ fn fetch_range(
         // The request goes to an already checked address. Only the Cache-Control and Range headers are set, nothing about the user.
         let response = request
             .send()
-            .map_err(|e| format!("не достучаться до {}: {}", current, network_error(&e.without_url())))?;
+            .map_err(|e| format!("no se pudo conectar a {}: {}", current, network_error(&e.without_url())))?;
         let status = response.status();
         if status.is_redirection() {
             let target = response
                 .headers()
                 .get(LOCATION)
                 .and_then(|v| v.to_str().ok())
-                .ok_or_else(|| format!("сервер перенаправил без адреса: {}", current))?;
+                .ok_or_else(|| format!("el servidor redirigió sin dirección: {}", current))?;
             current = next_hop(&current, target)?;
             continue;
         }
         if !status.is_success() {
-            return Err(format!("сервер ответил {} на {}", status.as_u16(), current));
+            return Err(format!("el servidor respondió {} en {}", status.as_u16(), current));
         }
         if range.is_none() && response.content_length().is_some_and(|len| len > limit) {
-            return Err(format!("файл больше допустимого: {}", current));
+            return Err(format!("el archivo supera el tamaño permitido: {}", current));
         }
         return Ok((response, current));
     }
-    Err("слишком много перенаправлений".into())
+    Err("demasiadas redirecciones".into())
 }
 
 /// Asks for one byte to learn the size and whether the server serves ranges at
@@ -312,7 +312,7 @@ fn probe(client: &Client, url: &str) -> Option<(url::Url, u64)> {
 fn next_hop(current: &url::Url, location: &str) -> Result<url::Url, String> {
     let next = current
         .join(location)
-        .map_err(|_| format!("непонятный адрес перенаправления: {}", location))?;
+        .map_err(|_| format!("dirección de redirección no válida: {}", location))?;
     manifest::check_url(next.as_str())
 }
 
@@ -323,7 +323,7 @@ pub fn fetch_build(client: &Client) -> Result<Build, String> {
         fetch(client, url, MAX_MANIFEST_BYTES, true)?
             .take(MAX_MANIFEST_BYTES)
             .read_to_string(&mut body)
-            .map_err(|e| format!("не прочитать ответ {}: {}", url, network_error(&e)))?;
+            .map_err(|e| format!("no se pudo leer la respuesta de {}: {}", url, network_error(&e)))?;
         Ok(body)
     })
 }
@@ -339,7 +339,7 @@ fn first_valid_manifest(urls: &[&str], mut read: impl FnMut(&str) -> Result<Stri
             Err(e) => failures.push(format!("{}: {}", url.split('?').next().unwrap_or(url), e)),
         }
     }
-    Err(if failures.is_empty() { "нет ни одного источника".into() } else { failures.join("; ") })
+    Err(if failures.is_empty() { "no hay fuentes disponibles".into() } else { failures.join("; ") })
 }
 
 /// The build from its main source, then from the mirror. A file counts only
@@ -424,8 +424,8 @@ fn download_parts(
 ) -> Result<(), String> {
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
-    let file = File::create(dest).map_err(|e| format!("не создать файл установщика: {}", e))?;
-    file.set_len(total).map_err(|e| format!("не разметить файл установщика: {}", e))?;
+    let file = File::create(dest).map_err(|e| format!("no se pudo crear el archivo del instalador: {}", e))?;
+    file.set_len(total).map_err(|e| format!("no se pudo reservar espacio para el archivo del instalador: {}", e))?;
 
     let chunk = total.div_ceil(PARALLEL_PARTS);
     let done = AtomicU64::new(0);
@@ -468,7 +468,7 @@ fn download_parts(
     }
     let written = done.load(Ordering::Relaxed);
     if written != total {
-        return Err(format!("скачано {} байт из {}", written, total));
+        return Err(format!("se descargaron {} bytes de {}", written, total));
     }
     report(total, Some(total));
     Ok(())
@@ -486,27 +486,27 @@ fn fetch_part(
 
     let (mut response, _) = fetch_range(client, url.as_str(), MAX_INSTALLER_BYTES, false, Some((from, to)))?;
     if response.status() != StatusCode::PARTIAL_CONTENT {
-        return Err("сервер перестал отдавать файл по частям".into());
+        return Err("el servidor dejó de entregar el archivo por partes".into());
     }
     let mut buffer = vec![0u8; PART_BUFFER];
     let mut offset = from;
     loop {
-        let read = response.read(&mut buffer).map_err(|e| format!("загрузка оборвалась: {}", network_error(&e)))?;
+        let read = response.read(&mut buffer).map_err(|e| format!("se interrumpió la descarga: {}", network_error(&e)))?;
         if read == 0 {
             break;
         }
         if offset + read as u64 > to + 1 {
-            return Err("сервер прислал больше запрошенного".into());
+            return Err("el servidor envió más datos de los solicitados".into());
         }
-        let written = write_at(file, &buffer[..read], offset).map_err(|e| format!("не записать файл установщика: {}", e))?;
+        let written = write_at(file, &buffer[..read], offset).map_err(|e| format!("no se pudo escribir el archivo del instalador: {}", e))?;
         if written != read {
-            return Err("файл записался не полностью".into());
+            return Err("el archivo no se escribió por completo".into());
         }
         offset += read as u64;
         done.fetch_add(read as u64, Ordering::Relaxed);
     }
     if offset != to + 1 {
-        return Err("часть файла пришла не целиком".into());
+        return Err("una parte del archivo llegó incompleta".into());
     }
     Ok(())
 }
@@ -519,27 +519,27 @@ fn download_once(
 ) -> Result<(), String> {
     let mut response = fetch(client, url, MAX_INSTALLER_BYTES, false)?;
     let total = response.content_length();
-    let mut file = File::create(dest).map_err(|e| format!("не создать файл установщика: {}", e))?;
+    let mut file = File::create(dest).map_err(|e| format!("no se pudo crear el archivo del instalador: {}", e))?;
     let mut buffer = vec![0u8; 64 * 1024];
     let mut done: u64 = 0;
     loop {
         let read = response
             .read(&mut buffer)
-            .map_err(|e| format!("загрузка оборвалась: {}", network_error(&e)))?;
+            .map_err(|e| format!("se interrumpió la descarga: {}", network_error(&e)))?;
         if read == 0 {
             break;
         }
         done += read as u64;
         if done > MAX_INSTALLER_BYTES {
-            return Err("установщик оказался больше допустимого".into());
+            return Err("el instalador superó el tamaño permitido".into());
         }
         file.write_all(&buffer[..read])
-            .map_err(|e| format!("не записать файл установщика: {}", e))?;
+            .map_err(|e| format!("no se pudo escribir el archivo del instalador: {}", e))?;
         report(done, total);
     }
-    file.flush().map_err(|e| format!("не записать файл установщика: {}", e))?;
+    file.flush().map_err(|e| format!("no se pudo escribir el archivo del instalador: {}", e))?;
     if total.is_some_and(|len| len != done) {
-        return Err("загрузка оборвалась на середине".into());
+        return Err("la descarga se interrumpió a la mitad".into());
     }
     Ok(())
 }
@@ -548,7 +548,7 @@ fn download_once(
 fn decode_text(value: &str) -> Result<String, String> {
     let raw = base64::engine::general_purpose::STANDARD
         .decode(value.trim())
-        .map_err(|e| format!("не разобрать base64: {}", e))?;
+        .map_err(|e| format!("no se pudo decodificar base64: {}", e))?;
     String::from_utf8(raw).map_err(|e| e.to_string())
 }
 
@@ -582,15 +582,15 @@ fn open_locked(file: &Path) -> std::io::Result<File> {
 /// a slow path and turns a three-second install into a four-minute one.
 // Signature check: the public key from manifest.rs against the file. If it does not match, the installer does not run.
 pub fn verify(file: &Path, signature: &str) -> Result<(), String> {
-    let mut handle = open_locked(file).map_err(|e| format!("не открыть скачанный установщик: {}", e))?;
+    let mut handle = open_locked(file).map_err(|e| format!("no se pudo abrir el instalador descargado: {}", e))?;
     let key = PublicKey::decode(decode_text(manifest::PUBKEY)?.trim())
-        .map_err(|e| format!("ключ обновлений не разобран: {}", e))?;
+        .map_err(|e| format!("no se pudo leer la clave de actualizaciones: {}", e))?;
     let signature = Signature::decode(decode_text(signature)?.trim())
-        .map_err(|e| format!("подпись установщика не разобрана: {}", e))?;
+        .map_err(|e| format!("no se pudo leer la firma del instalador: {}", e))?;
     let mut bytes = Vec::new();
     handle.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     key.verify(&bytes, &signature, true)
-        .map_err(|_| "подпись установщика не сошлась".to_string())
+        .map_err(|_| "la firma del instalador no coincide".to_string())
 }
 
 /// Runs `work` on its own thread and gives up waiting after `limit`. A read held by an antivirus
@@ -608,8 +608,8 @@ pub fn verify_within(file: &Path, signature: &str, limit: Duration) -> Result<()
     let (file, signature) = (file.to_path_buf(), signature.to_string());
     within(limit, move || verify(&file, &signature)).unwrap_or_else(|| {
         Err(format!(
-            "проверка подписи не закончилась за {} с. Обычно файл держит антивирус (VBA32 и другие): \
-             добавьте Millida Launcher и папку %TEMP% в исключения или отключите его на минуту и запустите установщик снова",
+            "la verificación de firma no terminó en {} s. Normalmente el antivirus retiene el archivo (VBA32 u otros): \
+             agrega FabiClient y la carpeta %TEMP% a las exclusiones o desactívalo un minuto y ejecuta el instalador de nuevo",
             limit.as_secs()
         ))
     })
@@ -627,15 +627,15 @@ pub fn run_installer(file: &Path, cwd: &Path) -> Result<(), String> {
         // drop a dll under a name the installer looks for.
         .current_dir(cwd)
         .spawn()
-        .map_err(|e| format!("установщик не запустился: {}", e))?;
+        .map_err(|e| format!("no se pudo iniciar el instalador: {}", e))?;
     let started = std::time::Instant::now();
     let status = loop {
-        match child.try_wait().map_err(|e| format!("установщик не отвечает: {}", e))? {
+        match child.try_wait().map_err(|e| format!("el instalador no responde: {}", e))? {
             Some(status) => break status,
             // Not killed: it may be halfway through copying files. The player is told why the window ends.
             None if started.elapsed() > SETUP_LIMIT => {
                 return Err(format!(
-                    "установка не закончилась за {} мин. Скорее всего антивирус проверяет файлы: дождитесь его или добавьте Millida Launcher в исключения и запустите установщик снова",
+                    "la instalación no terminó en {} min. Es probable que el antivirus esté analizando los archivos: espera a que termine o agrega FabiClient a las exclusiones y vuelve a ejecutar el instalador",
                     SETUP_LIMIT.as_secs() / 60
                 ));
             }
@@ -644,8 +644,8 @@ pub fn run_installer(file: &Path, cwd: &Path) -> Result<(), String> {
     };
     match status.code() {
         Some(0) => Ok(()),
-        Some(code) => Err(format!("установщик завершился с кодом {}", code)),
-        None => Err("установщик был прерван".into()),
+        Some(code) => Err(format!("el instalador finalizó con el código {}", code)),
+        None => Err("el instalador fue interrumpido".into()),
     }
 }
 
@@ -659,9 +659,9 @@ mod tests {
         let out = within(Duration::from_millis(100), || {
             std::thread::sleep(Duration::from_secs(5));
         });
-        assert!(out.is_none(), "работа дольше лимита обязана вернуть None");
-        assert!(started.elapsed() < Duration::from_secs(2), "ожидание не длиннее лимита");
-        assert_eq!(within(Duration::from_secs(5), || 7), Some(7), "быстрая работа возвращает результат");
+        assert!(out.is_none(), "una tarea que supera el límite debe devolver None");
+        assert!(started.elapsed() < Duration::from_secs(2), "la espera no debe superar el límite");
+        assert_eq!(within(Duration::from_secs(5), || 7), Some(7), "una tarea rápida devuelve el resultado");
     }
 
     #[test]
@@ -685,7 +685,7 @@ mod tests {
     /// that fails.
     #[test]
     fn redirect_verdicts() {
-        let start = url::Url::parse("https://launcher-storage.millida.net/1.0.9/x/a-setup.exe").expect("адрес");
+        let start = url::Url::parse("https://launcher-storage.millida.net/1.0.9/x/a-setup.exe").expect("dirección");
         let cases: &[(&str, bool)] = &[
             ("/1.0.9/y/b-setup.exe", true),
             ("b-setup.exe", true),
@@ -702,9 +702,9 @@ mod tests {
             assert_eq!(
                 next_hop(&start, location).is_ok(),
                 *expected,
-                "перенаправление на {} должно было быть {}: проверяется каждый шаг цепочки, а не только первый адрес",
+                "la redirección a {} debió ser {}: se verifica cada paso de la cadena, no solo la primera dirección",
                 location,
-                if *expected { "принято" } else { "отклонено" }
+                if *expected { "aceptada" } else { "rechazada" }
             );
         }
     }
@@ -725,23 +725,23 @@ mod tests {
     }
 
     fn chain(texts: &[&'static str]) -> Layer {
-        texts.iter().rev().fold(None, |inner, text| Some(Layer(text, inner.map(Box::new)))).expect("цепочка")
+        texts.iter().rev().fold(None, |inner, text| Some(Layer(text, inner.map(Box::new)))).expect("cadena")
     }
 
     /// Sabotage check: drop the source() walk and every case loses its cause.
     #[test]
     fn network_error_keeps_the_cause() {
         let cases: &[(&[&'static str], &str, &str)] = &[
-            (&["error sending request", "client error (Connect)", "invalid peer certificate: UnknownIssuer"], "UnknownIssuer", "антивирус"),
+            (&["error sending request", "client error (Connect)", "invalid peer certificate: UnknownIssuer"], "UnknownIssuer", "antivirus"),
             (&["error sending request", "client error (Connect)", "dns error", "No such host is known. (os error 11001)"], "11001", "DNS"),
-            (&["error sending request", "client error (Connect)", "tcp connect error", "An existing connection was forcibly closed by the remote host. (os error 10054)"], "10054", "брандмауэр"),
-            (&["error decoding response body", "operation timed out"], "timed out", "не ответил"),
+            (&["error sending request", "client error (Connect)", "tcp connect error", "An existing connection was forcibly closed by the remote host. (os error 10054)"], "10054", "cortafuegos"),
+            (&["error decoding response body", "operation timed out"], "timed out", "no respondió"),
         ];
         for (layers, cause, hint) in cases {
             let text = network_error(&chain(layers));
             assert!(
                 text.contains(cause) && text.contains(hint),
-                "в тексте ошибки «{}» нет причины «{}» или подсказки «{}»: без них пользователь видит только «error sending request» и не знает, что чинить",
+                "en el mensaje de error «{}» falta la causa «{}» o la pista «{}»: sin ellas el usuario solo ve «error sending request» y no sabe qué corregir",
                 text,
                 cause,
                 hint
@@ -751,21 +751,21 @@ mod tests {
 
     #[test]
     fn embedded_key_is_readable() {
-        let text = decode_text(manifest::PUBKEY).expect("ключ обязан быть base64");
+        let text = decode_text(manifest::PUBKEY).expect("la clave debe estar en base64");
         assert!(
             PublicKey::decode(text.trim()).is_ok(),
-            "вшитый ключ обязан читаться minisign: он единственный, и подменить его обновлением нельзя"
+            "la clave integrada debe poder leerse con minisign: es única y no se puede sustituir mediante actualización"
         );
     }
 
     #[test]
     fn verify_rejects_garbage_signature() {
-        let dir = Workspace::create().expect("рабочая папка");
+        let dir = Workspace::create().expect("carpeta de trabajo");
         let file = dir.file("probe.bin");
-        std::fs::write(&file, b"payload").expect("файл");
+        std::fs::write(&file, b"payload").expect("archivo");
         assert!(
             verify(&file, "bm9wZQ==").is_err(),
-            "мусор вместо подписи обязан отклоняться: иначе стаб запустит любой скачанный файл"
+            "una firma inválida debe rechazarse: de lo contrario el instalador ejecutaría cualquier archivo descargado"
         );
     }
 
@@ -775,22 +775,22 @@ mod tests {
     #[test]
     #[ignore = "goes over the network: run by hand"]
     fn live_build_matches_embedded_key() {
-        let client = client().expect("сетевой клиент");
-        let build = fetch_build(&client).expect("боевой манифест обязан читаться");
-        let dir = Workspace::create().expect("рабочая папка");
+        let client = client().expect("cliente de red");
+        let build = fetch_build(&client).expect("el manifiesto en producción debe poder leerse");
+        let dir = Workspace::create().expect("carpeta de trabajo");
         let file = dir.file("live-setup.exe");
-        download(&client, &build.url, &file, |_, _| {}).expect("боевой установщик обязан скачиваться");
+        download(&client, &build.url, &file, |_, _| {}).expect("el instalador en producción debe descargarse");
         verify(&file, &build.signature)
-            .expect("подпись боевого установщика обязана сходиться с вшитым ключом");
+            .expect("la firma del instalador en producción debe coincidir con la clave integrada");
     }
 
     #[test]
     fn workspace_removes_itself() {
         let path = {
-            let dir = Workspace::create().expect("рабочая папка");
-            std::fs::write(dir.file("probe.bin"), b"x").expect("файл");
+            let dir = Workspace::create().expect("carpeta de trabajo");
+            std::fs::write(dir.file("probe.bin"), b"x").expect("archivo");
             dir.0.clone()
         };
-        assert!(!path.exists(), "рабочая папка обязана убираться и на путях ошибок");
+        assert!(!path.exists(), "la carpeta de trabajo debe eliminarse incluso en rutas de error");
     }
 }

@@ -16,20 +16,20 @@ mod console;
 #[cfg(windows)]
 mod ui;
 
-const HELP: &str = "Проверьте подключение к интернету и антивирус, затем запустите установщик ещё раз. \
-Если не помогает — скачайте полный установщик на странице millida.net/launcher.";
+const HELP: &str = "Verifica tu conexión a internet y tu antivirus, luego ejecuta el instalador de nuevo. \
+Si no funciona, descarga el instalador completo desde la página de lanzamientos.";
 
 #[cfg(windows)]
-const STUCK_COPY: &str = "Установщик Millida Launcher уже запущен, но не отвечает.\n\n\
-Закройте MillidaLauncherSetup.exe в диспетчере задач (Ctrl+Shift+Esc) или перезагрузите компьютер \
-и запустите установщик ещё раз.";
+const STUCK_COPY: &str = "El instalador de FabiClient ya se está ejecutando, pero no responde.\n\n\
+Cierra FabiClientSetup.exe en el Administrador de tareas (Ctrl+Shift+Esc) o reinicia la computadora \
+y vuelve a ejecutar el instalador.";
 
 #[cfg(windows)]
 fn main() {
     // panic = "abort" and no console: without the hook a panic ended the process with nothing on screen
     // (report of 14.11.2026, «the installer does absolutely nothing»). The hook still runs before the abort.
     std::panic::set_hook(Box::new(|info| {
-        ui::fail(&format!("Установщик Millida Launcher остановился из-за ошибки.\n\n{}\n\n{}", info, HELP));
+        ui::fail(&format!("El instalador de FabiClient se detuvo debido a un error.\n\n{}\n\n{}", info, HELP));
     }));
     let lock = single_instance();
     if matches!(lock, Instance::AlreadyRunning) {
@@ -46,21 +46,21 @@ fn main() {
         let workspace = install::Workspace::create()?;
         let client = install::client()?;
 
-        report.status("Ищем последнюю версию…");
+        report.status("Buscando la última versión…");
         let build = install::fetch_build(&client)?;
 
         let payload = workspace.file(install::PAYLOAD_NAME);
-        report.status(format!("Скачиваем Millida Launcher {}…", build.version));
-        install::download_verified(&client, &build, &payload, |done, total| report.progress(done, total), || report.status("Проверяем подпись…"))?;
+        report.status(format!("Descargando FabiClient {}…", build.version));
+        install::download_verified(&client, &build, &payload, |done, total| report.progress(done, total), || report.status("Verificando firma…"))?;
 
-        report.status("Устанавливаем…");
+        report.status("Instalando…");
         install::run_installer(&payload, workspace.path())
     });
 
     match outcome {
         Some(Ok(())) => {}
         Some(Err(reason)) => {
-            ui::fail(&format!("Не удалось установить Millida Launcher.\n\n{}\n\n{}", reason, HELP));
+            ui::fail(&format!("No se pudo instalar FabiClient.\n\n{}\n\n{}", reason, HELP));
             std::process::exit(1);
         }
         // The window was closed before the work finished. Quietly, but not a success.
@@ -75,7 +75,7 @@ fn main() {
 fn main() {
     let lock = install::single_instance();
     if matches!(lock, install::Instance::AlreadyRunning) {
-        eprintln!("Установка Millida Launcher уже идёт в другом окне.");
+        eprintln!("La instalación de FabiClient ya está en curso en otra ventana.");
         std::process::exit(1);
     }
     install::sweep_stale();
@@ -84,27 +84,27 @@ fn main() {
         let workspace = install::Workspace::create()?;
         let client = install::client()?;
 
-        report.status("Ищем последнюю версию…");
+        report.status("Buscando la última versión…");
         let build = install::fetch_build(&client)?;
 
         let payload = workspace.file(install::PAYLOAD_NAME);
-        report.status(format!("Скачиваем Millida Launcher {}…", build.version));
-        install::download_verified(&client, &build, &payload, |done, total| report.progress(done, total), || report.status("Проверяем подпись…"))?;
+        report.status(format!("Descargando FabiClient {}…", build.version));
+        install::download_verified(&client, &build, &payload, |done, total| report.progress(done, total), || report.status("Verificando firma…"))?;
 
-        report.status("Устанавливаем…");
+        report.status("Instalando…");
         let app = place::place(&payload, workspace.path())?;
 
-        report.status(format!("Готово: {}", app.display()));
+        report.status(format!("Listo: {}", app.display()));
         // The launcher is already installed by now, so a desktop that refuses to
         // start it is a note, not a failed install.
         if let Err(reason) = place::launch(&app) {
-            report.status(format!("Запустить не удалось ({}) — откройте Millida Launcher вручную.", reason));
+            report.status(format!("No se pudo iniciar ({}) — abre FabiClient manualmente.", reason));
         }
         Ok(())
     });
 
     if let Some(Err(reason)) = outcome {
-        ui::fail(&format!("Не удалось установить Millida Launcher.\n\n{}\n\n{}", reason, HELP));
+        ui::fail(&format!("No se pudo instalar FabiClient.\n\n{}\n\n{}", reason, HELP));
         std::process::exit(1);
     }
 }
@@ -135,7 +135,7 @@ fn single_instance() -> Instance {
     use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
     use windows_sys::Win32::System::Threading::CreateMutexW;
 
-    let name = ui::wide("Local\\MillidaLauncherSetup");
+    let name = ui::wide("Local\\FabiClientSetup");
     // Windows system call: a named mutex, so two copies of the installer cannot run at once.
     let handle = unsafe { CreateMutexW(std::ptr::null(), 1, name.as_ptr()) };
     if handle.is_null() {

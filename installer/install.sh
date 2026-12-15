@@ -14,21 +14,20 @@ arch=$(uname -m 2>/dev/null || echo unknown)
 case "$os" in
 Linux)
 	case "$arch" in
-	x86_64 | amd64) name="millida-launcher-setup-linux-x86_64" ;;
-	aarch64 | arm64) name="millida-launcher-setup-linux-aarch64" ;;
-	*) fail "Millida Launcher is built for x86_64 and ARM64, but this machine is $arch. Contact us: millida.net/support" ;;
+	x86_64 | amd64) name="fabiclient-setup-linux-x86_64" ;;
+	aarch64 | arm64) name="fabiclient-setup-linux-aarch64" ;;
+	*) fail "FabiClient está compilado para x86_64 y ARM64, pero este equipo es $arch." ;;
 	esac
 	;;
 Darwin)
 	case "$arch" in
-	arm64 | aarch64) name="millida-launcher-setup-darwin-aarch64" ;;
-	x86_64) name="millida-launcher-setup-darwin-x86_64" ;;
-	*) fail "Unknown Mac processor: $arch. Contact us: millida.net/support" ;;
+	arm64 | aarch64) name="fabiclient-setup-darwin-aarch64" ;;
+	x86_64) name="fabiclient-setup-darwin-x86_64" ;;
+	*) fail "Procesador de Mac desconocido: $arch." ;;
 	esac
 	;;
 *)
-	fail "This system is not supported: $os. The Windows installer is at millida.net/launcher"
-	;;
+	fail "Este sistema no es compatible: $os." ;;
 esac
 
 if command -v curl >/dev/null 2>&1; then
@@ -36,7 +35,7 @@ if command -v curl >/dev/null 2>&1; then
 elif command -v wget >/dev/null 2>&1; then
 	fetch() { wget -q --https-only -O "$2" "$1"; }
 else
-	fail "curl or wget is required, but neither is installed"
+	fail "Se requiere curl o wget, pero ninguno está instalado."
 fi
 
 if command -v sha256sum >/dev/null 2>&1; then
@@ -44,20 +43,20 @@ if command -v sha256sum >/dev/null 2>&1; then
 elif command -v shasum >/dev/null 2>&1; then
 	digest() { shasum -a 256 "$1" | cut -d' ' -f1; }
 else
-	fail "sha256sum or shasum is required, but neither is installed"
+	fail "Se requiere sha256sum o shasum, pero ninguno está instalado."
 fi
 
-work=$(mktemp -d 2>/dev/null || mktemp -d -t millida-setup)
+work=$(mktemp -d 2>/dev/null || mktemp -d -t fabiclient-setup)
 trap 'rm -rf "$work"' EXIT INT TERM HUP
 
-echo "Downloading the Millida Launcher installer..."
-fetch "$base/$name" "$work/setup" || fail "The installer failed to download. Check your internet connection."
-fetch "$base/$name.sha256" "$work/setup.sha256" || fail "The installer checksum failed to download."
+echo "Descargando el instalador de FabiClient..."
+fetch "$base/$name" "$work/setup" || fail "No se pudo descargar el instalador. Verifica tu conexión a internet."
+fetch "$base/$name.sha256" "$work/setup.sha256" || fail "No se pudo descargar la suma de verificación del instalador."
 
 expected=$(cut -d' ' -f1 <"$work/setup.sha256")
 actual=$(digest "$work/setup")
-[ -n "$expected" ] || fail "The installer checksum is empty."
-[ "$expected" = "$actual" ] || fail "The installer downloaded corrupted. Run the installation again."
+[ -n "$expected" ] || fail "La suma de verificación del instalador está vacía."
+[ "$expected" = "$actual" ] || fail "El instalador se descargó dañado. Ejecuta la instalación nuevamente."
 
 chmod +x "$work/setup"
 "$work/setup"

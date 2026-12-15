@@ -36,8 +36,7 @@ export function MilliCreditsBuy() {
       await afterMilliCredits()
     } catch (e) {
       const text = apiErrorText(e, t('Не удалось купить запросы'))
-      const short = text === t('Не хватает рубинов')
-      showToast(text, 'error', undefined, short ? { label: t('К рубинам'), run: () => setScreen('rubies') } : undefined)
+      showToast(text, 'error')
     } finally {
       setBusy('')
     }

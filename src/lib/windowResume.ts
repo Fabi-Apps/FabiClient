@@ -10,8 +10,8 @@ const initDeepLinks = (pending?: string[]) =>
   void import('./deeplink').then((m) => m.initDeepLinks(pending)).catch((e) => console.error('[deeplink]', e))
 
 const SCREENS: readonly ScreenId[] = [
-  'play', 'premium', 'plus', 'builds', 'servers', 'mods', 'skins', 'rubies',
-  'friends', 'top', 'chat', 'hosting', 'playhub', 'settings',
+  'play', 'builds', 'servers', 'mods', 'skins',
+  'hosting', 'playhub', 'settings',
 ]
 
 export const resumeScreen = (s: string | null | undefined): ScreenId | null =>

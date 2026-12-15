@@ -36,7 +36,7 @@ function GameAccountStep() {
     <div className="login-form lg2-card">
       <LangPicker className="lg2-lang" />
       <div className="login-logo">
-        <img src="/millida-logo.svg" alt="" width={56} height={56} />
+        <img src="/fabiclient-logo.png" alt="FabiClient" width={56} height={56} />
       </div>
       <h1>{t('Игровой аккаунт')}</h1>
       <p className="sub">{t('Как будешь играть?')}</p>
@@ -132,11 +132,9 @@ export function Login({ on }: { on: boolean }) {
         <div className="login-form lg2-card">
           <LangPicker className="lg2-lang" />
           <div className="login-logo">
-            <img src="/millida-logo.svg" alt="" width={56} height={56} />
+            <img src="/fabiclient-logo.png" alt="FabiClient" width={56} height={56} />
           </div>
-          <h1>{t('Вход в Millida')}</h1>
-          {/* Одна строка вместо абзаца: остальное показывает сам поток входа —
-              код, «Открыть страницу», «Копировать ссылку» (аудит 22.09.2026). */}
+          <h1>FabiClient</h1>
           <p className="sub">{why === 'hosting' ? t('Свой сервер') : why === 'party' ? t('Играть с людьми — после входа') : t('Нет аккаунта — создастся при входе')}</p>
 
           <button
@@ -149,7 +147,6 @@ export function Login({ on }: { on: boolean }) {
             {why && !login.webBusy ? t('Войти через Telegram') : login.webLabel}
           </button>
           {why && !login.webBusy ? (
-            // Пришёл из лаунчера за сервером, а не выкинут сессией: можно вернуться, ничего не теряя.
             <button
               className="btn md secondary"
               data-track="login_hosting_back"
@@ -195,7 +192,6 @@ export function Login({ on }: { on: boolean }) {
                   {t('Отмена')}
                 </button>
               </div>
-              {/* Браузер открывается не всегда: адрес для ручного ввода кода обязан быть виден. */}
               {login.userCode ? <div className="login-reg">{t('Не открылось — {url}', { url: 'millida.net/auth/launcher' })}</div> : null}
             </div>
           ) : (
@@ -208,7 +204,7 @@ export function Login({ on }: { on: boolean }) {
 
           <div className="trust">
             <Icon id="i-shield" />
-            <span>{t('Пароль — только на сайте Millida')}</span>
+            <span>FabiClient · Minecraft</span>
           </div>
         </div>
         )}

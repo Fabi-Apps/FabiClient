@@ -1,13 +1,13 @@
 [package]
-name = "millida-setup"
+name = "fabiclient-setup"
 version = "1.0.0"
-description = "Установщик Millida Launcher"
+description = "Instalador de FabiClient"
 edition = "2021"
 license = "GPL-3.0-only"
 publish = false
 
 [[bin]]
-name = "MillidaLauncherSetup"
+name = "FabiClientSetup"
 path = "src/main.rs"
 
 [dependencies]

@@ -38,7 +38,7 @@ export function LobbyParty({ on, modeTitle }: { on: boolean; modeTitle: string |
   // Профиля нет (скрыт или не заведён) — в «Друзья», там поиск по нику.
   const invite = async () => {
     const slug = profileSlug()
-    if (!slug) return setScreen('friends')
+    if (!slug) return setScreen('play')
     const ok = await copyText('https://millida.net/u/' + encodeURIComponent(slug))
     if (!ok) return showToast(t('Не удалось скопировать'), 'error')
     setCopied(true)
@@ -120,7 +120,7 @@ export function LobbyParty({ on, modeTitle }: { on: boolean; modeTitle: string |
           </div>
         )
       })}
-      <button className="lobby-mate more" data-sound="nav" onClick={() => setScreen('friends')}>
+      <button className="lobby-mate more" data-sound="nav" onClick={() => setScreen('play')}>
         <span className="lobby-mate-head">
           <Icon id="i-users" />
         </span>

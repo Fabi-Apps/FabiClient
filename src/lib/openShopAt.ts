@@ -5,7 +5,7 @@ import { setScreen } from '../state/ui'
  * окно поверх экрана путало и листалось). Открыть магазин и доехать до раздела.
  */
 export function openShopAt(id = 'shop-pass') {
-  setScreen('rubies')
+  setScreen('skins')
   let tries = 0
   const go = () => {
     const el = document.getElementById(id)

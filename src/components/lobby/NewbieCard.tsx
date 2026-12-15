@@ -47,7 +47,7 @@ export function NewbieCard({ on }: { on?: boolean }) {
   useEffect(() => {
     if (!hello || readPref(HELLO_KEY, '') === '1') return
     writePref(HELLO_KEY, '1')
-    showToast(t('Привет! Добро пожаловать в Millida'))
+    showToast(t('Привет! Добро пожаловать в FabiClient'))
   }, [hello, t])
   useEffect(() => {
     if (!finished) return
@@ -56,7 +56,6 @@ export function NewbieCard({ on }: { on?: boolean }) {
   }, [finished])
 
   if (!signedIn || !view || state.hidden || gone || !steps.length) return null
-  // Свёрнутой карточка остаётся только после прохождения в этом сеансе; новичку с пройденным путём служба её не даёт.
   if (!live && !finished) return null
 
   const label: Record<NewbieId, string> = {
@@ -67,8 +66,8 @@ export function NewbieCard({ on }: { on?: boolean }) {
   }
   const go: Record<NewbieId, () => void> = {
     skin: () => setScreen('skins'),
-    friend: () => setScreen('friends'),
-    server: () => setScreen('friends'),
+    friend: () => setScreen('play'),
+    server: () => setScreen('servers'),
     claim: () => {},
   }
   const claimed = steps.filter((s) => s.claimed).length

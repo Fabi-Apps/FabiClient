@@ -142,7 +142,7 @@ export async function discordPresence(status?: string, server?: string | null): 
   const details = playing ? (label ? `Playing · ${label}` : 'In game') : 'In launcher'
   const addr = (session && session.server) || ''
   const place = (session && (session.serverName || session.server)) || server || ''
-  const state = playing && place ? `Server: ${place}` : nick ? `Nick: ${nick}` : 'Millida Launcher'
+  const state = playing && place ? `Server: ${place}` : nick ? `Nick: ${nick}` : 'FabiClient'
   // Версия сборки уезжает в ссылку: принимающий лаунчер иначе знает только
   // адрес и заходит тем, что у гостя выбрано сейчас.
   const joinUrl = playing && addr ? joinPageUrl(addr, (session && session.serverName) || null, pack && pack.version) : ''

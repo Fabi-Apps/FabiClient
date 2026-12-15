@@ -1292,8 +1292,8 @@ export function Settings({ on }: { on: boolean }) {
         <div className="s2-hero">
           {/* Раздел тестировщиков: семь быстрых нажатий на логотип — поле пина (lib/nyLab). */}
           <img
-            src="/millida-logo.svg"
-            alt=""
+            src="/fabiclient-logo.png"
+            alt="FabiClient"
             width={48}
             height={48}
             onClick={(e) => {
@@ -1303,7 +1303,7 @@ export function Settings({ on }: { on: boolean }) {
             }}
           />
           <span className="s2-hero-txt">
-            <b>Millida Launcher</b>
+            <b>FabiClient</b>
             <small>
               {upd
                 ? updStaged

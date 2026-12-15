@@ -6,22 +6,15 @@ import { HubTopTabs, Sidebar } from './components/Sidebar'
 import { useLayout } from './state/layout'
 import type { ScreenId } from './state/ui'
 import { LaunchToast, Toast } from './components/Toast'
-import { initChatScreen } from './state/chatScreen'
 // Screens are mounted only while open, and their chunks are prewarmed after boot
 // so switching tabs stays instant.
 import {
   Builds,
   ClassicHome,
-  Friends,
-  Top,
   Hosting,
-  Messages,
   Mods,
   PlayHub,
   Play,
-  Premium,
-  Plus,
-  Rubies,
   Servers,
   Settings,
   Skins,
@@ -30,7 +23,6 @@ import {
 // Раскладка «Классика» — выбор в настройках, у остальных её код не нужен.
 const ClassicSidebar = lazy(() => import('./components/ClassicSidebar').then((m) => ({ default: m.ClassicSidebar })))
 const InstancePage = lazy(() => import('./modals/InstancePage').then((m) => ({ default: m.InstancePage })))
-const ChestOpenHost = lazy(() => import('./components/daily/ChestOpen').then((m) => ({ default: m.ChestOpenHost })))
 // Kept out of the startup bundle: most sessions never open them, and each is mounted
 // on its first opening and stays mounted so the closing transition still plays.
 const ProjectModal = lazy(() => import('./modals/Project').then((m) => ({ default: m.ProjectModal })))
@@ -38,14 +30,10 @@ const NewBuildModal = lazy(() => import('./modals/NewBuild').then((m) => ({ defa
 const OnboardingModal = lazy(() => import('./modals/Onboarding').then((m) => ({ default: m.OnboardingModal })))
 import { gameStepPending, hasGameAccount, useFirstRun } from './state/firstRun'
 import { UpdateBanner } from './components/UpdateBanner'
-import { PartyHost } from './components/party/PartyHost'
-import { ChatNotify } from './components/ChatNotify'
 import {
   AccountAddModal,
   AccountManagerModal,
   BuildPicker,
-  BuyModal,
-  CallPanel,
   CommandPalette,
   ConfirmModal,
   CrashModal,
@@ -57,41 +45,26 @@ import {
   Login,
   MigrateBuildModal,
   LiveLog,
-  MilliDock,
   ModpackVersionsOverlay,
   MoveBuildsModal,
   PackCodeHost,
   PackKeyHost,
   PixelTip,
   PlayhubBar,
-  RewardHost,
-  GiftOpenHost,
-  GiftForHost,
-  RoomModals,
   ScreenshotsOverlay,
   ServerDetail,
   Tour,
   LagCard,
-  OgonekSkate,
   LobbyKeeper,
   McNewsModal,
   WallpaperLibrary,
-  WishWatch,
-  PayQrHost,
 } from './components/hosts'
 import { Installs } from './components/Installs'
 import { PackDrop } from './components/PackDrop'
 import { initInstalls, useInstalls } from './state/installs'
 import { syncNativeTexts } from './lib/nativeTexts'
-import { initCalls } from './state/call'
 import { loadProfileSettings } from './ipc/commands'
-import { pushChatNotify } from './state/chatNotify'
-import { notifyAudible, notifyShown } from './state/notifyPrefs'
-import { createPresenceMemo, presenceEvents, presenceText, presenceTitle } from './state/presenceNotify'
-import { initDesktopToasts, showAwayCard, showDesktopToast } from './lib/desktopToast'
-import { parseInvite } from './lib/invite'
-import { parseCallLog } from './lib/call/callLog'
-import { markPreview, parseMark } from './lib/waypointShare'
+import { initDesktopToasts } from './lib/desktopToast'
 import { effectiveNick, getAccount, getMillidaAccount, hydrateAccountsFromCore, restoreAccounts, useAccounts } from './state/accounts'
 import { startAccountsBridge } from './state/accountsBridge'
 import { markMillidaEver, millidaEver, useOnboarding } from './state/onboarding'
@@ -107,158 +80,19 @@ import { modalToClose, openLayers } from './lib/escClose'
 import { installModalFocus } from './lib/modalFocus'
 import { useWallpaper } from './state/wallpaper'
 import { loadLiveRating } from './state/servers'
-import { appendChatMessage, applyChatMessage, applyTypingPush, loadFriends, openRoomChat, useFriends } from './state/friends'
-import { bumpRoom, loadRooms, nickInRooms, roomById, useRooms, type VoiceMember } from './state/rooms'
-import type {
-  ChatAttachment,
-  ChatMessage,
-  ChatReaction,
-  ChatReplyPreview,
-  Friend,
-  FriendRequest,
-} from './state/friends'
-
-interface PolledMessage {
-  id?: string
-  from: string
-  fromNick?: string
-  text?: string
-  ts?: number
-  attachment?: ChatAttachment | null
-  replyTo?: ChatReplyPreview | null
-  reactions?: ChatReaction[]
-}
-
-/// Правка, удаление и реакция приходят целым сообщением с пометкой, чья это
-/// переписка: применяем только к открытой, остальное подтянет её загрузка.
-type PolledUpdate = ChatMessage & { peer: string }
-
-interface PolledRead {
-  userId: string
-  readAt: number
-}
-
-type PolledRoomMessage = PolledMessage & { roomId: string; id?: string; deleted?: boolean }
-
-interface RoomPoll {
-  roomMessages?: PolledRoomMessage[]
-  roomUpdates?: PolledRoomMessage[]
-  roomTyping?: { roomId: string; users: string[] }[]
-  roomVoice?: { roomId: string; members: VoiceMember[] }[]
-}
-
-/**
- * Дельта групп из общего опроса. Открытая группа получает сообщение в ленту,
- * закрытая — счётчик и карточку уведомления: то же поведение, что у лички,
- * потому что человеку всё равно, откуда пришло сообщение.
- */
-function applyRoomPoll(r: RoomPoll) {
-  const rooms = useRooms.getState()
-  ;(r.roomMessages || []).forEach((m) => {
-    const f = useFriends.getState()
-    const open = f.chatOpen && f.chatRoom === m.roomId
-    if (open) {
-      appendChatMessage({
-        id: m.id,
-        text: String(m.text || ''),
-        ts: m.ts,
-        from: m.from,
-        fromNick: m.fromNick,
-        attachment: m.attachment || null,
-        replyTo: m.replyTo || null,
-        reactions: m.reactions || [],
-      })
-      if (notifyAudible('room')) playSound('notify')
-      void api('/friends/rooms/' + encodeURIComponent(m.roomId) + '/read', { method: 'POST' }).catch(() => {})
-      bumpRoom(m.roomId, m.ts || Date.now(), false)
-      return
-    }
-    bumpRoom(m.roomId, m.ts || Date.now(), true)
-    const title = roomById(m.roomId)?.title || t('Группа')
-    const nick = m.fromNick || ''
-    pushChatNotify({
-      uid: m.roomId,
-      nick: title,
-      text: (nick ? nick + ': ' : '') + previewOf(m),
-      kind: 'room',
-      actionLabel: t('Открыть группу'),
-      action: () => void openRoomChat(m.roomId, title),
-    })
-    if (notifyShown('room')) {
-      const card = {
-        uid: m.roomId,
-        nick: title,
-        text: (nick ? nick + ': ' : '') + previewOf(m),
-        ts: m.ts || Date.now(),
-        kind: 'msg' as const,
-        open: 'room' as const,
-      }
-      showAwayCard(card, useGame.getState().list.length > 0)
-    }
-  })
-  ;(r.roomUpdates || []).forEach((u) => {
-    if (useFriends.getState().chatRoom === u.roomId) applyChatMessage(u as ChatMessage)
-  })
-  ;(r.roomVoice || []).forEach((v) => rooms.setVoice(v.roomId, v.members))
-  const f = useFriends.getState()
-  if (f.chatRoom) {
-    const mine = (r.roomTyping || []).find((t) => t.roomId === f.chatRoom)
-    polledRoomTypers = { roomId: f.chatRoom, users: mine?.users || [], at: Date.now() }
-    showRoomTypers(f.chatRoom)
-  }
-}
-
-let polledRoomTypers: { roomId: string; users: string[]; at: number } = { roomId: '', users: [], at: 0 }
-const pushedRoomTypers = new Map<string, Map<string, number>>()
-
-function showRoomTypers(roomId: string) {
-  const f = useFriends.getState()
-  if (f.chatRoom !== roomId) return
-  const now = Date.now()
-  // A poll snapshot only vouches for a typer as long as the server's typing flag lives.
-  const fresh = polledRoomTypers.roomId === roomId && now - polledRoomTypers.at < TYPING_FALLBACK_MS
-  const users = mergeTypers(fresh ? polledRoomTypers.users : [], pushedRoomTypers.get(roomId) || new Map<string, number>(), now)
-  f.set({ chatTypers: users.map((id) => nickInRooms(id) || t('Кто-то')) })
-}
-
-function applyRoomTypingPush(p: RoomTypingPush) {
-  const now = Date.now()
-  const hold = typingHoldMs(p.until, now)
-  const room = pushedRoomTypers.get(p.roomId) || new Map<string, number>()
-  for (const [id, until] of room) if (until <= now) room.delete(id)
-  room.set(p.from, now + hold)
-  pushedRoomTypers.set(p.roomId, room)
-  showRoomTypers(p.roomId)
-  setTimeout(() => showRoomTypers(p.roomId), hold + 50)
-}
-
-function previewOf(m: PolledMessage): string {
-  const text = String(m.text || '')
-  if (m.attachment?.kind === 'voice') return t('Голосовое сообщение')
-  if (m.attachment?.kind === 'image') return t('Картинка')
-  const call = parseCallLog(text)
-  if (call) return call.outcome === 'done' ? t('Звонок завершён') : t('Пропущенный звонок')
-  const mark = parseMark(text)
-  if (mark) return markPreview(mark)
-  return parseInvite(text) ? t('Приглашение на сервер') : text
-}
 import { refreshPlayStats, rememberServerName, serverNameFor, watchPlaytimeWhileRunning } from './state/playStats'
 import { claimJoin, watchJoinClaims } from './lib/joinClaim'
-import { quickJoin } from './lib/joinServer'
 import { findProfile, refreshProfiles } from './state/profiles'
 import { gameCrashData } from './lib/crashEvent'
 import { initMusic, startMusicAfterLogin, stopMusicNow } from './state/music'
-import { initSounds, playSound } from './lib/sound'
+import { initSounds } from './lib/sound'
 import { initUiTracking } from './lib/uiTrack'
 import { initWindowResume, windowReopened } from './lib/windowResume'
 import { initCli } from './lib/cli'
 import { initSessionKick } from './lib/sessionKick'
 import { initA11y } from './lib/a11y'
-import { initGameInvites } from './lib/gameInvite'
 import { initOverlayLink } from './lib/overlayLink'
-import { initStreakReminder } from './lib/streakReminder'
 import { initAutostart } from './lib/autostart'
-import { initStreakActivity } from './lib/streakActivity'
 import { useMods } from './state/mods'
 import { refreshMsAccounts } from './state/msLogin'
 import { enterApp, noAccountReason, showLogin } from './lib/session'
@@ -270,9 +104,7 @@ import { tryAutoHeal } from './lib/autoHeal'
 import { exitToastWithFps } from './lib/gfxFpsToast'
 import { sendCompatSignal } from './lib/compatSignal'
 import { syncRunningGame, useGame } from './state/game'
-import { watchPromo } from './state/promo'
 import { watchArcania2 } from './lib/arcaniaRelease'
-import { watchPromoServers } from './lib/promoServers'
 import { startLiveLog } from './components/liveLogStore'
 import { hideBoot } from './lib/boot'
 import { frontendReady } from './ipc/commands'
@@ -291,8 +123,6 @@ const checkOfflineEntry = () => import('./lib/offlineEntry').then((m) => m.check
 const START_RECHECKS = 5
 const START_FIRST_RECHECK_MS = 1500
 const START_RECHECK_MS = 10_000
-// Alt-tabbing 30k launchers must not turn into a wave of /friends requests on an ailing API.
-const FRIENDS_ON_VISIBLE_GAP_MS = 60_000
 
 const GAME_START_KEY = 'm-game-started-at'
 const readGameStart = (): number => {
@@ -319,87 +149,15 @@ let updater: typeof import('./lib/updater') | null = null
 const loadUpdater = () => import('./lib/updater').then((m) => (updater = m))
 const updateReady = () => !!updater && updater.updateReady()
 const installUpdateOnExit = () => (updater ? updater.installUpdateOnExit() : Promise.resolve(false))
-import { pickReplies, replyText } from './lib/bugReplies'
 import { BootUpdate } from './components/BootUpdate'
 import { Welcome } from './components/Welcome'
 import { useSlidingSegs } from './lib/slidingSegs'
-import { adoptRunningGame, beatAfterReconnect, gameSession, gameWindowNever, gameWindowShown, heartbeat, launchInProgress, ramMbFor, reconcileGameSession, setGameSession, updateSessionServer } from './lib/launch'
-import { POLL_BASE_MS, pollIntervalFrom } from './lib/pollPace'
-import { retryAfterFrom } from './lib/net/backoff'
-import { catchUpDelayMs, fallbackDelayMs, friendsPollDelayMs, friendsPollWait, pokeGate, safetyRefresh } from './lib/realtimePace'
-import {
-  isPresenceTracked,
-  isRealtimeLive,
-  onRealtime,
-  onRealtimeData,
-  onRealtimeLiveChange,
-  onPresenceModeChange,
-  onRealtimeSettled,
-  retainRealtime,
-} from './lib/realtime'
-import { initRealtimeRelay } from './lib/realtimeRelay'
-import {
-  TYPING_FALLBACK_MS,
-  mergeTypers,
-  readPresencePush,
-  readRoomTypingPush,
-  readTypingPush,
-  typingHoldMs,
-  withPresence,
-  type RoomTypingPush,
-} from './lib/friendsPush'
+import { adoptRunningGame, gameWindowNever, gameWindowShown, launchInProgress, ramMbFor, reconcileGameSession, setGameSession, updateSessionServer } from './lib/launch'
 import { hideLauncherToTray, initTray, restoreLauncher, restoreOnGameExit, trayCloseEnabled } from './lib/window'
-import { SESSION_EXPIRED_EVENT, api, hasMillidaAccount } from './lib/api'
+import { SESSION_EXPIRED_EVENT, hasMillidaAccount } from './lib/api'
 import { hasTauri, tauri } from './ipc/tauri'
 import type { UnlistenFn } from './ipc/tauri'
 import { syncLocaleFromPrefs, t, useT } from './i18n'
-
-function joinAction(f: Friend): (() => void) | undefined {
-  const addr = f.serverIp || ''
-  if (!addr) return undefined
-  const name = f.serverName || (f.nickname ? t('Сервер {nick}', { nick: f.nickname }) : t('Сервер друга'))
-  return () => {
-    rememberServerName(addr, name)
-    void quickJoin(addr, name).catch(() => {})
-  }
-}
-
-/// One card per batch, Steam-style: a poll tick that brings five friends online
-/// used to stack five toasts and five sounds.
-function announcePresence(list: Friend[], kind: 'play' | 'online') {
-  if (!list.length || !notifyShown(kind)) return
-  const head = list[0]
-  const card = {
-    uid: kind + ':' + head.userId,
-    nick: presenceTitle(list),
-    text: presenceText(list, kind),
-    ts: Date.now(),
-    kind,
-    nicks: list.map((f) => f.nickname || t('Друг')),
-    open: 'friends' as const,
-  }
-  if (showDesktopToast(card)) {
-    if (notifyAudible(kind)) playSound('notify')
-    return
-  }
-  const join = list.length === 1 && kind === 'play' ? joinAction(head) : undefined
-  pushChatNotify({
-    uid: card.uid,
-    nick: card.nick,
-    text: card.text,
-    kind,
-    actionLabel: join ? t('Зайти к нему') : t('Открыть друзей'),
-    action: join || (() => gotoScreen('friends')),
-  })
-}
-
-const presenceMemo = createPresenceMemo()
-
-function notifyPresence(before: Friend[], now: Friend[]) {
-  const { started, cameOnline } = presenceEvents(before, now, presenceMemo)
-  announcePresence(started, 'play')
-  announcePresence(cameOnline, 'online')
-}
 
 /** Пока грузится кусок экрана — серые строки, а не пустое окно под шапкой. */
 /// Sits inside the screens' Suspense boundary, so it mounts only once the new screen's code has
@@ -451,7 +209,6 @@ export function App() {
       if (mode?.emergency) void import('./lib/emergencyMode').then((m) => m.enterEmergencyMode())
     })
     installErrorHandlers()
-    initChatScreen()
     void initAccent()
     void initDensity()
     initTray()
@@ -471,37 +228,10 @@ export function App() {
     initCli()
     initSessionKick()
     initA11y()
-    initGameInvites()
     initOverlayLink()
     initInstalls()
     syncNativeTexts()
-    // Сборки обновляются только при «Играть» (владелец 08.10.2026: фоновая докачка мешала) — initPackAutoUpdate не запускаем.
-    const releaseRealtime = retainRealtime()
-    const stopRelay = initRealtimeRelay()
-    initCalls()
-    const stopPromo = watchPromo()
     const stopArcania2 = watchArcania2(() => void import('./components/arcania/ArcaniaCard').then((m) => m.warmArcaniaCover()))
-    const stopStreakReminder = initStreakReminder()
-    // Its own chunk: the startup set is at its size budget (scripts/check-startup-budget.mjs).
-    let stopPlusReminder: (() => void) | null = null
-    let plusReminderOff = false
-    void import('./lib/plusReminder')
-      .then((m) => {
-        if (!plusReminderOff) stopPlusReminder = m.initPlusReminder()
-      })
-      .catch(() => {})
-    const stopStreakActivity = initStreakActivity()
-    const stopPromoServers = watchPromoServers()
-    let stopGiftWatch: (() => void) | null = null
-    let giftWatchOff = false
-    void import('./state/giftWatch')
-      .then((m) => {
-        if (!giftWatchOff) stopGiftWatch = m.initGiftWatch()
-      })
-      .catch((err) => console.warn('[gifts] watch', err))
-    // The update never holds the start: screens warm up at once, the check runs next to them,
-    // and only a release the manifest calls critical takes the window over (updater.ts).
-    // По одному, в простое и после первого движения мыши; на слабом ПК — только два самых вероятных.
     preloadScreens(
       () => useUi.getState().screen,
       () => currentDeviceTier() === 'low' || liteOn(),
@@ -511,12 +241,9 @@ export function App() {
       void m.bootUpdate()
     })
     const updPoll = setInterval(() => updater?.pollUpdate(), 1_800_000)
-    // The launcher can sit in the tray longer than an MC token lives, so refresh
-    // near-expiry accounts periodically.
     const msPoll = setInterval(() => {
       void refreshMsAccounts()
     }, 1_800_000)
-    let friendsAskedAt = -FRIENDS_ON_VISIBLE_GAP_MS
     const onVisible = () => {
       if (document.hidden) {
         void flushPrefs()
@@ -524,15 +251,8 @@ export function App() {
         return
       }
       setLauncherIdleMemory(false)
-      if (performance.now() - friendsAskedAt >= FRIENDS_ON_VISIBLE_GAP_MS) {
-        friendsAskedAt = performance.now()
-        void loadFriends()
-      }
-      heartbeat()
     }
     document.addEventListener('visibilitychange', onVisible)
-    // В трее и под игрой окно для WebView2 остаётся видимым, visibilitychange не
-    // приходит: кэши вебвью отдаются игре и тогда, но не на каждый alt-tab.
     let idleMemory = 0
     const offIdleMemory = onRenderGate(() => {
       window.clearTimeout(idleMemory)
@@ -547,22 +267,25 @@ export function App() {
     const onLeave = () => void flushPrefs()
     window.addEventListener('pagehide', onLeave)
     const safety = setTimeout(hideBoot, 4000)
-    // The "logged in at least once" flag lives in the durable prefs file, so the
-    // disk copy has to land before boot decides whether this account may skip login.
-    // No way in without a Millida account (owner 27.10.2026: no guest mode, sign-in only).
-    // The browser preview (dev only) has neither the core nor a sign-in.
-    const preview = import.meta.env.DEV && !hasTauri()
-    // Решение о входе ничего не стирает: showLogin только открывает экран входа (lib/session).
-    // «Не смогли проверить» — не «сессии нет» (04.11.2026: «разлогинивает»): ядро не ответило
-    // или хранилище на миг занято (антивирус) — спрашиваем ещё, а не уводим на вход.
-    // Оболочка уже открыта, пока ядро молчало: при подтверждении сессии только догружаем данные.
+    const webMode = !hasTauri()
+    const wantLogin = webMode && new URLSearchParams(location.search).get('login') === '1'
     let entered = false
     const decide = (check: SessionCheck, rechecks: number) => {
+      if (webMode && !wantLogin) {
+        if (!getAccount()) {
+          useAccounts.getState().add({ id: 'fabi-local', nick: 'Fabi', kind: 'offline' })
+        }
+        try {
+          localStorage.setItem('m-onb-done', '1')
+        } catch {}
+        enterApp(entered)
+        entered = true
+        return
+      }
       const acc = getAccount()
       const millida = getMillidaAccount()
       if (millida) markMillidaEver()
-      // Ядро не ответило: сессия, скорее всего, жива — открываем лаунчер сразу и переспрашиваем в фоне.
-      if (!preview && millida && check === 'failed') {
+      if (!webMode && millida && check === 'failed') {
         if (!entered) {
           entered = true
           enterApp()
@@ -570,17 +293,17 @@ export function App() {
         if (rechecks < START_RECHECKS) window.setTimeout(() => void refreshSessionState().then((c) => decide(c, rechecks + 1)), rechecks ? START_RECHECK_MS : START_FIRST_RECHECK_MS)
         return
       }
-      if (!preview && millida && !hasMillidaAccount() && rechecks === 0) {
+      if (!webMode && millida && !hasMillidaAccount() && rechecks === 0) {
         window.setTimeout(() => void refreshSessionState().then((c) => decide(c, 1)), START_FIRST_RECHECK_MS)
         return
       }
-      if (millida && !hasMillidaAccount() && !preview) {
+      if (millida && !hasMillidaAccount() && !webMode) {
         showLogin('start-no-session')
         showToast(t('Сессия истекла — войди заново'), 'error')
         void checkOfflineEntry()
-      } else if (!millida && !preview) {
+      } else if (!millida && !webMode) {
         showLogin(noAccountReason(millidaEver()))
-        if (acc) showToast(t('Войди в аккаунт Millida — это нужно один раз'), 'error')
+        if (acc) showToast(t('Войди в аккаунт FabiClient — это нужно один раз'), 'error')
         void checkOfflineEntry()
       } else if (acc && gameStepPending() && !hasGameAccount()) {
         useUi.getState().setLogged(false)
@@ -593,17 +316,12 @@ export function App() {
     void Promise.all([initSecrets(), hydratePrefs(), hydrateAccountsFromCore()]).then(([check, , fromCore]) => {
       clearTimeout(safety)
       syncLocaleFromPrefs()
-      // Список аккаунтов стёрт вместе с хранилищем вебвью — берём копию с диска; сессии её
-      // игровых аккаунтов спрашиваем заново (первый вопрос был по пустому списку).
-      // The core's list differs from this window's copy (the game changed it while no window was open): sessions are asked again too.
       if (restoreAccounts() || fromCore) void refreshSessionState()
       decide(check, 0)
       void refreshProfiles()
       loadLiveRating()
       warmHeads(useAccounts.getState().list.filter((x) => !x.avatar).map((x) => x.nick))
-      // Каталог — своим куском сборки, не в стартовом: тянем его после загрузки.
       void import('./components/catalog/siteStore').then((m) => m.warmCatalog()).catch(() => {})
-      void loadFriends()
       void refreshGameNick()
       void refreshMsAccounts()
       void flushNativeCrashes()
@@ -614,17 +332,7 @@ export function App() {
       watchHeap()
     })
     return () => {
-            stopRelay()
-      stopPromo()
       stopArcania2()
-      stopStreakReminder()
-      plusReminderOff = true
-      stopPlusReminder?.()
-      stopStreakActivity()
-      stopPromoServers()
-      giftWatchOff = true
-      stopGiftWatch?.()
-      releaseRealtime()
       clearInterval(updPoll)
       clearInterval(msPoll)
       document.removeEventListener('visibilitychange', onVisible)
@@ -741,61 +449,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    const screen = safetyRefresh({
-      load: () => Promise.all([loadFriends(), loadRooms()]),
-      allowed: () => !document.hidden && useUi.getState().screen === 'friends',
-      live: isRealtimeLive,
-      hidden: () => document.hidden,
-    })
-    const t = setInterval(screen.tick, 30000)
-    const offFriends = onRealtime('friends', screen.poke)
-    const offPresence = onRealtime('presence', screen.poke)
-    return () => {
-      clearInterval(t)
-      offFriends()
-      offPresence()
-    }
-  }, [])
-
-  useEffect(() => {
-    // The backend keeps a friend online for 60s after the last beat, so beating
-    // faster than 45s is pointless; hidden windows only slow down, never stop.
-    let lastBeat = 0
-    const beat = setInterval(() => {
-      const quiet = document.hidden && !gameSession()
-      if (Date.now() - lastBeat < (quiet ? 55000 : 45000)) return
-      lastBeat = Date.now()
-      void reconcileGameSession().then(() => heartbeat('lobby'))
-    }, 15000)
-    const t0 = setTimeout(() => heartbeat('lobby'), 1500)
-    let settledBeat: ReturnType<typeof setTimeout> | undefined
-    const offSettled = onRealtimeSettled(() => {
-      clearTimeout(settledBeat)
-      settledBeat = setTimeout(() => {
-        if (isPresenceTracked()) beatAfterReconnect()
-      }, catchUpDelayMs())
-    })
-    // A rollback or a grant without socket presence hands the beat back to HTTP right away.
-    const offPresenceMode = onPresenceModeChange((tracked) => {
-      if (tracked) {
-        beatAfterReconnect()
-        return
-      }
-      lastBeat = Date.now()
-      void reconcileGameSession().then(() => heartbeat('lobby'))
-    })
-    // Once the socket is gone the server keeps the player online only until the last
-    // presence mark is a minute old, so the HTTP beat has to take over well before that.
-    let dropTimer: ReturnType<typeof setTimeout> | undefined
-    const offLive = onRealtimeLiveChange((live) => {
-      clearTimeout(dropTimer)
-      if (live) return
-      dropTimer = setTimeout(() => {
-        if (isPresenceTracked()) return
-        lastBeat = Date.now()
-        void reconcileGameSession().then(() => heartbeat('lobby'))
-      }, 10_000 + fallbackDelayMs())
-    })
+    void reconcileGameSession()
     void syncRunningGame().then(adoptRunningGame)
     let unlisten: (() => void) | null = null
     const onGameStarted = () => {
@@ -841,13 +495,9 @@ export function App() {
         showToast(t('Игра «{name}» закрыта', { name: profile }))
         return
       }
-      // Одиночный мир (сервер в журнале не появился) — раз в день зовём друга на свой сервер.
-      const exitServer = gameSession()?.server
-      if (calm) void import('./state/afterGame').then((m) => m.afterGameExit(exitServer))
       gameStartedAt = 0
       storeGameStart(0)
       setGameSession(null)
-      heartbeat('lobby')
       void refreshPlayStats()
       if (restoreOnGameExit()) restoreLauncher()
       void exitToastWithFps(profile)
@@ -907,13 +557,6 @@ export function App() {
     })
     return () => {
       window.removeEventListener('millida-game-started', onGameStarted)
-      clearInterval(beat)
-      clearTimeout(t0)
-      clearTimeout(dropTimer)
-      clearTimeout(settledBeat)
-      offSettled()
-      offPresenceMode()
-      offLive()
       if (unlisten) unlisten()
       stopJoinClaims()
       offHostWatch()
@@ -924,253 +567,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    let stopped = false
-    // The cursor survives a restart, so messages that arrived while the
-    // launcher was closed still show up as unread instead of silently landing
-    // in history.
-    const CURSOR = 'm-poll-since'
-    let since = Number(localStorage.getItem(CURSOR)) || Date.now()
-    let firstPass = true
-    let timer: ReturnType<typeof setTimeout>
-    // Частоту задаёт сервер: установленный лаунчер живёт у игрока днями, и
-    // жёсткое значение в клиенте нельзя пересмотреть без выпуска версии.
-    let serverPollMs = POLL_BASE_MS
-    let failures = 0
-    let retryAfterMs = 0
-    let waited = false
-    // Refocusing the window wakes the loop early; a second loop next to one still
-    // waiting on the long poll would fetch the same messages and notify twice.
-    let inFlight = false
-    const seenMessages = new Set<string>()
-    const loop = async () => {
-      if (stopped || inFlight) return
-      inFlight = true
-      if (hasMillidaAccount()) {
-        try {
-          const r = await api('/friends/poll?wait=' + friendsPollWait(isRealtimeLive()) + '&since=' + since)
-          serverPollMs = pollIntervalFrom(r.nextPollMs)
-          waited = r.waited === true
-          failures = 0
-          since = r.now || Date.now()
-          localStorage.setItem(CURSOR, String(since))
-          if (r.presence) {
-            const before = useFriends.getState().friends
-            useFriends.getState().set({ friends: r.presence })
-            if (!firstPass) notifyPresence(before, r.presence)
-          }
-          if (r.requests) {
-            const seen = new Set(useFriends.getState().reqIn.map((x) => x.id))
-            const incoming: FriendRequest[] = r.requests.incoming || []
-            useFriends.getState().set({ reqIn: incoming, reqOut: r.requests.outgoing || [] })
-            if (!firstPass)
-              incoming
-                .filter((x) => !seen.has(x.id))
-                .forEach((x) =>
-                  pushChatNotify({
-                    uid: x.userId || x.id,
-                    nick: x.nickname || t('Игрок'),
-                    text: t('Хочет добавить тебя в друзья'),
-                    kind: 'request',
-                    actionLabel: t('Открыть заявки'),
-                    action: () => setScreen('friends'),
-                  }),
-                )
-          }
-          ;(r.messages || []).forEach((m: PolledMessage) => {
-            if (m.id && seenMessages.has(m.id)) return
-            if (m.id) seenMessages.add(m.id)
-            if (seenMessages.size > 500) seenMessages.delete(seenMessages.values().next().value as string)
-            const f = useFriends.getState()
-            if (f.chatOpen && f.chatWith === m.from) {
-              appendChatMessage({
-                id: m.id,
-                text: String(m.text || ''),
-                ts: m.ts,
-                attachment: m.attachment || null,
-                replyTo: m.replyTo || null,
-                reactions: m.reactions || [],
-              })
-              if (notifyAudible('msg')) playSound('notify')
-              void api('/friends/chat/' + encodeURIComponent(m.from) + '/read', { method: 'POST' }).catch(() => {})
-            } else {
-              const nick = m.fromNick || f.friends.find((x) => x.userId === m.from)?.nickname || ''
-              pushChatNotify({ uid: m.from, nick, text: previewOf(m) })
-              // While the game holds the screen, the launcher's own toast is
-              // invisible — the card has to go over the game instead.
-              if (notifyShown('msg')) {
-                const card = {
-                  uid: m.from,
-                  nick,
-                  text: previewOf(m),
-                  ts: m.ts || Date.now(),
-                  kind: 'msg' as const,
-                  open: 'chat' as const,
-                }
-                showAwayCard(card, useGame.getState().list.length > 0)
-              }
-            }
-          })
-          ;(r.updates || []).forEach((u: PolledUpdate) => {
-            if (useFriends.getState().chatWith === u.peer) applyChatMessage(u)
-          })
-          applyRoomPoll(r)
-          const chat = useFriends.getState()
-          if (chat.chatWith) {
-            const mine = (r.reads || []).find((x: PolledRead) => x.userId === chat.chatWith)
-            if (mine) chat.set({ chatPeerReadAt: mine.readAt })
-            chat.set({ chatTyping: (r.typing || []).includes(chat.chatWith) })
-          }
-          firstPass = false
-        } catch (e) {
-          failures += 1
-          waited = false
-          retryAfterMs = retryAfterFrom(e) ?? 0
-        }
-      }
-      inFlight = false
-      // Retry-After сервера (503/429) — нижняя граница паузы.
-      const pause = Math.max(
-        friendsPollDelayMs(isRealtimeLive(), serverPollMs, failures, document.hidden, Math.random, waited),
-        failures > 0 ? retryAfterMs : 0,
-      )
-      timer = setTimeout(loop, pause)
-      if (gate.take()) fire()
-    }
-    const fire = () => {
-      if (stopped) return
-      clearTimeout(timer)
-      timer = setTimeout(loop, 0)
-    }
-    const gate = pokeGate(() => inFlight, fire)
-    const offPoke = onRealtime('friends', gate.poke)
-    const offPresencePoke = onRealtime('presence', gate.poke)
-    const offPresenceData = onRealtimeData('presence', (data) => {
-      const u = readPresencePush(data)
-      if (!u) return
-      const before = useFriends.getState().friends
-      const next = withPresence(before, u)
-      if (!next) {
-        gate.poke()
-        return
-      }
-      useFriends.getState().set({ friends: next })
-      notifyPresence(before, next)
-    })
-    const offTyping = onRealtimeData('friends', (data) => {
-      const typing = readTypingPush(data)
-      if (typing) applyTypingPush(typing)
-    })
-    const offRoomTyping = onRealtimeData('rooms', (data) => {
-      const typing = readRoomTypingPush(data)
-      if (typing) applyRoomTypingPush(typing)
-    })
-    let fallback: ReturnType<typeof setTimeout> | undefined
-    const offLive = onRealtimeLiveChange((live) => {
-      clearTimeout(fallback)
-      if (!live) fallback = setTimeout(gate.poke, fallbackDelayMs())
-    })
-    const wake = () => {
-      if (document.hidden || inFlight || isRealtimeLive()) return
-      clearTimeout(timer)
-      timer = setTimeout(loop, 200)
-    }
-    document.addEventListener('visibilitychange', wake)
-    timer = setTimeout(loop, 3000)
-    return () => {
-      stopped = true
-      clearTimeout(timer)
-      clearTimeout(fallback)
-      offPoke()
-      offPresencePoke()
-      offPresenceData()
-      offTyping()
-      offRoomTyping()
-      offLive()
-      document.removeEventListener('visibilitychange', wake)
-    }
-  }, [])
-
-  useEffect(() => {
     if (logged) startMusicAfterLogin()
-  }, [logged])
-
-  // "Fixed in version X" for the player's own bug reports: asked once per start, a while after login so it does not compete with the boot.
-  useEffect(() => {
-    if (!logged) return
-    let off = false
-    const timer = setTimeout(() => {
-      if (!hasMillidaAccount()) return
-      void api('/bug-reports/me/replies')
-        .then((r) => {
-          const items = off ? [] : pickReplies(r?.items)
-          items.forEach((it, i) =>
-            setTimeout(() => {
-              showToast(replyText({ kind: 'fixed', workaround: null, version: it.version }, t), 'ok', undefined, {
-                label: t('Обновиться'),
-                run: () => void loadUpdater().then((m) => m.checkForUpdate(true)),
-              })
-            }, i * 8000),
-          )
-          if (items.length) {
-            void api('/bug-reports/me/replies/seen', { method: 'POST', body: JSON.stringify({ ids: items.map((x) => x.id) }) }).catch(() => {})
-          }
-        })
-        .catch(() => {})
-    }, 20_000)
-    return () => {
-      off = true
-      clearTimeout(timer)
-    }
-  }, [logged])
-
-  // A burned SBP link of the last day (разбор денег 29.11.2026): one toast with "Новая ссылка" a while after login.
-  // The service hands each unpaid payment out once, so a restart does not repeat it.
-  useEffect(() => {
-    if (!logged) return
-    let off = false
-    const timer = setTimeout(() => {
-      if (!hasMillidaAccount()) return
-      void import('./lib/unfinishedPay')
-        .then(({ fetchUnfinishedPay, openFreshLink, unfinishedSum }) => fetchUnfinishedPay().then((p) => ({ p, openFreshLink, unfinishedSum })))
-        .then(({ p, openFreshLink, unfinishedSum }) => {
-          if (off || !p) return
-          showToast(t('Оплата на {sum} ₽ не завершена', { sum: unfinishedSum(p.amountKopecks) }), 'ok', undefined, {
-            label: t('Новая ссылка'),
-            run: () => void openFreshLink(p.topupId).catch(() => showToast(t('Не получилось открыть оплату'), 'error')),
-          })
-        })
-        .catch(() => {})
-    }, 25_000)
-    return () => {
-      off = true
-      clearTimeout(timer)
-    }
-  }, [logged])
-
-  // PLUS lapsed and the balance covers it: one toast with an explicit "Продлить с баланса" (the service never charges the wallet by itself while the SBP binding is alive).
-  useEffect(() => {
-    if (!logged) return
-    let off = false
-    const timer = setTimeout(() => {
-      if (!hasMillidaAccount()) return
-      void import('./lib/plusRenew')
-        .then(({ fetchRenewOffer, renewFromWallet }) => fetchRenewOffer().then((o) => ({ o, renewFromWallet })))
-        .then(({ o, renewFromWallet }) => {
-          if (off || !o) return
-          showToast(t('PLUS не продлён. Продлить с баланса за {sum} ₽?', { sum: Math.round(o.priceKopecks / 100).toLocaleString('ru-RU') }), 'ok', undefined, {
-            label: t('Продлить с баланса'),
-            run: () =>
-              void renewFromWallet()
-                .then(() => showToast(t('PLUS продлён'), 'ok'))
-                .catch(() => showToast(t('Не удалось продлить'), 'error')),
-          })
-        })
-        .catch(() => {})
-    }, 30_000)
-    return () => {
-      off = true
-      clearTimeout(timer)
-    }
   }, [logged])
 
   useEffect(() => {
@@ -1236,16 +633,6 @@ export function App() {
                   {classic ? <ClassicHome on /> : <Play on />}
                 </Guard>
               )}
-              {screen === 'premium' && (
-                <Guard what="PLUS">
-                  <Premium on />
-                </Guard>
-              )}
-              {screen === 'plus' && (
-                <Guard what="PLUS">
-                  <Plus on />
-                </Guard>
-              )}
               {screen === 'builds' && (
                 <Guard what="Сборки">
                   <Builds on />
@@ -1264,26 +651,6 @@ export function App() {
               {screen === 'skins' && (
                 <Guard what="Экран скинов">
                   <Skins on />
-                </Guard>
-              )}
-              {screen === 'rubies' && (
-                <Guard what="Магазин">
-                  <Rubies on />
-                </Guard>
-              )}
-              {screen === 'friends' && (
-                <Guard what="Друзья">
-                  <Friends on />
-                </Guard>
-              )}
-              {screen === 'top' && (
-                <Guard what="Топ">
-                  <Top on />
-                </Guard>
-              )}
-              {screen === 'chat' && (
-                <Guard what="Сообщения">
-                  <Messages on />
                 </Guard>
               )}
               {screen === 'hosting' && (
@@ -1312,7 +679,6 @@ export function App() {
         )}
         {/* 3D-персонаж лобби переживает уход с главной: возврат без пересборки сцены. */}
         <LobbyKeeper />
-        <MilliDock />
         <ImportModal />
         <MoveBuildsModal />
         {projectMounted && (
@@ -1327,7 +693,6 @@ export function App() {
         )}
         <AccountAddModal />
         <AccountManagerModal />
-        <BuyModal />
         <ScreenshotsOverlay />
         <ModpackVersionsOverlay />
         <MigrateBuildModal />
@@ -1336,16 +701,11 @@ export function App() {
         <DepPlanModal />
         <ServerModsModal />
         <PackCodeHost />
-        <PartyHost />
         <CrashModal />
         <BisectWizard />
         <LagCard />
-        <OgonekSkate />
         <LiveLog />
         <ServerDetail />
-        <ChatNotify />
-        <CallPanel />
-        <RoomModals />
         {/* Mounted last: it asks on top of any other modal, and DOM order breaks
             ties between equal z-index values. */}
         <McNewsModal />
@@ -1363,15 +723,7 @@ export function App() {
         <PackDrop />
         <LaunchToast />
         <Toast />
-        <RewardHost />
-        <GiftOpenHost />
-        <GiftForHost />
-        <PayQrHost />
-        <Suspense fallback={null}>
-          <ChestOpenHost />
-        </Suspense>
         <PixelTip />
-        <WishWatch />
       </div>
     </>
   )

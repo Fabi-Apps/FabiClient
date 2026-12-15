@@ -27,10 +27,9 @@ export async function installedPack(slug: string | null, profiles: Profile[]): P
   return null
 }
 
-/** Страница премиум-сборки: там оформляют доступ и ставят. */
 export function openPremiumPack(id: string) {
   useLobby.setState({ premiumTarget: id })
-  setScreen('premium')
+  setScreen('playhub')
 }
 
 /**

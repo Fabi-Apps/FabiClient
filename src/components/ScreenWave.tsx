@@ -26,13 +26,7 @@ const TONE: Record<ScreenId, [string, string]> = {
   builds: ['#155f2a', '#3fbf5c'],
   mods: ['#155f2a', '#3fbf5c'],
   servers: ['#155f2a', '#3fbf5c'],
-  premium: ['#7a4a06', '#f2b23a'],
-  plus: ['#7a4a06', '#f2b23a'],
-  rubies: ['#8a1030', '#ff4d6d'],
   skins: ['#1c5a8f', '#4cb8f5'],
-  friends: ['#2d2f6b', '#7b82ff'],
-  top: ['#7a4a06', '#f2b23a'],
-  chat: ['#2d2f6b', '#7b82ff'],
   hosting: ['#0f5a3a', '#35d49a'],
   settings: ['#23272b', '#5d6670'],
 }
@@ -113,7 +107,7 @@ export function ScreenWave() {
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ tone?: string; flash?: string } | undefined>).detail
-      const [tone, flash] = TONE.premium
+      const [tone, flash] = ['#7a4a06', '#f2b23a']
       run(d?.tone || tone, d?.flash || flash)
     }
     window.addEventListener(WAVE_EVENT, on)

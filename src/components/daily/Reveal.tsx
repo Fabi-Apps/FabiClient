@@ -243,7 +243,7 @@ export function Reveal({
             onDone()
             if (toChests) {
               useDaily.getState().setModal(false)
-              useUi.getState().setScreen('rubies')
+              useUi.getState().setScreen('skins')
             }
           }}
         >

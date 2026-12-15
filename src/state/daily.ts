@@ -276,8 +276,7 @@ export const useDaily = create<DailyState>((set, get) => ({
     } catch (e) {
       trackFailure('daily_restore', e)
       const text = apiErrorText(e, t('Не удалось вернуть огонёк'))
-      const short = text === t('Не хватает рубинов')
-      showToast(text, 'error', undefined, short ? { label: t('К рубинам'), run: () => setScreen('rubies') } : undefined)
+      showToast(text, 'error')
       await get().load()
       return false
     } finally {
@@ -302,8 +301,7 @@ export const useDaily = create<DailyState>((set, get) => ({
       trackFailure('season_pass_buy', e)
       if (!showMoneyError(e)) {
         const text = apiErrorText(e, t('Не удалось открыть пропуск'))
-        const short = apiErrorStatus(e) === 400 || text === t('Не хватает рубинов')
-        showToast(text, 'error', undefined, short ? { label: t('К рубинам'), run: () => setScreen('rubies') } : undefined)
+        showToast(text, 'error')
       }
       return false
     } finally {

@@ -61,7 +61,7 @@ function handle(raw: string) {
     // поэтому рядом всегда настоящий адрес, а запоминаем имя только после «да».
     const label = name === addr ? `«${addr}»` : `«${name}» (${addr})`
     void uiConfirm(t('Запустить игру и зайти на сервер {server}?', { server: label }), {
-      title: 'Millida',
+      title: 'FabiClient',
       confirmLabel: t('Запустить'),
       danger: false,
     }).then((ok) => {
@@ -91,7 +91,7 @@ function handle(raw: string) {
       return
     }
     void uiConfirm(t('Запустить сборку «{name}»?', { name: profile }), {
-      title: 'Millida',
+      title: 'FabiClient',
       confirmLabel: t('Запустить'),
       danger: false,
     }).then((ok) => {
@@ -156,7 +156,7 @@ function handle(raw: string) {
     setScreen('builds')
     const title = q.get('name') || slug
     void uiConfirm(title === slug ? t('Установить сборку «{name}»?', { name: slug }) : t('Установить сборку «{name}» ({slug})?', { name: title, slug }), {
-      title: 'Millida',
+      title: 'FabiClient',
       confirmLabel: t('Установить'),
       danger: false,
     }).then((ok) => {
@@ -191,23 +191,20 @@ function handle(raw: string) {
     return
   }
   if (action === 'shop') {
-    // millida://shop/shards (host `shop`, rest `shards`) or millida:///shop/shards (rest `shop/shards`).
     const parts = rest.split('/').filter(Boolean)
     wantShopSection((parts[0] === 'shop' ? parts[1] : parts[0]) || '')
-    setScreen('rubies')
+    setScreen('skins')
     return
   }
-  if (action === 'friends') {
-    setScreen('friends')
+  if (action === 'friends' || action === 'chat' || action === 'call') {
+    setScreen('play')
     return
   }
   if (action === 'party') {
     const code = normalizePartyCode(rest || q.get('code') || '')
     if (!partyCodeOk(code)) return
-    // Any web page can fire a millida:// link, and a party shares voice, so joining asks first.
-    // Ребёнку не нужен код: одна строка, одна кнопка, после входа — «{ник} с тобой» (владелец 06.12.2026).
     void uiConfirm(t('Друг зовёт в компанию'), {
-      title: 'Millida',
+      title: 'FabiClient',
       confirmLabel: t('Войти'),
       danger: false,
     }).then((ok) => {
@@ -225,43 +222,8 @@ function handle(raw: string) {
   }
   if (action === 'invite') {
     rememberInviteCode(rest || q.get('code') || '')
-    setScreen('friends')
-    pickFriendsTab('invite')
+    setScreen('play')
     return
-  }
-  // The website hands off to the launcher for anything the browser cannot do:
-  // opening a specific conversation and placing a call. Without a target id
-  // these fall back to the friends screen rather than doing nothing.
-  if (action === 'chat') {
-    const uid = rest || q.get('user') || ''
-    setScreen('friends')
-    if (uid) void openChatFromLink(uid).catch(() => {})
-    return
-  }
-  if (action === 'call') {
-    const uid = rest || q.get('user') || ''
-    setScreen('friends')
-    if (!uid) return
-    // Звоним только друзьям и называем их по нику из списка друзей: ник из
-    // ссылки мог подсунуть кто угодно (аудит 24.09.2026).
-    const find = () => useFriends.getState().friends.find((f) => f.userId === uid)
-    // При холодном старте список друзей ещё не загружен.
-    void (find() ? Promise.resolve() : loadFriends().catch(() => {})).then(() => {
-      const friend = find()
-      if (!friend) {
-        showToast(t('Позвонить по ссылке можно только другу'), 'error')
-        return
-      }
-      const nick = friend.nickname || ''
-      // Any web page can fire a millida:// link, so calling someone asks first.
-      void uiConfirm(t('Позвонить {nick}?', { nick: nick || t('этому игроку') }), {
-        title: 'Millida',
-        confirmLabel: t('Позвонить'),
-        danger: false,
-      }).then((ok) => {
-        if (ok) void callFriend(uid, nick).catch(() => {})
-      })
-    })
   }
 }
 
@@ -291,7 +253,7 @@ async function launchFromShortcut(profile: string, quickplay: string | null, key
   if (!trusted) {
     const what = world ? t('мир «{name}»', { name: world }) : server ? t('сервер {addr}', { addr: server }) : null
     const ok = await uiConfirm(what ? t('Запустить сборку «{name}» и зайти в {target}?', { name: profile, target: what }) : t('Запустить сборку «{name}»?', { name: profile }), {
-      title: 'Millida',
+      title: 'FabiClient',
       confirmLabel: t('Запустить'),
       danger: false,
     })

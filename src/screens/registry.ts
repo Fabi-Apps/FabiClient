@@ -11,16 +11,10 @@ export const PRELOAD_GAP_MS = 400
 // Imports are shared with lazy() so a prewarmed chunk is reused, not fetched twice.
 const loaders = {
   play: () => import('./Play'),
-  premium: () => import('./Premium'),
-  plus: () => import('./Plus'),
   builds: () => import('./Builds'),
   servers: () => import('./Servers'),
   mods: () => import('./Mods'),
   skins: () => import('./Skins'),
-  rubies: () => import('./Rubies'),
-  friends: () => import('./Friends'),
-  top: () => import('./Top'),
-  chat: () => import('./Messages'),
   hosting: () => import('./Hosting'),
   playhub: () => import('./PlayHub'),
   settings: () => import('../modals/Settings'),
@@ -40,16 +34,10 @@ function open<K extends ScreenId>(id: K): ReturnType<(typeof loaders)[K]> {
 // нельзя импортировать из App, иначе всё лобби уезжает в стартовый бандл.
 export const ClassicHome = lazy(() => import('./ClassicHome').then((m) => ({ default: m.ClassicHome })))
 export const Play = lazy(() => open('play').then((m) => ({ default: m.Play })))
-export const Premium = lazy(() => open('premium').then((m) => ({ default: m.Premium })))
-export const Plus = lazy(() => open('plus').then((m) => ({ default: m.Plus })))
 export const Builds = lazy(() => open('builds').then((m) => ({ default: m.Builds })))
 export const Servers = lazy(() => open('servers').then((m) => ({ default: m.Servers })))
 export const Mods = lazy(() => open('mods').then((m) => ({ default: m.Mods })))
 export const Skins = lazy(() => open('skins').then((m) => ({ default: m.Skins })))
-export const Rubies = lazy(() => open('rubies').then((m) => ({ default: m.Rubies })))
-export const Friends = lazy(() => open('friends').then((m) => ({ default: m.Friends })))
-export const Top = lazy(() => open('top').then((m) => ({ default: m.Top })))
-export const Messages = lazy(() => open('chat').then((m) => ({ default: m.Messages })))
 export const Hosting = lazy(() => open('hosting').then((m) => ({ default: m.Hosting })))
 export const PlayHub = lazy(() => open('playhub').then((m) => ({ default: m.PlayHub })))
 export const Settings = lazy(() => open('settings').then((m) => ({ default: m.Settings })))
@@ -59,25 +47,15 @@ export function preloadScreen(id: ScreenId) {
   void open(id).catch(() => started.delete(id))
 }
 
-/**
- * В каком порядке заходят на экраны (телеметрия 26.10.2026, просмотры за двое суток):
- * лобби, библиотека, магазин, скины, друзья — 93% всех просмотров; остальные редкие.
- */
 export const PRELOAD_ORDER: readonly ScreenId[] = [
   'play',
   'playhub',
-  'rubies',
   'skins',
-  'friends',
   'settings',
-  'chat',
   'hosting',
-  'top',
   'servers',
   'mods',
   'builds',
-  'plus',
-  'premium',
 ]
 
 /** Сколько экранов подгружать вперёд на слабом ПК: остальные откроются по требованию. */

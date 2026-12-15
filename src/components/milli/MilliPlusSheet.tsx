@@ -246,7 +246,7 @@ export function MilliPlusSheet() {
         onClick={() => {
           closeSheet()
           closeMilli()
-          useUi.getState().setScreen('plus')
+          useUi.getState().setScreen('skins')
         }}
       >
         {t('Что ещё даёт PLUS · отмена в любой день')}

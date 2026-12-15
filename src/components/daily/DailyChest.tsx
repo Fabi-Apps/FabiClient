@@ -101,7 +101,7 @@ export function DailyChest({
     return (
       <>
         <HubTile
-          kind="daily"
+          kind="wardrobe"
           className={className}
           daily={{
             title: t('Ежедневный бонус'),

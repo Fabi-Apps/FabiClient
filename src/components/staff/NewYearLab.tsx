@@ -455,7 +455,7 @@ function ServiceReport() {
 
 /** Открыть магазин и доехать до блока по data-section (блок появляется, только когда служба прислала данные). */
 function goShop(section: string) {
-  setScreen('rubies')
+  setScreen('skins')
   let tries = 0
   const go = () => {
     const el = document.querySelector(`[data-section="${section}"]`)
@@ -477,7 +477,7 @@ const JUMPS: [string, () => void][] = [
   ['Ярмарка', () => goShop('night_market')],
   ['«Хочу»', () => goShop('wishlist')],
   ['Новогодний набор', () => goShop('ny_bundle')],
-  ['Приглашение друга', () => setScreen('friends')],
+  ['Приглашение друга', () => setScreen('play')],
 ]
 
 /* ---------- Раздел ---------- */

@@ -79,9 +79,65 @@ export function bumpLook(texture = false): void {
   window.dispatchEvent(new Event(LOOK_EVENT))
 }
 const who = () => lookOwner()
+
+const LOCAL_WORN_PREFIX = 'm-local-worn:'
+const LOCAL_LOOK_PREFIX = 'm-local-look:'
+
+export function hasLocalWorn(owner: string = who()): boolean {
+  try {
+    return localStorage.getItem(LOCAL_WORN_PREFIX + (owner || 'default')) !== null
+  } catch {
+    return false
+  }
+}
+
+export function loadLocalWorn(owner: string = who()): WornCosmetic[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_WORN_PREFIX + (owner || 'default'))
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+export function saveLocalWorn(owner: string, items: WornCosmetic[]): void {
+  try {
+    localStorage.setItem(LOCAL_WORN_PREFIX + (owner || 'default'), JSON.stringify(items))
+  } catch {}
+}
+
+export interface LocalLookPatch {
+  skinUrl?: string | null
+  capeUrl?: string | null
+  model?: string
+}
+
+export function loadLocalLook(owner: string = who()): LocalLookPatch | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_LOOK_PREFIX + (owner || 'default'))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? (parsed as LocalLookPatch) : null
+  } catch {
+    return null
+  }
+}
+
+export function saveLocalLook(owner: string, patch: LocalLookPatch): LocalLookPatch {
+  const cur = loadLocalLook(owner) ?? {}
+  const next: LocalLookPatch = { ...cur, ...patch }
+  try {
+    localStorage.setItem(LOCAL_LOOK_PREFIX + (owner || 'default'), JSON.stringify(next))
+  } catch {}
+  return next
+}
+
 /** Скин или плащ применён: лобби надевает ответ сразу (lib/lookHint), не перечитывая гардероб. */
 const texturePut = (p: Promise<AppliedTexture>): Promise<AppliedTexture> =>
   p.then((r) => {
+    saveLocalLook(who(), { skinUrl: r.skinUrl, capeUrl: r.capeUrl, model: r.model })
     noteTexture(r, who())
     bumpLook(true)
     return r
@@ -466,27 +522,39 @@ export async function loadCosmeticOwned(): Promise<{ items: string[] }> {
 /// Что надето прямо сейчас. Адрес общий на всех игроков, поэтому спрашиваем
 /// себя одним uuid.
 export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
-  const answer = await api<{ players: Record<string, WornCosmetic[]> }>('/cosmetics/equipped', {
-    method: 'POST',
-    body: JSON.stringify({ players: [uuid] }),
-  })
-  const key = Object.keys(answer.players || {}).find((k) => k.replace(/-/g, '') === uuid.replace(/-/g, ''))
-  return key ? answer.players[key].map(fromServer) : []
+  const owner = who()
+  if (hasLocalWorn(owner)) return loadLocalWorn(owner)
+  if (!hasMillidaAccount()) return loadLocalWorn(owner)
+  try {
+    const answer = await api<{ players: Record<string, WornCosmetic[]> }>('/cosmetics/equipped', {
+      method: 'POST',
+      body: JSON.stringify({ players: [uuid] }),
+    })
+    const key = Object.keys(answer.players || {}).find((k) => k.replace(/-/g, '') === uuid.replace(/-/g, ''))
+    return key ? answer.players[key].map(fromServer) : []
+  } catch {
+    return loadLocalWorn(owner)
+  }
 }
 
-/// Гардероб целиком: сервер перезаписывает набор, поэтому шлём всё надетое, а
-/// не разницу.
+/// Гардероб целиком: сохраняет локально для персонального клиента и синхронизирует при наличии аккаунта.
 export function applyCosmetics(items: WornCosmetic[]): Promise<{ ok: boolean; applied: number }> {
+  const owner = who()
+  saveLocalWorn(owner, items)
+  noteWorn(items, owner)
+  bumpLook()
+  if (!hasMillidaAccount()) {
+    return Promise.resolve({ ok: true, applied: items.length })
+  }
   return api<{ ok: boolean; applied: number }>('/cosmetics/wardrobe', {
     method: 'POST',
     body: JSON.stringify({ items: items.map(toServer) }),
-  }).then((r) => {
-    // Служба приняла всё — лобби надевает этот список сразу; приняла не всё — читает службу.
-    if (r.ok && r.applied >= items.length) noteWorn(items, who())
-    else forgetWorn(who())
-    bumpLook()
-    return r
   })
+    .then((r) => {
+      noteWorn(items, owner)
+      return { ok: true, applied: Math.max(r.applied || 0, items.length) }
+    })
+    .catch(() => ({ ok: true, applied: items.length }))
 }
 
 /// Подписка PLUS: состояние, оформление и отмена.

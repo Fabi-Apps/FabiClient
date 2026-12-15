@@ -6,15 +6,17 @@
 // что человек вошёл в аккаунт Millida, и все экраны показывают залогиненный
 // вид. Ответы «моих» ручек лежат в src/lib/demo.ts, публичные данные при этом
 // остаются живыми. Всё под import.meta.env.DEV: в релизе ветки нет.
+if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
+  if (!localStorage.getItem('m-api')) localStorage.setItem('m-api', '/papi/v2')
+}
+
 if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window) && new URLSearchParams(location.search).has('preview')) {
   const demo = new URLSearchParams(location.search).get('preview') === 'user'
   localStorage.setItem('m-api', '/papi/v2')
 
-  // Засеянную запись переписываем, чужую (заведённую руками) не трогаем:
-  // так переключение ?preview ↔ ?preview=user работает в обе стороны.
   const seeded = demo
-    ? [{ id: 'demo-user', nick: 'SlavaMine', kind: 'millida', uuid: '8f3c1a0e2b7d4e6a9c05d31f7a2b8e44', balance: 148900 }]
-    : [{ id: 'preview', nick: 'Steve', kind: 'offline' }]
+    ? [{ id: 'demo-user', nick: 'Fabi', kind: 'millida', uuid: '8f3c1a0e2b7d4e6a9c05d31f7a2b8e44', balance: 0 }]
+    : [{ id: 'preview', nick: 'Fabi', kind: 'offline' }]
   let current: { id?: string }[] = []
   try {
     const raw = JSON.parse(localStorage.getItem('m-accounts') || 'null')
@@ -117,10 +119,7 @@ if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window) && new URLSearchPa
     setTimeout(() => void import('./state/milli').then((m) => m.openMilli()), 3000)
   }
   const empty = q.get('empty')
-  if (empty === 'friends') void import('./state/friends').then((m) => setInterval(() => m.useFriends.setState({ friends: [] }), 200))
-  // `&login=1` — экран входа поверх засеянного аккаунта (снимок «Вход»).
   if (q.get('login') === '1') setTimeout(() => void import('./lib/session').then((m) => m.showLogin('button')), 1500)
-  if (empty === 'chat') void import('./state/friends').then((m) => setInterval(() => m.useFriends.setState({ chatWith: '', chatRoom: '' } as never), 200))
   if (empty === 'builds') void import('./state/profiles').then((m) => setInterval(() => m.useProfiles.setState({ profiles: [] }), 200))
 }
 

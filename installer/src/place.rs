@@ -8,17 +8,17 @@ use std::process::{Command, Stdio};
 use crate::install::home_dir;
 
 #[cfg(target_os = "linux")]
-const DESKTOP_FILE: &str = "millida-launcher.desktop";
+const DESKTOP_FILE: &str = "fabiclient.desktop";
 
-/// The launcher registers millida:// links, and on Linux nothing but the desktop
+/// The launcher registers fabiclient:// links, and on Linux nothing but the desktop
 /// entry tells the system that. Without it a login link from the site opens
 /// nowhere, which the deb package does not suffer from.
 #[cfg(target_os = "linux")]
-const SCHEME: &str = "x-scheme-handler/millida";
+const SCHEME: &str = "x-scheme-handler/fabiclient";
 
 /// An AppImage mounts itself through libfuse 2. Arch, Ubuntu 22.04+ and Fedora
 /// ship only fuse3, and there the launcher died a second after start while the
-/// stub had already printed «Готово» (1.10.2026: Linux kept 20–25 % of visitors
+/// stub had already printed «Listo» (1.10.2026: Linux kept 20–25 % of visitors
 /// against 80 % on Windows). Without the library the runtime is told to unpack
 /// itself instead; NO_CLEANUP keeps the unpacked copy, so only the first start
 /// after a reboot pays for it, and APPIMAGE stays set for the updater.
@@ -54,21 +54,21 @@ pub fn place(payload: &Path, workspace: &Path) -> Result<PathBuf, String> {
     use std::os::unix::fs::PermissionsExt;
 
     let home = home_dir()?;
-    let dir = home.join(".local").join("share").join("millida-launcher");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("не создать папку {}: {}", dir.display(), e))?;
+    let dir = home.join(".local").join("share").join("fabiclient");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("no se pudo crear la carpeta {}: {}", dir.display(), e))?;
 
-    let target = dir.join("MillidaLauncher.AppImage");
-    let staged = dir.join("MillidaLauncher.AppImage.new");
+    let target = dir.join("FabiClient.AppImage");
+    let staged = dir.join("FabiClient.AppImage.new");
     // Deletes only our own unfinished .AppImage.new file.
     let _ = std::fs::remove_file(&staged);
-    std::fs::copy(payload, &staged).map_err(|e| format!("не записать {}: {}", staged.display(), e))?;
+    std::fs::copy(payload, &staged).map_err(|e| format!("no se pudo escribir {}: {}", staged.display(), e))?;
     std::fs::set_permissions(&staged, std::fs::Permissions::from_mode(0o755))
-        .map_err(|e| format!("не выставить права на {}: {}", staged.display(), e))?;
+        .map_err(|e| format!("no se pudieron asignar permisos a {}: {}", staged.display(), e))?;
     // Replaces the old copy in one step and keeps the inode of a running one
     // alive, so an update never leaves the user without a launcher.
     std::fs::rename(&staged, &target).map_err(|e| {
         let _ = std::fs::remove_file(&staged);
-        format!("не заменить {}: {}", target.display(), e)
+        format!("no se pudo reemplazar {}: {}", target.display(), e)
     })?;
 
     let icon = extract_icon(&target, workspace, &dir);
@@ -124,12 +124,12 @@ fn extract(appimage: &Path, stage: &Path, pattern: &str) -> Option<()> {
 #[cfg(target_os = "linux")]
 fn write_desktop_entry(home: &Path, target: &Path, icon: Option<&Path>, extract: bool) -> Result<(), String> {
     let dir = home.join(".local").join("share").join("applications");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("не создать папку {}: {}", dir.display(), e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("no se pudo crear la carpeta {}: {}", dir.display(), e))?;
     let staged = dir.join(format!("{}.new", DESKTOP_FILE));
-    std::fs::write(&staged, desktop_entry(target, icon, extract)).map_err(|e| format!("не записать ярлык: {}", e))?;
+    std::fs::write(&staged, desktop_entry(target, icon, extract)).map_err(|e| format!("no se pudo crear el acceso directo: {}", e))?;
     std::fs::rename(&staged, dir.join(DESKTOP_FILE)).map_err(|e| {
         let _ = std::fs::remove_file(&staged);
-        format!("не записать ярлык: {}", e)
+        format!("no se pudo crear el acceso directo: {}", e)
     })
 }
 
@@ -137,12 +137,12 @@ fn write_desktop_entry(home: &Path, target: &Path, icon: Option<&Path>, extract:
 pub fn desktop_entry(target: &Path, icon: Option<&Path>, extract: bool) -> String {
     let icon = icon
         .map(|path| path.to_string_lossy().to_string())
-        .unwrap_or_else(|| "millida-launcher".to_string());
+        .unwrap_or_else(|| "fabiclient".to_string());
     let mut entry = String::from("[Desktop Entry]\n");
     entry.push_str("Type=Application\n");
     entry.push_str("Version=1.0\n");
-    entry.push_str("Name=Millida Launcher\n");
-    entry.push_str("Comment=Лаунчер Minecraft от Millida\n");
+    entry.push_str("Name=FabiClient\n");
+    entry.push_str("Comment=Launcher de Minecraft FabiClient\n");
     // The menu starts the launcher without the stub, so the fallback has to live
     // in the entry itself: `env` is the portable way to set variables in Exec.
     let prefix = if extract {
@@ -156,7 +156,7 @@ pub fn desktop_entry(target: &Path, icon: Option<&Path>, extract: bool) -> Strin
     entry.push_str("Terminal=false\n");
     entry.push_str("Categories=Game;\n");
     entry.push_str("StartupNotify=true\n");
-    entry.push_str("StartupWMClass=Millida Launcher\n");
+    entry.push_str("StartupWMClass=FabiClient\n");
     entry.push_str(&format!("MimeType={};\n", SCHEME));
     entry
 }
@@ -194,7 +194,7 @@ pub fn place(payload: &Path, workspace: &Path) -> Result<PathBuf, String> {
     let stage = workspace.join("stage");
     // Cleans our own temporary stage folder in the work folder.
     let _ = std::fs::remove_dir_all(&stage);
-    std::fs::create_dir_all(&stage).map_err(|e| format!("не создать папку распаковки: {}", e))?;
+    std::fs::create_dir_all(&stage).map_err(|e| format!("no se pudo crear la carpeta de extracción: {}", e))?;
     // The system tar unpacks the downloaded .app archive into a temporary folder.
     let status = Command::new("/usr/bin/tar")
         .arg("-xzf")
@@ -202,14 +202,14 @@ pub fn place(payload: &Path, workspace: &Path) -> Result<PathBuf, String> {
         .arg("-C")
         .arg(&stage)
         .status()
-        .map_err(|e| format!("не запустить распаковку: {}", e))?;
+        .map_err(|e| format!("no se pudo iniciar la descompresión: {}", e))?;
     if !status.success() {
-        return Err("архив с программой не распаковался".into());
+        return Err("no se pudo descomprimir el archivo de la aplicación".into());
     }
     let app = find_app(&stage)?;
     let name = app
         .file_name()
-        .ok_or_else(|| "в архиве нет программы".to_string())?
+        .ok_or_else(|| "no hay ninguna aplicación en el archivo".to_string())?
         .to_os_string();
 
     let root = applications_dir()?;
@@ -221,7 +221,7 @@ pub fn place(payload: &Path, workspace: &Path) -> Result<PathBuf, String> {
         // to land, the user keeps a working launcher instead of none.
         // The old copy of the app is not deleted. It is renamed to .old-<pid> and removed after the swap worked.
         std::fs::rename(&target, &backup)
-            .map_err(|e| format!("не убрать прежнюю версию из {}: {}", root.display(), e))?;
+            .map_err(|e| format!("no se pudo mover la versión anterior de {}: {}", root.display(), e))?;
     }
     match move_in(&app, &target) {
         Ok(()) => {
@@ -256,22 +256,22 @@ fn move_in(app: &Path, target: &Path) -> Result<(), String> {
         .arg(app)
         .arg(target)
         .status()
-        .map_err(|e| format!("не запустить копирование: {}", e))?;
+        .map_err(|e| format!("no se pudo iniciar la copia: {}", e))?;
     if status.success() {
         Ok(())
     } else {
-        Err(format!("не скопировать программу в {}", target.display()))
+        Err(format!("no se pudo copiar la aplicación a {}", target.display()))
     }
 }
 
 #[cfg(target_os = "macos")]
 fn find_app(stage: &Path) -> Result<PathBuf, String> {
-    let entries = std::fs::read_dir(stage).map_err(|e| format!("не прочитать распакованное: {}", e))?;
+    let entries = std::fs::read_dir(stage).map_err(|e| format!("no se pudo leer la carpeta extraída: {}", e))?;
     entries
         .flatten()
         .map(|entry| entry.path())
         .find(|path| path.extension().is_some_and(|ext| ext == "app"))
-        .ok_or_else(|| "в архиве нет программы .app".to_string())
+        .ok_or_else(|| "no se encontró la aplicación .app en el archivo".to_string())
 }
 
 /// /Applications is the expected home, but it belongs to the machine: on a
@@ -284,14 +284,14 @@ fn applications_dir() -> Result<PathBuf, String> {
         return Ok(shared);
     }
     let own = home_dir()?.join("Applications");
-    std::fs::create_dir_all(&own).map_err(|e| format!("не создать папку {}: {}", own.display(), e))?;
+    std::fs::create_dir_all(&own).map_err(|e| format!("no se pudo crear la carpeta {}: {}", own.display(), e))?;
     Ok(own)
 }
 
 #[cfg(target_os = "macos")]
 fn writable(dir: &Path) -> bool {
     // Creates an empty test file in the target folder (/Applications) to see if we can write there. It is deleted right away.
-    let probe = dir.join(format!(".millida-setup-{}", std::process::id()));
+    let probe = dir.join(format!(".fabiclient-setup-{}", std::process::id()));
     match std::fs::File::create(&probe) {
         Ok(_) => {
             let _ = std::fs::remove_file(&probe);
@@ -340,10 +340,10 @@ pub fn launch(target: &Path) -> Result<(), String> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("не запустить лаунчер: {}", e))?;
+        .map_err(|e| format!("no se pudo iniciar el launcher: {}", e))?;
 
     // A spawned process is not a started launcher: an AppImage that cannot
-    // mount exits within a second, and «Готово» over a dead process is the
+    // mount exits within a second, and «Listo» over a dead process is the
     // silent failure this check exists for. The launcher itself never exits
     // this fast; `open` on macOS does, with status 0.
     #[cfg(target_os = "macos")]
@@ -355,7 +355,7 @@ pub fn launch(target: &Path) -> Result<(), String> {
         if let Ok(Some(status)) = child.try_wait() {
             if !status.success() {
                 return Err(format!(
-                    "лаунчер закрылся сразу после запуска ({}). На Arch поставьте fuse2: sudo pacman -S fuse2, на Ubuntu — libfuse2",
+                    "el launcher se cerró inmediatamente después de iniciar ({}). En Arch instala fuse2: sudo pacman -S fuse2, en Ubuntu — libfuse2",
                     status
                 ));
             }
@@ -370,21 +370,21 @@ mod tests {
 
     #[test]
     fn desktop_entry_quotes_paths_and_registers_links() {
-        let entry = desktop_entry(Path::new("/home/игрок с пробелом/app.AppImage"), None, false);
+        let entry = desktop_entry(Path::new("/home/jugador con espacio/app.AppImage"), None, false);
         let cases: &[(&str, &str)] = &[
             (
-                "Exec=\"/home/игрок с пробелом/app.AppImage\" %u",
-                "путь с пробелом обязан быть в кавычках, иначе ярлык не запускается",
+                "Exec=\"/home/jugador con espacio/app.AppImage\" %u",
+                "la ruta con espacios debe ir entre comillas, o el acceso directo no arranca",
             ),
             (
-                "MimeType=x-scheme-handler/millida;",
-                "без схемы ссылки входа с сайта открывать нечем",
+                "MimeType=x-scheme-handler/fabiclient;",
+                "sin el esquema no hay forma de abrir los enlaces de inicio desde la web",
             ),
-            ("Icon=millida-launcher", "без иконки берётся имя из темы, а не пустая строка"),
-            ("Terminal=false", "лаунчер не консольный: с Terminal=true открывается лишнее окно"),
+            ("Icon=fabiclient", "sin icono se toma el nombre del tema y no una cadena vacía"),
+            ("Terminal=false", "el launcher no es de consola: con Terminal=true se abre una ventana extra"),
         ];
         for (needle, why) in cases {
-            assert!(entry.contains(needle), "{}: в ярлыке нет {}", why, needle);
+            assert!(entry.contains(needle), "{}: falta {} en el acceso directo", why, needle);
         }
     }
 
@@ -393,7 +393,7 @@ mod tests {
         let entry = desktop_entry(Path::new("/opt/app.AppImage"), Some(Path::new("/opt/icon.png")), false);
         assert!(
             entry.contains("Icon=/opt/icon.png"),
-            "распакованная иконка обязана попадать в ярлык, иначе меню показывает заглушку"
+            "el icono extraído debe quedar en el acceso directo, si no el menú muestra un marcador vacío"
         );
     }
 
@@ -402,24 +402,24 @@ mod tests {
         let entry = desktop_entry(Path::new("/opt/app.AppImage"), None, true);
         assert!(
             entry.contains("Exec=env APPIMAGE_EXTRACT_AND_RUN=1 NO_CLEANUP=1 \"/opt/app.AppImage\" %u"),
-            "без libfuse.so.2 ярлык обязан запускать AppImage с распаковкой, иначе он молча не стартует: {}",
+            "sin libfuse.so.2 el acceso directo debe iniciar AppImage con extracción o fallará en silencio: {}",
             entry
         );
         let plain = desktop_entry(Path::new("/opt/app.AppImage"), None, false);
-        assert!(plain.contains("Exec=\"/opt/app.AppImage\" %u"), "с FUSE ярлык прежний: {}", plain);
+        assert!(plain.contains("Exec=\"/opt/app.AppImage\" %u"), "con FUSE el acceso directo no cambia: {}", plain);
     }
 
     #[test]
     fn fuse2_needs_library_and_device() {
-        let dir = std::env::temp_dir().join(format!("millida-fuse-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fabiclient-fuse-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let lib = dir.join("libfuse.so.2");
         let dev = dir.join("fuse");
-        assert!(!has_fuse2_in(&[lib.as_path()], &dev), "ничего нет — FUSE нет");
+        assert!(!has_fuse2_in(&[lib.as_path()], &dev), "no hay nada — no hay FUSE");
         std::fs::write(&lib, b"").unwrap();
-        assert!(!has_fuse2_in(&[lib.as_path()], &dev), "библиотека без /dev/fuse не монтирует");
+        assert!(!has_fuse2_in(&[lib.as_path()], &dev), "la librería sin /dev/fuse no puede montar");
         std::fs::write(&dev, b"").unwrap();
-        assert!(has_fuse2_in(&[lib.as_path()], &dev), "библиотека и устройство — FUSE есть");
+        assert!(has_fuse2_in(&[lib.as_path()], &dev), "librería y dispositivo — FUSE disponible");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -428,7 +428,7 @@ mod tests {
         assert_eq!(
             quote_exec(Path::new("/home/a\"b/app")),
             "\"/home/a\\\"b/app\"",
-            "кавычка в пути обязана экранироваться: иначе ярлык обрывается на середине команды"
+            "las comillas en la ruta deben escaparse o el comando se corta a la mitad"
         );
     }
 }

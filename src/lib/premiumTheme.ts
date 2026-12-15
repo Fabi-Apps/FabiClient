@@ -173,7 +173,6 @@ export const usePremiumTheme = create<PremiumState>((set, get) => ({
   },
   requestPlus: (t) => {
     set({ wantPlus: t })
-    useUi.getState().setScreen('rubies')
   },
 }))
 

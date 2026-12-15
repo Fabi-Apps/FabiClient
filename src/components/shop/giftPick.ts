@@ -39,6 +39,6 @@ export const openProductGift = (name: string, want: GiftWant) => openGiftPicker(
 /** «Подарить» у друга: магазин открывается, а выбор друга при подарке пропускается — получатель уже известен. */
 export function giftToFriend(friend: GiftTarget) {
   useGiftPick.setState({ preset: { friend, at: Date.now() } })
-  setScreen('rubies')
+  setScreen('skins')
   showToast(t('Выбери вещь и нажми «Подарить» — она уйдёт {nick}', { nick: friend.nickname }), 'ok', false)
 }

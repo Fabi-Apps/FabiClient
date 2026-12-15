@@ -66,7 +66,7 @@ export function GiftPickerHost() {
               data-track="gift_pick_add_friends"
               onClick={() => {
                 close()
-                setScreen('friends')
+                setScreen('play')
               }}
             >
               {t('К друзьям')}

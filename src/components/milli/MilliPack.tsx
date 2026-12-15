@@ -76,7 +76,7 @@ const play = (name: string) => (hasTauri() ? realLaunch(name) : startPrelaunch(n
  *  читались как «нужна подписка» даже у подписчика PLUS (обращения 13.11.2026). */
 export function openPlus() {
   closeMilli()
-  setScreen('plus')
+  setScreen('skins')
 }
 
 /**

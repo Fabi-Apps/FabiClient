@@ -70,7 +70,7 @@ pub const PLATFORM_KEY: &str = "darwin-x86_64";
     all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")),
     all(target_os = "macos", any(target_arch = "aarch64", target_arch = "x86_64"))
 )))]
-compile_error!("для этой платформы лаунчер не собирается — стаб ставить нечего");
+compile_error!("el launcher no se compila para esta plataforma — no hay nada que instalar");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Build {
@@ -82,41 +82,41 @@ pub struct Build {
 }
 
 pub fn check_url(raw: &str) -> Result<Url, String> {
-    let parsed = Url::parse(raw.trim()).map_err(|_| format!("непонятный адрес: {}", raw))?;
+    let parsed = Url::parse(raw.trim()).map_err(|_| format!("dirección no válida: {}", raw))?;
     if parsed.scheme() != "https" {
-        return Err(format!("адрес не по https: {}", raw));
+        return Err(format!("la dirección no usa https: {}", raw));
     }
     if !parsed.username().is_empty() || parsed.password().is_some() {
-        return Err(format!("в адресе есть логин или пароль: {}", raw));
+        return Err(format!("la dirección contiene usuario o contraseña: {}", raw));
     }
     if parsed.port().is_some() {
-        return Err(format!("адрес с нестандартным портом: {}", raw));
+        return Err(format!("dirección con puerto no estándar: {}", raw));
     }
     let Some(Host::Domain(host)) = parsed.host() else {
-        return Err(format!("адрес не с наших серверов: {}", raw));
+        return Err(format!("la dirección no pertenece a nuestros servidores: {}", raw));
     };
     let host = host.to_ascii_lowercase();
     let allowed = ALLOWED
         .iter()
         .any(|(name, prefix)| *name == host && parsed.path().starts_with(prefix));
     if !allowed {
-        return Err(format!("адрес не с наших серверов: {}", raw));
+        return Err(format!("la dirección no pertenece a nuestros servidores: {}", raw));
     }
     Ok(parsed)
 }
 
 pub fn parse(doc: &str) -> Result<Build, String> {
     let value: serde_json::Value =
-        serde_json::from_str(doc).map_err(|e| format!("список сборок не разобран: {}", e))?;
+        serde_json::from_str(doc).map_err(|e| format!("no se pudo analizar la lista de compilaciones: {}", e))?;
     let version = value["version"].as_str().unwrap_or("").trim().trim_start_matches('v').to_string();
     if version.is_empty() {
-        return Err("в списке сборок нет версии".into());
+        return Err("falta la versión en la lista de compilaciones".into());
     }
     let entry = &value["platforms"][PLATFORM_KEY];
     let url = entry["url"].as_str().unwrap_or("").trim().to_string();
     let signature = entry["signature"].as_str().unwrap_or("").trim().to_string();
     if url.is_empty() || signature.is_empty() {
-        return Err(format!("в списке сборок нет сборки под {}", PLATFORM_KEY));
+        return Err(format!("no hay compilación disponible para {} en la lista", PLATFORM_KEY));
     }
     check_url(&url)?;
     let mirror = entry["mirror"].as_str().map(str::trim).filter(|m| check_url(m).is_ok()).map(str::to_string);
@@ -138,7 +138,7 @@ mod tests {
         );
         assert!(
             parse(&doc).is_err(),
-            "сборка под чужую платформу обязана отклоняться, иначе стаб скачает неисполняемый файл"
+            "una compilación de otra plataforma debe rechazarse, si no el instalador descargaría un archivo no ejecutable"
         );
     }
 
@@ -151,7 +151,7 @@ mod tests {
         for url in MANIFEST_URLS.iter().filter(|u| **u != GITHUB_MANIFEST_URL) {
             assert!(
                 url.contains("/v2/"),
-                "источник {} лежит вне канала v2 — он подписан другим ключом",
+                "la fuente {} está fuera del canal v2 — está firmada con otra clave",
                 url
             );
         }
@@ -162,11 +162,11 @@ mod tests {
     #[test]
     fn pubkey_matches_launcher_config() {
         let config = include_str!("../../src-tauri/tauri.conf.json");
-        let value: serde_json::Value = serde_json::from_str(config).expect("tauri.conf.json должен читаться");
-        let launcher = value["plugins"]["updater"]["pubkey"].as_str().expect("в конфиге лаунчера нет ключа");
+        let value: serde_json::Value = serde_json::from_str(config).expect("tauri.conf.json debe poder leerse");
+        let launcher = value["plugins"]["updater"]["pubkey"].as_str().expect("falta la clave en la configuración del launcher");
         assert_eq!(
             launcher, PUBKEY,
-            "ключ стаба разошёлся с ключом автообновления — стаб перестанет ставить лаунчер"
+            "la clave del instalador no coincide con la clave de actualización automática — el instalador dejará de funcionar"
         );
     }
 
@@ -201,15 +201,15 @@ mod tests {
             ("https://objects.githubusercontent.com/other/x.exe", false),
             ("https://raw.githubusercontent.com/millida/launcher/main/a.exe", false),
             ("file:///C:/a.exe", false),
-            ("не адрес", false),
+            ("no es dirección", false),
         ];
         for (raw, expected) in cases {
             assert_eq!(
                 check_url(raw).is_ok(),
                 *expected,
-                "адрес {} должен был быть {}, иначе установщик запустит файл не с наших серверов",
+                "la dirección {} debió ser {}, de lo contrario el instalador ejecutaría archivos fuera de nuestros servidores",
                 raw,
-                if *expected { "принят" } else { "отклонён" }
+                if *expected { "aceptada" } else { "rechazada" }
             );
         }
     }
@@ -217,9 +217,9 @@ mod tests {
     #[test]
     fn parse_takes_own_platform_build() {
         let b = parse(&doc("https://launcher-storage.millida.net/1.0.9/x/a-setup.exe"))
-            .expect("манифест должен разбираться");
-        assert_eq!(b.version, "1.0.9", "версия берётся из манифеста");
-        assert_eq!(b.signature, "c2ln", "подпись берётся из манифеста");
+            .expect("el manifiesto debe analizarse correctamente");
+        assert_eq!(b.version, "1.0.9", "la versión se toma del manifiesto");
+        assert_eq!(b.signature, "c2ln", "la firma se toma del manifiesto");
     }
 
     #[test]
@@ -228,17 +228,17 @@ mod tests {
             r#"{{"version":"2.0.203","platforms":{{"{}":{{"url":"https://github.com/millida/launcher/releases/download/v2.0.203/a-setup.exe","mirror":"https://launcher-storage.millida.net/2.0.203/x/a-setup.exe","signature":"c2ln"}}}}}}"#,
             PLATFORM_KEY
         );
-        let b = parse(&doc).expect("манифест с GitHub должен разбираться");
+        let b = parse(&doc).expect("el manifiesto de GitHub debe analizarse correctamente");
         assert_eq!(b.mirror.as_deref(), Some("https://launcher-storage.millida.net/2.0.203/x/a-setup.exe"));
         let evil = doc.replace("https://launcher-storage.millida.net/2.0.203/x/a-setup.exe", "https://evil.example/a.exe");
-        assert_eq!(parse(&evil).expect("чужое зеркало не ломает основной адрес").mirror, None, "зеркало с чужого хоста отбрасывается");
+        assert_eq!(parse(&evil).expect("un espejo externo no rompe la dirección principal").mirror, None, "el espejo de un host ajeno se descarta");
     }
 
     #[test]
     fn parse_rejects_foreign_host() {
         assert!(
             parse(&doc("https://evil.example/a.exe")).is_err(),
-            "манифест с чужим адресом обязан отклоняться целиком, а не только на скачивании"
+            "un manifiesto con una dirección ajena debe rechazarse por completo, no solo al descargar"
         );
     }
 
@@ -248,10 +248,10 @@ mod tests {
             format!(r#"{{"platforms":{{"{}":{{"url":"https://millida.net/launcher/a","signature":"c2ln"}}}}}}"#, PLATFORM_KEY),
             r#"{"version":"1.0.9","platforms":{"solaris-sparc":{"url":"https://millida.net/launcher/a","signature":"c2ln"}}}"#.to_string(),
             format!(r#"{{"version":"1.0.9","platforms":{{"{}":{{"url":"https://millida.net/launcher/a"}}}}}}"#, PLATFORM_KEY),
-            "не json".to_string(),
+            "no es json".to_string(),
         ];
         for case in cases {
-            assert!(parse(&case).is_err(), "неполный манифест обязан отклоняться: {}", case);
+            assert!(parse(&case).is_err(), "un manifiesto incompleto debe rechazarse: {}", case);
         }
     }
 }

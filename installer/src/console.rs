@@ -33,7 +33,7 @@ impl Report {
             return;
         }
         self.last.set(percent);
-        let line = format!("  {}%  {:.1} из {:.1} МБ", percent, mib(done), mib(total));
+        let line = format!("  {}%  {:.1} de {:.1} MB", percent, mib(done), mib(total));
         if self.tty {
             self.width.set(line.chars().count());
             print!("\r{}", line);
@@ -58,7 +58,7 @@ fn mib(bytes: u64) -> f64 {
 /// Mirrors the Windows window: the job either finishes or reports why. There is
 /// no way to close a console run halfway, so `None` never happens here.
 pub fn run(job: impl FnOnce(&Report) -> Result<(), String>) -> Option<Result<(), String>> {
-    println!("Millida Launcher — установка");
+    println!("FabiClient — instalación");
     let report = Report::new();
     let outcome = job(&report);
     report.clear_line();

@@ -12,7 +12,7 @@ import {
   useCloudBackups,
   type CloudTransfer,
 } from '../../state/cloudBackups'
-import { setScreen } from '../../state/ui'
+import { showToast } from '../../state/ui'
 import { intlTag, useT } from '../../i18n'
 import './worldBackups.css'
 
@@ -23,11 +23,9 @@ interface Props {
   profile: string
   /** A copy became a world here: the world list reads the disk again. */
   onRestored?: () => void
-  /** Where «PLUS» leads; by default the PLUS screen. */
   onOpenPlus?: () => void
 }
 
-/** «Облако»: world copies on the Millida account (PLUS). Visible without PLUS too, with the way to get it. */
 export function CloudWorldBackups({ profile, onRestored, onOpenPlus }: Props) {
   const t = useT()
   const status = useCloudBackups((s) => s.status)
@@ -51,7 +49,7 @@ export function CloudWorldBackups({ profile, onRestored, onOpenPlus }: Props) {
     download: t('Скачиваем'),
     restore: t('Распаковываем'),
   }
-  const openPlus = onOpenPlus ?? (() => setScreen('plus'))
+  const openPlus = onOpenPlus ?? (() => showToast(t('Используй локальные копии миров')))
 
   const restore = (item: CloudBackupItem) => {
     void restoreFromCloud(profile, item).then((w) => {

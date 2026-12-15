@@ -81,9 +81,10 @@ export default defineConfig(({ mode }) => {
     __MEDIA_REMOTE__: JSON.stringify(mediaRemote),
   },
   server: {
-    port: 5173,
+    port: 3000,
     strictPort: true,
-    host: '127.0.0.1',
+    host: '0.0.0.0',
+    allowedHosts: true,
     watch: { ignored: ['**/src-tauri/**'] },
     // Фронт в обычном браузере против прод-API (без Rust, без Docker).
     // Прод не отдаёт CORS для localhost, поэтому ходим через этот прокси:
@@ -127,9 +128,6 @@ export default defineConfig(({ mode }) => {
   // newer syntax there is a parse error and the window stays blank.
   build: {
     target: ['es2020', 'safari13'],
-    // Звонки (state/call + lib/call/*) нужны с первого кадра, но входной файл не их дом: отдельный стартовый чанк,
-    // как было, пока PartyHost не стал ленивым и сборщик не втянул звонки в index (бюджет index — scripts/check-startup-budget.mjs).
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'call', test: /src[\\/](state[\\/]call|lib[\\/]call[\\/])/ }] } } },
   },
   }
 })

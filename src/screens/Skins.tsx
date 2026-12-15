@@ -1,5 +1,5 @@
 import { ModalX } from '../components/ModalX'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Icon } from '../components/Icon'
 import { loadCapeCatalog, loadMojangCapes } from '../lib/capeText'
@@ -11,8 +11,8 @@ import { SKINS_IMPORT_EVENT, SKINS_TAKE_OFF_EVENT, SKINS_UPLOAD_EVENT, useTopBar
 import { HEAD_FROM_CPU, getAccount, lookOwner, useAccounts } from '../state/accounts'
 import type { Account } from '../state/accounts'
 import { noteCosmeticsSeen } from '../state/newHint'
-import { setScreen, showToast } from '../state/ui'
-import { accKindLabel, plural } from '../lib/format'
+import { showToast } from '../state/ui'
+import { accKindLabel } from '../lib/format'
 import { onRenderGate, renderLive } from '../lib/renderGate'
 import { hasTauri } from '../ipc/tauri'
 import {
@@ -37,24 +37,22 @@ import { textureSource } from '../lib/textureSource'
 import { forgetLocalLook, markLocalLook, syncLocalLook, toPngBase64 } from '../lib/localLook'
 import { UNLOAD_EVENT } from '../lib/window'
 import { detectSlim, detectSlimFromUrl, loadImg } from '../lib/skinArms'
-import { warnHdSkinWithoutPlus } from '../lib/skinLock'
 import { capeById, contentFingerprint, dedupeCapes, textureHash } from '../lib/capes'
 import { SkinBody } from '../components/SkinBody'
 import {
   addToWardrobe,
   applyCatalogCape,
   applyCosmetics,
-  loadPlus,
-  startPlusCheckout,
+  applyWardrobeItem,
+  bumpLook,
   catalogKnowing,
   loadCosmeticCatalog,
-  loadCosmeticOwned,
-  loadWornCosmetics,
-  applyWardrobeItem,
-  claimReward,
-  loadRewards,
+  loadLocalLook,
+  loadLocalWorn,
   loadWardrobe,
+  loadWornCosmetics,
   removeWardrobeItem,
+  saveLocalLook,
   setSkinSource,
   skinSource,
   skinTarget,
@@ -64,20 +62,17 @@ import type {
   CapeCatalogItem,
   MojangCape,
   CosmeticItem,
-  PlusStatus,
-  RewardItem,
   WardrobeItem,
   WornCosmetic,
 } from '../lib/gameProfile'
 import { refreshGameNick, useGameNick } from '../state/gameNick'
 import { keptLookOutfit, keptLookSkin } from '../lib/lookCache'
-import { lookHint } from '../lib/lookHint'
+import { lookHint, noteTexture } from '../lib/lookHint'
 import { playerUuid } from '../lib/playerUuid'
 import { splitVariantCode } from '../lib/variantNames'
 import { hasMillidaAccount, LAUNCHER_API, openExt, SUPPORT_URL } from '../lib/api'
 import { track, trackFailure } from '../lib/telemetry'
-import { purchaseFlow } from '../lib/purchaseTrack'
-import { loadMillidaProfile, showLogin } from '../lib/session'
+import { loadMillidaProfile } from '../lib/session'
 import { ensureMsAuth } from '../state/msLogin'
 import { apiErrorText } from '../lib/apiError'
 import { buildCosmetic } from '../lib/cosmeticModel'
@@ -94,29 +89,15 @@ import { defaultVariant } from '../lib/cosmeticVariants'
 import { starredFirst, starredIds, toggleStar } from '../state/cosmeticStars'
 import { readAnimations } from '../lib/cosmeticAnimation'
 import { loadShowcase, showcaseSkinUrl, type ShowcaseCard, type ShowcaseKind } from '../lib/skinShowcase'
-import { ShopFeed, ShopOverlays, useShop } from '../components/shop/ShopKit'
-import '../styles/pixel/shop2.css'
-import '../styles/pixel/sets.css'
-import { buyCosmetic, buySet, quoteWardrobe, loadBalance, loadEconomyProgress, loadInventory, loadSets, tierPct, type SetColorwayView, type SetView } from '../lib/rubies'
-import { achievementNote, achievementSources } from '../lib/achievementSource'
-import { usePlus } from '../state/plus'
-import { onRealtime } from '../lib/realtime'
 import { useVariantPreview } from '../lib/variantArt'
-import { uiConfirm } from '../state/confirm'
-import { watchPlusPurchase } from '../state/plusWatch'
-import { PlusCelebration } from '../components/PlusCelebration'
-import { useWearIntent, type SetOffer } from '../state/wearIntent'
 import { SectionBar } from '../components/character/Sections'
 import type { Section } from '../components/character/Sections'
 import { ItemGrid, ItemTile } from '../components/character/ItemTile'
-import { onTryRequest } from '../lib/shopTry'
-import { CasesSection } from '../components/shop/Cases'
 import { FeedSection } from '../components/character/FeedSection'
 import { FittingBar } from '../components/character/FittingBar'
 import { nametagSpot } from '../components/character/Nametag'
 import { Outfits } from '../components/character/Outfits'
 import { WearShot } from '../components/character/WearShot'
-import { SetLooks } from '../components/character/SetLooks'
 import {
   addOutfit,
   loadOutfits,
@@ -125,7 +106,6 @@ import {
   renameOutfit,
   sameLook,
   saveOutfits,
-  splitWearable,
 } from '../state/outfits'
 import type { Look, Outfit } from '../state/outfits'
 import {
@@ -146,9 +126,6 @@ import {
 } from '../lib/characterStage'
 import { duoPair, showPartner } from '../lib/duoPreview'
 import '../styles/pixel/character.css'
-import { showReward } from '../components/reward/RewardReveal'
-import { normRarity, rarityOfPrice } from '../components/shop/rarity'
-import { openPaymentUrl } from '../lib/openPayment'
 import { drawFront, skinCanvas } from '../lib/skinFlat'
 import { noteContextCreated, noteContextLost } from '../lib/gpuLite'
 import { artFit } from '../lib/artFit'
@@ -162,40 +139,6 @@ interface CatalogSkin {
 }
 
 const mojangTexture = (hash: string) => 'https://textures.minecraft.net/texture/' + hash
-
-const EARNED_BY = (): Record<string, string> => ({
-  ACHIEVEMENT: t('Достижение'),
-  HOURS: t('Часы в игре'),
-  QUEST: t('Задание'),
-  SEASON: t('Сезон'),
-  PLUS_MONTH: 'PLUS',
-  WELCOME: t('Подарок'),
-  LEGACY: t('Снято с продажи'),
-})
-
-const onSale = (c: CosmeticItem) => c.access === 'PURCHASE' && (c.priceRubies ?? 0) > 0
-
-/**
- * Цена на плитке и в итоге «Сета»: подписчику со скидкой. Только для показа — покупка берёт
- * цену у службы (quoteWardrobe), потому что фрагменты и купленные расцветки здесь не видны.
- */
-const priceFor = (c: CosmeticItem, pct: number) => {
-  const base = c.priceRubies ?? 0
-  return base > 0 && pct ? Math.max(10, Math.round((base * (100 - pct)) / 100 / 10) * 10) : base
-}
-
-const earnedNote = (c: CosmeticItem, sources?: Map<string, string>) =>
-  c.access === 'PURCHASE' && !onSale(c)
-    ? (c.calendar ? t('В календаре PLUS') + ' · ' + c.calendar.day + ' ' + t('дек') : undefined) ?? (c.channel === 'ACHIEVEMENT' && sources ? achievementNote(sources, c.id, c.baseId) : undefined) ?? EARNED_BY()[c.channel ?? ''] ?? t('Не продаётся')
-    : undefined
-
-
-/** Дата словами: «до 14 октября» читается, «2026-10-14T00:00:00Z» - нет. */
-
-/** «1 рубин», «2 рубина», «5 рубинов» — цену читают, а не считают падежи. */
-function rubyCount(count: number): string {
-  return plural(count, t('{n} рубин', { n: count }), t('{n} рубина', { n: count }), t('{n} рубинов', { n: count }))
-}
 
 /** Сколько вещей раздела видно сразу и сколько добавляет подход к концу ленты. */
 const COSMETICS_FIRST_PAGE = 24
@@ -481,13 +424,6 @@ function laterSkinDelete(key: string, run: () => void): () => void {
     pendingSkinDeletes.delete(key)
   }
 }
-
-const rewardProgress = (r: { unit: string; progress: number; goal: number }) =>
-  r.unit === 'seconds'
-    ? t('{n} из {goal} ч', { n: Math.floor(r.progress / 3600), goal: Math.floor(r.goal / 3600) })
-    : t('{n} из {goal}', { n: r.progress, goal: r.goal })
-
-const MILLIDA_SKINS_URL = 'https://millida.net/skins'
 
 const MILLIDA_CAPE = '/capes/millida.png'
 
@@ -815,13 +751,10 @@ export function Skins({ on }: { on: boolean }) {
   // Раздел гардероба и выбранный в нём чип. Чип помнится за разделом: вернулся
   // в «Голову» — снова на тех же шляпах.
   // Гардероб открывается с первого раздела — «Образы» (владелец 24.09.2026).
-  const [section, setSection] = useState(() => (hasMillidaAccount() ? 'cases' : 'looks'))
+  const [section, setSection] = useState('looks')
   const [trySkin, setTrySkin] = useState<CatalogSkin | null>(null)
   const [feedSort, setFeedSort] = useState<FeedSort>(loadFeedSort)
-  /** Блоки магазина в разделе «Магазин» — то же состояние и покупки, что у экрана магазина. */
-  const shop = useShop(on)
   const [chipBy, setChipBy] = useState<Record<string, string>>({})
-  const [own, setOwn] = useState('all')
   const [catQuery, setCatQuery] = useState('')
   const [catKind, setCatKind] = useState<ShowcaseKind>('top')
   const [catCards, setCatCards] = useState<ShowcaseCard[]>([])
@@ -846,35 +779,12 @@ export function Skins({ on }: { on: boolean }) {
     }),
   )
   const [millidaTex, setMillidaTex] = useState<AccTexture | null>(null)
-  const [rewards, setRewards] = useState<RewardItem[]>([])
-  const [claiming, setClaiming] = useState('')
   const [activeWardrobe, setActiveWardrobe] = useState<string | null>(null)
-  // Каталог плащей Millida: и открытые, и закрытые — закрытые показываем
-  // затемнёнными с условием, ради них и играют.
   const [capeCatalog, setCapeCatalog] = useState<CapeCatalogItem[]>([])
   const [mojangCapes, setMojangCapes] = useState<MojangCape[]>([])
-  // Косметика мода: каталог общий, права — личные, надетое приходит тем же
-  // адресом, каким его видят другие игроки.
   const [cosmetics, setCosmetics] = useState<CosmeticItem[]>([])
-  const [cosmeticOwned, setCosmeticOwned] = useState<string[]>([])
-  const [giftLabels, setGiftLabels] = useState<Record<string, string>>({})
-  const refreshGiftLabels = () => {
-    if (!hasMillidaAccount()) return
-    void loadInventory()
-      .then((inv) => {
-        const labels: Record<string, string> = {}
-        for (const it of inv.items) if (it.gift?.label) labels[it.code] = it.gift.label
-        setGiftLabels(labels)
-      })
-      .catch(() => undefined)
-  }
-  useEffect(() => {
-    if (on) refreshGiftLabels()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, activeId])
-  /** Каталог, права и надетое доехали (счётчик загрузок) — можно выполнить «Надеть» извне. */
-  const [cosReady, setCosReady] = useState(0)
-  const wearRefs = useWearIntent((s) => s.refs)
+  /** Каталог и надетое доехали (счётчик загрузок). */
+  const [, setCosReady] = useState(0)
   const [worn, setWorn] = useState<WornCosmetic[]>([])
   // Надетое уже известно (служба ответила или взяли образ с прошлого раза): до этого фигуру не
   // показываем голой (04.11.2026: «в "Мой скин" персонаж при первом рендере голый»).
@@ -888,45 +798,12 @@ export function Skins({ on }: { on: boolean }) {
   const [cosmeticQuery, setCosmeticQuery] = useState('')
   const [cosmeticsFailed, setCosmeticsFailed] = useState(false)
   const [wardrobeFailed, setWardrobeFailed] = useState(false)
-  const [plus, setPlus] = useState<PlusStatus | null>(null)
-  const shopTier = usePlus((st) => st.tier)
-  const [, setPlusBusy] = useState(false)
-  const [plusJoy, setPlusJoy] = useState(false)
-  const stopPlusWatch = useRef<(() => void) | null>(null)
-  useEffect(() => () => stopPlusWatch.current?.(), [])
-  const endPlusJoy = useCallback(() => setPlusJoy(false), [])
-  /**
-   * Примерка: вещи, надетые на фигуру в окне, но не на игроке. Мерить надо до
-   * покупки и сразу несколько - шляпа с крыльями смотрятся иначе, чем каждая
-   * сама по себе, и решение принимают по всему набору.
-   */
   const [fitting, setFitting] = useState<CosmeticItem[]>([])
-  /** Наборы магазина (раздел «Образы → Наборы») и набор, который сейчас примеряется. */
-  const [setList, setSetList] = useState<SetView[]>([])
-  const [setOffer, setSetOffer] = useState<SetOffer | null>(null)
-  const [setBusy] = useState('')
   const [fitLoading, setFitLoading] = useState<string[]>([])
   const [variantById, setVariantById] = useState<Record<string, string>>({})
   const [emoting, setEmoting] = useState(false)
   const [stars, setStars] = useState<string[]>(() => starredIds())
-  // Какое достижение открывает вещь: из прогресса игрока, одной загрузкой. Нет ответа — общая пометка.
-  const [achSources, setAchSources] = useState<Map<string, string>>(() => new Map())
-  useEffect(() => {
-    let alive = true
-    loadEconomyProgress()
-      .then((p) => alive && setAchSources(achievementSources(p)))
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
-  /**
-   * Сколько вещей раскрыто в каждом разделе. Каталог на семьсот картинок,
-   * выложенный разом, минуту тянет их по сети и всё это время выглядит пустым:
-   * показываем первый экран и раскрываем по просьбе.
-   */
   const [shownPerSlot, setShownPerSlot] = useState<Record<string, number>>({})
-  const [rubies, setRubies] = useState<number | null>(null)
   const [cosmeticBusy, setCosmeticBusy] = useState('')
   // Все плащи лицензии по аккаунтам: сессионный профиль отдаёт только надетый,
   // из-за чего «на аккаунте» помечался ровно один плащ.
@@ -1024,123 +901,59 @@ export function Skins({ on }: { on: boolean }) {
     }
   }
 
-  /// Каталог косметики и права на неё. Каталог открыт всем, права — только
-  /// вошедшему, поэтому отказ по правам не должен прятать сам каталог.
+  /** Каталог косметики открыт и разблокирован целиком. */
   const refreshCosmetics = async () => {
     setCosmeticsFailed(false)
+    let items: CosmeticItem[] = []
     try {
       const catalog = await withRetry(loadCosmeticCatalog)
       catalogIn.current = true
-      setCosmetics(withoutProfileSlots(catalog.items || []))
+      items = withoutProfileSlots(catalog.items || [])
+      setCosmetics(items)
     } catch {
       catalogIn.current = true
       setCosmetics([])
-      // Пустой каталог и не доехавший каталог - разные вещи: во втором случае
-      // человеку нужна кнопка, а не сообщение о том, что вещей нет.
       setCosmeticsFailed(true)
       return
     }
     if (!hasMillidaAccount()) {
+      const localWorn = loadLocalWorn(lookOwner()).filter((w) => !PROFILE_ONLY_SLOTS.has(w.slot))
+      setWorn((now) => (sameWorn(now, localWorn) ? now : localWorn))
+      if (!localWorn.length) setDressReady(true)
+      wornKnown.current = true
       setCosReady((n) => n + 1)
       return
     }
-    // Права и надетое — разом, а не друг за другом. uuid игрового профиля, а не аккаунта: «кто что
-    // носит» спрашивают по нему, и спрашивается он раз на аккаунт (lib/playerUuid).
-    const [owned, served] = await Promise.allSettled([
-      loadCosmeticOwned(),
-      playerUuid().then((uuid) => (uuid ? loadWornCosmetics(uuid) : [])),
+    const [served] = await Promise.allSettled([
+      playerUuid().then((uuid) => (uuid ? loadWornCosmetics(uuid) : loadLocalWorn(lookOwner()))),
     ])
-    const ownedIds = owned.status === 'fulfilled' ? owned.value.items || [] : []
-    setCosmeticOwned(ownedIds)
-    if (ownedIds.length) {
-      void catalogKnowing(ownedIds)
-        .then((known) => {
-          if (known.items?.length) setCosmetics(withoutProfileSlots(known.items))
-        })
-        .catch(() => {})
-    }
     if (served.status === 'fulfilled') {
       const list = served.value.filter((w) => !PROFILE_ONLY_SLOTS.has(w.slot))
-      // Тот же состав, что уже на фигуре (образ с прошлого раза), — не переодеваем: вещи не мигают.
       setWorn((now) => (sameWorn(now, list) ? now : list))
       if (!list.length) setDressReady(true)
+      const ids = Array.from(new Set(list.map((w) => w.id)))
+      if (ids.length) {
+        void catalogKnowing(ids)
+          .then((known) => {
+            if (known.items?.length) setCosmetics(withoutProfileSlots(known.items))
+          })
+          .catch(() => {})
+      }
     } else if (!wornKnown.current) {
       setWorn([])
       setDressReady(true)
     }
-    // Служба не ответила — остаётся образ с прошлого раза, а не голая фигура.
     wornKnown.current = true
     setCosReady((n) => n + 1)
   }
 
-  // «Надеть» из сундука, пропуска или магазина (владелец 24.09.2026, 19:56):
-  // своё сразу надевается и сохраняется, чужое встаёт на фигуру примеркой;
-  // гардероб открывается на разделе вещи.
-  useEffect(() => {
-    if (!wearRefs || !cosReady || !cosmetics.length) return
-    const { fit, offer } = useWearIntent.getState()
-    useWearIntent.getState().set(null)
-    const items = wearRefs.flatMap((r) => {
-      const same = cosmetics.filter((c) => c.id === r.code || c.baseId === r.code)
-      const hit = (r.variant && same.find((c) => c.id.endsWith('~' + r.variant))) || same.find((c) => c.id === r.code) || same[0]
-      return hit ? [hit] : []
-    })
-    if (!items.length) return
-    const first = items[0]!
-    if (first.slot === 'CAPE') pickSection('cape')
-    else {
-      const sec = sections.find((x) => x.chips.some((c) => c.slots.includes(first.slot)))
-      const chip = sec?.chips.find((c) => c.slots.includes(first.slot))
-      if (sec && chip) {
-        setChipBy((now) => ({ ...now, [sec.key]: chip.key }))
-        pickSection(sec.key)
-      }
-    }
-    // «Примерить набор»: на фигуру встаёт всё, даже своё, и рядом «Докупить набор».
-    const mine = fit ? [] : items.filter((c) => !cosmeticLocked(c))
-    const other = fit ? items : items.filter((c) => cosmeticLocked(c))
-    if (fit) setSetOffer(offer)
-    if (other.length) setFitting((now) => now.filter((c) => !other.some((o) => o.slot === c.slot)).concat(other))
-    if (!mine.length) return
-    const next = worn
-      .filter((w) => !mine.some((c) => c.slot === w.slot))
-      .concat(mine.map((c) => ({ id: c.id, slot: c.slot, variant: variantOf(c)?.name })))
-    setCosmeticBusy('fitting')
-    // Своё — сразу на фигуру, не дожидаясь службы (04.11.2026: «надевание набора очень долгое»);
-    // служба отказала — снимаем обратно и говорим почему.
-    const before = worn
-    // Примерка на тех же местах уходит вместе с надеванием и возвращается, если служба откажет.
-    const tried = fitting.filter((c) => mine.some((m) => m.slot === c.slot))
-    setWorn(next)
-    setFitting((now) => now.filter((c) => !mine.some((m) => m.slot === c.slot)))
-    applyWorn(next)
-      .then(() => showToast(t('Надето — видят игроки с Millida'), 'ok'))
-      .catch((e) => {
-        setWorn((now) => (now === next ? before : now))
-        setFitting((now) => now.concat(tried.filter((c) => !now.some((x) => x.slot === c.slot))))
-        trackFailure('skins', e, { step: 'cosmetic_wear' })
-        showToast(apiErrorText(e, t('Не удалось надеть')), 'error')
-      })
-      .finally(() => setCosmeticBusy(''))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wearRefs, cosReady, cosmetics])
+  /** В клиентском гардеробе все вещи бесплатны и разблокированы. */
+  const cosmeticLocked = (_item: CosmeticItem) => false
 
-  /// Надеть или снять: набор перезаписывается целиком, поэтому здесь и
-  /// собирается новый список — сервер не знает про «сними одну».
-  /** Вещь закрыта: платная и права на неё пока нет. */
-  const cosmeticLocked = (item: CosmeticItem) =>
-    item.access !== 'FREE' && !cosmeticOwned.includes(item.id)
-
-  /**
-   * Надеть набор и сказать, если служба приняла не всё. Экран оставлял вещь на фигуре и писал
-   * «Надето», а на аккаунте её не было — в игре её и не видно (11.11.2026, «капюшон не
-   * отображается»).
-   */
   const applyWorn = (items: WornCosmetic[]) =>
     applyCosmetics(items).then((r) => {
-      // После «Надето» вызывающего кода: предупреждение должно остаться последним словом.
       if (r.ok && r.applied < items.length)
-        window.setTimeout(() => showToast(t('Надето не всё: служба приняла {applied} из {total} вещей. Остальных нет на аккаунте — в игре их не будет', { applied: r.applied, total: items.length }), 'error'), 0)
+        window.setTimeout(() => showToast(t('Надето {applied} из {total} вещей', { applied: r.applied, total: items.length }), 'error'), 0)
       return r
     })
 
@@ -1148,10 +961,6 @@ export function Skins({ on }: { on: boolean }) {
 
   const showMoreIn = (slot: string) =>
     setShownPerSlot((now) => ({ ...now, [slot]: (now[slot] ?? COSMETICS_FIRST_PAGE) + COSMETICS_PAGE }))
-
-  const refreshPlus = () => loadPlus().then(setPlus).catch(() => setPlus(null))
-
-  const refreshRubies = () => loadBalance().then((b) => setRubies(b.balance)).catch(() => setRubies(null))
 
   /** Выбранный цвет вещи и его картинка: по умолчанию тот же, что на картинке. */
   const variantOf = (item: CosmeticItem) => {
@@ -1164,8 +973,6 @@ export function Skins({ on }: { on: boolean }) {
   const textureOf = (item: CosmeticItem) => variantOf(item)?.texture ?? item.texture
   const glowOf = (item: CosmeticItem) => variantOf(item)?.emissive ?? item.emissive
 
-  // Примеряемое вытесняет надетое на том же месте: на голове не может быть
-  // двух шляп, и показывать обе - врать о том, как это будет выглядеть.
   const dressed = useMemo(() => {
     const busySlots = new Set(fitting.map((c) => c.slot))
     return worn
@@ -1180,13 +987,7 @@ export function Skins({ on }: { on: boolean }) {
   )
   const capeCovered = useMemo(() => hidesRegularCape(dressed), [dressed])
 
-  /** Надеть вещь на фигуру в окне или снять её оттуда. Покупка тут ни при чём. */
   const tryOn = (item: CosmeticItem) => {
-    // В слоте одна вещь: вторые уши вытесняют первые из сета. Раньше молча — игрок
-    // думал, что покупает обе пары, а приходила одна (обращение 14.11.2026).
-    const pushed = fitting.find((c) => c.slot === item.slot && c.id !== item.id)
-    if (pushed && !fitting.some((c) => c.id === item.id) && cosmeticLocked(pushed))
-      showToast(t('«{old}» убрано из сета: в этом слоте одна вещь. Купить обе — по очереди', { old: pushed.name }))
     setFitting((now) =>
       now.some((c) => c.id === item.id)
         ? now.filter((c) => c.id !== item.id)
@@ -1194,39 +995,6 @@ export function Skins({ on }: { on: boolean }) {
     )
   }
 
-  /**
-   * Сет помнится между заходами: собрал, ушёл копить — вернулся и докупил
-   * (владелец 24.09.2026). Храним только id, вещи берём из свежего каталога:
-   * цена и доступ могли поменяться. Своё и исчезнувшее из каталога отпадает.
-   */
-  const fitKey = 'm-fitset:' + (activeId || 'guest')
-  const fitRestored = useRef('')
-  useEffect(() => {
-    if (!cosmetics.length || fitRestored.current === fitKey) return
-    fitRestored.current = fitKey
-    let ids: string[] = []
-    try {
-      const raw = JSON.parse(localStorage.getItem(fitKey) || '[]')
-      if (Array.isArray(raw)) ids = raw.filter((x): x is string => typeof x === 'string')
-    } catch {}
-    const bySlot = new Map<string, CosmeticItem>()
-    for (const id of ids) {
-      const item = cosmetics.find((c) => c.id === id)
-      if (item && item.access !== 'FREE' && !cosmeticOwned.includes(item.id)) bySlot.set(item.slot, item)
-    }
-    // Примерка, пришедшая снаружи (набор, «Примерить»), уже на фигуре — её не затираем.
-    setFitting((now) => (now.length ? now : Array.from(bySlot.values())))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cosmetics, fitKey])
-  useEffect(() => {
-    if (fitRestored.current !== fitKey) return
-    try {
-      localStorage.setItem(fitKey, JSON.stringify(fitting.map((c) => c.id)))
-    } catch {}
-  }, [fitting, fitKey])
-
-  // The catalog first comes from disk and then fresh from the server: tried-on items must follow it,
-  // or the bill and the reward keep the stale price and rarity.
   useEffect(() => {
     if (!cosmetics.length) return
     setFitting((now) => {
@@ -1235,121 +1003,18 @@ export function Skins({ on }: { on: boolean }) {
     })
   }, [cosmetics])
 
-  /** Что из примеренного придётся купить и сколько это стоит. */
-  const fittingBill = fitting.filter((c) => cosmeticLocked(c) && onSale(c))
-  const fittingTotal = fittingBill.reduce((sum, c) => sum + priceFor(c, tierPct(shopTier)), 0)
-
-  /**
-   * Купить весь сет разом — и сразу надеть. Покупаем по одной вещи: сервер
-   * списывает и выдаёт право одной проводкой, и частичная неудача не должна
-   * отменять уже купленное.
-   *
-   * Купленное считается своим сразу, не дожидаясь списка прав: раньше вещь
-   * после покупки оставалась «закрытой» до ответа /cosmetics/owned, и «Надеть»
-   * молча ничего не делало (владелец 24.09.2026).
-   */
-  const buyFitting = async () => {
-    const wanted = fittingBill
-    if (!wanted.length || cosmeticBusy) return
-    // Цена каждой вещи — от службы (shop/quote): ровно её она примет в expect. Скидки PLUS,
-    // фрагменты и уже купленную расцветку считает она; формула priceFor здесь разошлась бы.
-    setCosmeticBusy('fitting')
-    const quoted = await quoteWardrobe(wanted.map((c) => c.id)).catch(() => null)
-    setCosmeticBusy('')
-    if (!quoted) {
-      showToast(t('Не удалось узнать цену, попробуй ещё раз'), 'error')
-      return
-    }
-    const bill = wanted.filter((c) => quoted.get(c.id) != null)
-    const priceOf = (c: CosmeticItem) => quoted.get(c.id) ?? 0
-    if (bill.length < wanted.length) {
-      const gone = wanted.filter((c) => !bill.includes(c)).map((c) => '«' + c.name + '»').join(', ')
-      showToast(t('Уже твои или сняты с продажи: {items}', { items: gone }), 'error')
-      if (!bill.length) return
-    }
-    const total = bill.reduce((sum, c) => sum + priceOf(c), 0)
-    // Воронка покупки сета в гардеробе: id — вещь или число вещей сета.
-    const result = purchaseFlow('item', bill.length > 1 ? 'set:' + bill.length : bill[0].id, total, 'rubies')
-    const ok = await uiConfirm(
-      bill.length > 1
-        ? t('{items} за {price}. Купить и надеть?', { items: bill.map((c) => '«' + c.name + '»').join(', '), price: rubyCount(total) })
-        : t('«{name}» за {price}. Купить и надеть?', { name: bill[0].name, price: rubyCount(total) }),
-      { title: t('Покупка'), confirmLabel: t('Купить'), cancelLabel: t('Не сейчас'), danger: false },
-    )
-    if (!ok) return result(false, 'cancel')
-    setCosmeticBusy('fitting')
-    const failed: string[] = []
-    const bought: CosmeticItem[] = []
-    for (const item of bill) {
-      try {
-        // Цена, что была в подтверждении: изменилась — служба откажет, а не спишет другую сумму.
-        await buyCosmetic(item.id, priceOf(item))
-        bought.push(item)
-      } catch (e) {
-        failed.push(item.name + (e ? ' (' + apiErrorText(e, t('отказ')) + ')' : ''))
-      }
-    }
-    const got = bought.map((c) => c.id)
-    setCosmeticOwned((now) => Array.from(new Set(now.concat(got))))
-    const owned = await loadCosmeticOwned().catch(() => null)
-    if (owned) setCosmeticOwned(Array.from(new Set(owned.items.concat(got))))
-    await refreshRubies()
-    result(bought.length > 0, bought.length ? undefined : 'error')
-    if (failed.length) showToast(t('Не удалось купить: {items}', { items: failed.join(', ') }), 'error')
-    if (!bought.length) {
-      setCosmeticBusy('')
-      return
-    }
-    // Купленное — сразу на игрока. Примерка этих вещей закончилась.
-    const next = worn
-      .filter((w) => !bought.some((c) => c.slot === w.slot))
-      .concat(bought.map((c) => ({ id: c.id, slot: c.slot, variant: variantOf(c)?.name })))
-    let wore = true
-    try {
-      await applyWorn(next)
-      setWorn(next)
-      setFitting((now) => now.filter((c) => !got.includes(c.id)))
-    } catch (e) {
-      wore = false
-      showToast(apiErrorText(e, t('Куплено, но не наделось — нажми «Надеть»')), 'error')
-    } finally {
-      setCosmeticBusy('')
-    }
-    showReward({
-      // Same rarity the wardrobe card shows: the price is discounted and cannot tell the rank.
-      items: bought.map((c) => ({ name: c.name, preview: c.preview, rarity: normRarity(c.rarity) ?? normRarity(variantOf(c)?.rarity) ?? rarityOfPrice(c.priceRubies || 0) })),
-      kicker: bought.length > 1 ? (bought.length < 5 ? t('{n} вещи', { n: bought.length }) : t('{n} вещей', { n: bought.length })) : t('Твоя вещь'),
-      title: bought.length > 1 ? t('Сет собран') : undefined,
-      sub: wore ? t('Уже на тебе') : undefined,
-      // Надеть заново — если сервер не принял набор с первого раза.
-      onWear: wore ? undefined : () => wearFittingRef.current(),
-    })
-  }
-
-  /**
-   * Нажатие на вещь — сборка сета. Надетое снимается. Своё надевается сразу и
-   * сохраняется на аккаунте. Чужое встаёт на фигуру примеркой и попадает в
-   * панель «Сет»; повторный клик убирает его оттуда.
-   */
   const cardAction = (item: CosmeticItem) => {
-    if (worn.some((w) => w.id === item.id)) {
-      void toggleCosmetic(item)
-      return
-    }
-    if (fitting.some((c) => c.id === item.id) || cosmeticLocked(item)) {
+    if (fitting.some((c) => c.id === item.id)) {
       tryOn(item)
       return
     }
     void toggleCosmetic(item)
   }
 
-  /** Надеть всё примеренное, что уже открыто (например, после оформления PLUS). */
-  const wearFittingRef = useRef<() => void>(() => {})
   const wearFitting = async () => {
-    const ready = fitting.filter((c) => !cosmeticLocked(c))
-    if (!ready.length) return
-    const next = worn.filter((w) => !ready.some((c) => c.slot === w.slot)).concat(
-      ready.map((c) => ({
+    if (!fitting.length) return
+    const next = worn.filter((w) => !fitting.some((c) => c.slot === w.slot)).concat(
+      fitting.map((c) => ({
         id: c.id,
         slot: c.slot,
         variant: variantOf(c)?.name,
@@ -1359,53 +1024,17 @@ export function Skins({ on }: { on: boolean }) {
     try {
       await applyWorn(next)
       setWorn(next)
-      setFitting((now) => now.filter((c) => !ready.some((r) => r.id === c.id)))
-      showToast(t('Надето — видят игроки с Millida'), 'ok')
+      setFitting([])
+      showToast(t('Надето'), 'ok')
     } catch (e) {
       showToast(apiErrorText(e, t('Не удалось надеть')), 'error')
     } finally {
       setCosmeticBusy('')
     }
   }
-  wearFittingRef.current = () => void wearFitting()
-
-  /**
-   * Оформление подписки. Платит человек на странице шлюза, поэтому лаунчер
-   * открывает её и ждёт: подписка станет действующей, когда придут деньги, а не
-   * когда закрылось окно браузера.
-   */
-  const startPlus = async () => {
-    setPlusBusy(true)
-    // Исход — настоящая оплата (её ловит опрос) или ошибка.
-    const result = purchaseFlow('plus', 'plus_wardrobe')
-    try {
-      const started = await startPlusCheckout()
-      if (!openPaymentUrl(started.url)) {
-        result(false, 'error')
-        return
-      }
-      showToast(t('Оплата открыта в браузере. Набор откроется сразу после оплаты'))
-      stopPlusWatch.current?.()
-      stopPlusWatch.current = watchPlusPurchase(plus ?? null, (status) => {
-        result(true)
-        setPlus(status)
-        setPlusJoy(true)
-        void refreshCosmetics()
-      })
-    } catch (e) {
-      result(false, 'error', e)
-      showToast(apiErrorText(e, t('Не удалось оформить подписку')), 'error')
-    } finally {
-      setPlusBusy(false)
-    }
-  }
 
   const toggleCosmetic = async (item: CosmeticItem) => {
     if (cosmeticBusy) return
-    if (cosmeticLocked(item)) {
-      showToast(t('Эта вещь ещё не открыта'))
-      return
-    }
     const already = worn.some((w) => w.id === item.id)
     const next = worn.filter((w) => w.slot !== item.slot && w.id !== item.id)
     if (!already) {
@@ -1415,9 +1044,8 @@ export function Skins({ on }: { on: boolean }) {
     try {
       await applyWorn(next)
       setWorn(next)
-      // Своё надетое вытесняет примерку на том же месте.
       if (!already) setFitting((now) => now.filter((c) => c.slot !== item.slot))
-      showToast(already ? t('Снято') : t(t('Надето — видят игроки с Millida')))
+      showToast(already ? t('Снято') : t('Надето'))
     } catch (e) {
       showToast(apiErrorText(e, t('Не удалось изменить косметику')), 'error')
     } finally {
@@ -1425,14 +1053,6 @@ export function Skins({ on }: { on: boolean }) {
     }
   }
 
-  /**
-   * Плитка «Снять»: место на теле пустеет на аккаунте тем же запросом, каким
-   * надевают, — набор целиком без вещей этого места. Примерка в том же месте
-   * тоже уходит, иначе фигура продолжала бы показывать снятое.
-   */
-
-  // «Снять» и «Снять всё» (правка владельца 23.09.2026, 22:00: кнопок снять
-  // нигде не было). Набор уходит на аккаунт тем же запросом, что и «надеть».
   const takeOffSlots = async (slots: string[]) => {
     if (cosmeticBusy) return
     setFitting((now) => now.filter((c) => !slots.includes(c.slot)))
@@ -1450,51 +1070,41 @@ export function Skins({ on }: { on: boolean }) {
     }
   }
 
-  const refreshRewards = async () => {
-    if (!hasMillidaAccount()) return
-    try {
-      const r = await loadRewards()
-      setRewards(r.items)
-    } catch (e) {
-      console.warn('[skins] rewards', e)
-      showToast(t('Награды не загрузились'), 'error')
-    }
-  }
-
-  // Каталог украшений нужен сразу: слева стоят слоты со счётчиками, и пустые
-  // счётчики читались бы как «у нас ничего нет». Раньше он ехал по клику на
-  // вкладку «Украшения», которой больше нет.
   useEffect(() => {
     void refreshWardrobe()
-    void refreshRewards()
     void refreshCosmetics()
-    void refreshPlus()
-    void refreshRubies()
     noteCosmeticsSeen()
   }, [])
 
-  // Первый кадр — в том, во что игрок одет, пока служба не ответила: только что надетое здесь же
-  // (lib/lookHint) или образ, который запомнило лобби (lib/lookCache). Ответ службы потом сверяет.
+  // Первый кадр — в том, во что игрок одет локально или в кэше.
   useEffect(() => {
-    if (!hasMillidaAccount()) return
     let alive = true
-    const hint = lookHint(lookOwner())
+    const owner = lookOwner()
+    const local = loadLocalLook(owner)
+    const hint = lookHint(owner)
     void Promise.all([keptLookSkin(nick), keptLookOutfit<{ item: CosmeticItem }>(nick)]).then(([kept, outfit]) => {
       if (!alive) return
       if (!userPicked.current && !wardrobeIn.current) {
         const applied = hint?.texture
-        const skin = applied?.skinUrl ? { url: applied.skinUrl, slim: applied.model === 'slim' } : kept ? { url: kept.skin, slim: kept.slim } : null
+        const skin = applied?.skinUrl
+          ? { url: applied.skinUrl, slim: applied.model === 'slim' }
+          : local?.skinUrl
+            ? { url: local.skinUrl, slim: local.model === 'slim' }
+            : kept
+              ? { url: kept.skin, slim: kept.slim }
+              : null
         if (skin) {
           setSkinSrc(skin.url)
           setVariant(skin.slim ? 'slim' : 'classic')
         }
       }
       if (wornKnown.current) return
+      const localWorn = loadLocalWorn(owner)
       const fromOutfit = outfit.map(({ item }): WornCosmetic => {
         const { variant } = splitVariantCode(item.id)
         return variant ? { id: item.id, slot: item.slot, variant } : { id: item.id, slot: item.slot }
       })
-      const seed = hint?.worn ?? (fromOutfit.length ? fromOutfit : null)
+      const seed = hint?.worn ?? (localWorn.length ? localWorn : fromOutfit.length ? fromOutfit : null)
       if (!seed) return
       wornKnown.current = true
       setWorn(seed)
@@ -1512,66 +1122,14 @@ export function Skins({ on }: { on: boolean }) {
     return () => window.clearTimeout(t)
   }, [modelShown, dressReady])
 
-  useEffect(
-    () =>
-      onRealtime('account', () => {
-        if (!hasMillidaAccount()) return
-        void refreshPlus()
-        void refreshRubies()
-        void loadCosmeticOwned()
-          .then((owned) => setCosmeticOwned(owned.items || []))
-          .catch(() => undefined)
-        refreshGiftLabels()
-      }),
-    [],
-  )
-
-  // Каталог аккаунта запрашивается один раз при открытии экрана, а вход к тому
-  // моменту мог ещё не подхватиться: запрос тогда не уходил вовсе, и каталог
-  // показывался пустым, хотя на сервере он есть. Перезапрашиваем, как только
-  // аккаунт Millida появился.
   const millidaSignedIn = accounts.some((a) => a.kind === 'millida')
   useEffect(() => {
     if (!millidaSignedIn) return
     void refreshWardrobe()
-    void refreshRewards()
   }, [millidaSignedIn])
 
-  /** Выдать плащ за задание прямо из окна условия. */
-  const takeCape = async (c: CapeOption) => {
-    const reward = rewards.find((r) => r.code === c.rewardCode)
-    if (!reward) return
-    setCapeInfo(null)
-    await takeReward(reward)
-  }
-
-  const takeReward = async (r: RewardItem) => {
-    setClaiming(r.code)
-    try {
-      await claimReward(r.code)
-      await refreshRewards()
-      await refreshWardrobe()
-      setSection('cape')
-      setChipBy((now) => ({ ...now, cape: 'all' }))
-      showReward({
-        items: [{ name: r.title, icon: 'cape', art: r.capeUrl ? <CapePreview url={r.capeUrl} h={180} /> : undefined }],
-        tone: 'var(--m-rarity-legendary)',
-        kicker: t('Новый плащ'),
-        title: r.title,
-        sub: t('Уже в гардеробе'),
-      })
-    } catch (e) {
-      showToast(t('Не удалось забрать награду: {error}', { error: tx(e) }), 'error')
-    } finally {
-      setClaiming('')
-    }
-  }
-
   const locale = useLocale()
-  // Каталог плащей: без аккаунта Millida его некому персонализировать
-  // (прогресс и «открыт/закрыт» считает сервер по текущему пользователю).
   useEffect(() => {
-    if (!hasMillidaAccount()) return
     let alive = true
     loadCapeCatalog()
       .then((list) => {
@@ -1780,70 +1338,35 @@ export function Skins({ on }: { on: boolean }) {
           onAccount: true,
         }))
       const design: CapeOption[] = [
-        { id: 'millida', catalogId: 'design:millida', name: 'Millida', url: MILLIDA_CAPE, sub: t('Плащ лаунчера') },
+        { id: 'millida', catalogId: 'design:millida', name: 'FabiClient', url: MILLIDA_CAPE, sub: t('Плащ лаунчера') },
       ]
-      // Повторы между каталогом Millida, гардеробом аккаунта и списком Mojang
-      // схлопывает dedupeCapes: у него один набор правил на все источники.
       const catalog: CapeOption[] = capeCatalog
         .filter((c) => c.url)
-        .map((c) => {
-          const locked = c.unlocked === false
-          const target = c.progressTarget || 0
-          const cur = c.progressCurrent || 0
-          return {
-            id: 'cat:' + c.id,
-            catalogId: c.id,
-            name: c.name,
-            url: c.url,
-            sub: locked ? c.requirement || t('Пока закрыт') : c.rarity ? t('Каталог Millida · {rarity}', { rarity: c.rarity }) : t('Каталог Millida'),
-            locked,
-            requirement: c.requirement,
-            rarity: c.rarity,
-            progress: locked ? Math.max(0, Math.min(100, Math.round(c.progress || 0))) : undefined,
-            progressLabel:
-              locked && target ? cur + ' / ' + target + (c.progressUnit ? ' ' + c.progressUnit : '') : undefined,
-            earned: true,
-          }
-        })
-      // Ранее загруженные свои плащи. Новые загрузить нельзя, но старые надеть — да.
+        .map((c) => ({
+          id: 'cat:' + c.id,
+          catalogId: c.id,
+          name: c.name,
+          url: c.url,
+          sub: c.rarity ? t('Каталог · {rarity}', { rarity: c.rarity }) : t('Каталог плащей'),
+          locked: false,
+          rarity: c.rarity,
+          earned: true,
+        }))
       const mine: CapeOption[] = myCapes.map((c, i) => ({
         id: 'my:' + i,
         name: c.name,
         url: c.data,
         sub: t('Загружено ранее'),
       }))
-      // Плащи за задания - те же плащи: отдельным списком снизу они выглядели
-      // повтором, и у них были свои кнопки вместо общего правила «нажал на
-      // закрытый плащ - увидел условие».
-      const earned: CapeOption[] = rewards
-        .filter((r) => !r.claimed)
-        .map((r) => ({
-          id: 'reward:' + r.code,
-          name: r.title,
-          url: r.capeUrl || '',
-          sub: r.task,
-          locked: true,
-          requirement: r.task,
-          hint: r.hint,
-          rewardCode: r.code,
-          rewardReady: r.done,
-          earned: true,
-          progress: Math.max(0, Math.min(100, Math.round((r.progress / (r.goal || 1)) * 100))),
-          progressLabel: rewardProgress(r),
-        }))
-      const open = catalog.filter((c) => !c.locked)
-      const shut = catalog.filter((c) => c.locked)
       return licensed
         .concat(stored)
-        .concat(open)
+        .concat(catalog)
         .concat(acc)
         .concat(design)
         .concat(mine)
         .concat(official)
-        .concat(earned)
-        .concat(shut)
     },
-    [accounts, textures, myCapes, msCapes, wardrobe, capeCatalog, rewards, mojangCapes, t],
+    [accounts, textures, myCapes, msCapes, wardrobe, capeCatalog, mojangCapes, t],
   )
 
   // Отпечатки текстур: один и тот же плащ приезжает из каталога Millida и из
@@ -1970,13 +1493,17 @@ export function Skins({ on }: { on: boolean }) {
   }
 
   const pickCapeOption = (c: CapeOption) => {
-    // Закрытый плащ надеть нельзя, но по нему и нажимают за тем, чтобы узнать
-    // условие: тост уносил ответ раньше, чем его успевали прочитать.
-    if (c.locked) {
-      setCapeInfo(c)
-      return
-    }
     chooseCape(c.id)
+    const owner = lookOwner()
+    const model = variant === 'slim' ? 'slim' : 'classic'
+    const patch = saveLocalLook(owner, { capeUrl: c.url, model })
+    noteTexture({ skinUrl: patch.skinUrl ?? null, capeUrl: c.url, model: patch.model ?? model }, owner)
+    bumpLook(true)
+    if (hasTauri()) {
+      void toPngBase64(c.url)
+        .then((capePng) => setLocalSkin(null, capePng, variant === 'slim'))
+        .catch(() => {})
+    }
     const target = capeTarget(c)
     void Promise.allSettled([
       wearOnMillida(c),
@@ -2000,13 +1527,13 @@ export function Skins({ on }: { on: boolean }) {
     return true
   }
 
-  /**
-   * Снять плащ — везде, откуда игра его берёт. Раньше снимался только плащ Millida: у лицензии
-   * активный плащ Mojang оставался на аккаунте, игра брала его из сессии, а этот экран при
-   * следующем заходе надевал его обратно; копия плаща для сборок тоже оставалась (11.11.2026).
-   */
   const takeOffCape = () => {
     chooseCape('none')
+    const owner = lookOwner()
+    const model = variant === 'slim' ? 'slim' : 'classic'
+    const patch = saveLocalLook(owner, { capeUrl: null, model })
+    noteTexture({ skinUrl: patch.skinUrl ?? null, capeUrl: null, model: patch.model ?? model }, owner)
+    bumpLook(true)
     const acc = getAccount()
     const license = acc && acc.kind === 'microsoft' ? switchLicensedCape(acc.id, '') : Promise.resolve(false)
     if (hasTauri()) void setLocalSkin(null, '', variant === 'slim').catch(() => {})
@@ -2478,11 +2005,7 @@ export function Skins({ on }: { on: boolean }) {
   /// Общий приём импортированной текстуры: кладём в локальную библиотеку, в
   /// каталог аккаунта и сразу показываем в превью.
   const acceptSkin = async (name: string, data: string, model?: SkinArms) => {
-    // Загрузка — тоже выбор: обновление каталога по ходу не должно вернуть на
-    // фигуру прежний скин аккаунта.
     startSkinPick()
-    if (hasMillidaAccount()) await warnHdSkinWithoutPlus(data)
-    const first = !mySkins.length && firstSkinEver()
     let slim = model === 'slim'
     if (!model) {
       try {
@@ -2500,8 +2023,6 @@ export function Skins({ on }: { on: boolean }) {
       try {
         await addToWardrobe({ kind: 'skin', name: name.replace(/\.png$/i, ''), pngBase64: await toPngBase64(data), slim })
         await refreshWardrobe()
-        // Обновление каталога подсвечивает скин, надетый на аккаунте, а надет
-        // там пока прежний: без этого «Применить» уходило под его именем.
         setActiveWardrobe(null)
         setActiveMy(next[0]?.file ?? null)
       } catch (e) {
@@ -2509,16 +2030,7 @@ export function Skins({ on }: { on: boolean }) {
       }
     }
     const title = name.replace(/\.png$/i, '')
-    const arms = slim ? t('Тонкие руки') : t('Классические руки')
-    if (first)
-      showReward({
-        items: [{ name: title, art: <SkinBody url={data} model={slim ? 'slim' : 'default'} height={200} fallback={<SkinThumb url={data} slim={slim} />} /> }],
-        tone: 'var(--m-accent)',
-        kicker: t('Первый свой скин'),
-        title,
-        sub: arms,
-      })
-    else showReward({ level: 'small', items: [{ name: title, icon: 'ws-skin' }], title: t('Скин «{name}» загружен', { name: title }), sub: arms })
+    showToast(t('Скин «{name}» загружен', { name: title }), 'ok')
   }
 
   const [importOpen, setImportOpen] = useState(false)
@@ -2691,29 +2203,17 @@ export function Skins({ on }: { on: boolean }) {
     void applyToMillida(texture)
   }
 
-  const readyRewards = rewards.filter((r) => r.done && !r.claimed).length
-
-
-  // Каталог из семисот вещей одним списком не читается: режем по разделу и
-  // чипу. Поиск — по всему каталогу сразу, как в Roblox: ищут вещь, а не место.
   const cosmeticQueryNorm = cosmeticQuery.trim().toLowerCase()
 
   const sections = useMemo(() => cosmeticSections(cosmetics), [cosmetics, t])
 
   const skinChip = chipBy['skin'] ?? 'mine'
 
-  /**
-   * Лента каталога: плащи и все разделы вещей — одна прокручиваемая лента,
-   * вкладки сверху — якоря (клик прокручивает, активная светится при прокрутке).
-   * Образы, магазин и скины — свои экраны.
-   */
-  const feedKeys = useMemo(() => [...(hasMillidaAccount() ? ['cases'] : []), 'looks', 'skin', 'cape', ...sections.map((x) => x.key)], [sections])
+  const feedKeys = useMemo(() => ['looks', 'skin', 'cape', ...sections.map((x) => x.key)], [sections])
   const inFeed = feedKeys.includes(section)
   const feedBlocks = useMemo(() => {
     const keep = (c: CosmeticItem) =>
-      (own === 'all' || !(c.access !== 'FREE' && !cosmeticOwned.includes(c.id))) &&
-      (!cosmeticQueryNorm || c.name.toLowerCase().includes(cosmeticQueryNorm))
-    // Отмеченное звёздочкой идёт первым в любой сортировке.
+      !cosmeticQueryNorm || c.name.toLowerCase().includes(cosmeticQueryNorm)
     const order = (list: CosmeticItem[]) => starredFirst(sortFeed(list.filter(keep), feedSort), (item) => item.id, stars)
     const capes = { key: 'cape', name: t('Плащи'), chips: [] as { key: string; name: string }[], chip: '*', slots: ['CAPE'], list: order(cosmetics.filter((c) => c.slot === 'CAPE')) }
     const rest = sections.map((sec) => {
@@ -2729,7 +2229,7 @@ export function Skins({ on }: { on: boolean }) {
       }
     })
     return [capes, ...rest]
-  }, [cosmetics, sections, chipBy, own, cosmeticOwned, cosmeticQueryNorm, feedSort, stars, t])
+  }, [cosmetics, sections, chipBy, cosmeticQueryNorm, feedSort, stars, t])
 
   const panelRef = useRef<HTMLDivElement>(null)
   // Прокрутка к разделу по клику на вкладку; пока она едет, наблюдатель молчит.
@@ -2797,10 +2297,6 @@ export function Skins({ on }: { on: boolean }) {
     }
     return () => io.disconnect()
   }, [inFeed, on, feedBlocks, feedKeys])
-
-  // Условие задания живёт в окне, а не на карточке: на карточке оно
-  // занимало три строки и повторялось в подсказке кнопки.
-  const [capeInfo, setCapeInfo] = useState<CapeOption | null>(null)
 
   const use3d = svReady && !fallback
   const currentCape = capeById(capes, cape)
@@ -2985,31 +2481,36 @@ export function Skins({ on }: { on: boolean }) {
           if (capeTouched.current) await uploadTexture('cape', null)
         } else if (currentCape.wardrobeId) await applyWardrobeItem(currentCape.wardrobeId)
         else if (currentCape.catalogId) await applyCatalogCape(currentCape.catalogId)
-        else capeLocalOnly = currentCape.name
         await loadMillidaProfile().catch(() => {})
         await refreshHead(texture)
         await refreshWardrobe()
-        await refreshRewards()
         if (capeLocalOnly)
           showToast(
-            t('Плащ «{name}» виден только на этом компьютере: на аккаунт ставятся плащи из каталога', { name: capeLocalOnly }),
+            t('Плащ «{name}» применён локально', { name: capeLocalOnly }),
           )
         appliedRef.current = texture
         showToast(
           licensed
-            ? t('Скин применён — сохранён в каталоге Millida и на лицензии')
-            : t('Скин применён и сохранён в каталоге Millida'),
+            ? t('Скин применён — сохранён в каталоге и на лицензии')
+            : t('Скин применён'),
           undefined,
           undefined,
           undo,
         )
       } else {
+        const owner = lookOwner()
+        const curLook = loadLocalLook(owner)
+        const model = slimArms ? 'slim' : 'classic'
+        const capeVal = currentCape?.url ?? curLook?.capeUrl ?? null
+        saveLocalLook(owner, { skinUrl: texture, capeUrl: capeVal, model })
+        noteTexture({ skinUrl: texture, capeUrl: capeVal, model }, owner)
+        bumpLook(true)
         await refreshHead(texture)
         appliedRef.current = texture
         showToast(
           licensed
             ? t('Скин применён на лицензии Microsoft')
-            : t('Скин применён — увидишь его в игре на модовых сборках после запуска'),
+            : t('Скин применён'),
           undefined,
           undefined,
           undo,
@@ -3071,12 +2572,7 @@ export function Skins({ on }: { on: boolean }) {
     }
     const next = addOutfit(outfits, currentLook())
     keepOutfits(next)
-    showReward({
-      level: 'mid',
-      items: [{ name: t('Образ'), art: figureArt(64) }],
-      title: t('Образ сохранён'),
-      sub: '«' + next[next.length - 1].name + '»',
-    })
+    showToast(t('Образ «{name}» сохранён', { name: next[next.length - 1].name }), 'ok')
   }
 
   const dropOutfit = (o: Outfit) => {
@@ -3089,113 +2585,10 @@ export function Skins({ on }: { on: boolean }) {
     })
   }
 
-  const reloadSets = () => loadSets().then((r) => setSetList(r.sets)).catch(() => setSetList([]))
-  useEffect(() => {
-    if (inFeed && hasMillidaAccount()) void reloadSets()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section, cosReady])
-  // Примерка кончилась — «Докупить набор» тоже.
-  useEffect(() => {
-    if (!fitting.length) setSetOffer(null)
-  }, [fitting.length])
-
-  /**
-   * Набор из ленты магазина на фигуру рядом с лентой: вещи расцветки встают на неё
-   * вместо надетого в тех же местах, ничего не покупается и не надевается по-настоящему.
-   * Недостающее докупается из примерки.
-   */
-  const setFigure = (way: SetColorwayView) =>
-    [...way.items]
-      .sort((a, b) => Number(b.owned) - Number(a.owned))
-      .map((x) => cosmetics.find((c) => c.id === x.item.code))
-      .filter((c): c is CosmeticItem => !!c)
-      .filter((c, i, all) => all.findIndex((o) => o.slot === c.slot) === i)
-
-  const trySet = (set: SetView, way: SetColorwayView) => {
-    const items = setFigure(way)
-    if (!items.length) return
-    setFitting((now) => now.filter((c) => !items.some((i) => i.slot === c.slot)).concat(items))
-    setSetOffer(way.items.some((x) => !x.owned) && way.price > 0 ? { setId: set.id, colorway: way.name, title: set.title, price: way.price } : null)
-  }
-
-  // Нажатие на вещь в ленте магазина: примерить на фигуре рядом.
-  const tryRef = useRef<(code: string) => boolean>(() => false)
-  tryRef.current = (code) => {
-    // Скрытый гардероб не примеряет: нажатие в отдельном магазине должно открыть окно вещи.
-    if (!on || !inFeed) return false
-    const item = cosmetics.find((c) => c.id === code)
-    if (!item) return false
-    if (!fitting.some((c) => c.id === item.id)) tryOn(item)
-    return true
-  }
-  useEffect(() => onTryRequest((code) => tryRef.current(code)), [])
-
-  /** «Докупить набор»: платишь за недостающее, потом весь набор сразу на игроке. */
-  const buySetOffer = async () => {
-    const offer = setOffer
-    if (!offer || cosmeticBusy) return
-    const set = setList.find((x) => x.id === offer.setId)
-    const way = set?.colorways.find((c) => c.name === offer.colorway)
-    const price = way?.price ?? offer.price
-    if (price <= 0) return
-    const result = purchaseFlow('bundle', offer.setId + (offer.colorway ? '~' + offer.colorway : ''), price, 'rubies')
-    if (rubies !== null && price > rubies) {
-      result(false, 'insufficient')
-      showToast(t('Не хватает {price}', { price: rubyCount(price - rubies) }), 'error')
-      return setScreen('rubies')
-    }
-    const ok = await uiConfirm(t('«{name}» за {price}. Купить и надеть?', { name: offer.title, price: rubyCount(price) }), {
-      title: t('Докупить набор'),
-      confirmLabel: t('Купить'),
-      cancelLabel: t('Не сейчас'),
-      danger: false,
-    })
-    if (!ok) return result(false, 'cancel')
-    setCosmeticBusy('fitting')
-    try {
-      const res = await buySet(offer.setId, offer.colorway, price)
-      result(true)
-      const got = res.granted.map((g) => g.code)
-      setCosmeticOwned((now) => Array.from(new Set(now.concat(got))))
-      const owned = await loadCosmeticOwned().catch(() => null)
-      if (owned) setCosmeticOwned(Array.from(new Set(owned.items.concat(got))))
-      setRubies(res.balance)
-      const all = way ? setFigure(way) : []
-      const next = worn
-        .filter((w) => !all.some((c) => c.slot === w.slot))
-        .concat(all.map((c) => ({ id: c.id, slot: c.slot, variant: variantOf(c)?.name })))
-      try {
-        await applyWorn(next)
-        setWorn(next)
-        setFitting([])
-      } catch (e) {
-        showToast(apiErrorText(e, t('Куплено, но не наделось — нажми на набор')), 'error')
-      }
-      setSetOffer(null)
-      void reloadSets()
-      showReward({
-        items: res.granted.map((g) => ({ name: g.name, preview: g.preview, rarity: g.rarity })),
-        kicker: offer.title,
-      })
-    } catch (e) {
-      result(false, 'error', e)
-      showToast(apiErrorText(e, t('Не удалось купить набор')), 'error')
-      void reloadSets()
-    } finally {
-      setCosmeticBusy('')
-    }
-  }
-
-  /**
-   * Надеть образ. Порядок важен: сначала скин — applyToMillida заново ставит
-   * на аккаунт плащ, выбранный до нажатия, и плащ образа должен лечь после
-   * него. То, что уже надето, не трогаем: лишний запрос — лишний тост.
-   */
   const wearOutfit = async (o: Outfit) => {
     if (outfitBusy || cosmeticBusy) return
     const now = currentLook()
     const arms = o.skin.slim ? 'slim' : 'classic'
-    let skipped = 0
     setOutfitBusy(o.id)
     try {
       if (now.skin.url !== o.skin.url || now.skin.slim !== o.skin.slim) {
@@ -3218,31 +2611,14 @@ export function Skins({ on }: { on: boolean }) {
 
       if (o.cape !== now.cape) {
         if (o.cape === 'none') {
-          chooseCape('none')
-          if (hasMillidaAccount()) await uploadTexture('cape', null).then(() => refreshWardrobe())
+          takeOffCape()
         } else {
           const c = capes.find((x) => x.id === o.cape)
-          if (!c || c.locked) skipped++
-          else {
-            chooseCape(c.id)
-            const target = capeTarget(c)
-            const [millida, license] = await Promise.allSettled([
-              wearOnMillida(c),
-              target ? switchLicensedCape(target.accId, target.msId) : Promise.resolve(false),
-            ])
-            if (millida.status === 'rejected') throw millida.reason
-            if (license.status === 'rejected') showToast(t('Плащ лицензии не переключился: {error}', { error: tx(license.reason) }), 'error')
-          }
+          if (c) pickCapeOption(c)
         }
       }
 
-      // Закрытое — снятое с подписки или непокупленное — пропускаем: сервер
-      // отказал бы всему набору из-за одной вещи.
-      const { wear, skipped: locked } = splitWearable(o.cosmetics, (id) => {
-        const item = cosmetics.find((c) => c.id === id)
-        return !!item && !cosmeticLocked(item)
-      })
-      skipped += locked.length
+      const wear = o.cosmetics.filter((c) => cosmetics.some((x) => x.id === c.id))
       const same =
         wear.length === worn.length && wear.every((w) => worn.some((x) => x.id === w.id && x.variant === w.variant))
       if (!same) {
@@ -3251,8 +2627,7 @@ export function Skins({ on }: { on: boolean }) {
         setFitting([])
       }
 
-      if (skipped) showToast(t('«{name}» надет, закрытых вещей пропущено: {n}', { name: o.name, n: skipped }))
-      else showReward({ level: 'small', items: [{ name: o.name, icon: 'looks' }], title: t('«{name}» надет', { name: o.name }) })
+      showToast(t('«{name}» надет', { name: o.name }), 'ok')
     } catch (e) {
       trackFailure('skins', e, { step: 'outfit' })
       showToast(apiErrorText(e, t('Образ надет не целиком')), 'error')
@@ -3326,10 +2701,8 @@ export function Skins({ on }: { on: boolean }) {
      кнопках раздела сливались в пёструю полосу. */
   const sectionList: Section[] = [
     { key: 'looks', name: t('Образы'), icon: 'ws-looks' },
-    // Магазин рядом с вещами (06.10.2026, «один в один»): те же блоки, что в магазине.
-    ...(hasMillidaAccount() ? [{ key: 'cases', name: t('Ящики'), icon: 'ws-cases' }, { key: 'shop', name: t('Магазин'), icon: 'ws-shop' }] : []),
     { key: 'skin', name: t('Скины'), icon: 'ws-skin' },
-    { key: 'cape', name: t('Плащи'), icon: 'ws-cape', alert: readyRewards > 0 },
+    { key: 'cape', name: t('Плащи'), icon: 'ws-cape' },
     ...sections.map((sec) => ({ key: sec.key, name: sec.name, icon: 'ws-' + sec.key })),
   ]
 
@@ -3349,7 +2722,6 @@ export function Skins({ on }: { on: boolean }) {
     setImportOpen(true)
   }
 
-
   const pickSkinChip = (key: string) => {
     setChipBy((now) => ({ ...now, skin: key }))
     if (key !== 'mine') {
@@ -3359,48 +2731,23 @@ export function Skins({ on }: { on: boolean }) {
     }
   }
 
-  const ownFilter = (
-    <div className="segs ch-own">
-      {(
-        [
-          ['all', t('Все')],
-          ['mine', t('Мои')],
-        ] as [string, string][]
-      ).map(([key, label]) => (
-        <button key={key} className={'seg' + (own === key ? ' on' : '')} data-track={'wardrobe_own_' + key} onClick={() => setOwn(key)}>
-          {label}
-        </button>
-      ))}
-    </div>
+  const cosmeticTile = (c: CosmeticItem) => (
+    <ItemTile
+      key={c.id}
+      art={<WearShot code={c.id} slot={c.slot} fallback={<CosmeticArt item={c} height={128} />} />}
+      name={c.name}
+      rarity={(c as CosmeticItem & { rarity?: string }).rarity}
+      locked={false}
+      on={worn.some((w) => w.id === c.id)}
+      trying={fitting.some((f) => f.id === c.id)}
+      loading={fitLoading.includes(c.id) || cosmeticBusy === c.id}
+      track={worn.some((w) => w.id === c.id) ? 'item_take_off' : 'item_wear'}
+      kind="item"
+      itemId={c.id}
+      onClick={() => cardAction(c)}
+      star={{ on: stars.includes(c.id), toggle: () => setStars(toggleStar(c.id)) }}
+    />
   )
-
-  const cosmeticTile = (c: CosmeticItem) => {
-    const locked = cosmeticLocked(c)
-    // Магазин v2: подписчику — цена со скидкой и старая зачёркнутая, остальным — полная цена (строка «С PLUS N» снята).
-    const base = locked && onSale(c) ? c.priceRubies! : undefined
-    const shown = base ? priceFor(c, tierPct(shopTier)) : base
-    return (
-      <ItemTile
-        key={c.id}
-        art={<WearShot code={c.id} slot={c.slot} fallback={<CosmeticArt item={c} height={128} />} />}
-        name={c.name}
-        rarity={(c as CosmeticItem & { rarity?: string }).rarity}
-        locked={locked}
-        plus={locked && c.access === 'PLUS'}
-        priceRubies={shown}
-        priceWas={base && shown !== base ? base : undefined}
-        note={locked ? earnedNote(c, achSources) : giftLabels[c.id] ?? (c.baseId ? giftLabels[c.baseId] : undefined)}
-        on={worn.some((w) => w.id === c.id)}
-        trying={fitting.some((f) => f.id === c.id)}
-        loading={fitLoading.includes(c.id) || cosmeticBusy === c.id}
-        track={worn.some((w) => w.id === c.id) ? 'item_take_off' : locked ? 'item_try_on' : 'item_wear'}
-        kind="item"
-        itemId={c.id}
-        onClick={() => cardAction(c)}
-        star={{ on: stars.includes(c.id), toggle: () => setStars(toggleStar(c.id)) }}
-      />
-    )
-  }
 
   /** Плащ аккаунта: нажатие на надетый снимает его — так же, как у косметики. */
   const capeTile = (c: CapeOption) => {
@@ -3410,23 +2757,20 @@ export function Skins({ on }: { on: boolean }) {
         key={c.id}
         art={<CapePreview url={c.url} h={128} />}
         name={c.name}
-        note={c.locked ? (c.rewardReady ? t('Можно забрать') : c.requirement || t('Пока закрыт')) : undefined}
         rarity={c.rarity}
-        locked={c.locked}
+        locked={false}
         on={c.id === cape}
-        track={c.id === cape && !c.locked ? 'cape_take_off' : 'cape_pick'}
+        track={c.id === cape ? 'cape_take_off' : 'cape_pick'}
         kind="cape"
         itemId={my ? 'my' : c.id}
-        onClick={() => (c.id === cape && !c.locked ? takeOffCape() : pickCapeOption(c))}
+        onClick={() => (c.id === cape ? takeOffCape() : pickCapeOption(c))}
         onRemove={my ? () => removeMyCape(Number(c.id.slice(3))) : undefined}
       />
     )
   }
 
   const capesShown = (list: CapeOption[]) =>
-    list
-      .filter((c) => (own === 'mine' ? !c.locked : true))
-      .filter((c) => !cosmeticQueryNorm || c.name.toLowerCase().includes(cosmeticQueryNorm))
+    list.filter((c) => !cosmeticQueryNorm || c.name.toLowerCase().includes(cosmeticQueryNorm))
 
   const searchBox = (placeholder: string, value: string, set: (v: string) => void, onEnter?: () => void) => (
     <div className="input sm ch-search">
@@ -3496,16 +2840,6 @@ export function Skins({ on }: { on: boolean }) {
 
       {skinChip === 'mine' ? (
         <>
-          {hasMillidaAccount() ? null : (
-            <div className="ch-warn">
-              <Icon id="i-lock" />
-              <span>{t('Скины только на этом компьютере')}</span>
-              <button className="btn sm secondary" onClick={() => showLogin()}>
-                <Icon id="i-login" />
-                {t('Войти')}
-              </button>
-            </div>
-          )}
           {uploadOpen ? (
             <div className="ch-import">
               <div className="segs">
@@ -3541,7 +2875,6 @@ export function Skins({ on }: { on: boolean }) {
                 note={sk.slim ? t('Тонкие руки') : t('Классические руки')}
                 on={activeMy === sk.file}
                 onClick={() => {
-                  if (hasMillidaAccount()) void warnHdSkinWithoutPlus(sk.data)
                   chooseVariant('m:' + sk.file, sk.slim ? 'slim' : 'classic', false)
                   pickAndApply(sk.data, () => {
                     setActiveMy(sk.file)
@@ -3565,7 +2898,6 @@ export function Skins({ on }: { on: boolean }) {
                     (!!activeMyHash && activeMyHash === wardrobeSkinHash(item.url))
                   }
                   onClick={() => {
-                    if (item.source !== 'order') void warnHdSkinWithoutPlus(item.url)
                     void useWardrobeSkin(item)
                   }}
                   onRemove={() => removeWardrobeSkin(item)}
@@ -3613,21 +2945,6 @@ export function Skins({ on }: { on: boolean }) {
               track="skin_upload_tile"
               onClick={() => setUploadOpen(true)}
             />
-            <ItemTile
-              action
-              art={
-                <span className="ch-plus-art brush">
-                  <Icon id="i-brush" />
-                </span>
-              }
-              name={t('Заказать свой скин')}
-              status="millida.net"
-              track="skin_order"
-              onClick={() => {
-                track('store_open', { where: 'skins_order' })
-                openExt(MILLIDA_SKINS_URL)
-              }}
-            />
           </ItemGrid>
           {wardrobeFailed && hasMillidaAccount() ? <LoadFail shape="inline" retryKey="skins:wardrobe" onRetry={refreshWardrobe} /> : null}
         </>
@@ -3663,7 +2980,7 @@ export function Skins({ on }: { on: boolean }) {
 
   return (
     <section className={'screen' + (on ? ' on' : '')} id="s-skins">
-      <div className={'ch-grid' + (section === 'shop' ? ' is-shop' : '')}>
+      <div className="ch-grid">
         <div className="ch-center">
           {/* Фон сцены — та же цветная сцена, что в лобби (правка 22:35): за
               сценой, а не внутри, чтобы не мешать 3D-холсту. */}
@@ -3729,25 +3046,15 @@ export function Skins({ on }: { on: boolean }) {
           </div>
 
           <FittingBar
-            pieces={fitting.map((item) => {
-              const locked = cosmeticLocked(item)
-              return {
-                id: item.id,
-                name: item.name,
-                art: <CosmeticArt item={item} height={54} />,
-                price: locked && onSale(item) ? item.priceRubies : undefined,
-                note: locked ? earnedNote(item, achSources) : undefined,
-                plus: locked && item.access === 'PLUS',
-                loading: fitLoading.includes(item.id),
-                tones: item.variants,
-                tone: variantOf(item)?.name,
-              }
-            })}
-            total={fittingTotal}
-            rubies={rubies}
+            pieces={fitting.map((item) => ({
+              id: item.id,
+              name: item.name,
+              art: <CosmeticArt item={item} height={54} />,
+              loading: fitLoading.includes(item.id),
+              tones: item.variants,
+              tone: variantOf(item)?.name,
+            }))}
             busy={cosmeticBusy === 'fitting'}
-            canWear={fitting.some((c) => !cosmeticLocked(c))}
-            needLogin={!hasMillidaAccount()}
             onPick={(id) => {
               const item = fitting.find((c) => c.id === id)
               if (!item) return
@@ -3764,22 +3071,7 @@ export function Skins({ on }: { on: boolean }) {
             onRemove={(id) => setFitting((now) => now.filter((c) => c.id !== id))}
             onTone={(id, tone) => setVariantById((now) => ({ ...now, [id]: tone }))}
             onClear={() => setFitting([])}
-            onBuy={() => (!hasMillidaAccount() ? showLogin() : void buyFitting())}
-            onTopUp={() => setScreen('rubies')}
             onWear={() => void wearFitting()}
-            offer={
-              setOffer
-                ? {
-                    price: setList.find((x) => x.id === setOffer.setId)?.colorways.find((c) => c.name === setOffer.colorway)?.price ?? setOffer.price,
-                    onBuy: () => (!hasMillidaAccount() ? showLogin() : void buySetOffer()),
-                  }
-                : undefined
-            }
-            onPlus={
-              !plus?.active && fitting.some((c) => c.access === 'PLUS' && cosmeticLocked(c))
-                ? () => void startPlus()
-                : undefined
-            }
           />
 
         </div>
@@ -3804,7 +3096,6 @@ export function Skins({ on }: { on: boolean }) {
                     </button>
                   ))}
                 </div>
-                {ownFilter}
               </div>
             ) : null}
           </div>
@@ -3821,154 +3112,95 @@ export function Skins({ on }: { on: boolean }) {
             </div>
           ) : null}
 
-          {plusJoy ? <PlusCelebration items={plus?.items ?? 100} onDone={endPlusJoy} /> : null}
-
-          {section === 'shop' ? (
-            <div className="ch-shop">
-              <ShopFeed s={shop} chip onTrySet={trySet} />
-            </div>
-          ) : (
-            <div className="ch-feed">
-              {hasMillidaAccount() ? (
-                <section id="ch-feed-cases" className="ch-feed-sec">
-                  <CasesSection cases={shop.cases} drops={shop.drops} refreshAt={shop.casesAt || undefined} ofDayPct={shop.ofDayPct} balance={shop.balance} busy={!!shop.opening} sub={!!shop.tier} onOpen={shop.doOpenCase} />
-                </section>
-              ) : null}
-              <FeedSection id="ch-feed-looks" title={t('Образы')} height={300}>
-                {() => (
-                  <>
-                    <SetLooks sets={setList} busy={setBusy} onWear={(st, w) => trySet(st, w)} />
-                    {setList.some((x) => x.colorways.some((c) => c.have > 0)) ? <h3 className="ch-bar-title ch-sub">{t('Мои')}</h3> : null}
-                    <Outfits
-                      list={outfits}
-                      activeId={activeOutfit}
-                      busyId={outfitBusy}
-                      art={outfitArt}
-                      currentArt={figureArt(112)}
-                      onSave={saveOutfit}
-                      onWear={(o) => void wearOutfit(o)}
-                      onRename={(id, name) => keepOutfits(renameOutfit(outfits, id, name))}
-                      onRemove={dropOutfit}
-                    />
-                  </>
-                )}
-              </FeedSection>
-              <FeedSection
-                id="ch-feed-skin"
-                title={t('Скины')}
-                chips={SKIN_CHIPS().map((c) => ({ key: c.key, name: c.name }))}
-                chip={skinChip}
-                onChip={pickSkinChip}
-                height={300}
-              >
-                {() => (
-                  <>
-                    {skinChip !== 'mine' ? (
-                      <div className="ch-bar">
-                        {searchBox(t('Ник или название…'), catQuery, setCatQuery, () => {
-                          if (NICK_RE.test(catQuery.trim())) selectCatalog({ key: '', nick: catQuery.trim(), label: catQuery.trim() })
-                        })}
-                      </div>
-                    ) : null}
-                    {skinPanel}
-                  </>
-                )}
-              </FeedSection>
-
-              {catalogBroken || (
-              <>
-                {feedBlocks.map((b) => {
-                  const capeTiles = b.key === 'cape' ? [...capesShown(ownCapes), ...capesShown(earnedCapes)] : []
-                  if (!b.list.length && !capeTiles.length) return null
-                  const key = 'feed:' + b.key + ':' + b.chip
-                  const count = shownIn(key)
-                  const off = sectionTakeOff(b.key, b.slots, worn, b.key === 'cape' && !!currentCape)
-                  return (
-                    <FeedSection
-                      key={b.key}
-                      id={'ch-feed-' + b.key}
-                      title={b.name}
-                      chips={b.chips}
-                      chip={b.chip}
-                      onChip={(c) => setChipBy((now) => ({ ...now, ['feed:' + b.key]: c }))}
-                      height={Math.min(24, b.list.length + capeTiles.length) * 52 + 40}
-                      tools={
-                        off ? (
-                          <button
-                            className="btn sm secondary"
-                            disabled={!!cosmeticBusy}
-                            data-track="take_off_section"
-                            onClick={() => {
-                              if (off.accountCape) takeOffCape()
-                              void takeOffSlots(off.slots)
-                            }}
-                          >
-                            <Icon id="i-x" /> {t('Снять')}
-                          </button>
-                        ) : null
-                      }
-                    >
-                      {() => (
-                        <>
-                          <ItemGrid>
-                            {capeTiles.map(capeTile)}
-                            {b.list.slice(0, count).map(cosmeticTile)}
-                          </ItemGrid>
-                          {b.list.length > count ? <LoadMore key={key + ':' + count} onMore={() => showMoreIn(key)} /> : null}
-                        </>
-                      )}
-                    </FeedSection>
-                  )
-                })}
-                {feedBlocks.every((b) => !b.list.length && b.key !== 'cape') && !capesShown(ownCapes).length ? nothing : null}
-              </>
+          <div className="ch-feed">
+            <FeedSection id="ch-feed-looks" title={t('Образы')} height={300}>
+              {() => (
+                <Outfits
+                  list={outfits}
+                  activeId={activeOutfit}
+                  busyId={outfitBusy}
+                  art={outfitArt}
+                  currentArt={figureArt(112)}
+                  onSave={saveOutfit}
+                  onWear={(o) => void wearOutfit(o)}
+                  onRename={(id, name) => keepOutfits(renameOutfit(outfits, id, name))}
+                  onRemove={dropOutfit}
+                />
               )}
-            </div>
-          )}
-        </div>
-      </div>
+            </FeedSection>
+            <FeedSection
+              id="ch-feed-skin"
+              title={t('Скины')}
+              chips={SKIN_CHIPS().map((c) => ({ key: c.key, name: c.name }))}
+              chip={skinChip}
+              onChip={pickSkinChip}
+              height={300}
+            >
+              {() => (
+                <>
+                  {skinChip !== 'mine' ? (
+                    <div className="ch-bar">
+                      {searchBox(t('Ник или название…'), catQuery, setCatQuery, () => {
+                        if (NICK_RE.test(catQuery.trim())) selectCatalog({ key: '', nick: catQuery.trim(), label: catQuery.trim() })
+                      })}
+                    </div>
+                  ) : null}
+                  {skinPanel}
+                </>
+              )}
+            </FeedSection>
 
-      <ShopOverlays s={shop} />
-
-      {capeInfo ? (
-        <div className="modal-bg open vis" onClick={() => setCapeInfo(null)}>
-          <div className="modal mw-xs" onClick={(e) => e.stopPropagation()}>
-            <ModalX onClick={() => setCapeInfo(null)} esc />
-            <h3>{capeInfo.name}</h3>
-            <div className="cape-info-art">
-              <CapePreview url={capeInfo.url} h={120} />
-            </div>
-            <div className="sub">{capeInfo.requirement || t('Плащ каталога Millida')}</div>
-            {capeInfo.progress !== undefined ? (
-              <>
-                <span className="cape-prog" style={{ marginTop: '14px' }}>
-                  <span className="cape-prog-bar" style={{ width: capeInfo.progress + '%' }}></span>
-                </span>
-                <div className="cape-prog-txt">{capeInfo.progressLabel || capeInfo.progress + ' %'}</div>
-              </>
-            ) : null}
-            {capeInfo.hint ? (
-              <div className="sub" style={{ marginTop: '10px' }}>
-                {capeInfo.hint}
-              </div>
-            ) : null}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '18px' }}>
-              <button className="btn md secondary" onClick={() => setCapeInfo(null)}>
-                {t('Закрыть')}
-              </button>
-              {capeInfo.rewardCode && capeInfo.rewardReady ? (
-                <button
-                  className="btn md primary"
-                  disabled={claiming === capeInfo.rewardCode}
-                  onClick={() => void takeCape(capeInfo)}
-                >
-                  {claiming === capeInfo.rewardCode ? t('Выдаём…') : t('Забрать')}
-                </button>
-              ) : null}
-            </div>
+            {catalogBroken || (
+            <>
+              {feedBlocks.map((b) => {
+                const capeTiles = b.key === 'cape' ? [...capesShown(ownCapes), ...capesShown(earnedCapes)] : []
+                if (!b.list.length && !capeTiles.length) return null
+                const key = 'feed:' + b.key + ':' + b.chip
+                const count = shownIn(key)
+                const off = sectionTakeOff(b.key, b.slots, worn, b.key === 'cape' && !!currentCape)
+                return (
+                  <FeedSection
+                    key={b.key}
+                    id={'ch-feed-' + b.key}
+                    title={b.name}
+                    chips={b.chips}
+                    chip={b.chip}
+                    onChip={(c) => setChipBy((now) => ({ ...now, ['feed:' + b.key]: c }))}
+                    height={Math.min(24, b.list.length + capeTiles.length) * 52 + 40}
+                    tools={
+                      off ? (
+                        <button
+                          className="btn sm secondary"
+                          disabled={!!cosmeticBusy}
+                          data-track="take_off_section"
+                          onClick={() => {
+                            if (off.accountCape) takeOffCape()
+                            void takeOffSlots(off.slots)
+                          }}
+                        >
+                          <Icon id="i-x" /> {t('Снять')}
+                        </button>
+                      ) : null
+                    }
+                  >
+                    {() => (
+                      <>
+                        <ItemGrid>
+                          {capeTiles.map(capeTile)}
+                          {b.list.slice(0, count).map(cosmeticTile)}
+                        </ItemGrid>
+                        {b.list.length > count ? <LoadMore key={key + ':' + count} onMore={() => showMoreIn(key)} /> : null}
+                      </>
+                    )}
+                  </FeedSection>
+                )
+              })}
+              {feedBlocks.every((b) => !b.list.length && b.key !== 'cape') && !capesShown(ownCapes).length ? nothing : null}
+            </>
+            )}
           </div>
         </div>
-      ) : null}
+      </div>
     </section>
   )
 }

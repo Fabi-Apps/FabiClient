@@ -32,8 +32,7 @@ function PlayChestLine({ on }: { on: boolean }) {
   // Просто открыть магазин сверху — дальше человек листает сам (владелец 06.10.2026).
   const toShop = () => {
     useShopGift.getState().setTab('today')
-    setScreen('rubies')
-    window.setTimeout(() => document.querySelector('#s-rubies')?.scrollTo?.({ top: 0 }), 50)
+    setScreen('skins')
   }
   const left = view.nextInS === null ? null : Math.max(0, view.nextInS - Math.floor((Date.now() - at) / 1000))
   return (
