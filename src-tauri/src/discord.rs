@@ -351,14 +351,14 @@ fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Pre
         *since = None;
     }
 
-    let big = if p.large_image.starts_with("https://") { p.large_image.as_str() } else { "logo" };
-    let big_text = if p.large_text.is_empty() { "Millida Launcher" } else { p.large_text.as_str() };
+    let big = if p.large_image.starts_with("https://") { p.large_image.as_str() } else { "portada" };
+    let big_text = if p.large_text.is_empty() { "FabiClient" } else { p.large_text.as_str() };
     let join_ok = p.playing && p.join_url.starts_with(JOIN_PREFIX) && p.join_url.len() <= 512;
     let profile = profile_url(&p.profile_slug);
     // Presence is read by people of every language, so it stays English whatever the launcher's UI language.
     let join_label = "Join server";
     let download_label = "Download launcher";
-    let profile_label = "Millida profile";
+    let profile_label = "FabiClient profile";
     let small_text = if p.playing { "In game" } else { "In launcher" };
     let buttons = if join_ok {
         vec![
@@ -370,7 +370,7 @@ fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Pre
             activity::Button::new(download_label, SITE_URL),
             match profile.as_deref() {
                 Some(url) => activity::Button::new(profile_label, url),
-                None => activity::Button::new("Discord Millida", DISCORD_URL),
+                None => activity::Button::new("Discord FabiClient", DISCORD_URL),
             },
         ]
     };
@@ -382,7 +382,7 @@ fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Pre
             activity::Assets::new()
                 .large_image(big)
                 .large_text(big_text)
-                .small_image("logo")
+                .small_image("icono_sin_fondo")
                 .small_text(small_text),
         )
         .buttons(buttons);
