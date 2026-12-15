@@ -14,3 +14,5 @@ public/**/*.md
 public/**/*.txt
 installer/target
 .aistudio
+fabiclient.key
+fabiclient.key.pub

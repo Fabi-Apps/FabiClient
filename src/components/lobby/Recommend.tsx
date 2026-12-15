@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { useAfterGame } from '../../state/afterGame'
-import { openHosting } from '../../state/hostingEntry'
 import { Icon } from '../Icon'
 import { anarchyOnlineShown } from '../playhub/AnarchyTile'
 import { ANARCHY_HERO, LAVA_STRIP, OBSIDIAN_TILE } from '../playhub/anarchyArt'
@@ -41,7 +40,7 @@ export function Recommend({ on }: { on: boolean }) {
   const afterGameOpen = useAfterGame((s) => s.open)
   const slides = packs ? promoSlides({ arcania: !!packs.arcania, host: afterGameOpen }) : null
   const seed = promoSeed()
-  const start = slides ? (slides[0] === 'arcania' || slides[0] === 'host' ? 0 : promoStart(slides.length, seed.day, seed.salt)) : 0
+  const start = slides ? (slides[0] === 'arcania' ? 0 : promoStart(slides.length, seed.day, seed.salt)) : 0
   const slide = slides ? promoAt(slides, start, step) : null
 
   useEffect(() => {
@@ -93,7 +92,6 @@ export function Recommend({ on }: { on: boolean }) {
   if (slide === 'prisonrpg' && packs?.prison) body = <PrisonRecommend pack={packs.prison} hover={hover} dots={null} />
   else if (slide === 'arcania' && packs?.arcania) body = <PackPromo slug={packs.arcaniaSlug} pack={packs.arcania} hover={hover} dots={null} />
   else if (slide === 'abonent' && packs?.abonent) body = <PackPromo slug={ABONENT_SLUG} pack={{ ...packs.abonent, title: t('Абонент') + ' ' + t('вышел') }} hover={hover} dots={null} />
-  else if (slide === 'host') body = <HostPromo />
   else if (slide === 'anarchy') body = <AnarchyPromo on={on} hover={hover} dots={null} />
 
   if (!body) return null
@@ -212,33 +210,6 @@ function AnarchyPromo({ on, hover, dots }: { on: boolean; hover: Hover; dots: Re
         ) : null}
       </span>
       {dots}
-    </button>
-  )
-}
-
-function HostPromo() {
-  const t = useT()
-  const go = () => {
-    useAfterGame.setState({ open: false })
-    openHosting('after_game_host')
-  }
-  return (
-    <button
-      className="lobby-rec lobby-an lobby-chat is-invite is-host"
-      data-sound="open"
-      data-track="after_game_host"
-      aria-label={t('Позови друга в этот мир')}
-      onClick={go}
-    >
-      <img className="lan-hero inv-hero" src="/lobby/duo@2x.webp" alt="" draggable={false} />
-      <span className="lan-title">
-        {t('Позови друга в этот мир')}
-      </span>
-      <span className="lan-foot">
-        <span className="lan-go">
-          <Icon id="i-server" /> {t('Свой сервер')}
-        </span>
-      </span>
     </button>
   )
 }

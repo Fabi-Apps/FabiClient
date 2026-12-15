@@ -35,7 +35,6 @@ import { t } from '../i18n'
 import { normalizePartyCode, partyCodeOk } from './party'
 import { joinPartyByCode } from '../state/party'
 import { noted } from './noted'
-import { openHosting } from '../state/hostingEntry'
 import { openRoomByCode, openRoomWizard } from './roomLink'
 
 function handle(raw: string) {
@@ -79,7 +78,7 @@ function handle(raw: string) {
     return
   }
   if (action === 'hosting') {
-    openHosting('deeplink')
+    setScreen('hosting')
     return
   }
   if (action === 'play') {

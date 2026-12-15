@@ -1,6 +1,6 @@
 import { RECS_UID_KEY, dayIndex, hashStr } from '../../lib/recsMix'
 
-export type PromoSlide = 'abonent' | 'anarchy' | 'arcania' | 'prisonrpg' | 'host'
+export type PromoSlide = 'abonent' | 'anarchy' | 'arcania' | 'prisonrpg'
 
 export const PROMO_ORDER: PromoSlide[] = ['arcania', 'anarchy']
 export const PROMO_ROTATE_MS = 7_000
@@ -8,9 +8,7 @@ export const PROMO_ROTATE_MS = 7_000
 export { ARCANIA_SLUG } from '../../lib/arcaniaRelease'
 
 export function promoSlides(ready: { arcania: boolean; host?: boolean }): PromoSlide[] {
-  const release: PromoSlide[] = [...(ready.host ? (['host'] as const) : [])]
-  const order = PROMO_ORDER.filter((s) => (s === 'arcania' ? ready.arcania : true))
-  return release.concat(order)
+  return PROMO_ORDER.filter((s) => (s === 'arcania' ? ready.arcania : true))
 }
 
 export function promoStart(count: number, day: number, salt: number): number {

@@ -19,7 +19,7 @@ function screens(): PaletteItem[] {
     ['playhub', t('Мои сборки'), t('библиотека каталог режимы')],
     ['servers', t('Серверы'), t('рейтинг мультиплеер')],
     ['skins', t('Скины'), t('плащ гардероб косметика')],
-    ['hosting', t('Мой сервер'), t('хостинг')],
+    ['hosting', t('Мои серверы'), 'servidores guardados servers.dat ip'],
   ]
   const items: PaletteItem[] = list.map(([id, title, words]) => ({ id: 'screen:' + id, kind: 'screen', title, words, run: () => setScreen(id) }))
   items.push({ id: 'screen:mc-news', kind: 'screen', title: t('Новости Minecraft'), words: t('mojang обновления игры снапшоты'), run: openMcNews })

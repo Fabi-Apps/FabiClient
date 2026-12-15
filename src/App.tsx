@@ -466,14 +466,7 @@ export function App() {
     void import('./lib/lagHelp').then((m) => m.startLagHelp())
     void import('./lib/worldAutoBackupToast').then((m) => m.watchWorldAutoBackups())
     startLiveLog()
-    let hostWatchDropped = false
-    let offHostWatch = () => {
-      hostWatchDropped = true
-    }
-    void import('./state/hostingEntry').then((m) => {
-      if (hostWatchDropped) return
-      offHostWatch = m.watchHostingCreate()
-    })
+    let offHostWatch = () => {}
     const stopJoinClaims = watchJoinClaims()
     void listenGameWindow(gameWindowShown)
     void listenGameStuck((profile) => void import('./lib/gameStuck').then((m) => m.gameStuck(profile)))
@@ -654,7 +647,7 @@ export function App() {
                 </Guard>
               )}
               {screen === 'hosting' && (
-                <Guard what="Хостинг">
+                <Guard what="Mis servidores">
                   <Hosting on />
                 </Guard>
               )}

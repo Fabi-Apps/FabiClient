@@ -54,18 +54,23 @@ export function resumeHosting(fallback: string) {
   setScreen('hosting')
 }
 
-let busy = false
 export async function myServerCount(): Promise<number | null> {
-  if (DEMO_USER && abArm('host_friends_tile') === 'b') return 0
-  if (!hasMillidaAccount()) return null
+  const set = new Set<string>()
   try {
-    const l = await api<unknown>('/hosting/servers/me')
-    return Array.isArray(l) ? l.length : null
-  } catch {
-    return null
-  }
+    const raw = localStorage.getItem('m-saved-servers')
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        for (const s of parsed) {
+          if (s && s.ip) set.add(s.ip.toLowerCase().trim())
+        }
+      }
+    }
+  } catch {}
+  return set.size
 }
 
+let busy = false
 /** Список серверов вырос с прошлой проверки — игрок создал сервер. */
 export async function checkHostingCreate() {
   if (busy || DEMO_USER) return

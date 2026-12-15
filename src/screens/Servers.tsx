@@ -20,7 +20,6 @@ import { t, useT } from '../i18n'
 import { LoadFail } from '../components/loadfail/LoadFail'
 import { toRatingCard } from '../state/ratingCard'
 import type { RatingServer } from '../state/servers'
-import { openHosting } from '../state/hostingEntry'
 
 const SORTS = (): [FeedSortId, string][] => [
   ['rating', t('По рейтингу')],
@@ -98,7 +97,7 @@ export function openRatingPath(path: string): boolean {
     return true
   }
   if (HOSTING.test(route)) {
-    openHosting('servers_screen')
+    setScreen('hosting')
     return true
   }
   return false

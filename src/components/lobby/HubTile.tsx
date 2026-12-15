@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { hasMillidaAccount } from '../../lib/api'
-import { myServerCount, openHosting } from '../../state/hostingEntry'
 import { track } from '../../lib/telemetry'
 import { useUi } from '../../state/ui'
 import '../../styles/pixel/hubtile.css'
 import { useT } from '../../i18n'
+
+import { useProfiles } from '../../state/profiles'
+import { listServers } from '../../ipc/commands'
+import { hasTauri } from '../../ipc/tauri'
+import { usePlayStats } from '../../state/playStats'
 
 export type HubTileKind = 'server' | 'wardrobe'
 
@@ -22,7 +25,7 @@ const skinSeen = () => {
   }
 }
 
-function go(kind: HubTileKind, src = 'lobby_tile') {
+function go(kind: HubTileKind, _src = 'lobby_tile') {
   if (kind === 'wardrobe') {
     try {
       localStorage.setItem(SKIN_SEEN_KEY, '1')
@@ -31,7 +34,7 @@ function go(kind: HubTileKind, src = 'lobby_tile') {
     return
   }
   track('hosting_open', {})
-  openHosting(src)
+  useUi.getState().setScreen('hosting')
 }
 
 export interface HubTileDaily {
@@ -45,36 +48,67 @@ export interface HubTileDaily {
 
 export function HubTile({ kind, className, daily }: { kind: HubTileKind; className?: string; daily?: HubTileDaily }) {
   const t = useT()
+  const profiles = useProfiles((s) => s.profiles)
+  const recentStats = usePlayStats((s) => s.stats.servers)
   const [servers, setServers] = useState(0)
+
   useEffect(() => {
     if (kind !== 'server') return
     let alive = true
-    myServerCount()
-      .then((n) => {
-        if (!alive) return
-        if (n === null) n = hasMillidaAccount() ? null : 0
-        if (n === null) return
-        setServers(n)
-      })
-      .catch(() => {})
+    const countSaved = async () => {
+      const set = new Set<string>()
+      // 1. servers.dat en perfiles
+      if (hasTauri() && profiles.length) {
+        for (const p of profiles) {
+          try {
+            const list = await listServers(p.name)
+            if (Array.isArray(list)) {
+              for (const s of list) {
+                if (s.ip) set.add(s.ip.toLowerCase().trim())
+              }
+            }
+          } catch {}
+        }
+      }
+      // 2. localStorage
+      try {
+        const raw = localStorage.getItem('m-saved-servers')
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (Array.isArray(parsed)) {
+            for (const s of parsed) {
+              if (s.ip) set.add(s.ip.toLowerCase().trim())
+            }
+          }
+        }
+      } catch {}
+      // 3. playStats
+      for (const stat of recentStats) {
+        if (stat.key) set.add(stat.key.toLowerCase().trim())
+      }
+      if (alive) {
+        setServers(set.size)
+      }
+    }
+    void countSaved()
     return () => {
       alive = false
     }
-  }, [kind])
+  }, [kind, profiles, recentStats])
 
   const skin = kind === 'wardrobe'
   const skinNew = skin && !skinSeen()
   const hot = !!daily?.hot || skinNew
-  const title = daily ? daily.title : skin ? t('Мой скин') : t('Мой сервер')
+  const title = daily ? daily.title : skin ? t('Мой скин') : t('Мои серверы')
   const sub = daily
     ? daily.sub
     : skin
       ? skinNew
         ? t('Загрузи свой')
         : null
-      : servers
-        ? t('Мои серверы')
-        : t('Свой сервер')
+      : servers > 0
+        ? t('{n} сервер', { n: servers })
+        : t('Играть')
   const ribbon = daily?.ribbon ?? null
   return (
     <button

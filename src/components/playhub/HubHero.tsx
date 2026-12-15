@@ -5,7 +5,6 @@ import { buildIconOf, parseIcon } from '../../lib/buildIcon'
 import { fmtN, LOADER_NAME } from '../../lib/format'
 import type { Profile } from '../../ipc/commands'
 import { usePlayStats } from '../../state/playStats'
-import { openHosting } from '../../state/hostingEntry'
 import { AnarchyArt } from './AnarchyTile'
 import { ONEBLOCK_ART } from './modeIcon'
 import { hoursText } from './Hours'
@@ -115,24 +114,9 @@ export function HubSpotlight({ slides }: { slides: HeroSlide[] }) {
   )
 }
 
-/** «Свой сервер» — хостинг, первой клеткой «Играть вдвоём». */
+/** HostTile is removed per user request (hosting elimination). */
 export function HostTile() {
-  const t = useT()
-  // Группа b опыта host_banner видит большой баннер вверху хаба — вторую плитку не показываем.
-  if (abArm('host_banner') === 'b') return null
-  // Двойная, яркая, со своей кнопкой (08.10.2026: «должна прям выделяться, чтобы хотелось нажать»).
-  return (
-    <button className="hs-host2" data-sound="open" data-track="hub_spot_hosting" onClick={() => openHosting('hub_spot_hosting')}>
-      <img className="hs-host2-img" src="/lobby/duo@2x.webp" alt="" draggable={false} />
-      <span className="hs-host2-copy">
-        <b>{t('Свой сервер')}</b>
-        <span>{t('Играй с друзьями — запуск за минуту')}</span>
-        <span className="btn md primary hs-host2-btn">
-          <Icon id="i-plus" /> {t('Создать')}
-        </span>
-      </span>
-    </button>
-  )
+  return null
 }
 
 /** Первая карточка полки «Мои сборки»: последняя сборка, шире остальных, сразу «Играть». */

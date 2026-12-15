@@ -18,7 +18,7 @@ import { t, tx, useT } from '../i18n'
 
 const NAV: { id: ScreenId; icon: string; label: string; pill?: string; hub?: boolean }[] = [
   { id: 'play', icon: 'i-play', get label() { return t('Играть') } },
-  { id: 'hosting', icon: 'i-hosting', get label() { return t('Мой сервер') } },
+  { id: 'hosting', icon: 'i-server', get label() { return t('Мои серверы') } },
   { id: 'playhub', icon: 'i-box2', get label() { return t('Мои сборки') }, hub: false },
   { id: 'playhub', icon: 'i-blocks', get label() { return t('Каталог') }, hub: true },
   { id: 'servers', icon: 'i-server', get label() { return t('Серверы') } },
@@ -114,7 +114,6 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
             onMouseEnter={() => preloadScreen(n.id)}
             onFocus={() => preloadScreen(n.id)}
             onClick={() => {
-              if (n.id === 'hosting') noteHostingOpen()
               if (n.hub === true && !useHubTab.getState().all) openCatalogHome()
               else if (n.hub !== undefined) useHubTab.getState().setAll(n.hub)
               onNav(n.id)

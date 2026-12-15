@@ -5,12 +5,8 @@ import { PxIcon } from '../PxIcon'
 import { SECTION_VISUAL } from '../catalog/sections'
 import { api, hasMillidaAccount } from '../../lib/api'
 import { fmtN } from '../../lib/format'
-import { priceLabel } from '../../lib/premium'
-import { openHosting } from '../../state/hostingEntry'
-import { noteMyServers } from '../../state/playInvite'
+import { setScreen } from '../../state/ui'
 import type { LobbyMode } from '../../state/lobbyMode'
-import type { HostServer } from '../../screens/Hosting'
-import { HostPlanPicker } from '../HostPlanPicker'
 import { ONEBLOCK_ART } from './modeIcon'
 import { ONEBLOCK_PACK, exclusiveOrder, isExclusive, isOwnServerPack, ownServerTagline, pinnedPacks } from './data'
 import { ANARCHY, OWN_SERVER_MODE } from '../../lib/ownServer'
@@ -24,6 +20,7 @@ import { ArcaniaCard, PremiumSkinCard } from '../arcania/ArcaniaCard'
 import { isArcania2, useArcania2Live } from '../../lib/arcaniaRelease'
 import { PackTileArt } from './packArt'
 import { HostTile } from './HubHero'
+import { priceLabel } from '../../lib/premium'
 import { ABONENT_SLUG } from '../abonent/content'
 import { trackImpression } from '../../lib/uiTrack'
 import { track } from '../../lib/telemetry'
@@ -250,8 +247,6 @@ export function ForYou({
   const arc2 = useArcania2Live()
   const fyHead = usePromo((s) => s.promo.forYou)
   const an = useAnarchy()
-  const [list, setList] = useState<HostServer[] | 'none' | null>(null)
-  const [picker, setPicker] = useState<false | 'paid' | 'free'>(false)
   // Колонок в сетке сейчас: ряды «Рекомендаций» заполняются целиком вместе с «Ещё».
   const gridRef = useRef<HTMLDivElement>(null)
   const [cols, setCols] = useState(6)
@@ -265,24 +260,6 @@ export function ForYou({
     return () => ro.disconnect()
   }, [bare])
   const [cards, setCards] = useState<Record<string, SiteCard[]>>({})
-  const load = async () => {
-    if (!hasMillidaAccount()) {
-      setList('none')
-      return
-    }
-    try {
-      const r = await api<HostServer[]>('/hosting/servers/me')
-      const arr = Array.isArray(r) ? r : []
-      noteMyServers(arr)
-      setList(arr.length ? arr : 'none')
-    } catch (e) {
-      console.warn('[hub] servers/me', e)
-      setList((l) => l || 'none')
-    }
-  }
-  useEffect(() => {
-    if (on) void load()
-  }, [on])
 
   // Пулы ленты — популярное каталога Millida по разделам (кэш каталога лаунчера).
   useEffect(() => {
@@ -318,39 +295,25 @@ export function ForYou({
 
   // а) Баннер хостинга на две клетки — всегда один и тот же, как реклама
   // (владелец 24.09.2026, 17:47). Нажатие — в хостинг, там все свои серверы.
-  const nServers = Array.isArray(list) ? list.length : 0
   const own: ReactNode = (
     <div
       key="own"
       className="ph-card fy-wide fy-host"
       data-sound="open"
-      data-track="foryou_hosting"
-      data-kind="hosting"
-      data-id={nServers ? 'my_servers' : 'create_server'}
+      data-track="foryou_servers"
+      data-kind="server"
+      data-id="my_servers"
       data-pos={0}
       data-src="foryou"
-      onClick={() => (nServers ? openHosting('foryou_hosting') : setPicker('paid'))}
+      onClick={() => setScreen('hosting')}
     >
       <img className="fy-host-art" src="/lobby/duo@2x.webp" alt="" draggable={false} />
       <span className="fy-host-body">
-        <span className="ph-card-tag">{t('Хостинг Millida')}</span>
+        <span className="ph-card-tag">{t('Мои серверы')}</span>
         <b>{t('Играть по сети с другом')}</b>
-        <button type="button" className="btn md primary fy-host-cta" data-track="foryou_hosting_cta">
-          {nServers ? t('Мои серверы · {n}', { n: nServers }) : t('Выбрать тариф')}
+        <button type="button" className="btn md primary fy-host-cta" data-track="foryou_servers_cta">
+          {t('Мои серверы')}
         </button>
-        {nServers ? null : (
-          <button
-            type="button"
-            className="btn sm ghost fy-host-free"
-            data-track="foryou_hosting_free"
-            onClick={(e) => {
-              e.stopPropagation()
-              setPicker('free')
-            }}
-          >
-            {t('Попробовать бесплатно')}
-          </button>
-        )}
       </span>
     </div>
   )
@@ -609,7 +572,7 @@ export function ForYou({
 
   // Показ блока для CTR: один раз на набор карточек, когда ряд собран. Тот же
   // показ пишет журнал новизны (не повторять завтра) и группу A/B.
-  const ownKey = list === null ? null : 'hosting'
+  const ownKey = 'my_servers'
   const shownKey = shown.map((x) => x.key).join(',')
   useEffect(() => {
     if (!on || !ownKey || !packs.length) return
@@ -664,16 +627,6 @@ export function ForYou({
         ) : null}
         {!packs.length && rotated.length < rest ? Array.from({ length: rest - rotated.length }, (_, i) => <Skel key={'sk' + i} />) : null}
       </div>
-      {picker ? (
-        <HostPlanPicker
-          mode="create"
-          focus={picker}
-          freeServer={null}
-          onOpenServer={() => openHosting('foryou_picker')}
-          onClose={() => setPicker(false)}
-          onDone={() => setTimeout(() => void load(), 1500)}
-        />
-      ) : null}
     </>
   )
 }
