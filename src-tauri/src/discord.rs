@@ -26,7 +26,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 // Public application id from the Discord Developer Portal. Discord needs it to show the name and pictures. It is not a secret.
-const DEFAULT_APP_ID: &str = "1530764069965922354";
+const DEFAULT_APP_ID: &str = "1582527964053250270";
 const RETRY_AFTER: Duration = Duration::from_secs(30);
 const SITE_URL: &str = "https://millida.net/launcher";
 const DISCORD_URL: &str = "https://discord.gg/mcru";
@@ -58,7 +58,7 @@ fn profile_url(slug: &str) -> Option<String> {
 }
 
 fn app_id() -> String {
-    std::env::var("MILLIDA_DISCORD_APP_ID").unwrap_or_else(|_| DEFAULT_APP_ID.to_string())
+    std::env::var("FABICLIENT_DISCORD_APP_ID").unwrap_or_else(|_| DEFAULT_APP_ID.to_string())
 }
 
 static TX: Mutex<Option<Sender<Job>>> = Mutex::new(None);
