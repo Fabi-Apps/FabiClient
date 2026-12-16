@@ -44,7 +44,7 @@ function handle(raw: string) {
   } catch {
     return
   }
-  if (url.protocol !== 'millida:') return
+  if (url.protocol !== 'millida:' && url.protocol !== 'fabiclient:') return
   restoreLauncher()
   // For millida://join/<host> the host lands in `hostname`, the rest in `pathname`.
   const action = url.hostname || url.pathname.replace(/^\/+/, '').split('/')[0] || ''
@@ -222,6 +222,13 @@ function handle(raw: string) {
   if (action === 'invite') {
     rememberInviteCode(rest || q.get('code') || '')
     setScreen('play')
+    return
+  }
+  if (action === 'u' || action === 'user' || action === 'profile') {
+    const slug = decodeURIComponent(rest.split('/')[0] || q.get('slug') || '')
+    if (!slug) return
+    setScreen('play')
+    void openChatFromLink(slug)
     return
   }
 }
