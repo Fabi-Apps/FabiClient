@@ -13,7 +13,6 @@ public final class Wardrobe {
     private final FabianSettings settings;
     private final CosmeticCatalog catalog;
     private UUID owner;
-    private UUID lastSeenOwner;
 
     public Wardrobe(FabianSettings settings, CosmeticCatalog catalog) {
         this.settings = settings;
@@ -29,9 +28,6 @@ public final class Wardrobe {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player != null) {
             owner = client.player.getUuid();
-            if (!owner.equals(lastSeenOwner)) {
-                lastSeenOwner = owner;
-            }
         }
     }
 

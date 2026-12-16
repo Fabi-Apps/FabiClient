@@ -6,6 +6,15 @@
   "fabianclient.wardrobe.title": "FabiClient Wardrobe",
   "fabianclient.wardrobe.empty": "No cosmetics yet. The FabiClient launcher fills the catalog automatically.",
   "fabianclient.wardrobe.equipped": "Equipped",
+  "fabianclient.wardrobe.preview": "Preview",
+  "fabianclient.wardrobe.cosmetics_on": "Cosmetics: ON",
+  "fabianclient.wardrobe.cosmetics_off": "Cosmetics: OFF",
+  "fabianclient.wardrobe.show_own_on": "Show own: ON",
+  "fabianclient.wardrobe.show_own_off": "Show own: OFF",
+  "fabianclient.wardrobe.slot.cape": "Cape",
+  "fabianclient.wardrobe.slot.hat": "Hat",
+  "fabianclient.wardrobe.slot.back": "Back",
+  "fabianclient.wardrobe.slot.empty": "none",
   "fabianclient.wardrobe.rarity.common": "Common",
   "fabianclient.wardrobe.rarity.rare": "Rare",
   "fabianclient.wardrobe.rarity.epic": "Epic",
@@ -13,6 +22,6 @@
   "fabianclient.wardrobe.filter.all": "All",
   "fabianclient.wardrobe.filter.cape": "Capes",
   "fabianclient.wardrobe.filter.hat": "Hats",
-  "fabianclient.wardrobe.filter.back": "Back items",
+  "fabianclient.wardrobe.filter.back": "Back",
   "fabianclient.wardrobe.close": "Close"
 }

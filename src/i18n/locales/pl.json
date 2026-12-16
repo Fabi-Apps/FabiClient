@@ -7505,5 +7505,14 @@
   "Скачиваем Velo Client…": "Pobieramy Velo Client…",
   "Скачиваем Velo Client… {0}": "Pobieramy Velo Client… {0}",
   "Не удалось скачать Velo Client: {0}": "Nie udało się pobrać Velo Client: {0}",
-  "удалить Velo Client": "usuń Velo Client"
+  "удалить Velo Client": "usuń Velo Client",
+  "Косметика и гардероб FabiClient в игре — Fabric-мод одним файлом": "Kosmetyki i garderoba FabiClient w grze — mod Fabric w jednym pliku",
+  "Быстрый доступ к твоим серверам Minecraft и вход в один клик.": "Szybki dostęp do zapisanych serwerów Minecraft i dołączanie jednym kliknięciem.",
+  "IP-адрес или домен (например, mc.hypixel.net)": "Adres IP lub domena (np. mc.hypixel.net)",
+  "Название сервера (необязательно)": "Nazwa serwera (opcjonalnie)",
+  "Серверов: {n}": "Serwery: {n}",
+  "Сохранено в этом профиле Minecraft": "Zapisano w tym profilu Minecraft",
+  "Пока нет сохранённых серверов": "Brak zapisanych serwerów",
+  "Добавь адреса любимых серверов, чтобы всегда держать их под рукой и заходить в один клик.": "Dodaj adresy ulubionych serwerów, aby mieć je zawsze pod ręką i dołączać jednym kliknięciem.",
+  "Или добавь популярный в один клик:": "Lub dodaj popularny jednym kliknięciem:"
 }

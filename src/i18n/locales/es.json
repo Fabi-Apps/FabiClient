@@ -3244,7 +3244,7 @@
   "Разовая награда": "Recompensa única",
   "Разреши доступ к микрофону в системе: Windows — Параметры → Конфиденциальность → Микрофон, macOS — Системные настройки → Конфиденциальность → Микрофон.": "Permite el acceso al micrófono en tu sistema: en Windows ve a Configuración → Privacidad → Micrófono, en macOS ve a Ajustes del Sistema → Privacidad → Micrófono.",
   "Раньше": "Antes",
-  "Лаунчер и мод Millida раньше всех, бывают поломки": "Launcher y mod Millida antes que nadie, puede que algo falle",
+  "Лаунчер и мод Millida раньше всех, бывают поломки": "Versión de prueba de FabiClient antes que nadie, puede fallar",
   "Распаковано": "Extraído",
   "Распаковать": "Extraer",
   "Распаковать «{name}» в текущую папку?": "¿Extraer «{name}» en la carpeta actual?",
@@ -7505,5 +7505,14 @@
   "Скачиваем Velo Client…": "Descargando FabiClient Mod…",
   "Скачиваем Velo Client… {0}": "Descargando FabiClient Mod… {0}",
   "Не удалось скачать Velo Client: {0}": "No se pudo descargar FabiClient Mod: {0}",
-  "удалить Velo Client": "elimina FabiClient Mod"
+  "удалить Velo Client": "elimina FabiClient Mod",
+  "Косметика и гардероб FabiClient в игре — Fabric-мод одним файлом": "Cosméticos y vestidor de FabiClient en el juego: mod de Fabric en un solo archivo",
+  "Быстрый доступ к твоим серверам Minecraft и вход в один клик.": "Accede rápidamente a tus servidores guardados en Minecraft y entra a jugar en un clic.",
+  "IP-адрес или домен (например, mc.hypixel.net)": "Dirección IP o dominio (ej. mc.hypixel.net)",
+  "Название сервера (необязательно)": "Nombre del servidor (opcional)",
+  "Серверов: {n}": "Servidores: {n}",
+  "Сохранено в этом профиле Minecraft": "Guardado en este perfil de Minecraft",
+  "Пока нет сохранённых серверов": "No tienes servidores guardados aún",
+  "Добавь адреса любимых серверов, чтобы всегда держать их под рукой и заходить в один клик.": "Agrega las direcciones de tus servidores favoritos para tenerlos siempre a mano y entrar a jugar con un solo clic.",
+  "Или добавь популярный в один клик:": "O añade uno popular con un clic:"
 }

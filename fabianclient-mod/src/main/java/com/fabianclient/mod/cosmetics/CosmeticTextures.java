@@ -3,7 +3,7 @@ package com.fabianclient.mod.cosmetics;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -22,7 +22,7 @@ import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
 
 /**
- * Caché de texturas de cosméticos (port simplificado de TextureBridge de Millida).
+ * Caché de texturas de cosméticos.
  *
  * Descarga en segundo plano (URL http/s), resuelve rutas locales dentro de
  * fabianclient/cosmetics/ y recursos de demostración empaquetados en el mod,
@@ -36,6 +36,7 @@ public final class CosmeticTextures {
     private final ClientPlatform platform;
     private final Map<String, Identifier> ready = new ConcurrentHashMap<>();
     private final Map<String, long[]> retries = new ConcurrentHashMap<>();
+    private final Set<String> failed = ConcurrentHashMap.newKeySet();
     private final Set<String> loading = ConcurrentHashMap.newKeySet();
 
     public CosmeticTextures(ClientPlatform platform) {
@@ -51,7 +52,7 @@ public final class CosmeticTextures {
         };
     }
 
-    /** Identificador de la textura si ya está cargada; null mientras carga o si falló. */
+    /** Identificador de la textura si ya está cargada; null mientras carga o si falló definitivamente. */
     public Identifier lookup(CosmeticItem item) {
         if (item == null || item.texture() == null) {
             return null;
@@ -60,6 +61,12 @@ public final class CosmeticTextures {
         Identifier known = ready.get(key);
         if (known != null) {
             return known;
+        }
+        if (failed.contains(key)) {
+            return null;
+        }
+        if (retries.containsKey(key) && !dueForRetry(key)) {
+            return null;
         }
         if (loading.add(key)) {
             DISK.execute(() -> {
@@ -90,6 +97,7 @@ public final class CosmeticTextures {
         byte[] data = item.remote() ? download(item.texture()) : readLocal(item.texture());
         if (data != null && data.length > 0) {
             try {
+                Files.createDirectories(platform.cacheDir());
                 Files.write(cache, data);
             } catch (Exception ignored) {
                 // sin cache en disco: se usa en memoria
@@ -100,9 +108,12 @@ public final class CosmeticTextures {
     }
 
     private byte[] download(String url) {
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            return null;
+        }
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
             connection.setConnectTimeout(5000);
             connection.setReadTimeout(10000);
             connection.setRequestProperty("User-Agent", "FabiClient/1.0 (Fabric mod)");
@@ -132,9 +143,10 @@ public final class CosmeticTextures {
             }
         }
         try {
-            Path file = platform.dataDir().resolve("cosmetics").resolve(clean);
-            if (!file.normalize().startsWith(platform.dataDir())) {
-                return null; // rechaza rutas fuera del directorio de datos
+            Path base = platform.dataDir().resolve("cosmetics").normalize();
+            Path file = base.resolve(clean).normalize();
+            if (!file.startsWith(base)) {
+                return null; // rechaza rutas fuera de fabianclient/cosmetics
             }
             return Files.isRegularFile(file) ? Files.readAllBytes(file) : null;
         } catch (Exception e) {
@@ -152,6 +164,8 @@ public final class CosmeticTextures {
             MinecraftClient.getInstance().getTextureManager().registerTexture(id, (AbstractTexture) texture);
             ready.put(key, id);
             retries.remove(key);
+            failed.remove(key);
+            loading.remove(key);
         } catch (Exception e) {
             if (image != null) {
                 image.close();
@@ -164,12 +178,13 @@ public final class CosmeticTextures {
     private void noteFailure(String key) {
         long[] state = retries.get(key);
         long tries = state == null ? 0 : state[0];
-        retries.put(key, new long[]{tries + 1, System.currentTimeMillis()});
         if (tries + 1 >= RETRIES) {
-            loading.remove(key); // deja de reintentar esta sesión
+            retries.remove(key);
+            failed.add(key);
         } else {
-            loading.remove(key);
+            retries.put(key, new long[]{tries + 1, System.currentTimeMillis()});
         }
+        loading.remove(key);
     }
 
     private boolean dueForRetry(String key) {

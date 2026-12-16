@@ -8,7 +8,7 @@ import { setScreen, showToast } from '../state/ui'
 import { quickJoin } from '../lib/joinServer'
 import { joinWithAuth, showLaunchError } from '../lib/launch'
 import { fmtPlaytime } from '../lib/format'
-import { t, useT } from '../i18n'
+import { useT } from '../i18n'
 import '../styles/pixel/myservers.css'
 
 export interface SavedServerItem {
@@ -262,7 +262,7 @@ export function MyServers({ on }: { on?: boolean }) {
               {t('Мои серверы')}
             </h1>
             <p>
-              Accede rápidamente a tus servidores guardados en Minecraft y entra a jugar en un clic.
+              {t('Быстрый доступ к твоим серверам Minecraft и вход в один клик.')}
             </p>
           </div>
 
@@ -305,7 +305,7 @@ export function MyServers({ on }: { on?: boolean }) {
               <label className="input">
                 <input
                   required
-                  placeholder="Dirección IP o dominio (ej. mc.hypixel.net)"
+                  placeholder={t('IP-адрес или домен (например, mc.hypixel.net)')}
                   value={newIp}
                   onChange={(e) => setNewIp(e.target.value)}
                   autoFocus
@@ -313,7 +313,7 @@ export function MyServers({ on }: { on?: boolean }) {
               </label>
               <label className="input">
                 <input
-                  placeholder="Nombre del servidor (opcional)"
+                  placeholder={t('Название сервера (необязательно)')}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                 />
@@ -336,14 +336,14 @@ export function MyServers({ on }: { on?: boolean }) {
 
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="submit" className="btn md primary" disabled={!newIp.trim()}>
-                  Guardar
+                  {t('Сохранить')}
                 </button>
                 <button
                   type="button"
                   className="btn md ghost"
                   onClick={() => setShowAddForm(false)}
                 >
-                  Cancelar
+                  {t('Отмена')}
                 </button>
               </div>
             </div>
@@ -356,7 +356,7 @@ export function MyServers({ on }: { on?: boolean }) {
             <Icon id="i-search" />
             <input
               value={search}
-              placeholder="Buscar por nombre o dirección IP..."
+              placeholder={t('Имя или адрес сервера')}
               onChange={(e) => setSearch(e.target.value)}
             />
             {search ? (
@@ -364,7 +364,7 @@ export function MyServers({ on }: { on?: boolean }) {
                 type="button"
                 className="hs-clear"
                 onClick={() => setSearch('')}
-                aria-label="Limpiar búsqueda"
+                aria-label={t('Очистить поиск')}
               >
                 <Icon id="i-x" />
               </button>
@@ -372,7 +372,7 @@ export function MyServers({ on }: { on?: boolean }) {
           </label>
 
           <span className="ms-count-pill">
-            {filtered.length} {filtered.length === 1 ? 'servidor' : 'servidores'}
+            {t('Серверов: {n}', { n: filtered.length })}
           </span>
         </div>
 
@@ -399,7 +399,7 @@ export function MyServers({ on }: { on?: boolean }) {
                         <button
                           type="button"
                           className="ms-copy-btn"
-                          title="Copiar dirección IP"
+                          title={t('Скопировать адрес')}
                           onClick={() => handleCopy(s.ip)}
                         >
                           <Icon id="i-copy" />
@@ -412,24 +412,24 @@ export function MyServers({ on }: { on?: boolean }) {
                     {ping ? (
                       <span className={'ms-badge ' + (ping.online ? 'online' : 'offline')}>
                         <span className="ms-dot" />
-                        {ping.online ? `${ping.ms} ms` : 'Offline'}
+                        {ping.online ? `${ping.ms} ms` : t('Офлайн')}
                       </span>
                     ) : null}
 
                     {s.playSeconds >= 60 ? (
-                      <span className="ms-badge" title="Tiempo de juego">
+                      <span className="ms-badge" title={t('Наиграно')}>
                         <Icon id="i-clock" />
                         {fmtPlaytime(s.playSeconds)}
                       </span>
                     ) : null}
 
                     {s.profiles.length > 0 ? (
-                      <span className="ms-badge" title="Guardado en este perfil de Minecraft">
+                      <span className="ms-badge" title={t('Сохранено в этом профиле Minecraft')}>
                         <Icon id="i-check" />
                         {s.profiles[0]}
                       </span>
                     ) : (
-                      <span className="ms-badge">Guardado</span>
+                      <span className="ms-badge">{t('Сохранено')}</span>
                     )}
                   </div>
 
@@ -440,12 +440,12 @@ export function MyServers({ on }: { on?: boolean }) {
                       onClick={() => void handleJoin(s)}
                     >
                       <Icon id="i-play" />
-                      Entrar
+                      {t('Зайти')}
                     </button>
                     <button
                       type="button"
                       className="btn md ghost ms-del-btn"
-                      title="Quitar servidor"
+                      title={t('Убрать сервер')}
                       onClick={() => void handleRemoveServer(s)}
                     >
                       <Icon id="i-trash" />
@@ -474,10 +474,9 @@ export function MyServers({ on }: { on?: boolean }) {
             <div className="ms-empty-icon">
               <Icon id="i-server" />
             </div>
-            <h3>No tienes servidores guardados aún</h3>
+            <h3>{t('Пока нет сохранённых серверов')}</h3>
             <p>
-              Agrega las direcciones de tus servidores favoritos para tenerlos siempre a mano
-              y entrar a jugar con un solo clic.
+              {t('Добавь адреса любимых серверов, чтобы всегда держать их под рукой и заходить в один клик.')}
             </p>
             <button
               type="button"
@@ -485,12 +484,12 @@ export function MyServers({ on }: { on?: boolean }) {
               onClick={() => setShowAddForm(true)}
             >
               <Icon id="i-plus" />
-              Añadir un servidor
+              {t('Добавить сервер')}
             </button>
 
             <div className="ms-quick-suggest">
               <span style={{ fontSize: 13, color: 'var(--m-fg-subtle)' }}>
-                O añade uno popular con un clic:
+                {t('Или добавь популярный в один клик:')}
               </span>
               <div className="ms-suggest-chips">
                 {quickPicks.map((qp) => (

@@ -2,7 +2,7 @@
 // It does not go to the internet itself: only the running Discord app gets the data (modpack name, server, join link). The application id below is public.
 //! Discord Rich Presence over the local Discord IPC socket. The application id
 //! controls the displayed app name and the asset images; override it with
-//! `MILLIDA_DISCORD_APP_ID`. Failures are non-fatal and retried no more often
+//! `FABICLIENT_DISCORD_APP_ID`. Failures are non-fatal and retried no more often
 //! than `RETRY_AFTER`.
 //!
 //! The socket is owned by one worker thread and never touched by a caller. A
@@ -173,13 +173,13 @@ fn enqueue(job: Job) -> bool {
     let mut guard = lock(&TX);
     if is_stuck(BUSY_SINCE.load(Ordering::SeqCst), now_ms(), OP_TIMEOUT) {
         if RESPAWNS.fetch_add(1, Ordering::SeqCst) >= MAX_RESPAWNS {
-            note_err("Discord не отвечает: активность отключена до перезапуска лаунчера".into());
+            note_err("Discord is not responding: presence paused until launcher restart".into());
             CONNECTED.store(false, Ordering::SeqCst);
             VISIBLE.store(false, Ordering::SeqCst);
             *guard = None;
             return false;
         }
-        note_err("Discord не отвечает: соединение пересоздаётся".into());
+        note_err("Discord is not responding: reconnecting".into());
         // The abandoned thread is still inside its read. Retiring its
         // generation is what stops it from writing state after we gave up on it.
         GENERATION.fetch_add(1, Ordering::SeqCst);
@@ -239,7 +239,7 @@ fn worker(generation: u64, rx: Receiver<Job>) {
                 let slug = lock(&LAST_SLUG).clone();
                 let presence = Presence {
                     details: "In launcher".into(),
-                    state: "Millida Launcher".into(),
+                    state: "FabiClient".into(),
                     profile_slug: slug,
                     ..Presence::default()
                 };
@@ -295,12 +295,12 @@ fn ensure_connected(client: &mut Option<DiscordIpcClient>) -> bool {
                 lock(&USER_ID).clear();
                 CONNECTED.store(false, Ordering::SeqCst);
                 VISIBLE.store(false, Ordering::SeqCst);
-                note_err(format!("нет соединения с Discord: {}", e));
+                note_err(format!("Discord IPC unreachable: {}", e));
                 false
             }
         },
         Err(e) => {
-            note_err(format!("клиент не создан: {}", e));
+            note_err(format!("Discord IPC client error: {}", e));
             false
         }
     }
@@ -391,7 +391,7 @@ fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Pre
     }
 
     if let Err(e) = client.as_mut().map(|c| c.set_activity(act)).unwrap_or(Ok(())) {
-        note_err(format!("активность не поставилась: {}", e));
+        note_err(format!("Could not update Discord activity: {}", e));
         drop_client(client);
         return;
     }
@@ -402,13 +402,13 @@ fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Pre
             if val["evt"].as_str() == Some("ERROR") {
                 VISIBLE.store(false, Ordering::SeqCst);
                 note_err(format!(
-                    "Discord отклонил активность: {}",
+                    "Discord rejected activity: {}",
                     val["data"]["message"].as_str().unwrap_or("?")
                 ));
                 return;
             }
         }
-        Some(Err(e)) => note_err(format!("нет ответа от Discord: {}", e)),
+        Some(Err(e)) => note_err(format!("No response from Discord: {}", e)),
         None => return,
     }
     VISIBLE.store(true, Ordering::SeqCst);

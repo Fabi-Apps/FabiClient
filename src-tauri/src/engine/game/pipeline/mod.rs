@@ -793,6 +793,10 @@ pub(crate) async fn launch(app: AppHandle, ask: LaunchAsk, perf: LaunchPerf) -> 
     }
     // Токен для мода — узкий, из /launcher/mod-session; нет его — мод без входа.
     // Millida mod token: short, separate from the Microsoft account token, taken from the Millida API (/launcher/mod-session).
+    let fabi_mod = has_fabianclient_mod(&profile);
+    if fabi_mod {
+        sync_fabi_bridge(&profile);
+    }
     let mod_token = if mods.own_mod {
         let got = pre.mod_token(pending && who.auth.token.is_empty()).await;
         perf.mod_token(got.code());
@@ -801,6 +805,8 @@ pub(crate) async fn launch(app: AppHandle, ask: LaunchAsk, perf: LaunchPerf) -> 
             warn(&app, "Не удалось подтвердить вход Millida для мода: купленные вещи в этом запуске не видны. Перезапусти игру");
         }
         got.into_token()
+    } else if fabi_mod && millida_token().is_some() {
+        pre.mod_token(pending && who.auth.token.is_empty()).await.into_token()
     } else {
         None
     };
@@ -808,7 +814,12 @@ pub(crate) async fn launch(app: AppHandle, ask: LaunchAsk, perf: LaunchPerf) -> 
     let party = mod_token.as_ref().and_then(|_| crate::engine::party_voice::bound_party());
     // Our mod is the one reader of the account list; a game without it gets no channel back.
     let bridge = if mods.own_mod { AccountBridge::start(&app, &profile, &account_kind, &account_id) } else { None };
-    let env = game_env(mod_token.as_deref(), party.as_deref(), game_telemetry_enabled(), bridge.as_ref().map(|b| b.link()));
+    let mut env = game_env(mod_token.as_deref(), party.as_deref(), game_telemetry_enabled(), bridge.as_ref().map(|b| b.link()));
+    if fabi_mod {
+        if let Some(token) = mod_token.as_deref() {
+            env.push(("FABIANCLIENT_TOKEN", token.to_string()));
+        }
+    }
     // ── Start, then Watch (launch.rs) ───────────────────────────────────────────────────────
     start_game(
         app,

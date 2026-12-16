@@ -1491,7 +1491,7 @@
   "Тестовые версии": "Beta versions",
   "Экспериментальные экраны": "Experimental screens",
   "Хостинг — новый вид с сайта": "Hosting: new look from the website",
-  "Лаунчер и мод Millida раньше всех, бывают поломки": "Launcher and Millida mod before everyone, things may break",
+  "Лаунчер и мод Millida раньше всех, бывают поломки": "Preview builds of FabiClient before everyone, things may break",
   "Запускать вместе с системой": "Start with the system",
   "Запускать вместе с системой?": "Start with the system?",
   "Лаунчер будет ждать в трее и напомнит о сундуке и серии. Выключается в Настройках.": "The launcher will wait in the tray and remind you about the chest and your streak. You can turn it off in Settings.",
@@ -7508,5 +7508,14 @@
   "Скачиваем Velo Client…": "Downloading FabiClient Mod…",
   "Скачиваем Velo Client… {0}": "Downloading FabiClient Mod… {0}",
   "Не удалось скачать Velo Client: {0}": "Couldn’t download FabiClient Mod: {0}",
-  "удалить Velo Client": "remove FabiClient Mod"
+  "удалить Velo Client": "remove FabiClient Mod",
+  "Косметика и гардероб FabiClient в игре — Fabric-мод одним файлом": "FabiClient cosmetics and in-game wardrobe — a Fabric mod in one file",
+  "Быстрый доступ к твоим серверам Minecraft и вход в один клик.": "Quick access to your saved Minecraft servers and one-click join.",
+  "IP-адрес или домен (например, mc.hypixel.net)": "IP address or domain (e.g. mc.hypixel.net)",
+  "Название сервера (необязательно)": "Server name (optional)",
+  "Серверов: {n}": "Servers: {n}",
+  "Сохранено в этом профиле Minecraft": "Saved in this Minecraft profile",
+  "Пока нет сохранённых серверов": "No saved servers yet",
+  "Добавь адреса любимых серверов, чтобы всегда держать их под рукой и заходить в один клик.": "Add your favorite server addresses to keep them handy and join with a single click.",
+  "Или добавь популярный в один клик:": "Or add a popular one in one click:"
 }

@@ -30,6 +30,7 @@ mod versions;
 mod millida;
 mod millida_plan;
 mod velo;
+mod fabi_bridge;
 
 pub use deps::*;
 pub(crate) use prelaunch::*;
@@ -54,3 +55,4 @@ pub use pack_safety::*;
 pub use ftb::*;
 pub use versions::*;
 pub use velo::*;
+pub(crate) use fabi_bridge::*;

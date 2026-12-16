@@ -1800,6 +1800,48 @@ const ART: Record<string, Art | Derived> = {
     '................',
     '................',
   ],
+  rocket: [
+    '............',
+    '......cc....',
+    '.....cccc...',
+    '....ccCCcc..',
+    '....cccccc..',
+    '...ccCCCCcc.',
+    '...cccccccc.',
+    '..cc.cccc.cc',
+    '.cc..cccc..c',
+    '.....f..f...',
+    '....ff..ff..',
+    '............',
+  ],
+  terminal: [
+    '............',
+    '.nnnnnnnnnn.',
+    '.nccccccccn.',
+    '.nc.k..k.cn.',
+    '.ncc....kcn.',
+    '.n.cc....cn.',
+    '.ncc.cccccn.',
+    '.nc......cn.',
+    '.nccccccccn.',
+    '.nnnnnnnnnn.',
+    '............',
+    '............',
+  ],
+  wrench: [
+    '............',
+    '.......ccc..',
+    '......cc.cc.',
+    '......cc....',
+    '.....ccccc..',
+    '....cccc....',
+    '...ccc......',
+    '..ccc.......',
+    '.ccc........',
+    '.cc.........',
+    '............',
+    '............',
+  ],
 }
 
 /* «Выключено»: тот же рисунок, перечёркнутый красной ступенчатой чертой. */
@@ -1818,6 +1860,8 @@ const SAME: Record<string, string> = {
   max: 'maximize',
   sticker: 'smile',
   bag: 'emerald',
+  refresh: 'restart',
+  cross: 'x',
 }
 
 function rot90(a: Art): Art {

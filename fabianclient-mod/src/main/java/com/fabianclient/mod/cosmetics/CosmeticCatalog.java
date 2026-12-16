@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fabianclient.mod.FabianClient;
 import com.fabianclient.mod.bridge.LauncherBridge;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -22,7 +23,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * Catálogo de cosméticos (port simplificado de CosmeticCatalog de Millida).
+ * Catálogo de cosméticos.
  *
  * Fuente principal: `<gamedir>/fabianclient/cosmetics.json`, escrito por el launcher FabiClient.
  * Refresco opcional por HTTP desde api_base si el bridge lo declara y settings.httpCatalog=true.
@@ -81,7 +82,11 @@ public final class CosmeticCatalog {
     public synchronized void reload() {
         lastStamp = stampOf(catalogFile);
         List<CosmeticItem> loaded = readFromFile(catalogFile);
-        if (loaded.isEmpty() && bridge.connected() && bridge.apiBase() != null) {
+        if (loaded.isEmpty()
+                && FabianClient.settings() != null
+                && FabianClient.settings().httpCatalog
+                && bridge.connected()
+                && bridge.apiBase() != null) {
             List<CosmeticItem> http = readFromHttp();
             if (!http.isEmpty()) {
                 loaded = http;
@@ -116,8 +121,8 @@ public final class CosmeticCatalog {
     private List<CosmeticItem> readFromHttp() {
         HttpURLConnection connection = null;
         try {
-            URL url = new URL(bridge.apiBase() + "/v2/catalog/items");
-            connection = (HttpURLConnection) url.openConnection();
+            String base = bridge.apiBase().replaceAll("/+$", "");
+            connection = (HttpURLConnection) URI.create(base + "/v2/catalog/items").toURL().openConnection();
             connection.setConnectTimeout(4000);
             connection.setReadTimeout(6000);
             if (bridge.token() != null) {
@@ -170,7 +175,7 @@ public final class CosmeticCatalog {
         return value == null || value.isJsonNull() ? null : value.getAsString();
     }
 
-    /** Ítems de demostración solo en entorno de desarrollo, como DemoWardrobe en Millida. */
+    /** Ítems de demostración solo en entorno de desarrollo de Fabric. */
     private static List<CosmeticItem> demoItems() {
         List<CosmeticItem> demo = new ArrayList<>();
         demo.add(new CosmeticItem("demo_cape", "Capa de demostracion", CosmeticItem.Slot.CAPE, "epic",

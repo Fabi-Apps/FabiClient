@@ -60,7 +60,7 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
   const remove = () => act(() => veloRemove(profile), t('Velo Client удалён'), t('Не удалось удалить Velo Client'))
 
   const note = !installed
-    ? t('FPS, HUD, PvP-инструменты и косметика Velo — Fabric-клиент одним файлом')
+    ? t('Косметика и гардероб FabiClient в игре — Fabric-мод одним файлом')
     : status.update
       ? t('Установлена {version}, вышла новее', { version: status.client })
       : t('Установлена {version} для Minecraft {mc}', { version: status.client, mc: status.mc })
@@ -70,7 +70,7 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
       <div className="bpg-row-main">
         <span aria-hidden="true" />
         <span className="bpg-art">
-          <Icon id="i-flame" />
+          <Icon id="i-cape" />
         </span>
         <span className="bpg-body">
           <span className="bpg-title">
@@ -90,7 +90,7 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
           ) : (
             <>
               <b>{status.client}</b>
-              <small>Fabi</small>
+              <small>FabiClient</small>
             </>
           )}
         </span>

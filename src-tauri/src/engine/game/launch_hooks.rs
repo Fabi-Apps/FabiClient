@@ -19,7 +19,7 @@ const PRE_LAUNCH_LIMIT: Duration = Duration::from_secs(120);
 /// Variables that would carry JVM options past the argument filter, preload code into Java, or
 /// overwrite what the launcher passes to the game itself.
 const ENV_DENIED: [&str; 6] = ["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH", "LD_PRELOAD", "LD_AUDIT"];
-const ENV_DENIED_PREFIXES: [&str; 2] = ["MILLIDA_", "DYLD_"];
+const ENV_DENIED_PREFIXES: [&str; 3] = ["MILLIDA_", "FABIANCLIENT_", "DYLD_"];
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -205,7 +205,7 @@ pub async fn set_launch_hooks(profile: String, hooks: LaunchHooks) -> Result<boo
     }
     if !clean.is_empty() {
         let answer = message_dialog()
-            .set_title("Millida Launcher")
+            .set_title("FabiClient")
             .set_description(describe(&profile, &clean))
             .set_level(rfd::MessageLevel::Warning)
             .set_buttons(rfd::MessageButtons::OkCancel)

@@ -18,9 +18,8 @@ import net.minecraft.util.Identifier;
 
 /**
  * Capa de renderizado de cosméticos para jugadores.
- * Port de la arquitectura de net.millida.mod.cosmetics.CosmeticRenderLayer (1.21.11,
- * pipeline de PlayerEntityRenderState), reducida a capas/sombreros/espalda con quads
- * texturizados; sin emotes, partículas ni marcadores de voz.
+ * Aplica los cosméticos del vestidor local únicamente al propio jugador para evitar
+ * duplicar el equipamiento local sobre otros jugadores en multijugador.
  */
 public final class CosmeticRenderLayer
         extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
@@ -35,28 +34,24 @@ public final class CosmeticRenderLayer
         if (!FabianClient.started() || state.invisible) {
             return;
         }
-        if (!FabianClient.settings().cosmeticsEnabled) {
+        if (FabianClient.wardrobe() == null || FabianClient.catalog() == null || FabianClient.textures() == null) {
+            return;
+        }
+        if (!FabianClient.settings().cosmeticsEnabled || !FabianClient.settings().showOwn) {
             return;
         }
         UUID player = playerId(state);
-        if (player == null) {
-            return;
-        }
-        if (!FabianClient.settings().showOwn && isSelf(player)) {
+        if (player == null || !isSelf(player)) {
             return;
         }
         float sway = Math.min(limbDistance, 1.0f) * 1.2f;
-        drawSlot(matrices, queue, light, player, "CAPE", CosmeticQuads.cape(sway), FabianClient.wardrobe() != null
-                ? this.getContextModel().body
-                : null);
-        drawSlot(matrices, queue, light, player, "BACK", CosmeticQuads.backItem(sway),
-                this.getContextModel().body);
-        drawSlot(matrices, queue, light, player, "HAT", CosmeticQuads.hat(),
-                this.getContextModel().head);
+        drawSlot(matrices, queue, light, "CAPE", CosmeticQuads.cape(sway), this.getContextModel().body);
+        drawSlot(matrices, queue, light, "BACK", CosmeticQuads.backItem(sway), this.getContextModel().body);
+        drawSlot(matrices, queue, light, "HAT", CosmeticQuads.hat(), this.getContextModel().head);
     }
 
     private void drawSlot(MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
-                          UUID player, String slot, float[] quads, net.minecraft.client.model.ModelPart anchor) {
+                          String slot, float[] quads, net.minecraft.client.model.ModelPart anchor) {
         String itemId = FabianClient.wardrobe().equippedIn(slot);
         if (itemId == null || anchor == null) {
             return;
@@ -94,6 +89,10 @@ public final class CosmeticRenderLayer
 
     static boolean isSelf(UUID player) {
         MinecraftClient client = MinecraftClient.getInstance();
-        return client.player != null && client.player.getUuid().equals(player);
+        if (client.player != null) {
+            return client.player.getUuid().equals(player);
+        }
+        UUID owner = FabianClient.wardrobe() != null ? FabianClient.wardrobe().owner() : null;
+        return owner != null && owner.equals(player);
     }
 }

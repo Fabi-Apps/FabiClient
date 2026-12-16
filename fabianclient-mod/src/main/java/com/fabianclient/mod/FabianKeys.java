@@ -5,12 +5,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Atajos de teclado (port de WardrobeKey de Millida, solo el vestidor; sin duo/voz).
+ * Atajos de teclado (solo el vestidor).
  * Usa el patrón de categoría de 1.21.11: KeyBinding.Category.create(Identifier).
  */
 public final class FabianKeys {
@@ -34,10 +33,5 @@ public final class FabianKeys {
         if (client.currentScreen == null && FabianClient.started()) {
             client.setScreen(new WardrobeScreen());
         }
-    }
-
-    /** Tipo de tecla para construir KeyBinding manuales si hiciera falta. */
-    static InputUtil.Type keyType() {
-        return InputUtil.Type.KEYSYM;
     }
 }

@@ -13,7 +13,7 @@ fn appimage_link_entry(executable: &std::path::Path) -> Option<String> {
         return None;
     }
     let quoted = path.replace('\\', r"\\\\").replace('"', r#"\\""#).replace('`', r"\\`").replace('$', r"\\$").replace('%', "%%");
-    Some(format!("[Desktop Entry]\nType=Application\nName=Millida Launcher\nNoDisplay=true\nExec=\"{quoted}\" %u\nMimeType=x-scheme-handler/millida;\n"))
+    Some(format!("[Desktop Entry]\nType=Application\nName=FabiClient\nNoDisplay=true\nExec=\"{quoted}\" %u\nMimeType=x-scheme-handler/millida;\n"))
 }
 
 /// Tauri's registration launches system tools with the AppImage's bundled GTK and readline.
