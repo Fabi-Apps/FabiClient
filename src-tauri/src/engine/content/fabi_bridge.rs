@@ -162,7 +162,7 @@ fn sync_cosmetics_catalog(bridge_dir: &Path, cosmetics_dir: &Path) {
     let mut seen_textures: HashSet<String> = HashSet::new();
     let mut seen_ids: HashSet<String> = HashSet::new();
 
-    for item in existing.items {
+    for item in &existing.items {
         if item.id.trim().is_empty() || item.texture.trim().is_empty() {
             continue;
         }
@@ -171,7 +171,7 @@ fn sync_cosmetics_catalog(bridge_dir: &Path, cosmetics_dir: &Path) {
         }
         seen_textures.insert(item.texture.replace('\\', "/"));
         seen_ids.insert(item.id.clone());
-        kept.push(item);
+        kept.push(item.clone());
     }
 
     let mut local_pngs = Vec::new();
