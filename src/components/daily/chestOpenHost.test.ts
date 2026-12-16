@@ -6,14 +6,17 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 const HOST = '<ChestOpenHost />'
 
 describe('chest opening window', () => {
-  it('the host is mounted once for the whole app, outside any screen', () => {
-    const app = source('../../App.tsx')
-    const at = app.indexOf(HOST)
+  it('the host rides the chest tile the lobby button lives in', () => {
+    const tile = source('../daily/DailyChest.tsx')
     expect(
-      at,
-      'without the app-wide host «Открыть сундук» in the lobby claims the chest and shows nothing: the only other hosts live inside the pass, which is mounted on the shop screen',
+      tile.indexOf('<DailyPassModal'),
+      'the tile that claims the chest must also mount the pass modal, which hosts the opening window',
     ).toBeGreaterThan(-1)
-    expect(at, 'mounted inside </main> it would again depend on the current screen').toBeGreaterThan(app.indexOf('</main>'))
+    const pass = source('./DailyPassModal.tsx')
+    expect(
+      pass.indexOf(HOST),
+      'without a mounted host «Открыть сундук» claims the chest and shows nothing',
+    ).toBeGreaterThan(-1)
   })
 
   it('the lobby button opens the claimed chest through the shared queue', () => {

@@ -5,7 +5,7 @@ let detect: () => Promise<boolean> = () => new Promise(() => {})
 let drawnSlim: () => Promise<boolean> = () => new Promise(() => {})
 
 mock.module('./characterStage', () => ({ nickSkinUrl: (nick: string) => 'https://skins.test/' + nick }))
-mock.module('./gameProfile', () => ({ loadWardrobe: async () => null, textureVersion: 0 }))
+mock.module('./gameProfile', () => ({ loadWardrobe: async () => null, loadLocalLook: () => null, textureVersion: 0 }))
 mock.module('./lookHint', () => ({ lookHint: () => null }))
 mock.module('../state/accounts', () => ({ lookOwner: () => '' }))
 mock.module('./skinArms', () => ({ detectSlimFromUrl: () => detect(), slimDrawnFromUrl: () => drawnSlim() }))

@@ -1941,6 +1941,39 @@ export const setGameTelemetry = (on: boolean) => invoke<void>('set_game_telemetr
 export const pvpHudDefault = () => invoke<boolean>('pvp_hud_default')
 export const setPvpHudDefault = (on: boolean) => invoke<void>('set_pvp_hud_default', { on })
 
+// Velo Client (github.com/velo345/velo-client): готовый Fabric-клиент из релизов GitHub.
+export interface VeloJar {
+  mc: string
+  client: string
+  url: string
+  size: number
+  sha256?: string
+  file: string
+}
+
+export interface VeloRelease {
+  tag: string
+  name: string
+  prerelease: boolean
+  published: string
+  jars: VeloJar[]
+}
+
+export interface VeloStatus {
+  file: string
+  enabled: boolean
+  client: string
+  mc: string
+  size: number
+  update: boolean
+}
+
+export const veloReleases = () => invoke<VeloRelease[]>('velo_releases', {})
+export const veloStatus = (profile: string) => invoke<VeloStatus | null>('velo_status', { profile })
+export const veloInstall = (profile: string, clientVersion: string | null = null) =>
+  invoke<VeloStatus>('velo_install', { profile, clientVersion })
+export const veloRemove = (profile: string) => invoke<void>('velo_remove', { profile })
+
 /// Party voice over the Millida relay. Only the party and member ids cross the
 /// bridge; the ticket, secret and relay address stay in the core.
 /** Device labels, not webview ids: the core finds devices by name. */

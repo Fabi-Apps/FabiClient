@@ -565,3 +565,31 @@ pub async fn ftb_check_update(profile: String) -> Result<Option<engine::FtbUpdat
 pub async fn ftb_update(app: tauri::AppHandle, profile: String) -> Result<engine::Profile, String> {
     engine::ftb_update(app, profile).await
 }
+
+// Velo Client (github.com/velo345/velo-client): готовый Fabric-клиент из релизов GitHub.
+// В мост уходит только имя сборки и, если игрок выбрал сам, версия клиента.
+
+#[tauri::command]
+pub async fn velo_releases() -> Result<Vec<engine::VeloRelease>, String> {
+    engine::velo_releases().await
+}
+
+#[tauri::command]
+pub async fn velo_status(profile: String) -> Result<Option<engine::VeloStatus>, String> {
+    engine::velo_status(&profile).await
+}
+
+#[tauri::command]
+pub async fn velo_install(
+    app: tauri::AppHandle,
+    profile: String,
+    client_version: Option<String>,
+) -> Result<engine::VeloStatus, String> {
+    engine::refuse_author_locked(&profile, "mod")?;
+    engine::velo_install(app, profile, client_version).await
+}
+
+#[tauri::command]
+pub fn velo_remove(profile: String) -> Result<(), String> {
+    engine::velo_remove(&profile)
+}

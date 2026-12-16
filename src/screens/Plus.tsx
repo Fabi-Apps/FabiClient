@@ -17,7 +17,6 @@ import { loadCosmeticCatalog } from '../lib/gameProfile'
 import { getAccount, isMillidaKind, useAccounts } from '../state/accounts'
 import { useGameNick } from '../state/gameNick'
 import { useDaily } from '../state/daily'
-import { useUi } from '../state/ui'
 import { onRealtime } from '../lib/realtime'
 import { liveInterval } from '../lib/liveInterval'
 import { showLogin } from '../lib/session'
@@ -49,12 +48,6 @@ const SHARD_LIMIT = 100
 const SHARD_LIMIT_PLUS = 150
 const LOOT = ['FIRE_WINGS_REMASTER', 'AXOLOTL', 'CHERRY_BLOSSOM_PARTICLES', 'NITRO_GEM']
 const SHOP_SLOTS = ['WINGS', 'PET', 'EFFECT', 'BACK', 'HAT']
-const REFERRAL = [
-  { friends: 1, days: 3 },
-  { friends: 5, days: 14 },
-  { friends: 10, days: 30 },
-]
-const REFERRAL_NOTE = () => REFERRAL.map((r) => t('{friends} — {days} дн.', { friends: r.friends, days: r.days })).join(' · ')
 const EXTRA_LABEL = (): Record<string, string> => ({
   shaders: t('Шейдеры'),
   resourcepacks: t('Ресурспаки'),
@@ -598,8 +591,7 @@ export function Plus({ on }: { on: boolean }) {
         title={
           <Em text={t('Оформить [PLUS]')} />
         }
-        sub={t('или получить за друзей')}
-      >
+        >
         <div className="lp-buy">
           {(['PLUS', 'DIAMOND'] as const).map((tier) => (
             <div key={tier} className={'lp-buy-card' + (tier === 'PLUS' ? ' is-main' : ' is-diamond')}>
@@ -627,16 +619,6 @@ export function Plus({ on }: { on: boolean }) {
               </button>
             </div>
           ))}
-          <div className="lp-buy-card">
-            <div>
-              <b>{t('За друзей')}</b>
-              <small>{REFERRAL_NOTE()}</small>
-            </div>
-            <button className="btn lg" data-track="plus_invite" onClick={() => useUi.getState().setScreen('friends')}>
-              <Icon id="i-users" />
-              {t('Пригласить')}
-            </button>
-          </div>
         </div>
       </Block>
 

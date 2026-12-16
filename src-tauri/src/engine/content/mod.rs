@@ -29,6 +29,7 @@ mod ftb;
 mod versions;
 mod millida;
 mod millida_plan;
+mod velo;
 
 pub use deps::*;
 pub(crate) use prelaunch::*;
@@ -52,3 +53,4 @@ pub use bisect::{bisect_answer, bisect_finish, bisect_start, bisect_status, bise
 pub use pack_safety::*;
 pub use ftb::*;
 pub use versions::*;
+pub use velo::*;

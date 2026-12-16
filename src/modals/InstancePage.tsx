@@ -46,6 +46,7 @@ import { isOwnModFile, keepAfterOwnModConfirm, skinModOff } from '../lib/millida
 import { copyText } from '../lib/clipboard'
 import { hasTauri } from '../ipc/tauri'
 import { MillidaModCard } from '../components/MillidaModCard'
+import { VeloCard } from '../components/VeloCard'
 import { horizonFits } from '../lib/horizon'
 import { listenDragDrop, listenDragState } from '../ipc/events'
 import { followGameLog } from '../lib/gameLogFeed'
@@ -1281,6 +1282,12 @@ export function InstancePage() {
   const ownJars = ownRow ? items.filter((i) => isOwnModFile(i.name)) : []
   const listed = ownJars.length ? items.filter((i) => !isOwnModFile(i.name)) : items
   const ownCard = ownRow && !cq && !filter && !tagFilter ? <MillidaModCard profile={profile!} jars={ownJars} onChanged={() => loadMods('mod')} /> : null
+  // Velo Client — только на Fabric-подобных сборках и не там, где состав менять нельзя
+  // (сборка под сервером или автор сборки запретил моды).
+  const veloRow = kind === 'mod' && !!profile && hasTauri() && !guarded && !authorLocked
+  const veloCard = veloRow && !cq && !filter && !tagFilter && ['fabric', 'quilt', 'legacyfabric'].includes(loaderId(pr)) ? (
+    <VeloCard profile={profile!} onChanged={() => loadMods('mod')} />
+  ) : null
   const updCount = listed.filter((i) => upd[i.name]).length
   const offCount = listed.filter((i) => !i.enabled).length
   const titleOf = (i: ModFile) => i.title || prettyFile(i.name)
@@ -2062,6 +2069,7 @@ export function InstancePage() {
               {thisRunning && items.length ? <p className="faint-note bx-running">{t('Игра запущена — изменения вступят после перезапуска')}</p> : null}
               <div className="bpg-list mod-list-wrap" id="bsMods">
                 {ownCard && (noticeList || emptyList || !listed.length) ? ownCard : null}
+                {veloCard && (noticeList || emptyList || !listed.length) ? veloCard : null}
                 {dropActive ? (
                   <div className="mod-drop">
                     <Icon id="i-upload" />
@@ -2117,6 +2125,7 @@ export function InstancePage() {
                       <span className="bpg-head-acts">{t('Вкл')}</span>
                     </div>
                     {ownCard}
+                    {veloCard}
                     {mains.map(row)}
                     {libs.length ? (
                       <div className={'bpg-libs' + (libsOpen ? ' open' : '')}>
