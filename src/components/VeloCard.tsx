@@ -6,11 +6,13 @@ import { showToast } from '../state/ui'
 import { t, useT } from '../i18n'
 
 /*
- * Карточка Velo Client на странице сборки (вкладка «Контент»): готовый Fabric-клиент
- * из релизов GitHub (github.com/velo345/velo-client). Показывается только на Fabric-подобных
- * сборках: jar Velo собран под Fabric, на Forge и NeoForge он не заведётся. Ставится как
- * обычный мод — файл кладётся в mods/ сборки, обновление заменяет прежнюю версию. На сборках
- * под сервером (где моды ставит сервер) карточки нет: там состав сборки менять нельзя.
+ * Tarjeta de FabiClient Mod en la página de la instancia (pestaña «Contenido»): el mod
+ * de Fabric propio, descargado en caliente desde los releases de GitHub del repo
+ * fabianfamr/FabiClient (compilado por Actions). Solo se muestra en instancias
+ * Fabric-like: el jar está compilado para Fabric, en Forge y NeoForge no funcionaría.
+ * Se instala como un mod normal — el archivo va a mods/ de la instancia, la
+ * actualización reemplaza la versión anterior. En instancias de servidor (donde el
+ * servidor manda los mods) no hay tarjeta: ahí no se puede cambiar el contenido.
  */
 
 export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: () => void }) {
@@ -72,7 +74,7 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
         </span>
         <span className="bpg-body">
           <span className="bpg-title">
-            <b>Velo Client</b>
+            <b>FabiClient Mod</b>
             {status?.update ? <span className="bpg-tag">{t('есть обновление')}</span> : null}
           </span>
           <span className="bpg-sub" title={note}>
@@ -88,7 +90,7 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
           ) : (
             <>
               <b>{status.client}</b>
-              <small>Velo</small>
+              <small>Fabi</small>
             </>
           )}
         </span>

@@ -1941,7 +1941,7 @@ export const setGameTelemetry = (on: boolean) => invoke<void>('set_game_telemetr
 export const pvpHudDefault = () => invoke<boolean>('pvp_hud_default')
 export const setPvpHudDefault = (on: boolean) => invoke<void>('set_pvp_hud_default', { on })
 
-// Velo Client (github.com/velo345/velo-client): готовый Fabric-клиент из релизов GitHub.
+// FabiClient Mod (paquete com.fabianclient): mod Fabric propio publicado en los releases de GitHub (fabianfamr/FabiClient).
 export interface VeloJar {
   mc: string
   client: string

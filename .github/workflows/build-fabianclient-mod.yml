@@ -1,0 +1,93 @@
+name: Build FabiClient Mod
+
+# Compila el mod de FabiClient (fabianclient-mod, paquete com.fabianclient,
+# Minecraft 1.21.11 / Fabric) y publica el jar en los releases de ESTE repositorio,
+# que es de donde el launcher lo descarga en caliente (mechanismo de engine/content/velo.rs).
+#
+# - En cada ejecución (manual o por push) actualiza el release fijo «mod-latest»:
+#   https://github.com/fabianfamr/FabiClient/releases/download/mod-latest/fabianclient-mod-<ver>+1.21.11.jar
+#   Esa URL es pública y estable: no hace falta token ni mirar artefactos de Actions
+#   (los artefactos de Actions exigen autenticación para descargarlos; los assets de
+#   releases no).
+# - Con el tag fmod-v0.1.0 crea además un release de versión con el mismo jar.
+
+on:
+  push:
+    tags: ["fmod-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  MOD_DIR: fabianclient-mod
+  MC_VERSION: "1.21.11"
+  GRADLE_VERSION: "9.7.1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle ${{ env.GRADLE_VERSION }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Leer versión del mod
+        id: ver
+        run: |
+          V=$(grep -E '^mod_version=' $MOD_DIR/gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          JAR="fabianclient-mod-${V}+${MC_VERSION}.jar"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
+          echo "Versión del mod: $V — jar renombrado a: $JAR"
+
+      - name: Compilar el mod
+        working-directory: ${{ env.MOD_DIR }}
+        run: gradle build --no-daemon --console=plain
+
+      - name: Recolectar y renombrar el jar (formato <mod>-<version>+<mc>.jar que lee el launcher)
+        run: |
+          mkdir -p mod-jars
+          SRC=$(find $MOD_DIR/build/libs -name "fabianclient-mod-*.jar" ! -name "*sources*" ! -name "*-dev*" | head -1)
+          test -n "$SRC" || { echo "No se encontró el jar compilado"; exit 1; }
+          cp "$SRC" "mod-jars/${{ steps.ver.outputs.jar }}"
+          ls -la mod-jars/
+          sha256sum mod-jars/*.jar
+
+      - name: Subir artefacto a Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabianclient-mod
+          path: mod-jars/
+
+      # Release fijo «mod-latest»: se borra y se vuelve a crear en cada build.
+      # El launcher siempre puede descargar de ahí sin saber la versión.
+      - name: Actualizar release mod-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JAR: ${{ steps.ver.outputs.jar }}
+        run: |
+          gh release delete mod-latest --yes --cleanup-tag || true
+          gh release create mod-latest \
+            --title "FabiClient Mod (última compilación)" \
+            --notes "Mod de FabiClient compilado por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Minecraft $MC_VERSION / Fabric. El launcher descarga este jar automáticamente." \
+            --latest \
+            "mod-jars/$JAR"
+
+      # Con tag fmod-v* se publica además un release de versión.
+      - name: Adjuntar al release de versión (solo con tag)
+        if: startsWith(github.ref, 'refs/tags/fmod-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JAR: ${{ steps.ver.outputs.jar }}
+        run: gh release upload "${{ github.ref_name }}" "mod-jars/$JAR" --clobber

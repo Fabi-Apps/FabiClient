@@ -566,8 +566,8 @@ pub async fn ftb_update(app: tauri::AppHandle, profile: String) -> Result<engine
     engine::ftb_update(app, profile).await
 }
 
-// Velo Client (github.com/velo345/velo-client): готовый Fabric-клиент из релизов GitHub.
-// В мост уходит только имя сборки и, если игрок выбрал сам, версия клиента.
+// FabiClient Mod (paquete com.fabianclient): mod Fabric propio publicado en los releases de GitHub.
+// Al puente solo va el nombre de la instancia y, si el jugador lo eligió, la versión del mod.
 
 #[tauri::command]
 pub async fn velo_releases() -> Result<Vec<engine::VeloRelease>, String> {
