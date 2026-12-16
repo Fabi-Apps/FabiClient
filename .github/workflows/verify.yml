@@ -1,13 +1,19 @@
-# Published to millida/launcher as verify.yml. The sync deploy key cannot create
-# or change workflow files, so edits here must be pushed to the public
-# repository once by an account that can.
+# Publicado en millida/launcher como verify.yml. La clave de despliegue (deploy key)
+# no tiene permisos para crear o modificar archivos de flujo de trabajo (workflows);
+# por tanto, cualquier cambio realizado aquí debe enviarse al repositorio público
+# mediante una cuenta que sí cuente con dichos permisos.
 #
-# Четыре раза в сутки и по кнопке: всё, что раздаётся игрокам, скачивается
-# заново и сверяется с тем, что собрал GitHub.
-#  - файлы из манифеста обновлений — с SHA256SUMS релиза этой версии;
-#  - установщики с кнопки «Скачать» на millida.net — со списком
-#    installer/site-files.json, у exe проверяется подпись.
-# Расхождение делает прогон красным: подменить файл в хранилище незаметно нельзя.
+# Cuatro veces al día, así como ante una ejecución manual, todo el contenido
+# distribuido a los jugadores se descarga de nuevo y se verifica frente a lo
+# generado por GitHub.
+#  - Los archivos incluidos en el manifiesto de actualización se contrastan con
+#    los valores SHA256SUMS de la versión correspondiente.
+#  - Los instaladores enlazados a través del botón «Descargar» en millida.net se
+#    verifican comparándolos con la lista en `installer/site-files.json`; en el
+#    caso de los archivos `.exe`, también se comprueba su firma digital.
+# Cualquier discrepancia provoca que la verificación falle (indicado en color rojo),
+# garantizando así que ningún archivo en el almacenamiento pueda ser sustituido
+# de forma subrepticia.
 name: Verify downloads
 
 on:
@@ -25,7 +31,7 @@ concurrency:
 jobs:
   verify:
     name: Files match the release
-    if: github.repository == 'millida/launcher'
+    if: github.repository == 'fabianfamr/FabiClient'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -35,7 +41,7 @@ jobs:
           node-version: 22
       - name: Download everything and compare
         run: |
-          # Скрипт приезжает сюда вместе с релизом; до первого релиза с ним проверять нечем.
+          # El script llega aquí junto con la versión; hasta que no haya una primera versión, no hay con qué probarlo.
           if [ ! -f scripts/verify-downloads.mjs ]; then
             echo "::notice::scripts/verify-downloads.mjs is not published yet, skipping"
             exit 0
