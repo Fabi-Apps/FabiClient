@@ -5,15 +5,23 @@ import { PxIcon } from '../components/PxIcon'
 import { LicenceBuyLink, type GameAccountKind } from '../components/AccountChoice'
 import { KindPanel } from '../modals/AccountAdd'
 import { LangPicker } from '../components/LangPicker'
-import { useT } from '../i18n'
-import { cancelWebLogin, copyUserCode, copyVerifyLink, startWebLogin, useLogin } from '../state/login'
+import { tx, useT } from '../i18n'
 import { finishFirstRun, useFirstRun } from '../state/firstRun'
-import { isGameAccountKind, useAccounts } from '../state/accounts'
+import { isGameAccountKind, isOfflineNick, useAccounts } from '../state/accounts'
 import { refreshGameNick } from '../state/gameNick'
 import { openExt } from '../lib/api'
 import { PixelField } from '../components/lobby/PixelField'
-import { useOfflineEntry, type OfflinePick } from '../lib/offlineEntry'
 import { showToast, useUi } from '../state/ui'
+import { enterApp } from '../lib/session'
+import {
+  cancelMsLogin,
+  copyMsCode,
+  copyMsVerifyLink,
+  openMsFixPage,
+  openMsVerifyPage,
+  startMsLogin,
+  useMsLogin,
+} from '../state/msLogin'
 import '../styles/pixel/login.css'
 import { useLoginWhy } from '../state/loginWhy'
 
@@ -59,66 +67,33 @@ function GameAccountStep() {
   )
 }
 
-function OfflineEntryBlock() {
-  const t = useT()
-  const entry = useOfflineEntry()
-  const [open, setOpen] = useState(false)
-  const [typed, setTyped] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  if (!entry.allowed) return null
-  const nick = typed ?? entry.lastNick
-
-  const play = async (pick: OfflinePick) => {
-    if (busy) return
-    setBusy(true)
-    const refused = await entry.enter(pick)
-    setBusy(false)
-    if (refused) showToast(refused, 'error')
-  }
-
-  return (
-    <div className="lg2-down">
-      {open ? (
-        <>
-          {entry.licences.map((a) => (
-            <button key={a.id} className="btn md secondary" disabled={busy} data-track="offline_entry_licence" onClick={() => void play({ accountId: a.id })}>
-              <PxIcon name="mc-grass" size={18} />
-              {a.nick}
-            </button>
-          ))}
-          <div className="input">
-            <input
-              placeholder={t('Ник в игре (латиница, 3–16)')}
-              maxLength={16}
-              autoFocus={!entry.licences.length}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={nick}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void play({ nick })
-              }}
-            />
-          </div>
-          <button className="btn md primary" disabled={busy} data-track="offline_entry_nick" onClick={() => void play({ nick })}>
-            {busy ? t('Проверяем…') : t('Играть')}
-          </button>
-        </>
-      ) : (
-        <button className="btn md secondary" data-track="offline_entry_open" onClick={() => setOpen(true)}>
-          {t('Играть без входа')}
-        </button>
-      )}
-    </div>
-  )
-}
-
 export function Login({ on }: { on: boolean }) {
   const t = useT()
-  const login = useLogin()
+  const ms = useMsLogin()
   const step = useFirstRun((s) => s.open)
   const why = useLoginWhy((s) => s.why)
+  const list = useAccounts((s) => s.list)
+  const active = useAccounts((s) => s.active)
+  const offline = list.filter((a) => a.kind === 'offline')
+  const savedNick = (offline.find((a) => a.id === active) || offline[offline.length - 1])?.nick ?? ''
+  const [typed, setTyped] = useState<string | null>(null)
+  const nick = typed ?? savedNick
+
+  useEffect(() => {
+    if (ms.done > 0) finishFirstRun()
+  }, [ms.done])
+
+  const playOffline = () => {
+    const v = nick.trim()
+    if (!isOfflineNick(v)) {
+      showToast(t('Ник: латиница, цифры и _, от 3 до 16 символов'), 'error')
+      return
+    }
+    useAccounts.getState().add({ nick: v, kind: 'offline' })
+    finishFirstRun()
+    enterApp()
+    showToast(t('Аккаунт создан: {nick}', { nick: v }))
+  }
 
   return (
     <div id="scr-login" className={'lg2' + (on ? ' on' : '')}>
@@ -135,20 +110,88 @@ export function Login({ on }: { on: boolean }) {
             <img src="/fabiclient-logo.png" alt="FabiClient" width={56} height={56} />
           </div>
           <h1>FabiClient</h1>
-          <p className="sub">{why === 'hosting' ? t('Свой сервер') : why === 'party' ? t('Играть с людьми — после входа') : t('Нет аккаунта — создастся при входе')}</p>
+          <p className="sub">{why === 'hosting' ? t('Свой сервер') : why === 'party' ? t('Играть с людьми — после входа') : t('Как будешь играть?')}</p>
 
-          <button
-            className="btn lg primary lg2-main"
-            id="webLogin"
-            disabled={login.webBusy}
-            onClick={() => void startWebLogin()}
-          >
-            <Icon id={why && !login.webBusy ? 'i-send' : 'i-shield'} />
-            {why && !login.webBusy ? t('Войти через Telegram') : login.webLabel}
-          </button>
-          {why && !login.webBusy ? (
+          <div className="lg2-down" style={{ marginTop: 0 }}>
+            <b>{t('Офлайн')}</b>
+            <span style={{ fontSize: 12, color: 'var(--m-fg-subtle)' }}>{t('нет Realms и нет лицензионных серверов')}</span>
+            <div className="input">
+              <input
+                placeholder={t('Ник в игре (латиница, 3–16)')}
+                maxLength={16}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={nick}
+                onChange={(e) => setTyped(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') playOffline()
+                }}
+              />
+            </div>
+            <button className="btn md primary" data-track="login_offline" onClick={playOffline}>
+              {t('Играть')}
+            </button>
+          </div>
+
+          <div className="or">{t('или')}</div>
+
+          {ms.userCode ? (
+            <div className="login-code-box">
+              <button
+                className="login-code"
+                aria-label={t('Скопировать код')}
+                data-notip
+                onClick={() => void copyMsCode()}
+              >
+                <span>{ms.userCode}</span>
+                <Icon id="i-copy" />
+              </button>
+              <div className="login-code-actions">
+                <button className="btn sm secondary" onClick={openMsVerifyPage}>
+                  {t('Открыть страницу')}
+                </button>
+                <button className="btn sm ghost" onClick={copyMsVerifyLink}>
+                  {t('Копировать ссылку')}
+                </button>
+                <button className="btn sm ghost" onClick={cancelMsLogin}>
+                  {t('Отмена')}
+                </button>
+              </div>
+              {ms.hint ? <div className="login-reg">{tx(ms.hint)}</div> : null}
+            </div>
+          ) : (
+            <>
+              <button
+                className="btn lg primary lg2-main"
+                id="msLogin"
+                data-track="login_microsoft"
+                disabled={ms.busy}
+                onClick={() => void startMsLogin()}
+              >
+                <Icon id="i-mo-shield" />
+                {ms.busy ? t('Ждём подтверждения…') : t('Войти через Microsoft')}
+              </button>
+              {ms.hint ? <div className="login-reg">{tx(ms.hint)}</div> : null}
+              {ms.busy ? (
+                <div className="login-code-actions" style={{ marginTop: 10 }}>
+                  <button className="btn sm ghost" onClick={cancelMsLogin}>
+                    {t('Отмена')}
+                  </button>
+                </div>
+              ) : null}
+              {ms.fixUrl && !ms.busy ? (
+                <button className="btn sm secondary" style={{ marginTop: 10, width: '100%' }} onClick={openMsFixPage}>
+                  {t(ms.fixLabel)}
+                </button>
+              ) : null}
+            </>
+          )}
+
+          {why ? (
             <button
               className="btn md secondary"
+              style={{ marginTop: 12, width: '100%' }}
               data-track="login_hosting_back"
               onClick={() => {
                 useLoginWhy.setState({ why: null })
@@ -158,49 +201,6 @@ export function Login({ on }: { on: boolean }) {
               {t('Назад')}
             </button>
           ) : null}
-          {login.webBusy ? (
-            <div className="login-code-box">
-              <button
-                className="login-code"
-                aria-label={t('Скопировать код')}
-                aria-busy={!login.userCode}
-                data-notip
-                disabled={!login.userCode}
-                onClick={() => void copyUserCode()}
-              >
-                {login.userCode ? (
-                  <>
-                    <span>{login.userCode}</span>
-                    <Icon id="i-copy" />
-                  </>
-                ) : (
-                  <i className="login-code-wait" aria-hidden="true" />
-                )}
-              </button>
-              <div className="login-code-actions">
-                {login.userCode ? (
-                  <>
-                    <button className="btn sm secondary" onClick={() => void startWebLogin(true)}>
-                      {t('Открыть страницу')}
-                    </button>
-                    <button className="btn sm ghost" onClick={copyVerifyLink}>
-                      {t('Копировать ссылку')}
-                    </button>
-                  </>
-                ) : null}
-                <button className="btn sm ghost" onClick={cancelWebLogin}>
-                  {t('Отмена')}
-                </button>
-              </div>
-              {login.userCode ? <div className="login-reg">{t('Не открылось — {url}', { url: 'fabiapps.us.ci/login' })}</div> : null}
-            </div>
-          ) : (
-            <div className="login-reg" id="tgHint" style={{ display: login.hintShown ? 'block' : 'none' }}>
-              {login.hintText}
-            </div>
-          )}
-
-          <OfflineEntryBlock />
 
           <div className="trust">
             <Icon id="i-shield" />

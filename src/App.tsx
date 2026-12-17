@@ -65,7 +65,7 @@ import { initInstalls, useInstalls } from './state/installs'
 import { syncNativeTexts } from './lib/nativeTexts'
 import { loadProfileSettings } from './ipc/commands'
 import { initDesktopToasts } from './lib/desktopToast'
-import { effectiveNick, getAccount, getMillidaAccount, hydrateAccountsFromCore, restoreAccounts, useAccounts } from './state/accounts'
+import { effectiveNick, getAccount, getMillidaAccount, hydrateAccountsFromCore, isGameAccountKind, restoreAccounts, useAccounts } from './state/accounts'
 import { startAccountsBridge } from './state/accountsBridge'
 import { markMillidaEver, millidaEver, useOnboarding } from './state/onboarding'
 import { useEverTrue } from './lib/everTrue'
@@ -284,8 +284,9 @@ export function App() {
       }
       const acc = getAccount()
       const millida = getMillidaAccount()
+      const gameAcc = acc && isGameAccountKind(acc.kind) ? acc : null
       if (millida) markMillidaEver()
-      if (!webMode && millida && check === 'failed') {
+      if (!webMode && millida && !gameAcc && check === 'failed') {
         if (!entered) {
           entered = true
           enterApp()
@@ -293,17 +294,16 @@ export function App() {
         if (rechecks < START_RECHECKS) window.setTimeout(() => void refreshSessionState().then((c) => decide(c, rechecks + 1)), rechecks ? START_RECHECK_MS : START_FIRST_RECHECK_MS)
         return
       }
-      if (!webMode && millida && !hasMillidaAccount() && rechecks === 0) {
+      if (!webMode && millida && !gameAcc && !hasMillidaAccount() && rechecks === 0) {
         window.setTimeout(() => void refreshSessionState().then((c) => decide(c, 1)), START_FIRST_RECHECK_MS)
         return
       }
-      if (millida && !hasMillidaAccount() && !webMode) {
+      if (millida && !gameAcc && !hasMillidaAccount() && !webMode) {
         showLogin('start-no-session')
         showToast(t('Сессия истекла — войди заново'), 'error')
         void checkOfflineEntry()
-      } else if (!millida && !webMode) {
+      } else if (!millida && !gameAcc && !webMode) {
         showLogin(noAccountReason(millidaEver()))
-        if (acc) showToast(t('Войди в аккаунт FabiClient — это нужно один раз'), 'error')
         void checkOfflineEntry()
       } else if (acc && gameStepPending() && !hasGameAccount()) {
         useUi.getState().setLogged(false)
