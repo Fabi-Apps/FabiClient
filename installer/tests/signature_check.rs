@@ -3,7 +3,7 @@ use minisign_verify::{PublicKey, Signature};
 
 #[test]
 fn signature_matches_embedded_key() {
-    let pubkey = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgMURFNUIwRjJDMDk3QzQ4MgpSV1NDeEpmQThyRGxIUzRxWFVrQzBKVGxDQ1F1Q0R0dzlkS3hCcmJNNnVKdllDOWhKT0pVVklrYQo=";
+    let pubkey = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNFNkY5RkY4QUREOUE4NzQKUldSMHFObXQrSjl2UHV4QlVxWldscTA5cGQ3b2JXcHZwdklRYjVVRWV4Rm9hVDl1Z2pUZDNoWkwK";
     let sig_bytes = std::fs::read("target/release/FabiClientSetup.exe.minisig").unwrap();
     let signature = base64::engine::general_purpose::STANDARD.encode(sig_bytes);
     let decode = |s: &str| String::from_utf8(base64::engine::general_purpose::STANDARD.decode(s).unwrap()).unwrap();

@@ -6,7 +6,7 @@ use url::{Host, Url};
 /// Same key as the updater plugin in tauri.conf.json: the stub must not become a
 /// second, weaker way to run code that the launcher itself would refuse.
 // Public part of the signing key in base64 (minisign), the same as in tauri.conf.json. The private part is not here.
-pub const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgMURFNUIwRjJDMDk3QzQ4MgpSV1NDeEpmQThyRGxIUzRxWFVrQzBKVGxDQ1F1Q0R0dzlkS3hCcmJNNnVKdllDOWhKT0pVVklrYQo=";
+pub const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNFNkY5RkY4QUREOUE4NzQKUldSMHFObXQrSjl2UHV4QlVxWldscTA5cGQ3b2JXcHZwdklRYjVVRWV4Rm9hVDl1Z2pUZDNoWkwK";
 
 /// FabiApps firma con su propia clave (la misma de tauri.conf.json): el stub no
 /// es una segunda forma mas debil de ejecutar codigo que el propio launcher
