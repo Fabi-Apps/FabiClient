@@ -17,7 +17,7 @@ import { showToast, useUi } from '../state/ui'
 import '../styles/pixel/login.css'
 import { useLoginWhy } from '../state/loginWhy'
 
-const SAFETY_URL = 'https://millida.net/launcher/bezopasnost'
+const SAFETY_URL = 'https://fabiapps.us.ci/'
 
 function GameAccountStep() {
   const t = useT()
@@ -192,7 +192,7 @@ export function Login({ on }: { on: boolean }) {
                   {t('Отмена')}
                 </button>
               </div>
-              {login.userCode ? <div className="login-reg">{t('Не открылось — {url}', { url: 'millida.net/auth/launcher' })}</div> : null}
+              {login.userCode ? <div className="login-reg">{t('Не открылось — {url}', { url: 'fabiapps.us.ci/login' })}</div> : null}
             </div>
           ) : (
             <div className="login-reg" id="tgHint" style={{ display: login.hintShown ? 'block' : 'none' }}>

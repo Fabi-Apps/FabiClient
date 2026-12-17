@@ -62,9 +62,9 @@ function apiBase(): string {
   try {
     // В приложении без демо-входа прод напрямую режется CORS — идём через прокси Vite.
     if (ECONOMY_SHOWCASE && !DEMO_USER) return localStorage.getItem('m-api') || '/papi/v2'
-    return localStorage.getItem('m-api') || 'https://api.millida.net/v2'
+    return localStorage.getItem('m-api') || 'https://api.fabiapps.us.ci/v2'
   } catch {
-    return 'https://api.millida.net/v2'
+    return 'https://api.fabiapps.us.ci/v2'
   }
 }
 

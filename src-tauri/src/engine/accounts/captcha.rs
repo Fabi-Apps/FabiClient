@@ -19,8 +19,8 @@ pub const CAPTCHA_REFUSED_CODE: &str = "CAPTCHA_REQUIRED";
 pub const CAPTCHA_UNCONFIGURED_CODE: &str = "CAPTCHA_UNCONFIGURED";
 
 const SOLVER_LABEL: &str = "captcha";
-const SOLVER_URL: &str = "https://api.millida.net/v3/captcha/solver";
-const SOLVER_HOST: &str = "api.millida.net";
+const SOLVER_URL: &str = "https://api.fabiapps.us.ci/v3/captcha/solver";
+const SOLVER_HOST: &str = "api.fabiapps.us.ci";
 const SOLVER_PATH: &str = "/v3/captcha/solver";
 const REPORT_PATH: &str = "/v3/captcha/ticket";
 const SOLVE_CALL: &str = "window.__millidaSolve&&window.__millidaSolve()";

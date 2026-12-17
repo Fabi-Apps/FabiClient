@@ -3,11 +3,12 @@
 // it imports nothing, so the dictionaries can use it without pulling React in.
 
 // Public half of the signing key (raw Ed25519, base64). The private key never leaves the site's CI.
-export const REMOTE_UI_PUBLIC_KEY = 'TgYsbCG1NTtZWwyTeaj2dozeEUWkBxqgNmbhrr9frjE='
+// Fabi Apps key: fabi-remote-ui.key (guardada en .secrets + download/fabi-updater-keys/).
+export const REMOTE_UI_PUBLIC_KEY = '/XB4LChDUJrlQioP5e5hypLZNCaflTJ1vkPKKBX0x7o='
 
 export const REMOTE_UI_BASE: string =
   (import.meta.env.DEV && typeof localStorage !== 'undefined' && localStorage.getItem('m-ui-base')) ||
-  (import.meta.env.DEV ? '/mlu-site/launcher-ui' : 'https://millida.net/launcher-ui')
+  (import.meta.env.DEV ? '/mlu-site/launcher-ui' : 'https://fabiapps.us.ci/launcher-ui')
 
 const b64 = (s: string): Uint8Array<ArrayBuffer> => {
   const bin = atob(s)

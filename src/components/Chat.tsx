@@ -1131,7 +1131,7 @@ export function ChatThread() {
               <img
                 className="chat-prof-body"
                 alt=""
-                src={'https://api.millida.net/v2/heads/body/' + encodeURIComponent(chatHeader.nick || 'Steve') + '?size=128'}
+                src={'https://api.fabiapps.us.ci/v2/heads/avatar/' + encodeURIComponent(chatHeader.nick || 'Steve') + '?size=128'}
                 onError={(e) => onAvatarError(e, 128, chatHeader.nick)}
               />
               <span className="chat-prof-txt">

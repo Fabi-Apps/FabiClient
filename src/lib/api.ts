@@ -1,4 +1,4 @@
-// UI requests to the Millida API (api.millida.net/v2) and the site addresses. In the app a request goes through the core, which adds
+// UI requests to the Fabi API (api.fabiapps.us.ci/v2) and the site addresses. In the app a request goes through the core, which adds
 // the token itself. The direct fetch below has no token, it is a fallback for the browser in development. The Modrinth catalog goes through our API (/launcher/mr).
 import { hasTauri } from '../ipc/tauri'
 import { millidaApi, openUrl, type ApiMarket } from '../ipc/commands'
@@ -12,10 +12,10 @@ import { apiGate, backoffError, isPolledRoute } from './net/backoff'
 
 // Dev-приложение открыто с http://localhost:5173, а прод по CORS пускает только
 // tauri://localhost — прямые запросы (каталог Modrinth, скины в WebGL) падали.
-// В dev с localhost ходим через прокси Vite (/papi → api.millida.net).
+// В dev с localhost ходим через прокси Vite (/papi → api.fabiapps.us.ci).
 const DEV_LOCAL = import.meta.env.DEV && !hasTauri()
 const API_OVERRIDE = import.meta.env.DEV ? localStorage.getItem('m-api') : null
-export const LAUNCHER_API = API_OVERRIDE || (DEV_LOCAL ? '/papi/v2' : 'https://api.millida.net/v2')
+export const LAUNCHER_API = API_OVERRIDE || (DEV_LOCAL ? '/papi/v2' : 'https://api.fabiapps.us.ci/v2')
 
 /// Modrinth и CurseForge недоступны в России без VPN, поэтому и каталог, и
 /// картинки идут через наш API: он же отдаёт их с собственного адреса.
@@ -58,11 +58,11 @@ export function mirrorAsset(url: string | undefined | null): string | undefined 
   return LAUNCHER_API + '/launcher/dl?url=' + encodeURIComponent(url)
 }
 
-export const PROFILE_URL = 'https://millida.net/profile'
+export const PROFILE_URL = 'https://fabiapps.us.ci/login'
 
-export const PLUS_MANAGE_URL = 'https://millida.net/profile#plus'
+export const PLUS_MANAGE_URL = 'https://fabiapps.us.ci/login'
 
-export const SUPPORT_URL = 'https://millida.net/chats?tab=support'
+export const SUPPORT_URL = 'https://fabiapps.us.ci/login'
 
 // No Authorization here: authenticated calls go through the core, which holds
 // the token. The plain fetch path is the unauthenticated browser fallback.

@@ -1,12 +1,12 @@
-// Requests to the Millida API (api.millida.net/v2) and the Millida account session: login, token refresh, file upload.
-// The Millida token goes into the Authorization header only for api.millida.net. Microsoft and Ely.by tokens never get here.
+// Requests to the Fabi API (api.fabiapps.us.ci/v2) and the Fabi account session: login, token refresh, file upload.
+// The Fabi token goes into the Authorization header only for api.fabiapps.us.ci. Microsoft and Ely.by tokens never get here.
 use crate::engine::*;
 use serde_json::Value;
 use std::time::Duration;
 
-pub const MILLIDA_API: &str = "https://api.millida.net/v2";
+pub const MILLIDA_API: &str = "https://api.fabiapps.us.ci/v2";
 /// The same routes as `/v2` behind the WebCaptcha ticket of the current minute.
-pub const MILLIDA_API_V3: &str = "https://api.millida.net/v3";
+pub const MILLIDA_API_V3: &str = "https://api.fabiapps.us.ci/v3";
 
 /// The API `message` field is either a string or a list of validator messages.
 pub fn api_error_message(text: &str) -> Option<String> {

@@ -112,7 +112,7 @@ export default defineConfig(({ mode }) => {
           }
         : {}),
       '/papi': {
-        target: 'https://api.millida.net',
+        target: 'https://api.fabiapps.us.ci',
         changeOrigin: true,
         secure: true,
         rewrite: (p) => p.replace(/^\/papi/, ''),

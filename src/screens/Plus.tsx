@@ -61,7 +61,7 @@ const EXTRA_LABEL = (): Record<string, string> => ({
 const DEEP_MODES = ['deep', 'thorough', 'think', 'thinking', 'enhanced', 'pro']
 const PROMPTS = () => [t('Хоррор с зомби на 1.20.1'), t('Техно и заводы'), t('Уютная ферма с едой'), t('Магия и данжи')]
 const OTHERS = ['Kirill_2011', 'dasha_mc', 'Nagibator', 'xX_Pro_Xx', 'SanyaCraft']
-const API = 'https://api.millida.net/v2'
+const API = 'https://api.fabiapps.us.ci/v2'
 
 const n = (v: number) => v.toLocaleString(intlTag())
 

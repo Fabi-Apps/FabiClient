@@ -7,7 +7,7 @@
  */
 import { showReward, type RewardCall } from './rewardBus'
 
-const cdn = (file: string) => 'https://cdn.millida.net/cosmetics/previews/' + file
+const cdn = (file: string) => 'https://cdn.fabiapps.us.ci/cosmetics/previews/' + file
 
 const CAT = {
   name: 'Кот-геймер',

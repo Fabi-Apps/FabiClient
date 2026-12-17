@@ -1,4 +1,4 @@
-// Millida account login by code: the launcher opens a millida.net page in the browser and waits for confirmation (millidaLoginPoll through the core).
+// Fabi account login by code: the launcher opens a fabiapps.us.ci page in the browser and waits for confirmation (millidaLoginPoll through the core).
 // The password is never typed into the launcher, the token stays in the core.
 import { create } from 'zustand'
 import { hasTauri } from '../ipc/tauri'
@@ -44,12 +44,12 @@ interface LoginState {
   set: (patch: Partial<LoginState>) => void
 }
 
-const idleLabel = (): string => t('Войти через аккаунт Millida')
+const idleLabel = (): string => t('Войти через аккаунт FabiClient')
 
 // The browser does not always come up (no default browser, a portable build, a
 // second machine). Saying where the code goes turns a dead end into a two-step
-// login: millida.net/auth/launcher has a field for exactly this code.
-const manualHint = (): string => t('Подтверди код на странице Millida. Не открылась — зайди на millida.net/auth/launcher и введи код там.')
+// login: fabiapps.us.ci/login has a field for exactly this code.
+const manualHint = (): string => t('Подтверди код на странице FabiClient. Не открылась — зайди на fabiapps.us.ci/login и введи код там.')
 
 export const useLogin = create<LoginState>((set) => ({
   webLabel: idleLabel(),

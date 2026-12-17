@@ -44,7 +44,7 @@ export function loadHead(nick?: string, kind?: string, px = headPx(32)): Promise
     hasTauri()
       ? headAvatar(real, px)
       : Promise.resolve(
-          'https://api.millida.net/v2/heads/avatar/' + encodeURIComponent(real) + '?size=' + px,
+          'https://api.fabiapps.us.ci/v2/heads/avatar/' + encodeURIComponent(real) + '?size=' + px,
         )
   )
     .then((url) => {

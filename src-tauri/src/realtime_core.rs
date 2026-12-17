@@ -25,8 +25,8 @@ use tokio_tungstenite::WebSocketStream;
 
 pub const BEAT_METHOD: &str = "launcher:beat";
 pub const PRESENCE_METHOD: &str = "launcher:presence";
-const SOCKET_URL: &str = "https://api.millida.net/v2/realtime/connection/websocket";
-const SOCKET_HOST: &str = "api.millida.net";
+const SOCKET_URL: &str = "https://api.fabiapps.us.ci/v2/realtime/connection/websocket";
+const SOCKET_HOST: &str = "api.fabiapps.us.ci";
 const CLIENT_NAME: &str = "launcher";
 const GUEST_CHANNEL: &str = "ll:";
 const ACCOUNT_CHANNEL: &str = "lp:";
@@ -663,7 +663,7 @@ mod tests {
 
     #[test]
     fn the_grant_names_only_our_own_socket() {
-        let ok = json!({ "enabled": true, "token": "t", "presence": true, "url": "wss://api.millida.net/v2/realtime/connection/websocket" });
+        let ok = json!({ "enabled": true, "token": "t", "presence": true, "url": "wss://api.fabiapps.us.ci/v2/realtime/connection/websocket" });
         assert!(read_grant(&ok).is_some_and(|g| g.presence && g.token == "t"));
         for url in ["ws://api.millida.net/x", "wss://evil.example/x", "wss://api.millida.net:444/x"] {
             let mut bad = ok.clone();
