@@ -1,6 +1,6 @@
 // Downloads the launcher installer and runs it. Only talks to the hosts in the allow-list in manifest.rs
-// (GitHub Releases and launcher-storage.millida.net). Plain GET requests, nothing about you is sent.
-// The downloaded file runs only after the Millida signature check passes. Writes to its own work folder and deletes it at the end.
+// (GitHub Releases y cdn.fabiapps.us.ci). Plain GET requests, nothing about you is sent.
+// The downloaded file runs only after the FabiApps signature check passes. Writes to its own work folder and deletes it at the end.
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -666,34 +666,34 @@ mod tests {
 
     #[test]
     fn manifest_failures_continue_to_a_valid_source() {
-        let urls = ["https://github.com/millida/launcher/releases/latest/download/latest.json", "https://launcher-storage.millida.net/v2/install.json", "https://launcher-storage.millida.net/v2/latest.json"];
-        let doc = format!(r#"{{"version":"2.0.300","platforms":{{"{}":{{"url":"https://launcher-storage.millida.net/setup.exe","signature":"c2ln"}}}}}}"#, manifest::PLATFORM_KEY);
+        let urls = ["https://cdn.fabiapps.us.ci/v2/latest.json", "https://api.fabiapps.us.ci/v2/install.json", "https://api.fabiapps.us.ci/v2/latest.json"];
+        let doc = format!(r#"{{"version":"2.0.300","platforms":{{"{}":{{"url":"https://cdn.fabiapps.us.ci/setup.exe","signature":"c2ln"}}}}}}"#, manifest::PLATFORM_KEY);
         let mut seen = Vec::new();
         let build = first_valid_manifest(&urls, |url| {
             seen.push(url.to_string());
-            if url.contains("github.com") { Err("connection reset".into()) }
+            if url.contains("cdn.fabiapps") { Err("connection reset".into()) }
             else if url.contains("install.json") { Err("server answered 403".into()) }
             else { Ok(doc.clone()) }
         }).expect("a failed mirror must not block a later valid manifest");
         assert_eq!(build.version, "2.0.300");
         assert_eq!(seen.len(), 3);
         let failed = first_valid_manifest(&urls[..2], |_| Err("server answered 401".into())).unwrap_err();
-        assert!(failed.contains("github.com") && failed.contains("install.json") && failed.contains("401"));
+        assert!(failed.contains("cdn.fabiapps") && failed.contains("install.json") && failed.contains("401"));
     }
 
     /// Sabotage check: if next_hop stops checking the host, this is the case
     /// that fails.
     #[test]
     fn redirect_verdicts() {
-        let start = url::Url::parse("https://launcher-storage.millida.net/1.0.9/x/a-setup.exe").expect("dirección");
+        let start = url::Url::parse("https://api.fabiapps.us.ci/1.0.9/x/a-setup.exe").expect("dirección");
         let cases: &[(&str, bool)] = &[
             ("/1.0.9/y/b-setup.exe", true),
             ("b-setup.exe", true),
-            ("https://launcher-storage.millida.net/other.exe", true),
-            ("https://millida.net/launcher/other.exe", true),
-            ("https://millida.net/uploads/other.exe", false),
+            ("https://cdn.fabiapps.us.ci/other.exe", true),
+            ("https://api.fabiapps.us.ci/other.exe", true),
+            ("https://evil.example/other.exe", false),
             ("//evil.example/x.exe", false),
-            ("http://launcher-storage.millida.net/x.exe", false),
+            ("http://api.fabiapps.us.ci/x.exe", false),
             ("https://evil.example/x.exe", false),
             ("javascript:alert(1)", false),
             ("file:///C:/x.exe", false),

@@ -6,20 +6,19 @@ use url::{Host, Url};
 /// Same key as the updater plugin in tauri.conf.json: the stub must not become a
 /// second, weaker way to run code that the launcher itself would refuse.
 // Public part of the signing key in base64 (minisign), the same as in tauri.conf.json. The private part is not here.
-pub const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI5MzUwRDVGRUE4NUI5NzcKUldSM3VZWHFYdzAxS1VyamhaeUdwQkRTNzZwN3U2WXRjaDFpWDZ6b3FvLzN0bkFvY3JwWEFQeCsK";
+pub const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMxOTRBMjgzRjlFMEQwRDYKUldUVzBPRDVnNktVTVZmZkg1VW9vYzI4RFoxOTl6NDRvcC9OdzB3cWo1SWhwd3hRWGRQTGJROFEK";
 
-/// millida.net is a multi-tenant site where users upload files, so only the
-/// launcher folder counts as ours; the storage domain serves nothing else.
-///
-/// GitHub counts only for the public release repository, and its asset hosts
-/// only as the places github.com redirects a release download to. Whatever the
-/// host, the file still has to pass the signature check below.
+/// FabiApps firma con su propia clave (la misma de tauri.conf.json): el stub no
+/// es una segunda forma mas debil de ejecutar codigo que el propio launcher
+/// rechazaria.
+/// GitHub solo cuenta para el repositorio publico de releases si existe
+/// (fabianfamr/launcher); mientras no exista, todo baja de fabiapps.us.ci.
 // Allow-list: host plus the required start of the path. The installer downloads nothing else.
 const ALLOWED: &[(&str, &str)] = &[
-    ("launcher-storage.millida.net", "/"),
-    ("millida.net", "/launcher/"),
-    ("github.com", "/millida/launcher/releases/download/"),
-    ("github.com", "/millida/launcher/releases/latest/download/"),
+    ("api.fabiapps.us.ci", "/"),
+    ("cdn.fabiapps.us.ci", "/"),
+    ("github.com", "/fabianfamr/launcher/releases/download/"),
+    ("github.com", "/fabianfamr/launcher/releases/latest/download/"),
     ("release-assets.githubusercontent.com", "/github-production-release-asset"),
     ("objects.githubusercontent.com", "/github-production-release-asset"),
 ];
@@ -27,29 +26,19 @@ const ALLOWED: &[(&str, &str)] = &[
 /// install.json is the first-install manifest and can be pinned to an older
 /// build by hand; latest.json is the auto-update one and only serves as a
 /// fallback, so a missing install.json never blocks new installs. Both live
-/// under v2/: the manifests at the root serve only very old launchers, carry a
-/// different key, and a fresh install never reads them.
-/// v2/gh/latest.json is the same release with files on GitHub and the CDN as
-/// a mirror; it goes first so a fresh install comes straight from the public
-/// release.
+/// under v2/ in api.fabiapps.us.ci.
 ///
 /// The query is there for the edge in front of the CDN: a bare manifest URL it
-/// serves from its own copy, which on 11.10.2026 was a day stale and kept half
-/// of the players on an old version. A URL with a query goes to the origin.
+/// serves from its own copy. A URL with a query goes to the origin.
 ///
-/// The first source is the manifest attached to the newest release on GitHub
-/// itself (the public Manifest workflow puts it there once the files are
-/// signed): a fresh install then takes the list of versions, the installer and
-/// its checksum from GitHub alone, and our storage is only the mirror for the
-/// minutes after a release and for networks where GitHub does not answer.
-pub const GITHUB_MANIFEST_URL: &str = "https://github.com/millida/launcher/releases/latest/download/latest.json";
+/// The first source is the same list served by the CDN domain: two hosts, the
+/// same bytes, checked with the same key.
+pub const GITHUB_MANIFEST_URL: &str = "https://cdn.fabiapps.us.ci/v2/latest.json";
 
 pub const MANIFEST_URLS: &[&str] = &[
     GITHUB_MANIFEST_URL,
-    "https://launcher-storage.millida.net/v2/gh/latest.json?from=setup",
-    "https://launcher-storage.millida.net/v2/install.json?from=setup",
-    "https://launcher-storage.millida.net/v2/latest.json?from=setup",
-    "https://millida.net/launcher/v2/install.json?from=setup",
+    "https://api.fabiapps.us.ci/v2/install.json?from=setup",
+    "https://api.fabiapps.us.ci/v2/latest.json?from=setup",
 ];
 
 /// The keys of latest.json, which the release pipeline fills per target. A stub
@@ -142,8 +131,8 @@ mod tests {
         );
     }
 
-    /// The root manifests are still served for launchers 1.0.89 and older and
-    /// carry a different key: the stub reads only the channel of its own key.
+    /// The root manifests are not served for new installs: the stub reads only
+    /// the channel of its own key.
     #[test]
     fn manifests_come_from_the_v2_channel() {
         // A release asset on GitHub is written by the release pipeline with the
@@ -180,26 +169,26 @@ mod tests {
     #[test]
     fn url_verdicts() {
         let cases: &[(&str, bool)] = &[
-            ("https://launcher-storage.millida.net/1.0.9/x/a-setup.exe", true),
-            ("https://millida.net/launcher/a-setup.exe", true),
-            ("https://millida.net/uploads/a-setup.exe", false),
-            ("https://launcher-storage.millida.net:8443/a.exe", false),
-            ("https://LAUNCHER-STORAGE.MILLIDA.NET/a.exe", true),
-            ("http://launcher-storage.millida.net/a.exe", false),
+            ("https://api.fabiapps.us.ci/2.23.3/windows-x86_64/a-setup.exe", true),
+            ("https://cdn.fabiapps.us.ci/releases/2.23.3/a-setup.exe", true),
+            ("https://cdn.fabiapps.us.ci.evil.example/a-setup.exe", false),
+            ("https://api.fabiapps.us.ci:8443/a.exe", false),
+            ("https://API.FABIAPPS.US.CI/a.exe", true),
+            ("http://api.fabiapps.us.ci/a.exe", false),
             ("https://evil.example/a.exe", false),
-            ("https://launcher-storage.millida.net.evil.example/a.exe", false),
-            ("https://user:pass@launcher-storage.millida.net/a.exe", false),
+            ("https://api.fabiapps.us.ci.evil.example/a.exe", false),
+            ("https://user:pass@api.fabiapps.us.ci/a.exe", false),
             ("https://127.0.0.1/a.exe", false),
             ("https://[::1]/a.exe", false),
-            ("https://github.com/millida/launcher/releases/download/v2.0.203/a-setup.exe", true),
-            ("https://github.com/millida/launcher/releases/latest/download/latest.json", true),
+            ("https://github.com/fabianfamr/launcher/releases/download/v2.0.203/a-setup.exe", true),
+            ("https://github.com/fabianfamr/launcher/releases/latest/download/latest.json", true),
             ("https://github.com/someone/launcher/releases/latest/download/latest.json", false),
             ("https://github.com/someone/launcher/releases/download/v1/a-setup.exe", false),
-            ("https://github.com/millida/launcher/raw/main/a.exe", false),
+            ("https://github.com/fabianfamr/launcher/raw/main/a.exe", false),
             ("https://release-assets.githubusercontent.com/github-production-release-asset/1/x?sig=1", true),
             ("https://objects.githubusercontent.com/github-production-release-asset-2e65be/1/x", true),
             ("https://objects.githubusercontent.com/other/x.exe", false),
-            ("https://raw.githubusercontent.com/millida/launcher/main/a.exe", false),
+            ("https://raw.githubusercontent.com/fabianfamr/launcher/main/a.exe", false),
             ("file:///C:/a.exe", false),
             ("no es dirección", false),
         ];
@@ -216,7 +205,7 @@ mod tests {
 
     #[test]
     fn parse_takes_own_platform_build() {
-        let b = parse(&doc("https://launcher-storage.millida.net/1.0.9/x/a-setup.exe"))
+        let b = parse(&doc("https://api.fabiapps.us.ci/1.0.9/x/a-setup.exe"))
             .expect("el manifiesto debe analizarse correctamente");
         assert_eq!(b.version, "1.0.9", "la versión se toma del manifiesto");
         assert_eq!(b.signature, "c2ln", "la firma se toma del manifiesto");
@@ -225,12 +214,12 @@ mod tests {
     #[test]
     fn parse_keeps_cdn_mirror_of_github_build() {
         let doc = format!(
-            r#"{{"version":"2.0.203","platforms":{{"{}":{{"url":"https://github.com/millida/launcher/releases/download/v2.0.203/a-setup.exe","mirror":"https://launcher-storage.millida.net/2.0.203/x/a-setup.exe","signature":"c2ln"}}}}}}"#,
+            r#"{{"version":"2.0.203","platforms":{{"{}":{{"url":"https://github.com/fabianfamr/launcher/releases/download/v2.0.203/a-setup.exe","mirror":"https://cdn.fabiapps.us.ci/2.0.203/x/a-setup.exe","signature":"c2ln"}}}}}}"#,
             PLATFORM_KEY
         );
         let b = parse(&doc).expect("el manifiesto de GitHub debe analizarse correctamente");
-        assert_eq!(b.mirror.as_deref(), Some("https://launcher-storage.millida.net/2.0.203/x/a-setup.exe"));
-        let evil = doc.replace("https://launcher-storage.millida.net/2.0.203/x/a-setup.exe", "https://evil.example/a.exe");
+        assert_eq!(b.mirror.as_deref(), Some("https://cdn.fabiapps.us.ci/2.0.203/x/a-setup.exe"));
+        let evil = doc.replace("https://cdn.fabiapps.us.ci/2.0.203/x/a-setup.exe", "https://evil.example/a.exe");
         assert_eq!(parse(&evil).expect("un espejo externo no rompe la dirección principal").mirror, None, "el espejo de un host ajeno se descarta");
     }
 
