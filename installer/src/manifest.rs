@@ -11,14 +11,13 @@ pub const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgMU
 /// FabiApps firma con su propia clave (la misma de tauri.conf.json): el stub no
 /// es una segunda forma mas debil de ejecutar codigo que el propio launcher
 /// rechazaria.
-/// GitHub solo cuenta para el repositorio publico de releases si existe
-/// (fabianfamr/launcher); mientras no exista, todo baja de fabiapps.us.ci.
+/// GitHub solo cuenta para el repositorio publico de releases Fabi-Apps/FabiClient.
 // Allow-list: host plus the required start of the path. The installer downloads nothing else.
 const ALLOWED: &[(&str, &str)] = &[
     ("api.fabiapps.us.ci", "/"),
     ("cdn.fabiapps.us.ci", "/"),
-    ("github.com", "/fabianfamr/launcher/releases/download/"),
-    ("github.com", "/fabianfamr/launcher/releases/latest/download/"),
+    ("github.com", "/Fabi-Apps/FabiClient/releases/download/"),
+    ("github.com", "/Fabi-Apps/FabiClient/releases/latest/download/"),
     ("release-assets.githubusercontent.com", "/github-production-release-asset"),
     ("objects.githubusercontent.com", "/github-production-release-asset"),
 ];
@@ -180,11 +179,12 @@ mod tests {
             ("https://user:pass@api.fabiapps.us.ci/a.exe", false),
             ("https://127.0.0.1/a.exe", false),
             ("https://[::1]/a.exe", false),
-            ("https://github.com/fabianfamr/launcher/releases/download/v2.0.203/a-setup.exe", true),
-            ("https://github.com/fabianfamr/launcher/releases/latest/download/latest.json", true),
+            ("https://github.com/Fabi-Apps/FabiClient/releases/download/v2.23.6/a-setup.exe", true),
+            ("https://github.com/Fabi-Apps/FabiClient/releases/latest/download/latest.json", true),
             ("https://github.com/someone/launcher/releases/latest/download/latest.json", false),
             ("https://github.com/someone/launcher/releases/download/v1/a-setup.exe", false),
-            ("https://github.com/fabianfamr/launcher/raw/main/a.exe", false),
+            ("https://github.com/fabianfamr/launcher/releases/download/v2.0.203/a-setup.exe", false),
+            ("https://github.com/Fabi-Apps/FabiClient/raw/main/a.exe", false),
             ("https://release-assets.githubusercontent.com/github-production-release-asset/1/x?sig=1", true),
             ("https://objects.githubusercontent.com/github-production-release-asset-2e65be/1/x", true),
             ("https://objects.githubusercontent.com/other/x.exe", false),
@@ -214,7 +214,7 @@ mod tests {
     #[test]
     fn parse_keeps_cdn_mirror_of_github_build() {
         let doc = format!(
-            r#"{{"version":"2.0.203","platforms":{{"{}":{{"url":"https://github.com/fabianfamr/launcher/releases/download/v2.0.203/a-setup.exe","mirror":"https://cdn.fabiapps.us.ci/2.0.203/x/a-setup.exe","signature":"c2ln"}}}}}}"#,
+            r#"{{"version":"2.0.203","platforms":{{"{}":{{"url":"https://github.com/Fabi-Apps/FabiClient/releases/download/v2.0.203/a-setup.exe","mirror":"https://cdn.fabiapps.us.ci/2.0.203/x/a-setup.exe","signature":"c2ln"}}}}}}"#,
             PLATFORM_KEY
         );
         let b = parse(&doc).expect("el manifiesto de GitHub debe analizarse correctamente");

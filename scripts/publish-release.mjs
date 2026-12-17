@@ -135,8 +135,8 @@ for (const file of [...new Set(artifacts)]) {
   const bytes = readFileSync(file);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const signature = readFileSync(sigPath, "utf8").trim();
-  // el campo signature del manifiesto es el CONTENIDO COMPLETO del .sig en base64
-  const signatureB64 = Buffer.from(signature, "utf8").toString("base64");
+  // el .sig de tauri v2 ya es el texto minisign en base64: se publica tal cual
+  const signatureB64 = signature;
 
   const objectPath = `${version}/${platform}/${file.split(sep).pop()}`;
   const url = `${SUPABASE_URL}/storage/v1/object/releases/${objectPath}`;
