@@ -306,13 +306,13 @@ describe('planToDepPlan', () => {
 
 describe('skinTextureUrl', () => {
   test('карточка каталога — файл из /skins/<id>/download', () => {
-    expect(m.skinTextureUrl('8f55e8d219558973')).toBe('https://api.millida.net/v2/skins/8f55e8d219558973/download')
-    expect(m.skinTextureUrl('u0123456789abcde')).toBe('https://api.millida.net/v2/skins/u0123456789abcde/download')
+    expect(m.skinTextureUrl('8f55e8d219558973')).toBe('https://api.fabiapps.us.ci/v2/skins/8f55e8d219558973/download')
+    expect(m.skinTextureUrl('u0123456789abcde')).toBe('https://api.fabiapps.us.ci/v2/skins/u0123456789abcde/download')
   })
 
   test('ник — текущий скин игрока через резолвер голов', () => {
-    expect(m.skinTextureUrl('jeb_')).toBe('https://api.millida.net/v2/heads/skin/jeb_')
-    expect(m.skinTextureUrl('Notch')).toBe('https://api.millida.net/v2/heads/skin/Notch')
+    expect(m.skinTextureUrl('jeb_')).toBe('https://api.fabiapps.us.ci/v2/heads/skin/jeb_')
+    expect(m.skinTextureUrl('Notch')).toBe('https://api.fabiapps.us.ci/v2/heads/skin/Notch')
   })
 
   test('16 hex в верхнем регистре — это ник, а не id карточки', () => {

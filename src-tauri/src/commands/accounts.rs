@@ -6,6 +6,7 @@ use crate::{discord, engine};
 /// then answers nothing used to freeze the window, because a synchronous
 /// command runs on the main thread.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn discord_presence(
     details: String,
     state: String,

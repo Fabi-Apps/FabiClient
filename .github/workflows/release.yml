@@ -1,4 +1,4 @@
-name: Compilar y Publicar FabiClient (Windows)
+name: Compilar y Publicar FabiClient (Windows, Linux y macOS)
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Etiqueta de versión opcional (ej. v1.6.0). Si se deja vacío usa la versión de package.json"
+        description: "Etiqueta de versión opcional (ej. v2.23.6). Si se deja vacío usa la versión de src-tauri/tauri.conf.json"
         required: false
         default: ""
 
@@ -24,25 +24,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verificar existencia de package-lock.json
-        id: lockfile
-        shell: pwsh
-        run: |
-          if (Test-Path "package-lock.json") {
-            "exists=true" >> $env:GITHUB_OUTPUT
-          } else {
-            "exists=false" >> $env:GITHUB_OUTPUT
-          }
-
-      - name: Configurar Node.js (con caché si existe lockfile)
-        if: steps.lockfile.outputs.exists == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: "npm"
-
-      - name: Configurar Node.js (sin caché)
-        if: steps.lockfile.outputs.exists != 'true'
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -59,33 +41,11 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
+          key: windows-x86_64
 
       - name: Instalar dependencias de Node.js
         shell: pwsh
-        run: |
-          if (Test-Path "package-lock.json") {
-            npm ci --legacy-peer-deps --no-audit --no-fund
-          } else {
-            npm install --legacy-peer-deps --no-audit --no-fund
-          }
-
-      - name: Obtener versión del tag y mensaje completo del commit
-        id: meta
-        shell: pwsh
-        run: |
-          if ("${{ github.ref_type }}" -eq "tag") {
-            $tag = "${{ github.ref_name }}"
-          } elseif ("${{ inputs.tag_name }}" -ne "") {
-            $tag = "${{ inputs.tag_name }}"
-          } else {
-            $pkgVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
-            $tag = "v$pkgVersion"
-          }
-          $commitMessage = git log -1 --pretty=%B
-          "tag=$tag" >> $env:GITHUB_OUTPUT
-          "commit_message<<EOF_COMMIT_MSG" >> $env:GITHUB_OUTPUT
-          $commitMessage >> $env:GITHUB_OUTPUT
-          "EOF_COMMIT_MSG" >> $env:GITHUB_OUTPUT
+        run: bun install --frozen-lockfile
 
       - name: Verificar clave de firma del updater
         shell: pwsh
@@ -99,54 +59,279 @@ jobs:
           }
           Write-Host "Clave de firma presente: el updater y latest.json se generaran correctamente"
 
-      - name: Compilar Tauri v2 (instalador NSIS) y publicar Release en GitHub
-        uses: tauri-apps/tauri-action@v0
+      - name: Compilar Tauri v2 (Windows NSIS)
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Firma de los artefactos de actualización (updater). Sin ella el build falla
-          # porque bundle.createUpdaterArtifacts está activado.
-          # TAURI_SIGNING_PRIVATE_KEY_PASSWORD: NO crear ese secreto. GitHub evalúa
-          # los secretos inexistentes como cadena vacía, y la clave fue generada
-          # sin contraseña, así que este env queda vacío y la firma funciona.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          # TAURI_SIGNING_PRIVATE_KEY_PASSWORD: NO crear ese secreto si la clave
+          # se generó sin contraseña. GitHub evalúa los secretos inexistentes
+          # como cadena vacía y la firma funciona.
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: bun run tauri build --bundles nsis --target x86_64-pc-windows-msvc
+
+      - name: Preparar artefactos de Windows
+        shell: pwsh
+        run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/x86_64-pc-windows-msvc/release/bundle --out upload/windows-x86_64 --platform windows-x86_64
+
+      - name: Subir artefactos de Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: upload-windows-x86_64
+          path: upload/windows-x86_64
+          if-no-files-found: error
+
+  build-linux:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Instalar Rust estable (Linux x86_64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Caché de dependencias de Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: linux-x86_64
+
+      - name: Instalar dependencias del sistema (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            wget \
+            file \
+            pkg-config \
+            ca-certificates \
+            binutils \
+            patchelf \
+            rpm \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            libasound2-dev \
+            libssl-dev \
+            xdg-utils \
+            desktop-file-utils \
+            libgstreamer1.0-0 \
+            libgstreamer-plugins-base1.0-0 \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-libav \
+            gstreamer1.0-gl \
+            gstreamer1.0-pulseaudio \
+            gstreamer1.0-alsa
+
+      - name: Instalar dependencias de Node.js
+        run: bun install --frozen-lockfile
+
+      - name: Verificar clave de firma del updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY"
+            exit 1
+          fi
+          echo "Clave de firma presente"
+
+      - name: Compilar Tauri v2 (Linux AppImage, deb y rpm)
+        env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          projectPath: "."
-          tagName: ${{ steps.meta.outputs.tag }}
-          releaseName: "${{ steps.meta.outputs.tag }} - FabiClient"
-          releaseBody: ${{ steps.meta.outputs.commit_message }}
-          releaseDraft: false
-          prerelease: false
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: bun run tauri build --bundles appimage,deb,rpm --target x86_64-unknown-linux-gnu
 
-      - name: Verificar y adjuntar instalador NSIS al Release
-        shell: pwsh
+      - name: Preparar artefactos de Linux
+        run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/x86_64-unknown-linux-gnu/release/bundle --out upload/linux-x86_64 --platform linux-x86_64
+
+      - name: Subir artefactos de Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: upload-linux-x86_64
+          path: upload/linux-x86_64
+          if-no-files-found: error
+
+  build-macos:
+    name: build-macos (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            platform: darwin-x86_64
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            platform: darwin-aarch64
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Instalar Rust estable (macOS ${{ matrix.target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Caché de dependencias de Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: ${{ matrix.platform }}
+
+      - name: Instalar dependencias de Node.js
+        run: bun install --frozen-lockfile
+
+      - name: Verificar clave de firma del updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY"
+            exit 1
+          fi
+          echo "Clave de firma presente"
+
+      - name: Compilar Tauri v2 (macOS app + dmg)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: bun run tauri build --bundles app,dmg --target ${{ matrix.target }}
+
+      - name: Preparar artefactos de macOS
+        run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/${{ matrix.target }}/release/bundle --out upload/${{ matrix.platform }} --platform ${{ matrix.platform }}
+
+      - name: Subir artefactos de macOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: upload-${{ matrix.platform }}
+          path: upload/${{ matrix.platform }}
+          if-no-files-found: error
+
+  publish:
+    name: Publicar Release y Supabase
+    needs: [build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Obtener versión del tag y mensaje completo del commit
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.tag_name }}" ]; then
+            tag="${{ inputs.tag_name }}"
+          else
+            version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+            tag="v$version"
+          fi
+          commit_message=$(git log -1 --pretty=%B)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+            echo "commit_message<<EOF_COMMIT_MSG"
+            echo "$commit_message"
+            echo "EOF_COMMIT_MSG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Descargar artefactos de todas las plataformas
+        uses: actions/download-artifact@v4
+        with:
+          pattern: upload-*
+          path: artifacts
+
+      - name: Preparar assets del Release
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -eu
+          mkdir -p release-assets
+          find artifacts -type f -print0 | while IFS= read -r -d '' f; do
+            base=$(basename "$f")
+            if [ -e "release-assets/$base" ]; then
+              echo "::error::nombre de asset repetido entre plataformas: $base"
+              exit 1
+            fi
+            cp "$f" "release-assets/$base"
+          done
+          setup=$(find artifacts -type f -name '*-setup.exe' | head -n 1)
+          if [ -z "$setup" ]; then
+            echo "::error::No se encontró el instalador NSIS de Windows"
+            exit 1
+          fi
+          # Copia con nombre claro para el Release: FabiClient-v2.23.6-instalador-windows.exe
+          cp "$setup" "release-assets/FabiClient-${TAG}-instalador-windows.exe"
+          ls -lh release-assets
+
+      - name: Crear o actualizar GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          COMMIT_MESSAGE: ${{ steps.meta.outputs.commit_message }}
         run: |
-          $tag = "${{ steps.meta.outputs.tag }}"
-          $dir = "src-tauri/target/release/bundle/nsis"
-          $setup = Get-ChildItem -Path $dir -Filter "*-setup.exe" -File | Select-Object -First 1
-          if ($null -eq $setup) {
-            Write-Host "::error::No se encontró el instalador NSIS en $dir"
-            exit 1
-          }
-          # Copia con nombre claro para el Release: FabiClient-v1.8.0-instalador-windows.exe
-          $friendly = "FabiClient-$tag-instalador-windows.exe"
-          Copy-Item $setup.FullName $friendly
-          gh release upload $tag $friendly --clobber
-          Write-Host "Instalador publicado en el Release: $friendly ($([math]::Round($setup.Length / 1MB, 1)) MB)"
+          set -eu
+          printf '%s\n' "$COMMIT_MESSAGE" > notes.md
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md
+          fi
+          find release-assets -maxdepth 1 -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Assets publicados en el Release $TAG:"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
 
       - name: Publicar en Supabase (bucket releases + manifiesto /v2)
-        shell: pwsh
+        shell: bash
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TAG: ${{ steps.meta.outputs.tag }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:SUPABASE_SERVICE_ROLE_KEY)) {
-            Write-Host "::warning::Falta el secreto SUPABASE_SERVICE_ROLE_KEY; se omite la publicacion en Supabase."
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::warning::Falta el secreto SUPABASE_SERVICE_ROLE_KEY; se omite la publicacion en Supabase."
             exit 0
-          }
-          # Sube el instalador y su .sig a releases/<version>/windows-x86_64/
-          # y hace upsert de la fila en public.releases (channel, version).
-          # La web (api/cdn.fabiapps.us.ci) sirve el manifiesto y los enlaces
-          # cortos /setup/... a partir de esa fila.
-          node scripts/publish-release.mjs --notes "FabiClient ${{ steps.meta.outputs.tag }}"
+          fi
+          # Sube todos los artefactos de las tres plataformas y hace un único
+          # upsert en public.releases con el objeto platforms completo.
+          node scripts/publish-release.mjs --artifacts-dir artifacts --notes "FabiClient ${TAG}"

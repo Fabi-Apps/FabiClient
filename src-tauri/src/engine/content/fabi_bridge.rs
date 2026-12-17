@@ -184,7 +184,7 @@ fn sync_cosmetics_catalog(bridge_dir: &Path, cosmetics_dir: &Path) {
             .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| "item".to_string());
-        let base_id = sanitize_id(&rel.trim_end_matches(".png").trim_end_matches(".PNG"));
+        let base_id = sanitize_id(rel.trim_end_matches(".png").trim_end_matches(".PNG"));
         let mut id = base_id.clone();
         let mut idx = 2usize;
         while seen_ids.contains(&id) {
