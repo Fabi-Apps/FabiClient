@@ -127,7 +127,6 @@
     "HudFovEffectMixin",
     "ZoomCameraMixin",
     "ZoomMouseMixin",
-    "IrcSendMixin",
     "HudChatScreenMixin",
     "HudAnimCameraMixin",
     "HudAnimHandMixin",

@@ -1,74 +1,35 @@
-/*
- * Decompiled with CFR 0.152.
- * 
- * Could not load the following classes:
- *  net.minecraft.class_1132
- *  net.minecraft.class_310
- *  net.minecraft.class_634
- *  net.minecraft.class_746
- */
 package net.millida.mod.hud;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import net.millida.core.chat.ChatSource;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.play.PlayTweaks;
-import net.millida.core.irc.IrcMessage;
-import net.millida.core.irc.IrcService;
 import net.millida.core.waypoints.Waypoint;
 import net.millida.core.waypoints.WaypointHooks;
 import net.millida.mod.Millida;
 import net.millida.mod.compat.Compat;
-import net.millida.mod.hud.HudChatTabs;
-import net.millida.mod.hud.HudVersion;
-import net.millida.mod.hud.IrcHooked;
 import net.minecraft.class_1132;
 import net.minecraft.class_310;
-import net.minecraft.class_634;
-import net.minecraft.class_746;
 
 public final class HudSocial {
     static final String PREFIX = "\u00a7a[Millida]\u00a7r ";
-    private static boolean sinkSet;
     private static class_1132 seenServer;
-    private static volatile String pendingHook;
     private static volatile boolean commandsHooked;
     private static boolean guardOffered;
 
     private HudSocial() {
     }
 
-    public static void tick(final class_310 client) {
+    public static void tick(class_310 client) {
         class_1132 local;
-        String hook;
         if (!Millida.started()) {
             return;
         }
-        if (!sinkSet) {
-            sinkSet = true;
-            Millida.core().irc().sink(new IrcService.Sink(){
-
-                @Override
-                public void message(IrcMessage message) {
-                    HudChatTabs.print(client, ChatSource.MILLIDA, "\u00a7a[Millida]\u00a7r \u00a7f" + message.nick + "\u00a77: \u00a7f" + message.text);
-                }
-
-                @Override
-                public void notice(String text, boolean error) {
-                    HudChatTabs.print(client, ChatSource.MILLIDA, HudSocial.PREFIX + (error ? "\u00a7c" : "\u00a77") + text);
-                }
-            });
-        }
-        HudSocial.probeMixins(client);
         HudChatTabs.tick(client);
         if (commandsHooked && !guardOffered) {
             guardOffered = true;
             HudHooks.provide("command_safe");
-        }
-        if ((hook = pendingHook) != null) {
-            Millida.core().irc().hooked(hook);
         }
         if ((local = client.method_1576()) != seenServer) {
             seenServer = local;
@@ -76,46 +37,8 @@ public final class HudSocial {
         }
     }
 
-    public static void hooked(String path) {
-        if (pendingHook == null) {
-            pendingHook = path;
-        }
-        if (path.startsWith("forge:")) {
-            commandsHooked = true;
-        }
-    }
-
-    static void probeMixins(class_310 client) {
-        class_746 player = client.field_1724;
-        class_634 connection = client.method_1562();
-        if (connection instanceof IrcHooked || player instanceof IrcHooked && HudSocial.before119(Millida.platform().gameVersion())) {
-            commandsHooked = true;
-        }
-        if (pendingHook != null) {
-            return;
-        }
-        if (connection instanceof IrcHooked) {
-            HudSocial.hooked("mixin:ClientPacketListener.sendChat");
-        } else if (player instanceof IrcHooked && HudSocial.before119(Millida.platform().gameVersion())) {
-            HudSocial.hooked("mixin:LocalPlayer.chat");
-        }
-    }
-
-    static boolean before119(String version) {
-        if (version == null) {
-            return false;
-        }
-        String[] parts = version.split("[.-]");
-        try {
-            return parts.length >= 2 && Integer.parseInt(parts[0]) == 1 && Integer.parseInt(parts[1]) < 19;
-        }
-        catch (NumberFormatException unknown) {
-            return false;
-        }
-    }
-
     public static boolean outgoing(String line) {
-        return HudSocial.guarded(line) || Millida.started() && Millida.core().irc().outgoing(line);
+        return HudSocial.guarded(line);
     }
 
     public static boolean guarded(String line) {
@@ -146,11 +69,10 @@ public final class HudSocial {
                 }
             });
             Class.forName("net.fabricmc.fabric.api.event.Event").getMethod("register", Object.class).invoke(event, listener);
-            HudSocial.hooked("fabric:ClientSendMessageEvents.ALLOW_CHAT");
             HudSocial.registerFabricCommands(events);
         }
         catch (LinkageError | ReflectiveOperationException absent) {
-            System.err.println("Millida chat: /irc is not available on this Fabric version (" + absent.getClass().getSimpleName() + ")");
+            // chat interception not available on this version
         }
     }
 
@@ -186,4 +108,3 @@ public final class HudSocial {
         HudVersion.message(client, Compat.text(line), false);
     }
 }
-

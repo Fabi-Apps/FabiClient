@@ -15,7 +15,6 @@ package net.millida.mod.ui;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.millida.core.duo.DuoHooks;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.view.HudInterface;
 import net.millida.core.voice.VoiceHooks;
@@ -38,8 +37,6 @@ import net.minecraft.class_437;
 public final class WardrobeKey {
     private static class_304 opener;
     private static class_304 wheel;
-    private static class_304 duo;
-    private static class_304 duoNo;
     private static class_304 hideCosmetics;
     private static class_304 zoom;
     private static class_304 hudMenu;
@@ -61,8 +58,6 @@ public final class WardrobeKey {
     public static void register() {
         opener = KeyBindingHelper.registerKeyBinding((class_304)Compat.keyMapping("key.millida.wardrobe", 77));
         wheel = KeyBindingHelper.registerKeyBinding((class_304)Compat.keyMapping("key.millida.emotes", 71));
-        duo = KeyBindingHelper.registerKeyBinding((class_304)Compat.keyMapping("key.millida.duo_accept", 89));
-        duoNo = KeyBindingHelper.registerKeyBinding((class_304)Compat.keyMapping("key.millida.duo_decline", 78));
         hideCosmetics = KeyBindingHelper.registerKeyBinding((class_304)Compat.keyMapping("key.millida.hide_cosmetics", 79));
         zoom = KeyBindingHelper.registerKeyBinding((class_304)Compat.keyMapping("key.millida.zoom", 67));
         hudMenu = KeyBindingHelper.registerKeyBinding((class_304)Compat.keyMapping("key.millida.hud", 344));
@@ -86,14 +81,6 @@ public final class WardrobeKey {
             while (wheel.method_1436()) {
                 if (client.field_1755 != null || !Millida.started()) continue;
                 WardrobeKey.openWheel(client);
-            }
-            while (duo.method_1436()) {
-                if (!Millida.started()) continue;
-                DuoHooks.acceptPressed();
-            }
-            while (duoNo.method_1436()) {
-                if (!Millida.started()) continue;
-                DuoHooks.declinePressed();
             }
             while (hideCosmetics.method_1436()) {
                 if (!Millida.started() || client.field_1724 == null) continue;
