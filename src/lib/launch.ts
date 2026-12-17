@@ -7,13 +7,13 @@ import { partySizeNow } from '../state/party'
 import { listenLaunchProgress } from '../ipc/events'
 import type { UnlistenFn } from '../ipc/tauri'
 import type { LaunchAuth } from '../ipc/commands'
-import { api, hasMillidaAccount } from './api'
+import { api } from './api'
 import { pinAutoAdd } from './autoadd'
 import { joinPageUrl } from './invite'
 import { beatKey, beatStatus, presenceBeatDue } from './presence'
 import { isPresenceTracked, realtimeRpc } from './realtime'
 import { PRESENCE_RPC } from './realtimePace'
-import { effectiveNick, getAccount, isMillidaKind, launchAuthKind, millidaGameNick, profileSlug } from '../state/accounts'
+import { effectiveNick, getAccount, profileSlug } from '../state/accounts'
 import { ensureMsAuth, startMsLogin } from '../state/msLogin'
 import { uiChoice, uiConfirm } from '../state/confirm'
 import { useProfiles } from '../state/profiles'
@@ -33,12 +33,10 @@ import { afterPackUpdate } from './packUpdate'
 import { followFriendBuild } from './friendBuild'
 import { adoptLegacyRam, pendingLegacyRamMb } from './ramPref'
 import { rememberPlay } from './recentPlay'
-import { requiresMillidaAuth, serverNeedsMillidaAuth } from './ownServer'
 import { useServers } from '../state/servers'
 import { publicServerLabel } from './liveServer'
-import { NATIVE_NEEDS_MILLIDA, isNativeGame } from './nativeGame'
+import { isNativeGame } from './nativeGame'
 import { stopInstall } from '../state/installs'
-import { holdLaunchForHdSkin } from './skinLock'
 import { claimJoin } from './joinClaim'
 import { t, tx } from '../i18n'
 import { CORE_LAUNCH_CANCELLED, coreErrorText, mentionsCancel } from './coreErrors'
@@ -200,49 +198,8 @@ export function heartbeat(status?: string, server?: string | null) {
   }))
   const catalogPack = slug.then((st) => (st?.catalogPackSlug || '').trim() || null)
   const liveStatus = playing ? 'playing' : 'idle'
-  if (!hasMillidaAccount()) {
-    void liveMeta.then((meta) => liveBeat(liveStatus, meta))
-    return
-  }
-  // A signed-in launcher sends one request per beat: the launcher heartbeat rides inside
-  // the presence one instead of going out as a second request.
-  void Promise.all([presence, liveMeta, catalogPack])
-    .then(async ([discordUserId, meta, catalogSlug]) => {
-      const state = {
-        status: beat,
-        server: (playing && (server || (session && (session.serverName || session.server)))) || null,
-        serverIp: (playing && session && session.server) || null,
-        build: (playing && session && session.profile) || null,
-        gameNick: (playing && gameNick()) || null,
-        catalogPack: (playing && catalogSlug) || null,
-        discordUserId: discordUserId || null,
-      }
-      // Without a window during the game the core repeats this beat (the socket
-      // that carries presence otherwise is gone with the page).
-      if (hasTauri()) void Promise.resolve(rememberBeat('/friends/presence/heartbeat', state)).catch((e) => console.warn('[launch] presence beat was not handed to the core', e))
-      void rememberLiveBeat(liveStatus, meta).catch((e) => console.warn('[launch] online beat was not handed to the core', e))
-      const key = beatKey(state)
-      if (!presenceBeatDue(isPresenceTracked(), key, sentBeat, sendingBeat)) return
-      sendingBeat = key
-      try {
-        const telemetry = await liveBeatPayload(liveStatus, meta).catch(() => null)
-        const body = { ...state, ...(telemetry ? { telemetry } : {}) }
-        const r = await presenceOverSocket(body).catch(() =>
-          api('/friends/presence/heartbeat', { method: 'POST', body: JSON.stringify(body) }),
-        )
-        sentBeat = key
-        setVerifiedSeconds((r as { verifiedSeconds?: number | null })?.verifiedSeconds ?? null)
-      } finally {
-        if (sendingBeat === key) sendingBeat = null
-      }
-    })
-    .catch(() => {})
-}
-
-/** With socket presence the state goes as an RPC on the same socket; any refusal sends it over HTTP. */
-async function presenceOverSocket(body: unknown): Promise<unknown> {
-  if (!isPresenceTracked()) throw new Error('no socket presence')
-  return realtimeRpc(PRESENCE_RPC, body)
+  void liveMeta.then((meta) => liveBeat(liveStatus, meta))
+  return
 }
 
 /** A fresh socket has to hear the current state once, even when nothing changed since the last beat. */
@@ -258,25 +215,14 @@ export function ramMbFor(profile: string): number {
   return legacy
 }
 
-/// Online servers verify the session either with Mojang (Microsoft licence) or with our
-/// Yggdrasil server via authlib-injector; without either the game runs offline.
-/// Only the account is named here — the core turns it into credentials.
+/// Online servers verify the session either with Mojang (Microsoft licence) or without it
+/// (offline). Only the account is named here — the core turns it into credentials.
 async function resolveAuth(profile: string | null, server?: string | null): Promise<{ nick: string; auth: LaunchAuth }> {
   const acc = getAccount()
   const offline: { nick: string; auth: LaunchAuth } = { nick: effectiveNick(), auth: { kind: 'offline' } }
-  const native = isNativeGame(useProfiles.getState().profiles.find((p) => p.name === profile))
-  const smp = serverNeedsMillidaAuth(server)
-  const millidaOnly = native || smp || (await profileNeedsMillidaAuth(profile))
-  const kind = launchAuthKind(acc, hasMillidaAccount(), millidaOnly, millidaGameNick())
-  if (millidaOnly) {
-    const where = smp ? 'Millida SMP' : 'OneBlock'
-    if (kind !== 'millida')
-      throw new Error(native ? t(NATIVE_NEEDS_MILLIDA) : t('{where} пускает только с аккаунтом Millida: войди в Millida и нажми «Играть» ещё раз', { where }))
-    if (!native && acc && !isMillidaKind(acc.kind)) showToast(t('{where}: заходим с аккаунтом Millida', { where }))
-    return millidaAuth(offline.nick)
-  }
-  // A live token is required, not just a stored one: Minecraft session tokens expire after a day.
-  if (acc && kind === 'microsoft') {
+
+  // Microsoft: live token required, stored tokens expire after a day.
+  if (acc && acc.kind === 'microsoft') {
     const ms = await ensureMsAuth(acc)
     if (ms) return { nick: acc.nick, auth: { kind: 'microsoft', accountId: ms.id, uuid: ms.uuid, xuid: ms.xuid } }
     const relogin = await uiChoice(
@@ -296,20 +242,9 @@ async function resolveAuth(profile: string | null, server?: string | null): Prom
     showToast(t('Играем офлайн: онлайн-серверы ответят «Вы не вошли в свой аккаунт Minecraft»'))
     return offline
   }
-  if (kind !== 'millida') return offline
-  return millidaAuth(offline.nick)
-}
 
-/// The HD skin lives on the Millida profile, so only a Millida session carries it into the game.
-async function millidaAuth(nick: string): Promise<{ nick: string; auth: LaunchAuth }> {
-  if (await holdLaunchForHdSkin()) throw new Error(CANCELLED_TEXT)
-  return { nick, auth: { kind: 'millida' } }
-}
-
-async function profileNeedsMillidaAuth(profile: string | null): Promise<boolean> {
-  if (!profile || !hasTauri()) return false
-  const st = await loadProfileSettings(profile).catch(() => null)
-  return !!st && (requiresMillidaAuth(st.catalogPackSlug) || requiresMillidaAuth(st.modpackSlug))
+  // No Millida account: play offline with the nick.
+  return offline
 }
 
 /// The core names the antivirus in Russian; the match runs on the raw text, before translation.
@@ -871,10 +806,7 @@ export async function withLaunchPrep<T>(sub: string, work: (wanted: () => boolea
 }
 
 export function startPrelaunch(name: string) {
-  if (launchAuthKind(getAccount(), hasMillidaAccount(), false, millidaGameNick()) !== 'millida') return runPrelaunch(name)
-  void holdLaunchForHdSkin().then((held) => {
-    if (!held) runPrelaunch(name)
-  })
+  runPrelaunch(name)
 }
 
 function runPrelaunch(name: string) {
