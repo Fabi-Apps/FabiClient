@@ -253,7 +253,7 @@
         "https://api.fabiapps.us.ci/v2/latest.json?v={{current_version}}",
         "https://cdn.fabiapps.us.ci/v2/latest.json?v={{current_version}}"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMxOTRBMjgzRjlFMEQwRDYKUldUVzBPRDVnNktVTVZmZkg1VW9vYzI4RFoxOTl6NDRvcC9OdzB3cWo1SWhwd3hRWGRQTGJROFEK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgMURFNUIwRjJDMDk3QzQ4MgpSV1NDeEpmQThyRGxIUzRxWFVrQzBKVGxDQ1F1Q0R0dzlkS3hCcmJNNnVKdllDOWhKT0pVVklrYQo=",
       "windows": {
         "installMode": "passive"
       }
