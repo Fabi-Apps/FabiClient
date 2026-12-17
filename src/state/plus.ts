@@ -26,10 +26,6 @@ export const usePlus = create<PlusState>((set) => ({
   },
   load: async () => {
     const mine = ++seq
-    if (!hasMillidaAccount()) {
-      set({ active: false, tier: null, diamond: false })
-      return
-    }
     const status = await loadPlus().catch(() => null)
     if (mine !== seq || !status) return
     set({

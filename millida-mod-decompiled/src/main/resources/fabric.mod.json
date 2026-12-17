@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "millida",
+  "version": "0.3.19",
+  "name": "FabiClient",
+  "description": "Skins, capas, cosméticos, HUD y animaciones de FabiClient.",
+  "authors": [
+    "FabiClient"
+  ],
+  "contact": {
+    "homepage": "https://github.com/fabianfamr/FabiClient",
+    "sources": "https://github.com/fabianfamr/FabiClient"
+  },
+  "license": "All rights reserved",
+  "icon": "assets/millida/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "net.millida.mod.MillidaMod",
+      "net.millida.mod.hub.HubControl"
+    ]
+  },
+  "mixins": [
+    "millida.mixins.json",
+    "millida.framegen.mixins.json",
+    "millida.rewind.mixins.json",
+    "millida.quick.mixins.json",
+    "millida.actions.mixins.json",
+    "millida.actions.version.mixins.json",
+    "millida.actions.gecko.mixins.json",
+    "millida.scale.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "*",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/geckolib-G1BvHQDL.jar"
+    }
+  ]
+}

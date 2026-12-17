@@ -21,8 +21,11 @@ export async function applyAppIcon(id: AppIconId): Promise<void> {
   await setAppIcon(id).catch(() => {})
 }
 
+export const APP_ICON_EVENT = 'm-app-icon-change'
+
 export function pickAppIcon(id: AppIconId) {
   writePref('m-app-icon', id)
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(APP_ICON_EVENT, { detail: id }))
   return applyAppIcon(id)
 }
 

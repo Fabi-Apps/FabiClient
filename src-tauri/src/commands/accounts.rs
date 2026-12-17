@@ -12,6 +12,8 @@ pub async fn discord_presence(
     playing: bool,
     large_image: Option<String>,
     large_text: Option<String>,
+    small_image: Option<String>,
+    small_text: Option<String>,
     join_url: Option<String>,
     profile_slug: Option<String>,
 ) -> discord::DiscordStatus {
@@ -21,6 +23,8 @@ pub async fn discord_presence(
         playing,
         large_image: large_image.unwrap_or_default(),
         large_text: large_text.unwrap_or_default(),
+        small_image: small_image.unwrap_or_default(),
+        small_text: small_text.unwrap_or_default(),
         join_url: join_url.unwrap_or_default(),
         profile_slug: profile_slug.unwrap_or_default(),
     })

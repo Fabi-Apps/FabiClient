@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "FabiClient",
+  "productName": "FabiClient Launcher",
   "version": "2.23.2",
-  "identifier": "net.millida.launcher",
+  "identifier": "com.fabiclient.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:3000",

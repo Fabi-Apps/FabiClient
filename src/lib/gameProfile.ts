@@ -505,18 +505,27 @@ export async function catalogKnowing(ids: readonly string[]): Promise<Catalog> {
 /// v3.1: коды вещей-расцветок. Старая служба не шлёт variants — тогда своя вещь
 /// своя во всех расцветках (так было до v3).
 export async function loadCosmeticOwned(): Promise<{ items: string[] }> {
-  const r = await api<{ items: string[]; variants?: Record<string, string[]> }>('/cosmetics/owned')
-  const items: string[] = []
-  for (const code of r.items || []) {
-    const names = variantNames.get(code)
-    if (!names) {
-      items.push(code)
-      continue
-    }
-    const mine = r.variants ? r.variants[code] || [] : names
-    for (const name of mine) items.push(variantCode(code, name))
+  const localAll = async () => {
+    const cat = await loadCosmeticCatalog().catch(() => ({ items: [] }))
+    return { items: (cat.items || []).map((i) => i.id) }
   }
-  return { items }
+  if (!hasMillidaAccount()) return localAll()
+  try {
+    const r = await api<{ items: string[]; variants?: Record<string, string[]> }>('/cosmetics/owned')
+    const items: string[] = []
+    for (const code of r.items || []) {
+      const names = variantNames.get(code)
+      if (!names) {
+        items.push(code)
+        continue
+      }
+      const mine = r.variants ? r.variants[code] || [] : names
+      for (const name of mine) items.push(variantCode(code, name))
+    }
+    return { items }
+  } catch {
+    return localAll()
+  }
 }
 
 /// Что надето прямо сейчас. Адрес общий на всех игроков, поэтому спрашиваем
@@ -607,8 +616,18 @@ export function plusTermsOf(status: PlusStatus | null | undefined, tier: PlusTie
   return own.some((x) => x.months > 1) && own.some((x) => x.months === 1) ? own : []
 }
 
-export function loadPlus(): Promise<PlusStatus> {
-  return api<PlusStatus>('/launcher/plus')
+const LOCAL_PLUS: PlusStatus = {
+  active: true,
+  paidUntil: null,
+  canceled: false,
+  priceKopecks: 0,
+  items: 0,
+  tier: 'DIAMOND',
+}
+
+export async function loadPlus(): Promise<PlusStatus> {
+  if (!hasMillidaAccount()) return LOCAL_PLUS
+  return api<PlusStatus>('/launcher/plus').catch(() => LOCAL_PLUS)
 }
 
 export type PlusTier = 'PLUS' | 'DIAMOND'

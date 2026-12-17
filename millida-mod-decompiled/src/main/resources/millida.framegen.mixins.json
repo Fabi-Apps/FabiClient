@@ -1,0 +1,19 @@
+{
+  "required": false,
+  "plugin": "net.millida.mod.fg.FgMixinPlugin",
+  "package": "net.millida.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FgMinecraftAccessor",
+    "FgSamplerCacheAccessor",
+    "FgGameRendererMixin",
+    "FgMinecraftMixin",
+    "FgRenderSystemMixin",
+    "FgCommandEncoderMixin",
+    "FgHandPoseMixin",
+    "FgVignetteMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

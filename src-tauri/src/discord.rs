@@ -28,8 +28,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 // Public application id from the Discord Developer Portal. Discord needs it to show the name and pictures. It is not a secret.
 const DEFAULT_APP_ID: &str = "1582527964053250270";
 const RETRY_AFTER: Duration = Duration::from_secs(30);
-const SITE_URL: &str = "https://millida.net/launcher";
-const DISCORD_URL: &str = "https://discord.gg/mcru";
+const SITE_URL: &str = "https://github.com/fabianfamr/FabiClient";
+const DISCORD_URL: &str = "https://github.com/fabianfamr/FabiClient";
 const PROFILE_BASE: &str = "https://millida.net/u/";
 
 /// Longest a caller waits for the socket before it is told what is known so
@@ -106,6 +106,8 @@ pub struct Presence {
     pub playing: bool,
     pub large_image: String,
     pub large_text: String,
+    pub small_image: String,
+    pub small_text: String,
     pub join_url: String,
     pub profile_slug: String,
 }
@@ -329,38 +331,12 @@ fn handshake(c: &mut DiscordIpcClient, id: &str) -> Result<String, Box<dyn std::
 
 const JOIN_PREFIX: &str = "https://millida.net/join?";
 
-/// `large_image` may be an https URL: Discord proxies external images itself.
-/// `join_url` replaces the download button while the player is on a server; it is
-/// restricted to our own join page because the value comes from the webview.
-/// `profile_slug` is a slug, not a URL: the address is built here so the webview
-/// cannot point the button anywhere else. Empty slug keeps the Discord button.
-fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Presence) {
-    if !ensure_connected(client) {
-        return;
-    }
-    if p.playing {
-        if since.is_none() {
-            *since = Some(
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .map(|d| d.as_secs() as i64)
-                    .unwrap_or(0),
-            );
-        }
-    } else {
-        *since = None;
-    }
-
-    let big = if p.large_image.starts_with("https://") { p.large_image.as_str() } else { "portada" };
-    let big_text = if p.large_text.is_empty() { "FabiClient" } else { p.large_text.as_str() };
+fn build_buttons(p: &Presence) -> Vec<activity::Button<'_>> {
     let join_ok = p.playing && p.join_url.starts_with(JOIN_PREFIX) && p.join_url.len() <= 512;
-    let profile = profile_url(&p.profile_slug);
-    // Presence is read by people of every language, so it stays English whatever the launcher's UI language.
+    let _profile = profile_url(&p.profile_slug);
     let join_label = "Join server";
-    let download_label = "Download launcher";
-    let profile_label = "FabiClient profile";
-    let small_text = if p.playing { "In game" } else { "In launcher" };
-    let buttons = if join_ok {
+    let download_label = "Download";
+    if join_ok {
         vec![
             activity::Button::new(join_label, p.join_url.as_str()),
             activity::Button::new(download_label, SITE_URL),
@@ -368,27 +344,71 @@ fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Pre
     } else {
         vec![
             activity::Button::new(download_label, SITE_URL),
-            match profile.as_deref() {
-                Some(url) => activity::Button::new(profile_label, url),
-                None => activity::Button::new("Discord FabiClient", DISCORD_URL),
-            },
+            activity::Button::new("Coming soon to Discord", DISCORD_URL),
         ]
-    };
-    let mut act = activity::Activity::new()
-        .activity_type(ActivityType::Playing)
-        .details(&p.details)
-        .state(&p.state)
-        .assets(
-            activity::Assets::new()
-                .large_image(big)
-                .large_text(big_text)
-                .small_image("icono_sin_fondo")
-                .small_text(small_text),
-        )
-        .buttons(buttons);
-    if let Some(ts) = *since {
-        act = act.timestamps(activity::Timestamps::new().start(ts));
     }
+}
+
+fn build_assets<'a>(p: &'a Presence, default_small_text: &'a str) -> activity::Assets<'a> {
+    let big = if p.large_image.starts_with("https://") { p.large_image.as_str() } else { "icono_con_fondo" };
+    let big_text = if p.large_text.is_empty() { "FabiClient" } else { p.large_text.as_str() };
+    let small = if p.small_image.starts_with("https://") || !p.small_image.is_empty() {
+        p.small_image.as_str()
+    } else {
+        "icono_sin_fondo"
+    };
+    let small_text = if p.small_text.is_empty() { default_small_text } else { p.small_text.as_str() };
+    activity::Assets::new()
+        .large_image(big)
+        .large_text(big_text)
+        .small_image(small)
+        .small_text(small_text)
+}
+
+/// Rich Presence mientras el jugador está en el launcher (sin partida abierta).
+fn build_launcher_activity<'a>(p: &'a Presence) -> activity::Activity<'a> {
+    let details = if p.details.is_empty() { "Active in launcher" } else { p.details.as_str() };
+    let state = if p.state.is_empty() { "FabiClient" } else { p.state.as_str() };
+    activity::Activity::new()
+        .activity_type(ActivityType::Playing)
+        .details(details)
+        .state(state)
+        .assets(build_assets(p, "Active in launcher"))
+        .buttons(build_buttons(p))
+}
+
+/// Rich Presence mientras el jugador está dentro de Minecraft.
+fn build_playing_activity<'a>(p: &'a Presence, started_at: i64) -> activity::Activity<'a> {
+    let details = if p.details.is_empty() { "In game" } else { p.details.as_str() };
+    let state = if p.state.is_empty() { "FabiClient" } else { p.state.as_str() };
+    activity::Activity::new()
+        .activity_type(ActivityType::Playing)
+        .details(details)
+        .state(state)
+        .assets(build_assets(p, "In game"))
+        .buttons(build_buttons(p))
+        .timestamps(activity::Timestamps::new().start(started_at))
+}
+
+/// `large_image` may be an https URL: Discord proxies external images itself.
+/// `join_url` replaces the download button while the player is on a server; it is
+/// restricted to our own join page because the value comes from the webview.
+fn apply(client: &mut Option<DiscordIpcClient>, since: &mut Option<i64>, p: &Presence) {
+    if !ensure_connected(client) {
+        return;
+    }
+    let act = if p.playing {
+        let ts = *since.get_or_insert_with(|| {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0)
+        });
+        build_playing_activity(p, ts)
+    } else {
+        *since = None;
+        build_launcher_activity(p)
+    };
 
     if let Err(e) = client.as_mut().map(|c| c.set_activity(act)).unwrap_or(Ok(())) {
         note_err(format!("Could not update Discord activity: {}", e));

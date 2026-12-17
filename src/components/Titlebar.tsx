@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 import { tauri } from '../ipc/tauri'
 import { showToast } from '../state/ui'
 import { tx, useT } from '../i18n'
+import { APP_ICON_EVENT, APP_ICONS, chosenIcon, type AppIconId } from '../lib/appIcon'
 
 const win = () => {
   const T = tauri()
@@ -30,11 +32,18 @@ const IS_MAC = typeof navigator !== 'undefined' && /mac/i.test(navigator.userAge
 
 export function Titlebar() {
   const t = useT()
+  const [iconId, setIconId] = useState<AppIconId>(() => chosenIcon())
+  useEffect(() => {
+    const onIcon = () => setIconId(chosenIcon())
+    window.addEventListener(APP_ICON_EVENT, onIcon)
+    return () => window.removeEventListener(APP_ICON_EVENT, onIcon)
+  }, [])
+  const iconSrc = iconId === 'default' ? '/fabiclient-logo.png' : APP_ICONS.find((i) => i.id === iconId)?.src || '/fabiclient-logo.png'
   return (
     <div className={'titlebar' + (IS_MAC ? ' mac' : '')}>
       <div className="tb-drag" data-tauri-drag-region="" style={{ flex: 1 }}></div>
       <div className="tb-center">
-        <img src="/fabiclient-logo.png" alt="" style={{ width: '22px', height: '22px', borderRadius: '6px' }} />
+        <img src={iconSrc} alt="" style={{ width: '22px', height: '22px', borderRadius: '6px' }} />
         <span className="tb-name">FABICLIENT</span>
       </div>
       {IS_MAC ? null : (

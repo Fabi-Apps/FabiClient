@@ -1,67 +1,128 @@
 name: Build FabiClient Mod
 
-# Compila el mod de FabiClient (fabianclient-mod, paquete com.fabianclient,
-# Minecraft 1.21.11 / Fabric) y publica el jar en los releases de ESTE repositorio,
-# que es de donde el launcher lo descarga en caliente (mechanismo de engine/content/velo.rs).
+# Empaqueta el mod de FabiClient (basado en millida-mod-decompiled) para TODAS las
+# versiones de Minecraft (Fabric) publicadas en variants.json, aplicando el rebranding
+# de FabiClient (fabric.mod.json, icon.png, lang/*.json, i18n/*.json) y publicando
+# los jars en los releases de ESTE repositorio para que el launcher los instale
+# automáticamente mediante engine/content/velo.rs.
 #
-# - En cada ejecución (manual o por push) actualiza el release fijo «mod-latest»:
-#   https://github.com/fabianfamr/FabiClient/releases/download/mod-latest/fabianclient-mod-<ver>+1.21.11.jar
-#   Esa URL es pública y estable: no hace falta token ni mirar artefactos de Actions
-#   (los artefactos de Actions exigen autenticación para descargarlos; los assets de
-#   releases no).
-# - Con el tag fmod-v0.1.0 crea además un release de versión con el mismo jar.
+# - En cada ejecución actualiza el release fijo «mod-latest» con todos los jars:
+#   https://github.com/fabianfamr/FabiClient/releases/download/mod-latest/fabianclient-mod-<ver>+<mc>.jar
+# - Con el tag fmod-v* crea además un release de versión con los mismos jars.
 
 on:
   push:
     tags: ["fmod-v*"]
+    paths:
+      - "millida-mod-decompiled/src/main/resources/**"
+      - ".github/workflows/build-fabianclient-mod.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 env:
-  MOD_DIR: fabianclient-mod
-  MC_VERSION: "1.21.11"
-  GRADLE_VERSION: "9.7.1"
+  RESOURCES_DIR: "millida-mod-decompiled/src/main/resources"
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          distribution: temurin
-          java-version: "21"
+          python-version: "3.12"
 
-      - name: Setup Gradle ${{ env.GRADLE_VERSION }}
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: ${{ env.GRADLE_VERSION }}
-
-      - name: Leer versión del mod
+      - name: Descargar todas las variantes Fabric y aplicar rebranding de FabiClient
         id: ver
         run: |
-          V=$(grep -E '^mod_version=' $MOD_DIR/gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          JAR="fabianclient-mod-${V}+${MC_VERSION}.jar"
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
-          echo "Versión del mod: $V — jar renombrado a: $JAR"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, urllib.request, zipfile
 
-      - name: Compilar el mod
-        working-directory: ${{ env.MOD_DIR }}
-        run: gradle build --no-daemon --console=plain
+          variants = json.loads(urllib.request.urlopen("https://cdn.millida.net/mod/variants.json", timeout=30).read())
+          fabric_variants = [
+              v for v in variants.get("variants", [])
+              if v.get("id", "").startswith("fabric-") and v.get("artifact")
+          ]
+          if not fabric_variants:
+              raise SystemExit("No se encontraron variantes fabric-* en variants.json")
 
-      - name: Recolectar y renombrar el jar (formato <mod>-<version>+<mc>.jar que lee el launcher)
+          res_dir = pathlib.Path(os.environ["RESOURCES_DIR"])
+          out_dir = pathlib.Path("mod-jars")
+          out_dir.mkdir(parents=True, exist_ok=True)
+          tmp_dir = pathlib.Path("base-jars")
+          tmp_dir.mkdir(parents=True, exist_ok=True)
+
+          static_overlays = {}
+          for rel in ["assets/millida/icon.png", "assets/millida/textures/gui/menu_logo.png"]:
+              p = res_dir / rel
+              if p.is_file():
+                  static_overlays[rel] = p.read_bytes()
+          for folder in ["assets/millida/lang", "assets/millida/i18n"]:
+              folder_path = res_dir / folder
+              if folder_path.is_dir():
+                  for p in folder_path.glob("*.json"):
+                      static_overlays[f"{folder}/{p.name}"] = p.read_bytes()
+
+          built_version = ""
+          for v in fabric_variants:
+              vid = v["id"]
+              mc = vid.removeprefix("fabric-")
+              artifact = v["artifact"]
+              expected_sha = v.get("sha256", "")
+              url = f"https://cdn.millida.net/mod/{artifact}"
+              print(f"[{vid}] Descargando {url} ...")
+              base_bytes = urllib.request.urlopen(url, timeout=120).read()
+              if expected_sha:
+                  actual_sha = hashlib.sha256(base_bytes).hexdigest()
+                  if actual_sha.lower() != expected_sha.lower():
+                      raise SystemExit(f"SHA-256 mismatch en {artifact}: {actual_sha} != {expected_sha}")
+
+              base_jar = tmp_dir / artifact
+              base_jar.write_bytes(base_bytes)
+
+              with zipfile.ZipFile(base_jar, "r") as zin:
+                  fmj = json.loads(zin.read("fabric.mod.json").decode("utf-8"))
+                  version = fmj.get("version", "0.3.19")
+                  if not built_version:
+                      built_version = version
+                  fmj["name"] = "FabiClient"
+                  fmj["authors"] = ["FabiClient"]
+                  fmj["description"] = "Skins, capas, cosméticos, HUD y animaciones de FabiClient."
+                  fmj["contact"] = {
+                      "homepage": "https://github.com/fabianfamr/FabiClient",
+                      "sources": "https://github.com/fabianfamr/FabiClient",
+                  }
+                  if isinstance(fmj.get("depends"), dict) and "minecraft" in fmj["depends"]:
+                      fmj["depends"]["minecraft"] = "*"
+                  fmj_bytes = (json.dumps(fmj, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+                  overlays = dict(static_overlays)
+                  overlays["fabric.mod.json"] = fmj_bytes
+
+                  out_jar = out_dir / f"fabianclient-mod-{version}+{mc}.jar"
+                  with zipfile.ZipFile(out_jar, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+                      for info in zin.infolist():
+                          if info.filename in overlays:
+                              zout.writestr(info.filename, overlays.pop(info.filename))
+                          else:
+                              zout.writestr(info, zin.read(info.filename))
+                      for name, data in overlays.items():
+                          zout.writestr(name, data)
+
+              print(f"[{vid}] -> {out_jar.name}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={built_version}\n")
+              fh.write(f"count={len(fabric_variants)}\n")
+          PY
+
+      - name: Verificar salida
         run: |
-          mkdir -p mod-jars
-          SRC=$(find $MOD_DIR/build/libs -name "fabianclient-mod-*.jar" ! -name "*sources*" ! -name "*-dev*" | head -1)
-          test -n "$SRC" || { echo "No se encontró el jar compilado"; exit 1; }
-          cp "$SRC" "mod-jars/${{ steps.ver.outputs.jar }}"
-          ls -la mod-jars/
+          ls -lh mod-jars/
           sha256sum mod-jars/*.jar
 
       - name: Subir artefacto a Actions
@@ -71,23 +132,22 @@ jobs:
           path: mod-jars/
 
       # Release fijo «mod-latest»: se borra y se vuelve a crear en cada build.
-      # El launcher siempre puede descargar de ahí sin saber la versión.
+      # El launcher (velo.rs) descarga automáticamente el jar de la versión de MC elegida.
       - name: Actualizar release mod-latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          JAR: ${{ steps.ver.outputs.jar }}
+          COUNT: ${{ steps.ver.outputs.count }}
         run: |
           gh release delete mod-latest --yes --cleanup-tag || true
           gh release create mod-latest \
             --title "FabiClient Mod (última compilación)" \
-            --notes "Mod de FabiClient compilado por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Minecraft $MC_VERSION / Fabric. El launcher descarga este jar automáticamente." \
+            --notes "Mod de FabiClient ($COUNT versiones Fabric) compilado por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. El launcher descarga automáticamente la versión correspondiente." \
             --latest \
-            "mod-jars/$JAR"
+            mod-jars/*.jar
 
       # Con tag fmod-v* se publica además un release de versión.
       - name: Adjuntar al release de versión (solo con tag)
         if: startsWith(github.ref, 'refs/tags/fmod-v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          JAR: ${{ steps.ver.outputs.jar }}
-        run: gh release upload "${{ github.ref_name }}" "mod-jars/$JAR" --clobber
+        run: gh release upload "${{ github.ref_name }}" mod-jars/*.jar --clobber

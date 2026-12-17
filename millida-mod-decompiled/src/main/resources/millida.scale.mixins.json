@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "net.millida.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ComfortScaleMixin",
+    "MenuSliderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

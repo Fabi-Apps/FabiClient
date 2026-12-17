@@ -1,0 +1,9 @@
+{
+  "providers": [
+    {"type": "bitmap", "file": "millida:font/badge_launcher.png", "ascent": 7, "height": 8, "chars": [""]},
+    {"type": "bitmap", "file": "millida:font/badge_plus.png", "ascent": 7, "height": 8, "chars": [""]},
+    {"type": "bitmap", "file": "millida:font/badge_diamond.png", "ascent": 7, "height": 8, "chars": [""]},
+    {"type": "bitmap", "file": "millida:voice/voice_speaker.png", "ascent": 7, "height": 8, "chars": [""]},
+    {"type": "bitmap", "file": "millida:font/badge_gap.png", "ascent": 7, "height": 8, "chars": [""]}
+  ]
+}

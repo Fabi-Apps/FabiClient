@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
-export const EXE_NAME = 'millida-launcher.exe'
+export const EXE_NAME = 'fabiclient-launcher.exe'
 /// A patch bigger than this share of the executable saves too little to be worth a second road.
 export const MAX_PATCH_SHARE = 0.6
 /// Files that are rewritten by every NSIS build and say nothing about what the release changed.

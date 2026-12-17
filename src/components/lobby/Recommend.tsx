@@ -26,7 +26,11 @@ import { ABONENT_SLUG } from '../abonent/content'
 
 type PackFace = PrisonFace
 
-export function Recommend({ on }: { on: boolean }) {
+export function Recommend({ on: _on }: { on: boolean }) {
+  return null
+}
+
+function RecommendDisabled({ on }: { on: boolean }) {
   const t = useT()
   const shown = usePromo((s) => s.promo.lobby === ANARCHY.mode)
   const arc2 = useArcania2Live()

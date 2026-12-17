@@ -1,0 +1,523 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
+package net.millida.core.cosmetics;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import net.millida.core.MillidaCore;
+import net.millida.core.cosmetics.CosmeticAccess;
+import net.millida.core.cosmetics.CosmeticItem;
+import net.millida.core.cosmetics.CosmeticSet;
+import net.millida.core.cosmetics.CosmeticSlot;
+import net.millida.core.cosmetics.EffectLoadout;
+import net.millida.core.cosmetics.EquippedCosmetic;
+import net.millida.core.cosmetics.PlusStatus;
+import net.millida.core.duo.DuoEmotes;
+import net.millida.core.json.Json;
+import net.millida.core.wardrobe.OutfitSwitch;
+import net.millida.core.wardrobe.Outfits;
+
+public final class Wardrobe {
+    private final MillidaCore core;
+    private final Map<CosmeticSlot, EquippedCosmetic> worn = new EnumMap<CosmeticSlot, EquippedCosmetic>(CosmeticSlot.class);
+    private final List<Listener> listeners = new ArrayList<Listener>();
+    static final long SAVE_GRACE_MILLIS = 8000L;
+    static final long FITTING_HOLD_MILLIS = 60000L;
+    private EmotePlayer emotePlayer;
+    private Trouble trouble;
+    private UUID owner;
+    private boolean loaded;
+    private long editedAt;
+    private final Map<CosmeticSlot, CosmeticItem> fitting = new LinkedHashMap<CosmeticSlot, CosmeticItem>();
+    private final Map<String, String> fittingVariants = new HashMap<String, String>();
+    private long fittingShownAt;
+
+    public Wardrobe(MillidaCore core) {
+        this.core = core;
+        OutfitSwitch.install(this, core);
+        EffectLoadout.install(core);
+    }
+
+    public void bind(UUID player) {
+        if (player == null) {
+            return;
+        }
+        this.core.refreshEntitlements();
+        if (!player.equals(this.owner)) {
+            this.owner = player;
+            this.loaded = false;
+            this.editedAt = 0L;
+        }
+        this.sync();
+    }
+
+    public boolean sync() {
+        if (this.owner == null) {
+            return false;
+        }
+        if (!this.fitting.isEmpty() || System.currentTimeMillis() - this.editedAt < 8000L) {
+            return this.loaded;
+        }
+        CosmeticSet set = this.core.cosmetics().peek(this.owner);
+        if (set == null && !this.core.cosmetics().known(this.owner)) {
+            return false;
+        }
+        this.worn.clear();
+        if (set != null) {
+            for (EquippedCosmetic item : set.activeAt(System.currentTimeMillis())) {
+                if (item.slot().isEffect()) continue;
+                this.worn.put(item.slot(), item);
+            }
+        }
+        this.loaded = true;
+        this.notifyListeners();
+        return true;
+    }
+
+    public boolean loaded() {
+        return this.loaded;
+    }
+
+    private boolean ready() {
+        return this.loaded || this.sync();
+    }
+
+    public UUID owner() {
+        return this.owner;
+    }
+
+    public String emoteToAdopt() {
+        String code;
+        EquippedCosmetic emote = this.worn.get((Object)CosmeticSlot.EMOTE);
+        String string = code = emote == null ? null : emote.itemId();
+        if (code == null || code.equals(this.core.settings().adoptedEmote()) || DuoEmotes.isDuo(code)) {
+            return null;
+        }
+        CosmeticItem item = this.core.catalog().byId(code);
+        if (item == null || this.locked(item)) {
+            return null;
+        }
+        this.core.settings().adoptedEmote(code);
+        return code;
+    }
+
+    public void emotePlayer(EmotePlayer player) {
+        this.emotePlayer = player;
+    }
+
+    public void onTrouble(Trouble listener) {
+        this.trouble = listener;
+    }
+
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
+    public void onChange(Listener listener) {
+        List<Listener> list = this.listeners;
+        synchronized (list) {
+            this.listeners.add(listener);
+        }
+    }
+
+    public List<CosmeticSlot> slots() {
+        ArrayList<CosmeticSlot> out = new ArrayList<CosmeticSlot>();
+        for (CosmeticSlot slot : CosmeticSlot.values()) {
+            if (this.core.catalog().inSlot(slot).isEmpty()) continue;
+            out.add(slot);
+        }
+        return out;
+    }
+
+    public List<CosmeticItem> itemsIn(CosmeticSlot slot) {
+        return this.core.catalog().inSlot(slot);
+    }
+
+    public EquippedCosmetic wornIn(CosmeticSlot slot) {
+        return this.worn.get((Object)slot);
+    }
+
+    public boolean isWorn(CosmeticItem item) {
+        EquippedCosmetic current = this.worn.get((Object)item.slot());
+        return current != null && current.itemId().equals(item.id());
+    }
+
+    public int price(CosmeticItem item) {
+        return this.core.catalog().price(item);
+    }
+
+    public int rubies() {
+        return this.core.catalog().rubies();
+    }
+
+    public void buy(CosmeticItem item) {
+        if (item == null || this.owner == null || !this.locked(item) || this.price(item) <= 0) {
+            return;
+        }
+        this.core.buy(item, new Runnable(){
+
+            @Override
+            public void run() {
+                Wardrobe.this.notifyListeners();
+            }
+        });
+    }
+
+    public PlusStatus plus() {
+        return this.core.plus();
+    }
+
+    public boolean locked(CosmeticItem item) {
+        return item != null && !this.core.catalog().available(item);
+    }
+
+    public boolean lockedVariant(CosmeticItem item, String variant) {
+        return item != null && !this.core.catalog().availableVariant(item, variant);
+    }
+
+    public int fittingPrice(CosmeticItem item) {
+        return this.core.catalog().price(item, this.fittingVariantOf(item));
+    }
+
+    public String channel(CosmeticItem item) {
+        return this.core.catalog().channel(item);
+    }
+
+    public void toggle(CosmeticItem item) {
+        if (item == null || this.owner == null || this.locked(item) || !this.ready()) {
+            return;
+        }
+        if (item.slot() == CosmeticSlot.EMOTE && DuoEmotes.isDuo(item.id())) {
+            return;
+        }
+        if (item.slot() == CosmeticSlot.EMOTE) {
+            this.worn.put(item.slot(), Wardrobe.wearing(item, this.core.catalog().firstOwnedVariant(item)));
+            this.apply();
+            if (this.emotePlayer != null) {
+                this.emotePlayer.play(item);
+            }
+            return;
+        }
+        if (this.isWorn(item)) {
+            this.worn.remove((Object)item.slot());
+        } else {
+            this.worn.put(item.slot(), Wardrobe.wearing(item, this.core.catalog().firstOwnedVariant(item)));
+            this.fitting.remove((Object)item.slot());
+        }
+        this.apply();
+    }
+
+    public List<EquippedCosmetic> wornItems() {
+        return new ArrayList<EquippedCosmetic>(this.worn.values());
+    }
+
+    public boolean takeOff(Set<CosmeticSlot> slots) {
+        if (this.owner == null || !this.ready()) {
+            return false;
+        }
+        boolean fitted = false;
+        for (CosmeticSlot slot : slots) {
+            fitted |= this.fitting.remove((Object)slot) != null;
+        }
+        boolean changed = false;
+        for (CosmeticSlot slot : slots) {
+            changed |= this.worn.remove((Object)slot) != null;
+        }
+        if (changed) {
+            this.apply();
+        } else if (fitted) {
+            this.showFitting();
+        }
+        return changed || fitted;
+    }
+
+    public boolean wearsAny(Set<CosmeticSlot> slots) {
+        for (CosmeticSlot slot : slots) {
+            if (!this.worn.containsKey((Object)slot) && !this.fitting.containsKey((Object)slot)) continue;
+            return true;
+        }
+        return false;
+    }
+
+    public int wearOnly(List<Outfits.Piece> pieces) {
+        if (this.owner == null || !this.ready()) {
+            return -1;
+        }
+        this.worn.clear();
+        int skipped = 0;
+        for (Outfits.Piece piece : pieces) {
+            CosmeticItem item = this.core.catalog().byId(piece.id);
+            if (item == null || this.lockedVariant(item, piece.variant)) {
+                ++skipped;
+                continue;
+            }
+            this.worn.put(item.slot(), Wardrobe.wearing(item, piece.variant));
+        }
+        this.fitting.clear();
+        this.apply();
+        return skipped;
+    }
+
+    public void wearVariant(CosmeticItem item, String variant) {
+        boolean same;
+        if (item == null || this.owner == null || this.lockedVariant(item, variant) || !this.ready()) {
+            return;
+        }
+        EquippedCosmetic current = this.worn.get((Object)item.slot());
+        boolean bl = same = current != null && current.itemId().equals(item.id()) && variant != null && variant.equalsIgnoreCase(current.variant());
+        if (same) {
+            this.worn.remove((Object)item.slot());
+        } else {
+            this.worn.put(item.slot(), Wardrobe.wearing(item, variant));
+        }
+        this.apply();
+    }
+
+    public String variantOf(CosmeticItem item) {
+        EquippedCosmetic current = item == null ? null : this.worn.get((Object)item.slot());
+        return current != null && current.itemId().equals(item.id()) ? current.variant() : null;
+    }
+
+    static String firstVariant(CosmeticItem item) {
+        return item.variants().isEmpty() ? null : item.variants().get(0).name();
+    }
+
+    static EquippedCosmetic wearing(CosmeticItem item, String variant) {
+        return new EquippedCosmetic(item.id(), item.slot(), item.defaultColor(), 0L, variant, item.side());
+    }
+
+    public void clearSlot(CosmeticSlot slot) {
+        if (this.ready() && this.worn.remove((Object)slot) != null) {
+            this.apply();
+        }
+    }
+
+    private void apply() {
+        ArrayList<EquippedCosmetic> items = new ArrayList<EquippedCosmetic>(this.worn.values());
+        this.editedAt = System.currentTimeMillis();
+        this.core.cosmetics().hold(this.owner, 8000L);
+        this.core.cosmetics().accept(this.owner, this.display(items));
+        if (!this.fitting.isEmpty()) {
+            this.showFitting();
+        }
+        this.notifyListeners();
+        final String body = this.requestBody(items);
+        this.core.submit(new Runnable(){
+
+            @Override
+            public void run() {
+                if (!Wardrobe.this.core.saveEquipped(body) && Wardrobe.this.trouble != null) {
+                    Wardrobe.this.trouble.saveFailed();
+                }
+            }
+        });
+    }
+
+    private CosmeticSet display(List<EquippedCosmetic> items) {
+        CosmeticSet before = this.core.cosmetics().peek(this.owner);
+        return before == null ? (items.isEmpty() ? CosmeticSet.EMPTY : new CosmeticSet(items)) : new CosmeticSet(items, before.badge(), before.mark(), before.flair());
+    }
+
+    public void tryOn(CosmeticItem item) {
+        if (item == null || this.owner == null) {
+            return;
+        }
+        this.ready();
+        if (this.isWorn(item) && !this.locked(item) && item.slot() != CosmeticSlot.EMOTE) {
+            this.toggle(item);
+            return;
+        }
+        CosmeticItem current = this.fitting.get((Object)item.slot());
+        if (current != null && current.id().equals(item.id())) {
+            this.fitting.remove((Object)item.slot());
+        } else {
+            this.fitting.remove((Object)item.slot());
+            this.fitting.put(item.slot(), item);
+            if (item.slot() == CosmeticSlot.EMOTE && this.emotePlayer != null) {
+                this.emotePlayer.play(item);
+            }
+        }
+        this.showFitting();
+    }
+
+    public List<CosmeticItem> fitting() {
+        return new ArrayList<CosmeticItem>(this.fitting.values());
+    }
+
+    public boolean isFitting(CosmeticItem item) {
+        CosmeticItem current = item == null ? null : this.fitting.get((Object)item.slot());
+        return current != null && current.id().equals(item.id());
+    }
+
+    public void takeOffFitting(CosmeticItem item) {
+        if (this.isFitting(item)) {
+            this.fitting.remove((Object)item.slot());
+            this.showFitting();
+        }
+    }
+
+    public void clearFitting() {
+        if (this.fitting.isEmpty()) {
+            return;
+        }
+        boolean tried = this.fitting.containsKey((Object)CosmeticSlot.EMOTE);
+        this.fitting.clear();
+        if (tried && this.emotePlayer != null) {
+            this.emotePlayer.stop();
+        }
+        this.showFitting();
+    }
+
+    public String fittingVariantOf(CosmeticItem item) {
+        String chosen;
+        String string = chosen = item == null ? null : this.fittingVariants.get(item.id());
+        return chosen != null ? chosen : (item == null ? null : Wardrobe.firstVariant(item));
+    }
+
+    public void fittingVariant(CosmeticItem item, String variant) {
+        if (item == null || variant == null) {
+            return;
+        }
+        this.fittingVariants.put(item.id(), variant);
+        this.showFitting();
+    }
+
+    public List<CosmeticItem> fittingBill() {
+        ArrayList<CosmeticItem> out = new ArrayList<CosmeticItem>();
+        for (CosmeticItem item : this.fitting.values()) {
+            if (!this.lockedVariant(item, this.fittingVariantOf(item)) || item.access() != CosmeticAccess.PURCHASE || this.fittingPrice(item) <= 0) continue;
+            out.add(item);
+        }
+        return out;
+    }
+
+    public int fittingTotal() {
+        int total = 0;
+        for (CosmeticItem item : this.fittingBill()) {
+            total += this.fittingPrice(item);
+        }
+        return total;
+    }
+
+    public boolean fittingHasOwned() {
+        for (CosmeticItem item : this.fitting.values()) {
+            if (this.lockedVariant(item, this.fittingVariantOf(item)) || item.slot() == CosmeticSlot.EMOTE) continue;
+            return true;
+        }
+        return false;
+    }
+
+    public void wearFitting() {
+        if (this.owner == null || !this.ready()) {
+            return;
+        }
+        boolean changed = false;
+        for (CosmeticItem item : new ArrayList<CosmeticItem>(this.fitting.values())) {
+            if (this.lockedVariant(item, this.fittingVariantOf(item)) || item.slot() == CosmeticSlot.EMOTE) continue;
+            this.worn.put(item.slot(), Wardrobe.wearing(item, this.fittingVariantOf(item)));
+            this.fitting.remove((Object)item.slot());
+            changed = true;
+        }
+        if (changed) {
+            this.apply();
+        }
+    }
+
+    public void buyFitting(final MillidaCore.Bought done) {
+        List<CosmeticItem> bill = this.fittingBill();
+        ArrayList<String> codes = new ArrayList<String>();
+        for (CosmeticItem item : bill) {
+            codes.add(this.core.catalog().shopCode(item, this.fittingVariantOf(item)));
+        }
+        this.core.buyAll(bill, codes, new MillidaCore.Bought(){
+
+            @Override
+            public void done(List<CosmeticItem> failed) {
+                Wardrobe.this.notifyListeners();
+                done.done(failed);
+            }
+        });
+    }
+
+    public void tickFitting() {
+        if (!this.fitting.isEmpty() && System.currentTimeMillis() - this.fittingShownAt > 30000L) {
+            this.showFitting();
+        }
+    }
+
+    private void showFitting() {
+        if (this.owner == null) {
+            return;
+        }
+        EnumMap<CosmeticSlot, EquippedCosmetic> shown = new EnumMap<CosmeticSlot, EquippedCosmetic>(CosmeticSlot.class);
+        shown.putAll(this.worn);
+        for (CosmeticItem item : this.fitting.values()) {
+            if (item.slot() == CosmeticSlot.EMOTE) continue;
+            shown.put(item.slot(), Wardrobe.wearing(item, this.fittingVariantOf(item)));
+        }
+        this.fittingShownAt = System.currentTimeMillis();
+        this.core.cosmetics().hold(this.owner, this.fitting.isEmpty() ? 8000L : 60000L);
+        this.core.cosmetics().accept(this.owner, this.display(new ArrayList<EquippedCosmetic>(shown.values())));
+        this.notifyListeners();
+    }
+
+    String requestBody(List<EquippedCosmetic> items) {
+        StringBuilder body = new StringBuilder("{\"items\":[");
+        for (int i = 0; i < items.size(); ++i) {
+            EquippedCosmetic item = items.get(i);
+            if (i > 0) {
+                body.append(',');
+            }
+            body.append("{\"id\":\"").append(Json.escape(item.itemId())).append("\",\"slot\":\"").append(item.slot().name()).append('\"');
+            if (item.color() >= 0) {
+                body.append(",\"color\":\"").append(String.format("%06X", item.color())).append('\"');
+            }
+            if (item.variant() != null) {
+                body.append(",\"variant\":\"").append(Json.escape(item.variant())).append('\"');
+            }
+            if (item.side() != null) {
+                body.append(",\"side\":\"").append(Json.escape(item.side())).append('\"');
+            }
+            body.append('}');
+        }
+        return body.append("]}").toString();
+    }
+
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
+    private void notifyListeners() {
+        ArrayList<Listener> copy;
+        List<Listener> list = this.listeners;
+        synchronized (list) {
+            copy = new ArrayList<Listener>(this.listeners);
+        }
+        for (Listener listener : copy) {
+            try {
+                listener.changed();
+            }
+            catch (RuntimeException runtimeException) {}
+        }
+    }
+
+    public static interface Trouble {
+        public void saveFailed();
+    }
+
+    public static interface EmotePlayer {
+        public void play(CosmeticItem var1);
+
+        public void stop();
+    }
+
+    public static interface Listener {
+        public void changed();
+    }
+}
+

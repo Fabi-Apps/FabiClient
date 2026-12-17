@@ -1,0 +1,225 @@
+{
+  "targets": {
+    "mask": {},
+    "grow": {},
+    "halo": {},
+    "swap": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "millida:post/hand_fx_mask",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Before",
+          "target": "millida:hand_before"
+        }
+      ],
+      "output": "mask"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "millida:post/body_glow_grow",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "mask"
+        },
+        {
+          "sampler_name": "Tint",
+          "location": "millida:hand_fx_tint",
+          "width": 4,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "grow",
+      "uniforms": {
+        "GlowConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "name": "Seed",
+            "type": "float",
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "millida:post/body_glow_grow",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "grow"
+        },
+        {
+          "sampler_name": "Tint",
+          "location": "millida:hand_fx_tint",
+          "width": 4,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "halo",
+      "uniforms": {
+        "GlowConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "name": "Seed",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "millida:post/body_glow_blur",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "halo",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Tint",
+          "location": "millida:hand_fx_tint",
+          "width": 4,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "grow",
+      "uniforms": {
+        "GlowConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "name": "Seed",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "millida:post/body_glow_blur",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "grow",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Tint",
+          "location": "millida:hand_fx_tint",
+          "width": 4,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "halo",
+      "uniforms": {
+        "GlowConfig": [
+          {
+            "name": "Direction",
+            "type": "vec2",
+            "value": [
+              0.0,
+              1.0
+            ]
+          },
+          {
+            "name": "Seed",
+            "type": "float",
+            "value": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "millida:post/hand_fx",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main"
+        },
+        {
+          "sampler_name": "Before",
+          "target": "millida:hand_before",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Mask",
+          "target": "mask",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Glow",
+          "target": "halo",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Tint",
+          "location": "millida:hand_fx_tint",
+          "width": 4,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "swap"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

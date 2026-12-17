@@ -1,0 +1,748 @@
+{
+ "meta": {
+  "format_version": "4.10",
+  "model_format": "free",
+  "box_uv": false
+ },
+ "name": "weapon_neon_sword",
+ "model_identifier": "weapon_neon_sword",
+ "visible_box": [
+  2,
+  2,
+  0
+ ],
+ "resolution": {
+  "width": 32,
+  "height": 32
+ },
+ "elements": [
+  {
+   "name": "pommel",
+   "box_uv": false,
+   "from": [
+    7.1,
+    -2.6,
+    7.1
+   ],
+   "to": [
+    8.9,
+    -1.8,
+    8.9
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "0088b340-d9cc-5a87-b4f4-b48d85f6ce4c"
+  },
+  {
+   "name": "handle",
+   "box_uv": false,
+   "from": [
+    7.3,
+    -1.8,
+    7.3
+   ],
+   "to": [
+    8.7,
+    3.6,
+    8.7
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.5,
+      0.5,
+      3.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      0.5,
+      0.5,
+      3.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      0.5,
+      0.5,
+      3.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      0.5,
+      0.5,
+      3.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      0.5,
+      0.5,
+      3.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      0.5,
+      0.5,
+      3.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "93491edb-f8e2-54be-b252-cb51c9ce9ab0"
+  },
+  {
+   "name": "ring_a",
+   "box_uv": false,
+   "from": [
+    7.18,
+    0.0,
+    7.18
+   ],
+   "to": [
+    8.82,
+    0.5,
+    8.82
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "f5361434-b474-5c08-85dd-686bb498cb1e"
+  },
+  {
+   "name": "ring_b",
+   "box_uv": false,
+   "from": [
+    7.18,
+    2.2,
+    7.18
+   ],
+   "to": [
+    8.82,
+    2.7,
+    8.82
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      4.5,
+      0.5,
+      7.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "b1fe9fcb-8c89-561e-9588-8d466085c707"
+  },
+  {
+   "name": "guard",
+   "box_uv": false,
+   "from": [
+    5.6,
+    3.6,
+    7.0
+   ],
+   "to": [
+    10.4,
+    4.5,
+    9.0
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      8.5,
+      0.5,
+      11.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "89762129-494e-556d-95d9-edbe05bfe4de"
+  },
+  {
+   "name": "guard_glow",
+   "box_uv": false,
+   "from": [
+    6.0,
+    3.8,
+    6.9
+   ],
+   "to": [
+    10.0,
+    4.3,
+    9.1
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "78fefb6f-eaff-5262-bd3c-872cc5279203"
+  },
+  {
+   "name": "blade_glow",
+   "box_uv": false,
+   "from": [
+    6.95,
+    4.5,
+    7.55
+   ],
+   "to": [
+    9.05,
+    19.5,
+    8.45
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "74b9e2cc-3bbf-5f67-b6de-9e8d49aac5d8"
+  },
+  {
+   "name": "blade_core",
+   "box_uv": false,
+   "from": [
+    7.45,
+    4.5,
+    7.7
+   ],
+   "to": [
+    8.55,
+    20.4,
+    8.3
+   ],
+   "origin": [
+    8,
+    8,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.5,
+      0.5,
+      15.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      12.5,
+      0.5,
+      15.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      12.5,
+      0.5,
+      15.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      12.5,
+      0.5,
+      15.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      12.5,
+      0.5,
+      15.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      12.5,
+      0.5,
+      15.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "ef6a6955-f67e-5baf-a5a6-52ed067ff1d4"
+  },
+  {
+   "name": "tip",
+   "box_uv": false,
+   "from": [
+    7.25,
+    19.5,
+    7.7
+   ],
+   "to": [
+    8.75,
+    20.6,
+    8.3
+   ],
+   "origin": [
+    8,
+    19.5,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "east": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "south": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "west": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "up": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    },
+    "down": {
+     "uv": [
+      16.5,
+      0.5,
+      19.5,
+      3.5
+     ],
+     "texture": 0
+    }
+   },
+   "uuid": "9e218f06-edcb-575d-8880-a5b404acf6b1"
+  }
+ ],
+ "outliner": [
+  {
+   "name": "weapon",
+   "origin": [
+    8,
+    0,
+    8
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "uuid": "9ea1fd6d-9a42-52ac-a7aa-8c93d7fcaa7e",
+   "export": true,
+   "isOpen": true,
+   "visibility": true,
+   "children": [
+    "0088b340-d9cc-5a87-b4f4-b48d85f6ce4c",
+    "93491edb-f8e2-54be-b252-cb51c9ce9ab0",
+    "f5361434-b474-5c08-85dd-686bb498cb1e",
+    "b1fe9fcb-8c89-561e-9588-8d466085c707",
+    "89762129-494e-556d-95d9-edbe05bfe4de",
+    "78fefb6f-eaff-5262-bd3c-872cc5279203",
+    "74b9e2cc-3bbf-5f67-b6de-9e8d49aac5d8",
+    "ef6a6955-f67e-5baf-a5a6-52ed067ff1d4",
+    "9e218f06-edcb-575d-8880-a5b404acf6b1"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "name": "weapon_neon_sword.png",
+   "id": "0",
+   "width": 32,
+   "height": 32,
+   "uv_width": 32,
+   "uv_height": 32,
+   "particle": false,
+   "render_mode": "default",
+   "uuid": "5c24e45c-92b8-5a36-8807-5a05c89210dd",
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAh0lEQVR42mNQkjP4j4yjnv1HwW5OMSgYHUTdQcUMpAJpCfX/yNjz9GcUbGXmj4I///mPgku3o2KSHSAqJP8fGVtufIGC9bQcUfCLH/9RcP9kVEyyA/h4xP4jY41pd1CwkpwJCr7z9T8KXpWHihlGwSgYBaNgFIyCUTAKRsEoGAWjYBSMAhIBAPHzzwGSvjwTAAAAAElFTkSuQmCC"
+  }
+ ]
+}

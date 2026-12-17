@@ -46,11 +46,9 @@ export function ThemeRow() {
 
 /** Золото и алмаз в палитре «Цвет кнопок» — только у подписчика. */
 export function PremiumSwatches({ current, onPick }: { current: string; onPick: (id: string) => void }) {
-  const tier = usePremiumTheme((s) => s.tier)
-  if (!tier) return null
   return (
     <>
-      {PREMIUM_ACCENTS.filter((a) => tier === 'DIAMOND' || a.tier === 'PLUS').map((a) => (
+      {PREMIUM_ACCENTS.map((a) => (
         <button
           key={a.id}
           role="radio"

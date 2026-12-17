@@ -498,9 +498,11 @@ export const discordPresence = (
   playing: boolean,
   largeImage?: string,
   largeText?: string,
+  smallImage?: string,
+  smallText?: string,
   joinUrl?: string,
   profileSlug?: string,
-) => invoke<DiscordStatus>('discord_presence', { details, state, playing, largeImage, largeText, joinUrl, profileSlug })
+) => invoke<DiscordStatus>('discord_presence', { details, state, playing, largeImage, largeText, smallImage, smallText, joinUrl, profileSlug })
 
 export const discordStatus = () => invoke<DiscordStatus>('discord_status')
 

@@ -1,0 +1,34 @@
+{
+  "required": false,
+  "package": "net.millida.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "RewindFrameMixin",
+    "ReplayPacketMixin",
+    "ReplayConfigMixin",
+    "ReplayMinecraftMixin",
+    "ReplayPlayerMixin",
+    "ReplayLevelMixin",
+    "ReplayRenderMixin",
+    "ReplayGuiMixin",
+    "ReplayHideMixin",
+    "ReplaySkinMixin",
+    "RewindSoundMixin",
+    "SpeedBlockEntityMixin",
+    "SpeedTextureMixin",
+    "SpeedEntityMixin",
+    "SpeedArrowAccess",
+    "SpeedMenuFpsMixin",
+    "SpeedFoliageMixin",
+    "SpeedChunkUploadMixin",
+    "SpeedParticleMixin",
+    "SpeedParticleAccess",
+    "SpeedBreakParticlesMixin",
+    "SpeedBodyArrowsMixin",
+    "SpeedMobNamesMixin",
+    "SpeedLivingNamesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

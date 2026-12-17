@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "package": "net.millida.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "QuickInitMixin",
+    "QuickLanguageMixin",
+    "QuietToastMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1214,22 +1214,6 @@ export function Settings({ on }: { on: boolean }) {
 
   const account = (
     <>
-      {millidaAcc ? (
-        <Group>
-          <Row title={t('Баланс')} hint={balanceText() ?? '—'} keys="кошелёк деньги пополнить рубли">
-            <button
-              className="btn sm secondary"
-              onClick={() => {
-                track('store_open', { where: 'wallet_topup' })
-                openTopup()
-              }}
-            >
-              {t('Пополнить')}
-            </button>
-          </Row>
-        </Group>
-      ) : null}
-
       <Group title={t('Видно в профиле на millida.net')}>
         {!hasMillida ? (
           <Row title={t('Нужен аккаунт Millida')} keys="приватность профиль видно">

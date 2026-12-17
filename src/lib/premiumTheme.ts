@@ -44,9 +44,8 @@ const AUTO_KEY: PrefKey = 'm-ptheme-auto'
 const CHOICE_KEY: PrefKey = 'm-ptheme-user'
 export const PLUS_BOUGHT_EVENT = 'm-plus-bought'
 
-/** Можно ли включить тему при этом тарифе. */
-export const allowed = (t: PremiumTheme, tier: ShopTier): boolean =>
-  t === 'off' || (tier === 'DIAMOND' ? true : tier === 'PLUS' ? t === 'plus' : false)
+/** Можно ли включить тему при этом тарифе (в FabiClient все темы открыты). */
+export const allowed = (_t: PremiumTheme, _tier: ShopTier): boolean => true
 
 const read = (k: PrefKey, d = ''): string => {
   try {

@@ -143,7 +143,7 @@ pub(crate) fn is_delta_file(path: &Path) -> bool {
 }
 
 pub(crate) fn staged_name(version: &str) -> String {
-    format!("millida-launcher-{}{}", version.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-').collect::<String>(), DELTA_SUFFIX)
+    format!("fabiclient-launcher-{}{}", version.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-').collect::<String>(), DELTA_SUFFIX)
 }
 
 /// Puts the new executable where the old one is. Windows lets a running exe be renamed but not overwritten, so the old

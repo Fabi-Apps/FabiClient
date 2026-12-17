@@ -138,15 +138,18 @@ export async function discordPresence(status?: string, server?: string | null): 
   const label = build ? await import('./presenceBuild').then((m) => m.presenceBuild(build, sessionAt)).catch(() => build) : ''
   // Discord only proxies https images; data: and local paths are silently ignored.
   const icon = pack && pack.icon && pack.icon.startsWith('https://') ? pack.icon : ''
-  // Discord shows this to people of every language, so it is English regardless of the UI language.
-  const details = playing ? (label ? `Playing · ${label}` : 'In game') : 'In launcher'
+  const largeText = pack && pack.version ? `FabiClient · ${pack.version}` : 'FabiClient'
+  const smallImage = nick ? `https://mc-heads.net/avatar/${encodeURIComponent(nick)}/64` : ''
+  const smallText = playing ? t('In game') : t('Active in launcher')
+  // Discord shows this to people of every language, or localized when active in launcher.
+  const details = playing ? (label ? `Playing · ${label}` : t('In game')) : t('Active in launcher')
   const addr = (session && session.server) || ''
   const place = (session && (session.serverName || session.server)) || server || ''
   const state = playing && place ? `Server: ${place}` : nick ? `Nick: ${nick}` : 'FabiClient'
   // Версия сборки уезжает в ссылку: принимающий лаунчер иначе знает только
   // адрес и заходит тем, что у гостя выбрано сейчас.
   const joinUrl = playing && addr ? joinPageUrl(addr, (session && session.serverName) || null, pack && pack.version) : ''
-  return ipcDiscordPresence(details, state, playing, icon, label, joinUrl, profileSlug())
+  return ipcDiscordPresence(details, state, playing, icon, largeText, smallImage, smallText, joinUrl, profileSlug())
     .then((st) => (st && st.userId) || '')
     .catch(() => '')
 }

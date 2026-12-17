@@ -46,6 +46,17 @@ export const STILLS: StillWp[] = [
   { id: 'bg2', get name() { return t('Уютная пещера') }, thumb: '/bg/bg2.jpg', src: '/bg/bg2-wide.webp' },
   { id: 'bg3', get name() { return t('Солнечный город') }, thumb: '/bg/bg3.jpg', src: '/bg/bg3-wide.webp' },
   { id: 'bg4', get name() { return t('У камина') }, thumb: '/bg/bg4.jpg', src: '/bg/bg4-wide.webp' },
+  { id: 'bg6', get name() { return t('Valle de cerezos') }, thumb: '/bg/bg6.jpg', src: '/bg/bg6.jpg' },
+  { id: 'bg7', get name() { return t('Aurora boreal') }, thumb: '/bg/bg7.jpg', src: '/bg/bg7.jpg' },
+  { id: 'bg8', get name() { return t('Templo de coral') }, thumb: '/bg/bg8.jpg', src: '/bg/bg8.jpg' },
+  { id: 'bg9', get name() { return t('Luna Carmesí (Shadow)') }, thumb: '/bg/bg9.jpg', src: '/bg/bg9.jpg' },
+  { id: 'bg10', get name() { return t('I Am Atomic (Shadow)') }, thumb: '/bg/bg10.jpg', src: '/bg/bg10.jpg' },
+  { id: 'bg11', get name() { return t('Jardín de las Sombras') }, thumb: '/bg/bg11.jpg', src: '/bg/bg11.jpg' },
+  { id: 'bg12', get name() { return t('Trono de Shadow') }, thumb: '/bg/bg12.jpg', src: '/bg/bg12.jpg' },
+  { id: 'bg13', get name() { return t('Lago de Maná (Slime)') }, thumb: '/bg/bg13.jpg', src: '/bg/bg13.jpg' },
+  { id: 'bg14', get name() { return t('Rimuru Rey Demonio') }, thumb: '/bg/bg14.jpg', src: '/bg/bg14.jpg' },
+  { id: 'bg15', get name() { return t('Sellos de Veldora') }, thumb: '/bg/bg15.jpg', src: '/bg/bg15.jpg' },
+  { id: 'bg16', get name() { return t('Noche en Jura Tempest') }, thumb: '/bg/bg16.jpg', src: '/bg/bg16.jpg' },
 ]
 
 export const stillOf = (id: string) => STILLS.find((s) => s.id === id) ?? null

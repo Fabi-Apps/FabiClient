@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "package": "net.millida.mod.actions.mixing",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "GeckoResourcesMixin",
+    "MathParserMixin",
+    "ModelCacheMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
