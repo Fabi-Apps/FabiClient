@@ -21,14 +21,16 @@ function useNow(enabled: boolean): Date {
 
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-function SeasonLayer({ season, on }: { season: Season; on: boolean }) {
+function SeasonLayer({ season, on, lite }: { season: Season; on: boolean; lite: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = ref.current
     const g = canvas?.getContext('2d')
     if (!canvas || !g || !on) return
-    const style = particleStyle(season)
+    const base = particleStyle(season)
+    const style = lite ? { ...base, count: Math.max(12, Math.round(base.count * 0.5)) } : base
+    const minFrameMs = lite ? 1000 / 24 : 0
     let raf = 0
     let last = performance.now()
     let scene: Scene | null = null
@@ -44,12 +46,13 @@ function SeasonLayer({ season, on }: { season: Season; on: boolean }) {
     }
 
     const tick = (t: number) => {
+      raf = requestAnimationFrame(tick)
+      if (minFrameMs && t - last < minFrameMs - 1) return
       const dt = Math.min(0.05, (t - last) / 1000)
       last = t
       const sc = fit()
       stepScene(sc, style, dt, t)
       drawScene(g, sc, style, season)
-      raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     const onVisible = () => {
@@ -64,7 +67,7 @@ function SeasonLayer({ season, on }: { season: Season; on: boolean }) {
       cancelAnimationFrame(raf)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [season, on])
+  }, [season, on, lite])
 
   return <canvas ref={ref} className="lobby-season" aria-hidden="true" />
 }
@@ -85,11 +88,11 @@ export function LobbyAmbience({ on }: { on: boolean }) {
   // Новогодняя тема рисует снег во всём окне (components/festive): второй слой в лобби задвоил бы его.
   const festive = useFestive((s) => festiveActive(s) !== null)
   const lite = useLiteMode()
-  const animate = on && bgAnim && perf !== 'low' && !reducedMotion() && !festive && !lite
+  const animate = on && bgAnim && perf !== 'low' && !reducedMotion() && !festive
   return (
     <>
       {daytime && !festive ? <div className={'lobby-daylight ' + phase} aria-hidden="true" /> : null}
-      {season && animate ? <SeasonLayer season={season} on={animate} /> : null}
+      {season && animate ? <SeasonLayer season={season} on={animate} lite={lite} /> : null}
     </>
   )
 }

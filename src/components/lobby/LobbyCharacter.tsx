@@ -16,6 +16,7 @@ import { playerUuid } from '../../lib/playerUuid'
 import { noted } from '../../lib/noted'
 import { useViewPrefs } from '../../state/viewPrefs'
 import { useLiteMode } from '../../lib/liteMode'
+import { currentSceneFpsCap } from '../../lib/deviceTier'
 import { LOOK_EVENT, catalogKnowing, loadCosmeticCatalog, loadLocalWorn, loadWornCosmetics, lookVersion } from '../../lib/gameProfile'
 import type { CosmeticItem } from '../../lib/gameProfile'
 import { useHasMillida } from '../../state/auth'
@@ -343,8 +344,6 @@ export function LobbyCharacter({
   const signedIn = useHasMillida()
   const charAnim = useViewPrefs((s) => s.charAnim)
   const lite = useLiteMode()
-  // Light graphics keeps a still frame: the full-window WebGL loop is too costly on WebKitGTK.
-  const holdStill = !shop && lite
   const liteRef = useRef(lite)
   liteRef.current = lite
   const [m3d, setM3d] = useState<Mine3dModule | null>(null)
@@ -1121,7 +1120,7 @@ export function LobbyCharacter({
     // Окно без фокуса (человек смотрит, а курсор в другой программе) — персонаж
     // живёт дальше: стоп только когда окна не видно или поверх игра
     // (владелец 06.10.2026: «персонажи стоят как статуи»).
-    const sync = () => setPaused(document.hidden || !on || holdStill || !renderLive())
+    const sync = () => setPaused(document.hidden || !on || !renderLive())
     document.addEventListener('visibilitychange', sync)
     const offGate = onRenderGate(sync)
     sync()
@@ -1129,7 +1128,13 @@ export function LobbyCharacter({
       document.removeEventListener('visibilitychange', sync)
       offGate()
     }
-  }, [ready, on, holdStill])
+  }, [ready, on])
+
+  // Keep FPS capped smoothly according to current device tier / lite mode.
+  useEffect(() => {
+    if (!ready) return
+    viewerRef.current?.setMaxFps(currentSceneFpsCap())
+  }, [ready, lite])
 
   // Нет контекста — снова через 1,5 / 3 / 4,5… с, не дольше 10 попыток.
   useEffect(() => {

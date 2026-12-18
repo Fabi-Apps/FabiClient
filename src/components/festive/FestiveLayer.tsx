@@ -35,7 +35,7 @@ const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(p
 function useFrames(draw: (t: number, dt: number) => void, fps: number, deps: unknown[]) {
   const lite = useLiteMode()
   useEffect(() => {
-    const still = reduced() || lite
+    const still = reduced()
     const frameMs = 1000 / fps
     let raf = 0
     let last = 0
@@ -118,6 +118,7 @@ function measureSurfaces(): { key: object; left: number; right: number; top: num
 }
 
 function Snow({ scene }: { scene: FestiveScene }) {
+  const lite = useLiteMode()
   const ref = useRef<HTMLCanvasElement>(null)
   const flakesRef = useRef<HTMLCanvasElement>(null)
   // В лобби хлопья идут между фоном и плитками (внутри .hero-live), на остальных экранах — поверх окна.
@@ -199,8 +200,8 @@ function Snow({ scene }: { scene: FestiveScene }) {
         drawSparks(g, st.sparks)
       }
     },
-    currentSceneFpsCap(),
-    [scene],
+    lite ? Math.min(20, currentSceneFpsCap()) : currentSceneFpsCap(),
+    [scene, host],
   )
 
   const flakes = <canvas ref={flakesRef} className="fx-snow fx-flakes" aria-hidden="true" />
@@ -233,6 +234,7 @@ function titlebarBoxes(width: number) {
 }
 
 function Garland() {
+  const lite = useLiteMode()
   const body = useRef<HTMLCanvasElement>(null)
   const glow = useRef<HTMLCanvasElement>(null)
   const art = useRef<{ key: string; a: GarlandArt | null }>({ key: '', a: null })
@@ -266,7 +268,7 @@ function Garland() {
       bg.drawImage(a.body, 0, 0)
       drawBulbs(bg, a, t, still)
     },
-    GARLAND_FPS,
+    lite ? Math.min(12, GARLAND_FPS) : GARLAND_FPS,
     [],
   )
 
