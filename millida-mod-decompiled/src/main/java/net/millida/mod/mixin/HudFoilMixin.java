@@ -29,12 +29,12 @@ public abstract class HudFoilMixin {
         if (info.getReturnValueZ() || !GlintEffects.widened()) {
             return;
         }
-        class_1799 self = (class_1799)this;
+        class_1799 self = (class_1799)(Object)this;
         if (self.method_7960()) {
             return;
         }
         if (GlintEffects.foil(false, HudFoilMixin.millida$heldSword(self))) {
-            info.setReturnValue((Object)Boolean.TRUE);
+            info.setReturnValue((Boolean)((Object)Boolean.TRUE));
         }
     }
 

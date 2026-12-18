@@ -41,6 +41,10 @@ import net.minecraft.class_4667;
 import net.minecraft.class_5365;
 import net.minecraft.class_6597;
 import net.minecraft.class_7172;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class GraphicsAuto {
     private static final Map<class_446, class_7172<Boolean>> SHOWN = new WeakHashMap<class_446, class_7172<Boolean>>();
@@ -123,16 +127,16 @@ final class GraphicsAuto {
         class_315 o = game.field_1690;
         class_5365 class_53652 = profile.tier == 0 ? class_5365.field_25427 : (target = profile.tier == 2 ? class_5365.field_25429 : class_5365.field_25428);
         if (o.method_75329().method_41753() != target) {
-            o.method_75329().method_41748((Object)target);
+            o.method_75329().method_41748((class_5365)((Object)target));
         }
-        o.method_42503().method_41748((Object)profile.renderDistance);
-        o.method_42510().method_41748((Object)profile.simulationDistance);
-        o.method_42475().method_41748((Object)(profile.particles == 0 ? class_4066.field_18197 : (profile.particles == 1 ? class_4066.field_18198 : class_4066.field_18199)));
-        o.method_42433().method_41748((Object)profile.vsync);
-        o.method_42524().method_41748((Object)profile.maxFps);
-        o.method_42517().method_41748((Object)((double)profile.entityDistance / 100.0));
+        o.method_42503().method_41748((Integer)((Object)profile.renderDistance));
+        o.method_42510().method_41748((Integer)((Object)profile.simulationDistance));
+        o.method_42475().method_41748((class_4066)((Object)(profile.particles == 0 ? class_4066.field_18197 : (profile.particles == 1 ? class_4066.field_18198 : class_4066.field_18199))));
+        o.method_42433().method_41748((Boolean)((Object)profile.vsync));
+        o.method_42524().method_41748((Integer)((Object)profile.maxFps));
+        o.method_42517().method_41748((Double)((Object)((double)profile.entityDistance / 100.0)));
         class_6597[] modes = class_6597.values();
-        o.method_41798().method_41748((Object)modes[Math.min(profile.chunkUpdates == 2 ? modes.length - 1 : profile.chunkUpdates, modes.length - 1)]);
+        o.method_41798().method_41748((class_6597)((Object)modes[Math.min(profile.chunkUpdates == 2 ? modes.length - 1 : profile.chunkUpdates, modes.length - 1)]));
         SettingsSync.profileApplied(profile);
     }
 
@@ -164,7 +168,7 @@ final class GraphicsAuto {
             return;
         }
         if (game.field_1690.method_75329().method_41753() != GraphicsAuto.pick()) {
-            auto.method_41748((Object)false);
+            auto.method_41748((Boolean)((Object)false));
             MenuV23.prefs().graphicsAuto(false);
             screen.method_75370(auto);
         }
@@ -177,7 +181,7 @@ final class GraphicsAuto {
         }
 
         static boolean insert(class_310 game, class_446 screen, class_353 list, class_7172<class_5365> preset, class_7172<Boolean> auto) {
-            ArrayList<class_353.class_354> entries = new ArrayList<class_353.class_354>(list.method_25396());
+            ArrayList<class_353.class_12142> entries = new ArrayList<class_353.class_12142>(list.method_25396());
             for (int i = 0; i < entries.size(); ++i) {
                 class_353.class_12142 entry = (class_353.class_12142)entries.get(i);
                 if (!(entry instanceof class_353.class_354) || ((class_353.class_354)entry).method_76259(preset) == null) continue;
@@ -187,7 +191,7 @@ final class GraphicsAuto {
                     entries.add(i + 1, class_353.class_354.method_76260((class_315)game.field_1690, auto, null, (class_4667)screen));
                 }
                 double scroll = list.method_44387();
-                list.method_25314(entries);
+                list.method_25314((Collection<class_12142>)(entries));
                 list.method_44382(scroll);
                 return true;
             }

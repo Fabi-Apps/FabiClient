@@ -16,6 +16,10 @@ import net.minecraft.class_1799;
 import net.minecraft.class_7923;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HeldArmorForce {
     private static final Logger LOG = LoggerFactory.getLogger((String)"ans_held");
@@ -38,7 +42,7 @@ public final class HeldArmorForce {
     public static void apply(MolangScope var0, class_1799 var1, boolean var2) {
         if (ON && !var1.method_7960()) {
             int var11;
-            String var3 = class_7923.field_41178.method_10221((Object)var1.method_7909()).method_12832();
+            String var3 = class_7923.field_41178.method_10221((class_1792)((Object)var1.method_7909())).method_12832();
             boolean var4 = var0.getNum(HeldArmorForce.id("apeeop")) != 0.0;
             boolean var5 = false;
             int var6 = -1;

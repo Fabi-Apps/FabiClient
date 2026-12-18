@@ -39,6 +39,10 @@ import net.millida.core.milli.MilliPeek;
 import net.millida.core.milli.MilliPose;
 import net.millida.core.milli.MilliRig;
 import net.millida.core.sound.UiSounds;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MilliView {
     static final float GRAVITY = 2600.0f;
@@ -1556,7 +1560,8 @@ public final class MilliView {
                 }
                 List text = (List)labels.get(j - i);
                 float ty = cy + (h - line * (float)text.size()) / 2.0f - this.look.u(1.0f);
-                for (String each : text) {
+                for (Object eachIter : text) {
+                    String each = (String)eachIter;
                     Type.draw(this.canvas, each, cx + pad + icon, ty, Type.Face.BOLD, size, Gfx.fade(-1183762));
                     ty += line;
                 }

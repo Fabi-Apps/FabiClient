@@ -172,7 +172,7 @@ public final class HudGlowPass {
             return;
         }
         class_9909 frame = new class_9909();
-        Targets targets = new Targets((class_9925<class_276>)frame.method_61914("main", (Object)main), (class_9925<class_276>)frame.method_61914("millida_glow_mask", (Object)mask));
+        Targets targets = new Targets((class_9925<class_276>)frame.method_61914("main", main), (class_9925<class_276>)frame.method_61914("millida_glow_mask", mask));
         chain.method_62234(frame, main.field_1482, main.field_1481, (class_279.class_9961)targets);
         class_757 renderer = client.field_1773;
         frame.method_61909((class_9922)((HudResourcePoolAccessor)renderer).millida$resourcePool());

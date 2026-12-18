@@ -123,6 +123,9 @@ import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import software.bernie.geckolib.service.GeckoLibClient;
 import software.bernie.geckolib.util.RenderStateUtil;
 import software.bernie.geckolib.util.RenderUtil;
+import net.minecraft.class_1299;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class EquipmentLayer<E extends class_1309>
 extends GeoRenderLayer<MobAnimatable, E, class_10042> {
@@ -220,9 +223,9 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
                 }
             }
             if (any) {
-                renderState.addGeckolibData(DATA, (Object)new Data(right, left, head, worn, entity.method_6109(), renderState.field_61821, geo));
+                renderState.addGeckolibData(DATA, new Data(right, left, head, worn, entity.method_6109(), renderState.field_61821, geo));
             } else if (renderState.hasGeckolibData(DATA)) {
-                renderState.addGeckolibData(DATA, (Object)NONE);
+                renderState.addGeckolibData(DATA, NONE);
             }
         }
     }
@@ -274,7 +277,7 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
             }
         }
         if (!frames.isEmpty() || renderState.hasGeckolibData(Attachables.FrameList.TICKET)) {
-            renderState.addGeckolibData(Attachables.FrameList.TICKET, (Object)new Attachables.FrameList(List.copyOf(frames)));
+            renderState.addGeckolibData(Attachables.FrameList.TICKET, new Attachables.FrameList(List.copyOf(frames)));
         }
         return covered;
     }
@@ -360,21 +363,21 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
     }
 
     private void geoArmor(RenderPassInfo<class_10042> info, class_11659 collector, FrameResult frame, GeoArmor g, class_1304 slot, List<Segment> vanillaSegments, Data data, int light) {
-        GeoArmorRenderer<?, ?> renderer = g.renderer();
+        GeoArmorRenderer renderer = (GeoArmorRenderer)g.renderer();
         class_10034 state = g.state();
         state.field_61820 = light;
         state.field_61821 = data.outline;
         List parts = renderer.getSegmentsForSlot(state, slot);
-        for (GeoArmorRenderer.ArmorSegment part : parts) {
+        for (GeoArmorRenderer.ArmorSegment part : (List<GeoArmorRenderer.ArmorSegment>)parts) {
             String boneName;
             GeoBone bone;
             if ((bone = this.bone(frame, boneName = (switch (part) {
-                case GeoArmorRenderer.ArmorSegment.HEAD -> this.config.headBone;
-                case GeoArmorRenderer.ArmorSegment.CHEST -> this.config.bodyBone;
-                case GeoArmorRenderer.ArmorSegment.LEFT_ARM -> this.config.leftArmBone;
-                case GeoArmorRenderer.ArmorSegment.RIGHT_ARM -> this.config.rightArmBone;
-                case GeoArmorRenderer.ArmorSegment.LEFT_LEG, GeoArmorRenderer.ArmorSegment.LEFT_FOOT -> this.config.leftLegBone;
-                case GeoArmorRenderer.ArmorSegment.RIGHT_LEG, GeoArmorRenderer.ArmorSegment.RIGHT_FOOT -> this.config.rightLegBone;
+                case HEAD -> this.config.headBone;
+                case CHEST -> this.config.bodyBone;
+                case LEFT_ARM -> this.config.leftArmBone;
+                case RIGHT_ARM -> this.config.rightArmBone;
+                case LEFT_LEG, GeoArmorRenderer.ArmorSegment.LEFT_FOOT -> this.config.leftLegBone;
+                case RIGHT_LEG, GeoArmorRenderer.ArmorSegment.RIGHT_FOOT -> this.config.rightLegBone;
                 default -> throw new MatchException(null, null);
             }))) == null) continue;
             class_4587 ps = info.poseStack();
@@ -390,7 +393,7 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
                 }
             }
             RenderPassInfo.BoneUpdater place = (pass, snapshots) -> {
-                for (GeoArmorRenderer.ArmorSegment p : parts) {
+                for (GeoArmorRenderer.ArmorSegment p : (List<GeoArmorRenderer.ArmorSegment>)parts) {
                     snapshots.get(renderer.getBoneNameForSegment(state, p)).ifPresent(s -> {
                         if (p != part) {
                             s.skipRender(true).skipChildrenRender(true);

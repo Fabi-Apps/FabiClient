@@ -28,6 +28,10 @@ import net.millida.core.json.JsonValue;
 import net.millida.core.mods.ModConflicts;
 import net.millida.core.mods.ModLibrary;
 import net.millida.core.packs.CatalogFiles;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ModInstaller {
     static final long MAX_BYTES = 0x10000000L;
@@ -88,7 +92,7 @@ public final class ModInstaller {
                     }
                     job.state = State.DOWNLOADING;
                     job.fileName = ModInstaller.this.fetch(source, slug, folder, false, job);
-                    ArrayList<String> required = source == fromModrinth ? source.required : ModInstaller.this.modrinthRequired(source.sha1);
+                    ArrayList<String> required = new ArrayList<String>(source == fromModrinth ? source.required : ModInstaller.this.modrinthRequired(source.sha1));
                     List unresolved = Collections.emptyList();
                     if (required == null) {
                         required = new ArrayList<String>();

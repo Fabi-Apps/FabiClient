@@ -4,6 +4,10 @@
 package net.millida.core.voice.audio;
 
 import net.millida.vendor.rnnoise.Denoiser;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class NoiseSuppressor {
     private final Denoiser denoiser = new Denoiser();

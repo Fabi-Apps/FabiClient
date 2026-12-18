@@ -26,7 +26,7 @@ public abstract class HudIdleFpsMixin {
         int vanilla = info.getReturnValueI();
         int limit = IdleWindow.frameLimit(vanilla, class_310.method_1551().method_1569());
         if (limit != vanilla) {
-            info.setReturnValue((Object)limit);
+            info.setReturnValue((Integer)((Object)limit));
         }
     }
 }

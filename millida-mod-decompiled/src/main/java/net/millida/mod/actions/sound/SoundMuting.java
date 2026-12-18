@@ -29,6 +29,10 @@ import net.minecraft.class_243;
 import net.minecraft.class_2960;
 import net.minecraft.class_310;
 import net.minecraft.class_7923;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class SoundMuting {
     private static final double RADIUS = 1.5;
@@ -77,7 +81,7 @@ public final class SoundMuting {
             }
             AnimatedMob<?> mob = AnimatedMobs.get(source.method_5864());
             if (step == null) {
-                String typePath = class_7923.field_41177.method_10221((Object)source.method_5864()).method_12832();
+                String typePath = class_7923.field_41177.method_10221((class_1299<?>)((Object)source.method_5864())).method_12832();
                 if (!SoundMuting.sameMob(path, typePath)) {
                     return false;
                 }
@@ -148,7 +152,7 @@ public final class SoundMuting {
         if (stack.method_7960()) {
             return null;
         }
-        String p = class_7923.field_41178.method_10221((Object)stack.method_7909()).method_12832();
+        String p = class_7923.field_41178.method_10221((class_1792)((Object)stack.method_7909())).method_12832();
         return p.endsWith("_spear") ? p.substring(0, p.length() - "_spear".length()) : null;
     }
 

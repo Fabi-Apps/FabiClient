@@ -30,6 +30,10 @@ import net.millida.core.rewind.sound.ProjectSound;
 import net.millida.core.rewind.sound.Speaker;
 import net.millida.core.rewind.sound.Waves;
 import net.millida.core.sound.UiSounds;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class StudioView {
     static final int TAB_PROPS = 0;
@@ -1177,10 +1181,10 @@ final class StudioView {
         float th = cw * 9.0f / 16.0f;
         float ch = th + look.u(34.0f);
         for (int i = 0; i < items.size(); ++i) {
-            String[] item = items.get(i);
+            RewindPage.Item item = items.get(i);
             float cx = x + (float)(i % columns) * (cw + gap);
             float ty = cy + (float)(i / columns) * (ch + gap);
-            this.mediaCard(canvas, look, (RewindPage.Item)item, cx, ty, cw, th, ch, mouseX, mouseY, now);
+            this.mediaCard(canvas, look, item, cx, ty, cw, th, ch, mouseX, mouseY, now);
         }
         cy += (float)((items.size() + columns - 1) / columns) * (ch + gap) + look.u(10.0f);
         cy = this.heading(canvas, look, x, cy, Lang.tr("rewind.studio.media_music"));

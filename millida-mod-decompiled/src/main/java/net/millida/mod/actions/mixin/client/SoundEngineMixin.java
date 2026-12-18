@@ -21,6 +21,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_1140.class})
 public abstract class SoundEngineMixin {
@@ -31,7 +35,7 @@ public abstract class SoundEngineMixin {
         }
         try {
             if (SoundMuting.shouldMute(sound)) {
-                cir.setReturnValue((Object)class_1140.class_11518.field_60956);
+                cir.setReturnValue((class_1140.class_11518)((Object)class_1140.class_11518.field_60956));
             }
         }
         catch (RuntimeException var4) {

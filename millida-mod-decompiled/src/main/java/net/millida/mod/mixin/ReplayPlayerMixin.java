@@ -18,6 +18,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_746.class})
 abstract class ReplayPlayerMixin {
@@ -26,7 +30,7 @@ abstract class ReplayPlayerMixin {
 
     @Inject(method={"method_6104"}, at={@At(value="HEAD")})
     private void millida$swing(class_1268 hand, CallbackInfo info) {
-        ReplayRecorder.INSTANCE.swing((class_746)this, hand);
+        ReplayRecorder.INSTANCE.swing((class_746)(Object)this, hand);
     }
 }
 

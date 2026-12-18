@@ -26,6 +26,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_7102.class, class_7689.class, class_10275.class})
 public abstract class WalkAnimationMixin
@@ -40,7 +44,7 @@ implements BedrockWalk {
 
     @Inject(method={"method_48565"}, at={@At(value="HEAD")})
     private void actions$updateBedrockWalk(float distance, CallbackInfo ci) {
-        this.actions$walk.method_48568(Math.min(distance * 4.0f, 1.0f), 0.4f, ((class_1309)this).method_6109() ? 3.0f : 1.0f);
+        this.actions$walk.method_48568(Math.min(distance * 4.0f, 1.0f), 0.4f, ((class_1309)(Object)this).method_6109() ? 3.0f : 1.0f);
     }
 }
 

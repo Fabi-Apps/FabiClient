@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Icon } from '../components/Icon'
 import { hasTauri } from '../ipc/tauri'
-import { addServer, listServers, pingServer, removeServer, type ServerEntry } from '../ipc/commands'
+import { addServer, editServer, listServers, pingServer, removeServer, type ServerEntry } from '../ipc/commands'
 import { useProfiles } from '../state/profiles'
 import { usePlayStats } from '../state/playStats'
 import { setScreen, showToast } from '../state/ui'
@@ -14,6 +14,7 @@ import '../styles/pixel/myservers.css'
 export interface SavedServerItem {
   name: string
   ip: string
+  icon?: string | null
   profiles: string[]
   playSeconds: number
   lastPlayed?: number
@@ -22,6 +23,31 @@ export interface SavedServerItem {
 }
 
 const LOCAL_KEY = 'm-saved-servers'
+const ICON_CACHE_KEY = 'm-server-icons'
+
+function normalizeIcon(raw?: string | null): string | null {
+  if (!raw || typeof raw !== 'string') return null
+  const s = raw.trim()
+  if (!s) return null
+  return s.startsWith('data:') ? s : `data:image/png;base64,${s}`
+}
+
+function readIconCache(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(ICON_CACHE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeIconCache(map: Record<string, string>) {
+  try {
+    localStorage.setItem(ICON_CACHE_KEY, JSON.stringify(map))
+  } catch {}
+}
 
 function readLocalSaved(): ServerEntry[] {
   try {
@@ -54,7 +80,12 @@ export function MyServers({ on }: { on?: boolean }) {
   const [newIp, setNewIp] = useState('')
   const [newName, setNewName] = useState('')
   const [targetProfile, setTargetProfile] = useState<string>('')
-  const [pingMap, setPingMap] = useState<Record<string, { ms: number; online: boolean }>>({})
+  const [pingMap, setPingMap] = useState<Record<string, { ms: number; online: boolean; favicon?: string | null }>>({})
+  const [iconCache, setIconCache] = useState<Record<string, string>>(() => readIconCache())
+  const [editingKey, setEditingKey] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editIp, setEditIp] = useState('')
+  const [brokenIcons, setBrokenIcons] = useState<Record<string, boolean>>({})
 
   // Actualizar perfil objetivo cuando cambian los perfiles
   useEffect(() => {
@@ -78,15 +109,18 @@ export function MyServers({ on }: { on?: boolean }) {
             for (const s of list) {
               const key = normalizeIp(s.ip)
               if (!key) continue
+              const icon = normalizeIcon(s.icon)
               const existing = map.get(key)
               if (existing) {
                 if (!existing.profiles.includes(p.name)) {
                   existing.profiles.push(p.name)
                 }
+                if (!existing.icon && icon) existing.icon = icon
               } else {
                 map.set(key, {
                   name: s.name || s.ip,
                   ip: s.ip,
+                  icon,
                   profiles: [p.name],
                   playSeconds: 0,
                 })
@@ -143,26 +177,43 @@ export function MyServers({ on }: { on?: boolean }) {
     setServers(arr)
     setLoading(false)
 
-    // 4. Ping en segundo plano a los servidores (si estamos en Tauri)
-    if (hasTauri()) {
-      for (const s of arr.slice(0, 15)) {
-        pingServer(s.ip)
-          .then((res) => {
+    // 4. Ping en segundo plano a todos los servidores (si estamos en Tauri)
+    if (hasTauri() && arr.length) {
+      const queue = arr.slice()
+      const workers = Array.from({ length: Math.min(6, queue.length) }, async () => {
+        while (queue.length) {
+          const s = queue.shift()
+          if (!s) break
+          const key = normalizeIp(s.ip)
+          try {
+            const res = await pingServer(s.ip)
+            const favicon = normalizeIcon(res?.favicon)
+            if (favicon) {
+              setIconCache((prev) => {
+                if (prev[key] === favicon) return prev
+                const next = { ...prev, [key]: favicon }
+                writeIconCache(next)
+                return next
+              })
+              setBrokenIcons((prev) => (prev[key] ? { ...prev, [key]: false } : prev))
+            }
             setPingMap((prev) => ({
               ...prev,
-              [normalizeIp(s.ip)]: {
+              [key]: {
                 ms: res?.ms ?? 0,
                 online: typeof res?.online === 'number',
+                favicon,
               },
             }))
-          })
-          .catch(() => {
+          } catch {
             setPingMap((prev) => ({
               ...prev,
-              [normalizeIp(s.ip)]: { ms: 0, online: false },
+              [key]: { ms: 0, online: false },
             }))
-          })
-      }
+          }
+        }
+      })
+      void Promise.all(workers)
     }
   }, [profiles, playStats])
 
@@ -212,6 +263,54 @@ export function MyServers({ on }: { on?: boolean }) {
     setNewName('')
     setShowAddForm(false)
     showToast(t('Сервер добавлен'), 'ok')
+    void loadAll()
+  }
+
+  const startEdit = (s: SavedServerItem) => {
+    setEditingKey(normalizeIp(s.ip))
+    setEditName(s.name)
+    setEditIp(s.ip)
+  }
+
+  const handleSaveEdit = async (s: SavedServerItem, e: React.FormEvent) => {
+    e.preventDefault()
+    const nextIp = editIp.trim()
+    const nextName = editName.trim() || nextIp
+    if (!nextIp) return
+
+    const oldKey = normalizeIp(s.ip)
+    const nextKey = normalizeIp(nextIp)
+
+    if (hasTauri()) {
+      const targets = s.profiles.length ? s.profiles : targetProfile ? [targetProfile] : []
+      for (const p of targets) {
+        try {
+          await editServer(p, s.ip, nextName, nextIp)
+        } catch (err) {
+          console.warn('[myservers] editServer failed:', err)
+        }
+      }
+    }
+
+    const local = readLocalSaved()
+    const idx = local.findIndex((x) => normalizeIp(x.ip) === oldKey)
+    if (idx >= 0) {
+      local[idx] = { name: nextName, ip: nextIp }
+    } else {
+      local.push({ name: nextName, ip: nextIp })
+    }
+    writeLocalSaved(local)
+
+    if (oldKey !== nextKey && iconCache[oldKey]) {
+      setIconCache((prev) => {
+        const next = { ...prev, [nextKey]: prev[oldKey]! }
+        writeIconCache(next)
+        return next
+      })
+    }
+
+    setEditingKey(null)
+    showToast(t('Сохранено'), 'ok')
     void loadAll()
   }
 
@@ -380,77 +479,132 @@ export function MyServers({ on }: { on?: boolean }) {
         {filtered.length > 0 ? (
           <div className="ms-grid">
             {filtered.map((s) => {
-              const ping = pingMap[normalizeIp(s.ip)]
+              const key = normalizeIp(s.ip)
+              const ping = pingMap[key]
+              const iconSrc = !brokenIcons[key] ? ping?.favicon || s.icon || iconCache[key] || null : null
+              const isEditing = editingKey === key
               return (
                 <div key={s.ip} className="ms-item-card">
-                  <div className="ms-item-top">
-                    <div className="ms-item-icon">
-                      <Icon id="i-server" />
-                    </div>
-
-                    <div className="ms-item-details">
-                      <b className="ms-item-title" title={s.name}>
-                        {s.name}
-                      </b>
-                      <div className="ms-item-addr-row">
-                        <span className="ms-item-addr" title={s.ip}>
-                          {s.ip}
-                        </span>
+                  {isEditing ? (
+                    <form className="ms-edit-form" onSubmit={(e) => void handleSaveEdit(s, e)}>
+                      <label className="input">
+                        <input
+                          required
+                          placeholder={t('Название сервера')}
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          autoFocus
+                        />
+                      </label>
+                      <label className="input">
+                        <input
+                          required
+                          placeholder={t('IP-адрес или домен')}
+                          value={editIp}
+                          onChange={(e) => setEditIp(e.target.value)}
+                        />
+                      </label>
+                      <div className="ms-edit-actions">
+                        <button type="submit" className="btn md primary" disabled={!editIp.trim()}>
+                          {t('Сохранить')}
+                        </button>
                         <button
                           type="button"
-                          className="ms-copy-btn"
-                          title={t('Скопировать адрес')}
-                          onClick={() => handleCopy(s.ip)}
+                          className="btn md ghost"
+                          onClick={() => setEditingKey(null)}
                         >
-                          <Icon id="i-copy" />
+                          {t('Отмена')}
                         </button>
                       </div>
-                    </div>
-                  </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="ms-item-top">
+                        <div className="ms-item-icon">
+                          {iconSrc ? (
+                            <img
+                              src={iconSrc}
+                              alt=""
+                              onError={() => setBrokenIcons((prev) => ({ ...prev, [key]: true }))}
+                            />
+                          ) : (
+                            <Icon id="i-server" />
+                          )}
+                        </div>
 
-                  <div className="ms-item-meta">
-                    {ping ? (
-                      <span className={'ms-badge ' + (ping.online ? 'online' : 'offline')}>
-                        <span className="ms-dot" />
-                        {ping.online ? `${ping.ms} ms` : t('Офлайн')}
-                      </span>
-                    ) : null}
+                        <div className="ms-item-details">
+                          <b className="ms-item-title" title={s.name}>
+                            {s.name}
+                          </b>
+                          <div className="ms-item-addr-row">
+                            <span className="ms-item-addr" title={s.ip}>
+                              {s.ip}
+                            </span>
+                            <button
+                              type="button"
+                              className="ms-copy-btn"
+                              title={t('Скопировать адрес')}
+                              onClick={() => handleCopy(s.ip)}
+                            >
+                              <Icon id="i-copy" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
 
-                    {s.playSeconds >= 60 ? (
-                      <span className="ms-badge" title={t('Наиграно')}>
-                        <Icon id="i-clock" />
-                        {fmtPlaytime(s.playSeconds)}
-                      </span>
-                    ) : null}
+                      <div className="ms-item-meta">
+                        {ping ? (
+                          <span className={'ms-badge ' + (ping.online ? 'online' : 'offline')}>
+                            <span className="ms-dot" />
+                            {ping.online ? `${ping.ms} ms` : t('Офлайн')}
+                          </span>
+                        ) : null}
 
-                    {s.profiles.length > 0 ? (
-                      <span className="ms-badge" title={t('Сохранено в этом профиле Minecraft')}>
-                        <Icon id="i-check" />
-                        {s.profiles[0]}
-                      </span>
-                    ) : (
-                      <span className="ms-badge">{t('Сохранено')}</span>
-                    )}
-                  </div>
+                        {s.playSeconds >= 60 ? (
+                          <span className="ms-badge" title={t('Наиграно')}>
+                            <Icon id="i-clock" />
+                            {fmtPlaytime(s.playSeconds)}
+                          </span>
+                        ) : null}
 
-                  <div className="ms-item-actions">
-                    <button
-                      type="button"
-                      className="btn md primary ms-join-btn"
-                      onClick={() => void handleJoin(s)}
-                    >
-                      <Icon id="i-play" />
-                      {t('Зайти')}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn md ghost ms-del-btn"
-                      title={t('Убрать сервер')}
-                      onClick={() => void handleRemoveServer(s)}
-                    >
-                      <Icon id="i-trash" />
-                    </button>
-                  </div>
+                        {s.profiles.length > 0 ? (
+                          <span className="ms-badge" title={t('Сохранено в этом профиле Minecraft')}>
+                            <Icon id="i-check" />
+                            {s.profiles[0]}
+                          </span>
+                        ) : (
+                          <span className="ms-badge">{t('Сохранено')}</span>
+                        )}
+                      </div>
+
+                      <div className="ms-item-actions">
+                        <button
+                          type="button"
+                          className="btn md primary ms-join-btn"
+                          onClick={() => void handleJoin(s)}
+                        >
+                          <Icon id="i-play" />
+                          {t('Зайти')}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn md ghost ms-edit-btn"
+                          title={t('Редактировать')}
+                          onClick={() => startEdit(s)}
+                        >
+                          <Icon id="i-edit" />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn md ghost ms-del-btn"
+                          title={t('Убрать сервер')}
+                          onClick={() => void handleRemoveServer(s)}
+                        >
+                          <Icon id="i-trash" />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               )
             })}

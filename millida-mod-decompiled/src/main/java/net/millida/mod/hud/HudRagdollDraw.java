@@ -27,6 +27,10 @@ import net.minecraft.class_4184;
 import net.minecraft.class_4587;
 import net.minecraft.class_742;
 import net.minecraft.class_746;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudRagdollDraw {
     private static final class_2960[] SKINS = new class_2960[2];
@@ -71,7 +75,17 @@ public final class HudRagdollDraw {
             return SKINS[slot];
         }
         class_310 client = class_310.method_1551();
-        Object object = client.field_1687 == null ? null : (entity = dolls.entity(slot) == -2 ? client.field_1724 : client.field_1687.method_8469(dolls.entity(slot)));
+        Object object;
+
+        if (client.field_1687 == null) {
+
+            object = null;
+
+        } else {
+
+            object = (entity = dolls.entity(slot) == -2 ? client.field_1724 : (class_746)client.field_1687.method_8469(dolls.entity(slot)));
+
+        }
         if (!(entity instanceof class_742)) {
             return null;
         }

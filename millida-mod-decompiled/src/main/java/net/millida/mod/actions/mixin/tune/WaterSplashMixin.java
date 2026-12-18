@@ -25,13 +25,17 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_1297.class})
 public abstract class WaterSplashMixin {
     @Inject(method={"method_5746"}, at={@At(value="HEAD")}, require=0)
     private void actions$splash(CallbackInfo var1) {
         if (ActionsSwitch.live()) {
-            ActionsSplash.splash((class_1297)this);
+            ActionsSplash.splash((class_1297)(Object)this);
         }
     }
 

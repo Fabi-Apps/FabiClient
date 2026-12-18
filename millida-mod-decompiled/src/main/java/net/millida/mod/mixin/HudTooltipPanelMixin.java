@@ -33,7 +33,7 @@ public abstract class HudTooltipPanelMixin {
     @Inject(method={"method_2380", "extractTooltip"}, at={@At(value="HEAD")}, require=0)
     private void millida$panel(@Coerce Object graphics, int mouseX, int mouseY, CallbackInfo info) {
         class_1735 slot = this.field_2787;
-        class_465 self = (class_465)this;
+        class_465 self = (class_465)(Object)this;
         if (slot == null || !slot.method_7681() || !self.method_17577().method_34255().method_7960()) {
             return;
         }

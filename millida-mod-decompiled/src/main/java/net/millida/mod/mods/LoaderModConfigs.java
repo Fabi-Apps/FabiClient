@@ -21,6 +21,10 @@ import net.millida.mod.mods.ConfigScreens;
 import net.millida.mod.mods.GameScreen;
 import net.minecraft.class_310;
 import net.minecraft.class_437;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class LoaderModConfigs
 implements ModConfigs {
@@ -88,7 +92,8 @@ implements ModConfigs {
             return;
         }
         HashMap provided = new HashMap();
-        for (EntrypointContainer entrypointContainer : containers) {
+        for (Object entrypointContainerIter : (containers)) {
+            EntrypointContainer entrypointContainer = (EntrypointContainer)entrypointContainerIter;
             String owner = entrypointContainer.getProvider().getMetadata().getId();
             try {
                 Object others;
@@ -98,7 +103,8 @@ implements ModConfigs {
                     this.factories.put(owner, own);
                 }
                 if (!((others = LoaderModConfigs.call(api, "getProvidedConfigScreenFactories")) instanceof Map)) continue;
-                for (Map.Entry entry : ((Map)others).entrySet()) {
+                for (Object entryObj : ((Map)others).entrySet()) {
+            Map.Entry entry = (Map.Entry)entryObj;
                     if (!(entry.getKey() instanceof String) || entry.getValue() == null) continue;
                     provided.putIfAbsent((String)entry.getKey(), entry.getValue());
                 }
@@ -107,7 +113,8 @@ implements ModConfigs {
                 ConfigScreens.warnOnce(owner, "Mod Menu entrypoint of " + owner + " failed: " + String.valueOf(failed));
             }
         }
-        for (Map.Entry entry : provided.entrySet()) {
+        for (Object entryObj : provided.entrySet()) {
+            Map.Entry entry = (Map.Entry)entryObj;
             this.factories.putIfAbsent((String)entry.getKey(), entry.getValue());
         }
     }

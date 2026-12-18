@@ -9,6 +9,10 @@ package net.millida.mod.actions.molang;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MolangVars {
     private static final Object2IntOpenHashMap<String> IDS = new Object2IntOpenHashMap();
@@ -18,11 +22,11 @@ public final class MolangVars {
     }
 
     public static synchronized int id(String name) {
-        int id = IDS.getInt((Object)name);
+        int id = IDS.getInt(name);
         if (id < 0) {
             id = NAMES.size();
             NAMES.add(name);
-            IDS.put((Object)name, id);
+            IDS.put(name, id);
         }
         return id;
     }

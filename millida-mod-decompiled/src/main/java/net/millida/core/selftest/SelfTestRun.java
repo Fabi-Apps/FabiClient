@@ -23,6 +23,10 @@ import net.millida.core.selftest.SelfTest;
 import net.millida.core.selftest.SelfTestDriver;
 import net.millida.core.selftest.VisualPlan;
 import net.millida.core.telemetry.ModTelemetry;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class SelfTestRun {
     static final String DEFAULT_SCENES = "gear=RGB_FLAME_HALO,VR_HEADSET,DRAGON_BACKPACK,AERBUNNY:pink,BABY_CHICKEN_CAPE;wings=HOLOGRAPHIC_WINGS:blue,AURORA_BOREALIS,WARDEN_WANDERER_HEAD:blue;body=DINO_ONESIE:green,SOUL_FLAME_AURA;emote=67";
@@ -635,7 +639,7 @@ public final class SelfTestRun {
      * WARNING - void declaration
      */
     void writeReport(long now) {
-        void var7_12;
+        Object var7_12;
         LinkedHashMap<String, Object> report = new LinkedHashMap<String, Object>();
         boolean shotsOk = !this.shots.isEmpty();
         for (Map<String, Object> map : this.shots) {
@@ -650,11 +654,12 @@ public final class SelfTestRun {
         report.put("ok", this.problems.isEmpty() && shotsOk && itemsOk && n == 0);
         report.put("version", this.version);
         try {
-            Map<String, Object> map = this.driver.environment();
+            var7_12 = this.driver.environment();
         }
         catch (LinkageError | RuntimeException e) {
             LinkedHashMap<String, String> linkedHashMap = new LinkedHashMap<String, String>();
             linkedHashMap.put("error", SelfTestRun.head(e));
+            var7_12 = linkedHashMap;
         }
         report.put("environment", var7_12);
         report.put("durationSec", (now - this.startedAt) / 1000L);
@@ -688,7 +693,8 @@ public final class SelfTestRun {
         } else if (value instanceof Map) {
             out.append("{");
             boolean first = true;
-            for (Map.Entry entry : ((Map)value).entrySet()) {
+            for (Object entryObj : ((Map)value).entrySet()) {
+            Map.Entry entry = (Map.Entry)entryObj;
                 out.append(first ? "\n" : ",\n");
                 first = false;
                 SelfTestRun.indent(out, depth + 1);

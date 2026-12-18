@@ -1,4 +1,8 @@
 /*
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
  * Decompiled with CFR 0.152.
  */
 package net.millida.core.milli;
@@ -77,9 +81,11 @@ final class MilliRaster {
         for (int i = 1; i < count; ++i) {
             float c = cross[i];
             int w = winds[i];
-            for (int j = i - 1; j >= 0 && cross[j] > c; --j) {
+            int j = i - 1;
+            while (j >= 0 && cross[j] > c) {
                 cross[j + 1] = cross[j];
                 winds[j + 1] = winds[j];
+                --j;
             }
             cross[j + 1] = c;
             winds[j + 1] = w;

@@ -46,6 +46,10 @@ import net.minecraft.class_5819;
 import net.minecraft.class_638;
 import net.minecraft.class_777;
 import org.joml.Vector3fc;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudBlockAnimDraw {
     public static final boolean SUPPORTED = true;
@@ -104,7 +108,7 @@ public final class HudBlockAnimDraw {
         collector.method_73483(pose, class_4696.method_29359((class_2680)state), (last, consumer) -> {
             class_4587 stack = new class_4587();
             stack.method_23760().method_66521(last);
-            class_310.method_1551().method_1541().method_3350().method_3374((class_1920)world, picked, world.field_62247, world.field_62246, stack, consumer, false, class_4608.field_21444);
+            class_310.method_1551().method_1541().method_3350().method_3374((class_1920)world, (List)picked, world.field_62247, world.field_62246, stack, consumer, false, class_4608.field_21444);
         });
     }
 
@@ -156,7 +160,8 @@ public final class HudBlockAnimDraw {
         public List<class_777> method_68509(class_2350 side) {
             List all = this.source.method_68509(side);
             ArrayList<class_777> out = new ArrayList<class_777>(all.size());
-            for (class_777 quad : all) {
+            for (Object quadIter : all) {
+                class_777 quad = (class_777)quadIter;
                 float[] center = HudBlockAnimDraw.center(quad);
                 if (this.split.group(center[0], center[1], center[2]) != this.group) continue;
                 out.add(quad);

@@ -23,6 +23,10 @@ import net.millida.core.menu.Room;
 import net.millida.core.menu.RoomLogic;
 import net.millida.core.menu.RoomModeIcons;
 import net.millida.core.menu.ServerRow;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class ServerRows {
     private static final String ELLIPSIS = "\u2026";
@@ -120,7 +124,7 @@ final class ServerRows {
         boolean bl = manage = room != null && room.manageable();
         float shift = room != null ? (manage ? -74.0f : -122.0f) : 0.0f;
         float tx = x;
-        Iterator<Object> iterator = (room != null ? Collections.emptyList() : row.tags).iterator();
+        Iterator iterator = (room != null ? Collections.emptyList() : row.tags).iterator();
         while (iterator.hasNext() && !(tx + d.measure(text = ServerRows.tagName(tag = (String)iterator.next()), Ds.BOLD, 12.0f) + 16.0f > left + column - 232.0f - shift)) {
             tx += Kit.tag(d, tx, y + 62.0f, text, -856165910, 0x1FFFFFFF) + 8.0f;
         }

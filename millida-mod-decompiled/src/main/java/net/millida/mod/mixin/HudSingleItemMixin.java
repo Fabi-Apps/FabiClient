@@ -22,7 +22,7 @@ public abstract class HudSingleItemMixin {
     @Inject(method={"method_65580(I)I"}, at={@At(value="HEAD")}, cancellable=true)
     private static void millida$one(int count, CallbackInfoReturnable<Integer> info) {
         if (PlayTweaks.singleItems()) {
-            info.setReturnValue((Object)1);
+            info.setReturnValue((Integer)((Object)1));
         }
     }
 }

@@ -32,6 +32,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_338.class})
 public abstract class HudAnimChatMixin
@@ -50,7 +54,7 @@ implements ChatShownLines {
 
     @Inject(method={"<init>"}, at={@At(value="RETURN")})
     private void millida$tabsAttach(CallbackInfo info) {
-        HudChatTabs.attach((class_338)this);
+        HudChatTabs.attach((class_338)(Object)this);
     }
 
     @ModifyVariable(method={"method_44811(Lnet/minecraft/class_2561;Lnet/minecraft/class_7469;Lnet/minecraft/class_7591;)V"}, at=@At(value="HEAD"), argsOnly=true, require=0)

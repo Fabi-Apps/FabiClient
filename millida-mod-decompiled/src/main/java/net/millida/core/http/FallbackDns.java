@@ -16,6 +16,10 @@ import net.millida.core.http.DnsWire;
 import net.millida.core.http.DohSource;
 import net.millida.core.http.FallbackSocket;
 import net.millida.core.http.UrlGuard;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class FallbackDns
 implements FallbackSocket.Lookup {
@@ -57,6 +61,7 @@ implements FallbackSocket.Lookup {
             }
             return known.addresses;
         }
+        List<InetAddress> found;
         try {
             found = this.source.ask(host);
         }
@@ -64,7 +69,8 @@ implements FallbackSocket.Lookup {
             found = Collections.emptyList();
         }
         ArrayList<InetAddress> usable = new ArrayList<InetAddress>();
-        for (InetAddress inetAddress : found) {
+        for (Object inetAddressIter : found) {
+            InetAddress inetAddress = (InetAddress)inetAddressIter;
             if (!DnsWire.publicAddress(inetAddress)) continue;
             usable.add(inetAddress);
         }

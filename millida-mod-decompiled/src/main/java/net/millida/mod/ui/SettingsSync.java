@@ -19,6 +19,10 @@ import java.util.TreeMap;
 import net.millida.core.menu.HardwareProfile;
 import net.millida.core.menu.SettingsSyncLogic;
 import net.minecraft.class_310;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class SettingsSync {
     private static boolean started;
@@ -74,7 +78,7 @@ final class SettingsSync {
                     seen.put(each.getKey(), each.getValue().value);
                 }
             }
-            TreeMap<String, SettingsSyncLogic.Entry> layer = Files.isRegularFile(shared, new LinkOption[0]) ? SettingsSyncLogic.read(new String(Files.readAllBytes(shared), StandardCharsets.UTF_8)) : new TreeMap<String, SettingsSyncLogic.Entry>();
+            TreeMap<String, SettingsSyncLogic.Entry> layer = Files.isRegularFile(shared, new LinkOption[0]) ? (TreeMap<String, SettingsSyncLogic.Entry>)SettingsSyncLogic.read(new String(Files.readAllBytes(shared), StandardCharsets.UTF_8)) : new TreeMap<String, SettingsSyncLogic.Entry>();
             SettingsSyncLogic.Result result = SettingsSyncLogic.merge(local, layer, seen, System.currentTimeMillis());
             if (apply) {
                 result.toApply.putAll(SettingsSyncLogic.quietChanges(local));

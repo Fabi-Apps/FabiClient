@@ -11,6 +11,10 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import net.millida.core.chat.ChatTabsGlue;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ChatListTabs {
     static final int TRACKED = 6000;
@@ -36,7 +40,9 @@ public final class ChatListTabs {
             }
             return;
         }
-        for (int fresh = 0; fresh < stored.size() && !this.seen.containsKey(stored.get(fresh)); ++fresh) {
+        int fresh = 0;
+        while (fresh < stored.size() && !this.seen.containsKey(stored.get(fresh))) {
+            ++fresh;
         }
         boolean relayout = false;
         for (int i = fresh - 1; i >= 0; --i) {

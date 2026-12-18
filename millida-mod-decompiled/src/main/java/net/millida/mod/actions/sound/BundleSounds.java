@@ -17,6 +17,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class BundleSounds {
     public static final BundleSounds EMPTY = new BundleSounds(Map.of(), Map.of());
@@ -76,7 +80,7 @@ public final class BundleSounds {
                     states.computeIfAbsent(key, var0x -> new HashMap()).put((String)s.getKey(), ev);
                 }
             }
-            return anims.isEmpty() && states.isEmpty() ? EMPTY : new BundleSounds(Collections.unmodifiableMap(anims), Collections.unmodifiableMap(states));
+            return anims.isEmpty() && states.isEmpty() ? EMPTY : new BundleSounds((Map)Collections.unmodifiableMap(anims), (Map)Collections.unmodifiableMap(states));
         }
         return EMPTY;
     }

@@ -52,7 +52,7 @@ public abstract class GhastHarnessAttachMixin {
             class_1304[] var2 = (class_1304[])var1.getReturnValue();
             class_1304[] var3 = Arrays.copyOf(var2, var2.length + 1);
             var3[var2.length] = class_1304.field_48824;
-            var1.setReturnValue((Object)var3);
+            var1.setReturnValue((class_1304[])((Object)var3));
         }
     }
 }

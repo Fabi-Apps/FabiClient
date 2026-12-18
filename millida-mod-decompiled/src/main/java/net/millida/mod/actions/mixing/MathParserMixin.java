@@ -24,7 +24,7 @@ public abstract class MathParserMixin {
     @Inject(method={"compileMolang"}, at={@At(value="HEAD")}, cancellable=true)
     private static void actions$packMolang(String expression, CallbackInfoReturnable<MathValue> cir) {
         if (ActionsGeckoLoader.active()) {
-            cir.setReturnValue((Object)ActionsGeckoLoader.compile(expression));
+            cir.setReturnValue((MathValue)((Object)ActionsGeckoLoader.compile(expression)));
         }
     }
 }

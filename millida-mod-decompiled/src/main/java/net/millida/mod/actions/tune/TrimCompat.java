@@ -30,6 +30,10 @@ import net.minecraft.class_8053;
 import net.minecraft.class_8054;
 import net.minecraft.class_8056;
 import net.minecraft.class_9334;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class TrimCompat {
     private static final Map<class_2960, class_2960> COMPOSED = new HashMap<class_2960, class_2960>();
@@ -59,7 +63,7 @@ public final class TrimCompat {
         }
         String var9 = Gfx.trimPalettePath((class_8054)var3.comp_3179().comp_349());
         var9 = var9.substring(var9.lastIndexOf(47) + 1);
-        String var10 = class_7923.field_41178.method_10221((Object)var0.method_7909()).method_12832();
+        String var10 = class_7923.field_41178.method_10221((class_1792)((Object)var0.method_7909())).method_12832();
         String var11 = var10.startsWith("golden_") ? "gold" : var10.substring(0, Math.max(0, var10.indexOf(95)));
         class_2960 var12 = null;
         if (var9.equals(var11)) {

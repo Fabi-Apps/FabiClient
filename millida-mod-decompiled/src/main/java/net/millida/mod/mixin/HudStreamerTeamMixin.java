@@ -26,7 +26,7 @@ public abstract class HudStreamerTeamMixin {
         class_2561 line = (class_2561)cir.getReturnValue();
         class_2561 masked = HudStreamerText.sidebarLine(line);
         if (masked != line) {
-            cir.setReturnValue((Object)masked);
+            cir.setReturnValue((class_2561)((Object)masked));
         }
     }
 }

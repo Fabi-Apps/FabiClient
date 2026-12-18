@@ -53,6 +53,10 @@ import net.minecraft.class_332;
 import net.minecraft.class_437;
 import net.minecraft.class_5369;
 import net.minecraft.class_5375;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class PacksScreen
 extends class_437 {
@@ -161,7 +165,7 @@ extends class_437 {
                 ArrayList all = new ArrayList();
                 tree.forEach(all::add);
                 all.sort(Comparator.reverseOrder());
-                for (Path each : all) {
+                for (Path each : (Path)(all)) {
                     Files.delete(each);
                 }
             }
@@ -341,7 +345,8 @@ extends class_437 {
         private boolean release(String id) {
             ArrayList open = new ArrayList();
             class_310.method_1551().method_1478().method_29213().filter(pack -> id.equals(pack.method_14409())).forEach(open::add);
-            for (class_3262 pack2 : open) {
+            for (Object pack2Iter : (open)) {
+                class_3262 pack2 = (class_3262)pack2Iter;
                 pack2.close();
             }
             return !open.isEmpty();
@@ -412,9 +417,9 @@ extends class_437 {
             }
             PacksScreen.this.model.method_29981();
             String id = "file/" + fileName;
-            for (PackLibrary.Item item2 : this.available()) {
-                if (!item2.id().equals(id)) continue;
-                item2.toggle();
+            for (PackLibrary.Item itemEntry : this.available()) {
+                if (!itemEntry.id().equals(id)) continue;
+                itemEntry.toggle();
                 break;
             }
             if (this.place(id) < 0) {

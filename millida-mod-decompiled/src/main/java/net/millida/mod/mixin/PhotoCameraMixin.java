@@ -25,7 +25,7 @@ public abstract class PhotoCameraMixin {
     private void millida$photoPosition(CallbackInfoReturnable<class_243> info) {
         class_243 at = HudPhotoCamera.position();
         if (at != null) {
-            info.setReturnValue((Object)at);
+            info.setReturnValue((class_243)((Object)at));
         }
     }
 }

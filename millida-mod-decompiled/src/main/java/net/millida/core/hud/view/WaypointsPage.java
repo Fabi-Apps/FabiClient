@@ -33,6 +33,10 @@ import net.millida.core.waypoints.Waypoint;
 import net.millida.core.waypoints.WaypointHooks;
 import net.millida.core.waypoints.WaypointService;
 import net.millida.core.waypoints.WaypointShare;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class WaypointsPage
 extends MenuPage {
@@ -130,7 +134,8 @@ extends MenuPage {
                     return WaypointsPage.dimOrder(WaypointService.dimension(a)) - WaypointsPage.dimOrder(WaypointService.dimension(b));
                 }
             });
-            for (final String scope : dims) {
+            for (Object scopeIter : dims) {
+                final String scope = (String)scopeIter;
                 boolean on = scope.equals(this.picked);
                 if (on) {
                     pickedY = cy;

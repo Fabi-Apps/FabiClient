@@ -26,6 +26,10 @@ import net.millida.mod.actions.molang.Molang;
 import net.millida.mod.actions.molang.MolangExpr;
 import net.millida.mod.actions.molang.MolangVars;
 import net.minecraft.class_2960;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ParticleDef {
     static final Set<String> SUPPORTED = Set.of("minecraft:emitter_initialization", "minecraft:emitter_local_space", "minecraft:emitter_rate_instant", "minecraft:emitter_rate_steady", "minecraft:emitter_rate_manual", "minecraft:emitter_lifetime_once", "minecraft:emitter_lifetime_looping", "minecraft:emitter_lifetime_expression", "minecraft:emitter_lifetime_events", "minecraft:emitter_shape_point", "minecraft:emitter_shape_sphere", "minecraft:emitter_shape_box", "minecraft:emitter_shape_disc", "minecraft:emitter_shape_custom", "minecraft:emitter_shape_entity_aabb", "minecraft:particle_initial_speed", "minecraft:particle_initial_spin", "minecraft:particle_initialization", "minecraft:particle_lifetime_expression", "minecraft:particle_lifetime_events", "minecraft:particle_expire_if_in_blocks", "minecraft:particle_expire_if_not_in_blocks", "minecraft:particle_kill_plane", "minecraft:particle_motion_dynamic", "minecraft:particle_motion_parametric", "minecraft:particle_motion_collision", "minecraft:particle_appearance_billboard", "minecraft:particle_appearance_tinting", "minecraft:particle_appearance_lighting");

@@ -28,7 +28,7 @@ public abstract class HudWaterDepthMixin {
         int vanilla = info.getReturnValueI();
         int tinted = HudBlockEvents.water(level, pos, vanilla);
         if (tinted != vanilla) {
-            info.setReturnValue((Object)tinted);
+            info.setReturnValue((Integer)((Object)tinted));
         }
     }
 }

@@ -18,6 +18,10 @@ import java.util.zip.ZipException;
 import net.millida.core.http.FallbackTls;
 import net.millida.core.http.UrlGuard;
 import net.millida.core.telemetry.ModTelemetry;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HttpTransport {
     public static final int MAX_TEXTURE_BYTES = 0x400000;
@@ -229,7 +233,7 @@ public final class HttpTransport {
                 }
                 if (status == 304) {
                     answer = new Reply(status, null, connection.getHeaderField("etag"));
-                    return answer;
+                    return (Reply)answer;
                 }
                 Reply failed = new Reply(status, detailed ? HttpTransport.errorBody(connection) : null, connection.getHeaderField("etag")).retryAfter(HttpTransport.retryAfterMillis(connection.getHeaderField("retry-after"), connection.getHeaderFieldDate("retry-after", 0L), System.currentTimeMillis()));
                 if (status < 500 && (status != 429 || detailed)) {

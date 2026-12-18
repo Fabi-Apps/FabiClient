@@ -28,6 +28,10 @@ import net.millida.core.rewind.FrameLook;
 import net.millida.core.rewind.Mov;
 import net.millida.core.rewind.Project;
 import net.millida.core.rewind.sound.ProjectSound;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ProjectExport {
     static final long FADE_MILLIS = 600L;

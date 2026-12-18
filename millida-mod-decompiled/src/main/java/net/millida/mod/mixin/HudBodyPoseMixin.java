@@ -36,7 +36,7 @@ public abstract class HudBodyPoseMixin {
         if (!(state instanceof class_10055)) {
             return;
         }
-        class_572 model = (class_572)this;
+        class_572 model = (class_572)(Object)this;
         class_1657 player = HudBodyPose.player(((class_10055)state).field_53528);
         if (player != null) {
             HudBodyPose.apply(model, player, player.method_24828(), player.method_6101());

@@ -31,6 +31,10 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_465.class})
 public abstract class HudInvToolsMixin {
@@ -43,7 +47,7 @@ public abstract class HudInvToolsMixin {
     protected class_1735 field_2787;
 
     private HudSlotView millida$view() {
-        return InventoryTools.wanted() ? HudSlotView.of((class_465)this, this.field_2776, this.field_2800) : null;
+        return InventoryTools.wanted() ? HudSlotView.of((class_465)(Object)this, this.field_2776, this.field_2800) : null;
     }
 
     @Inject(method={"method_25402"}, at={@At(value="HEAD")}, cancellable=true, require=0)
@@ -53,7 +57,7 @@ public abstract class HudInvToolsMixin {
             return;
         }
         if (InventoryTools.clickButton(view, this.field_2776, this.field_2800, event.comp_4798(), event.comp_4799(), event.method_74245()) || InventoryTools.press(view, view.slotAt(event.comp_4798(), event.comp_4799()), event.method_74245(), (event.comp_4797() & 1) != 0)) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 
@@ -68,7 +72,7 @@ public abstract class HudInvToolsMixin {
     @Inject(method={"method_25406"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private void millida$release(class_11909 event, CallbackInfoReturnable<Boolean> info) {
         if (InventoryTools.release()) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 
@@ -76,7 +80,7 @@ public abstract class HudInvToolsMixin {
     private void millida$wheel(double x, double y, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> info) {
         HudSlotView view = this.millida$view();
         if (view != null && InventoryTools.scroll(view, view.slotAt(x, y), scrollY)) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 
@@ -84,7 +88,7 @@ public abstract class HudInvToolsMixin {
     private void millida$key(class_11908 event, CallbackInfoReturnable<Boolean> info) {
         HudSlotView view = this.millida$view();
         if (view != null && InventoryTools.key(view, this.field_2787 == null ? -1 : this.field_2787.field_7874, event.comp_4795(), event.comp_4797())) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 

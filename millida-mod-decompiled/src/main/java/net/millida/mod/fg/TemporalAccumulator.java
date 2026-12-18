@@ -32,6 +32,10 @@ import net.millida.mod.fg.WorldRenderHook;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class TemporalAccumulator {
     private static final int ACCUM_INFO_BYTES = 400;
@@ -171,7 +175,7 @@ public final class TemporalAccumulator {
         accumInfoBuffer.used();
         if (debug) {
             TemporalAccumulator.ensureDebugTarget(outWidth, outHeight);
-            pass = GpuCompat.pass(encoder, () -> "Millida FG accumulate debug", debugView);
+                        GpuCompat.Pass pass = GpuCompat.pass(encoder, () -> "Millida FG accumulate debug", debugView);
             try {
                 pass.setPipeline(FgPipelines.ACCUMULATE_DEBUG);
                 pass.bindTexture("HistorySampler", readHistory, linear);

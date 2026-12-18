@@ -25,6 +25,10 @@ import net.minecraft.class_10042;
 import net.minecraft.class_1297;
 import net.minecraft.class_742;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class PaperDoll {
     private static final int V_IS_PAPERDOLL = MolangVars.id("is_paperdoll");
@@ -45,7 +49,7 @@ public final class PaperDoll {
         }
         try {
             FrameResult frame = PaperDoll.runtime(player, bundle).tick((class_1297)player, partialTick, (GeoRenderState)state);
-            state.addGeckolibData(FrameResult.TICKET, (Object)frame);
+            state.addGeckolibData(FrameResult.TICKET, frame);
             if (ReplacedMobRenderer.debug && System.currentTimeMillis() - lastLog > 2000L) {
                 lastLog = System.currentTimeMillis();
                 ActionsCommon.LOGGER.info("[ans] paper doll {}: {} layers={}", new Object[]{player.method_5477().getString(), RUNTIMES.get(player).describe(false), frame.layers().stream().map(l -> l.model().method_12832() + "|" + l.texture().method_12832()).toList()});

@@ -54,6 +54,10 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.base.BoneSnapshots;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class LayerSubmitter {
     static final int FULL_BRIGHT = 0xF000F0;
@@ -108,7 +112,8 @@ public final class LayerSubmitter {
             }
             class_11785 tasks = class_117853;
             LinkedHashSet<Pass> passes = new LinkedHashSet<Pass>();
-            for (String bone : ((Map)model.boneLookup().get()).keySet()) {
+            for (Object boneIter : ((Map)model.boneLookup().get()).keySet()) {
+                String bone = (String)boneIter;
                 passes.add(new Pass(layer.kindOf(bone), layer.colorMasked(bone), layer.uvAnimated(bone)));
             }
             if (passes.isEmpty()) {
@@ -218,7 +223,8 @@ public final class LayerSubmitter {
         boolean invertedCulled = !ghost && kind == RenderKind.STENCIL_OUTLINE_ADDITIVE;
         Pass maskPass = null;
         if (!ghost && kind == RenderKind.CUTOUT_STENCIL_CLIP) {
-            for (String bone : ((Map)model.boneLookup().get()).keySet()) {
+            for (Object boneIter : ((Map)model.boneLookup().get()).keySet()) {
+                String bone = (String)boneIter;
                 if (layer.kindOf(bone) != RenderKind.INVISIBLE) continue;
                 maskPass = new Pass(RenderKind.INVISIBLE, layer.colorMasked(bone), layer.uvAnimated(bone));
                 break;
@@ -260,7 +266,8 @@ public final class LayerSubmitter {
     static void renderPosed(BakedGeoModel model, MobPose pose, RenderLayer layer, Pass pass, Runnable render) {
         ArrayList<BoneSnapshot> applied = new ArrayList<BoneSnapshot>();
         try {
-            for (GeoBone bone : ((Map)model.boneLookup().get()).values()) {
+            for (Object boneIter : (((Map)model.boneLookup().get()).values())) {
+                GeoBone bone = (GeoBone)boneIter;
                 boolean otherPass;
                 String name = bone.name();
                 float[] v = pose.get(name);

@@ -21,6 +21,9 @@ import net.millida.mod.actions.molang.Node;
 import net.minecraft.class_1297;
 import net.minecraft.class_1299;
 import net.minecraft.class_1309;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MolangQueries {
     private static final Map<String, Factory> FACTORIES = new ConcurrentHashMap<String, Factory>();
@@ -61,11 +64,11 @@ public final class MolangQueries {
     }
 
     public static <E extends class_1297> void registerFor(class_1299<E> type, String name, ToDoubleFunction<E> fn) {
-        PER_TYPE.computeIfAbsent(name, var0x -> new ConcurrentHashMap()).put(type, var1x -> c -> c.actor == null ? 0.0 : fn.applyAsDouble(c.actor));
+        PER_TYPE.computeIfAbsent(name, var0x -> new ConcurrentHashMap<class_1299<?>, Factory>()).put(type, var1x -> c -> c.actor == null ? 0.0 : fn.applyAsDouble((E)c.actor));
     }
 
     public static <E extends class_1297> void registerFactoryFor(class_1299<E> type, String name, Factory factory) {
-        PER_TYPE.computeIfAbsent(name, var0x -> new ConcurrentHashMap()).put(type, factory);
+        PER_TYPE.computeIfAbsent(name, var0x -> new ConcurrentHashMap<class_1299<?>, Factory>()).put(type, factory);
     }
 
     public static boolean isStringQuery(String name) {

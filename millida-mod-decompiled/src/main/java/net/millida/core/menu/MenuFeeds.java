@@ -19,6 +19,10 @@ import net.millida.core.menu.Room;
 import net.millida.core.menu.RoomLogic;
 import net.millida.core.menu.ServerRow;
 import net.millida.core.menu.StatusPing;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MenuFeeds {
     static final String CLIENT_TOP_PATH = "/rating/client-top";
@@ -238,7 +242,7 @@ public final class MenuFeeds {
                 if (perkName.isEmpty()) continue;
                 rows.add(new String[]{"badge", perkName});
             }
-            return (String[][])rows.toArray((T[])new String[0][]);
+            return (String[][])rows.toArray(new String[0][]);
         }
         catch (RuntimeException unreadable) {
             return null;

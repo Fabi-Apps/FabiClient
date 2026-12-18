@@ -30,7 +30,7 @@ public abstract class HudRestingItemMixin {
 
     @Inject(method={"method_5773()V"}, at={@At(value="HEAD")}, cancellable=true)
     private void millida$rest(CallbackInfo info) {
-        class_1542 self = (class_1542)this;
+        class_1542 self = (class_1542)(Object)this;
         if ((self.field_6012 + self.method_5628()) % 4 == 0 || !(self.method_73183() instanceof class_638) || !self.method_24828() || self.method_5799() || self.method_18798().method_37268() > 1.0E-5 || !PlayTweaks.restingItemsSkipped()) {
             return;
         }

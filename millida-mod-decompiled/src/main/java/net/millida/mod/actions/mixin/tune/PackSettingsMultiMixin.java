@@ -23,7 +23,7 @@ public abstract class PackSettingsMultiMixin {
     @Inject(method={"selected"}, at={@At(value="HEAD")}, cancellable=true)
     private static void actions$multi(String var0, String var1, CallbackInfoReturnable<Boolean> var2) {
         if (MultiSelect.isMulti(var0)) {
-            var2.setReturnValue((Object)MultiSelect.contains(var0, var1));
+            var2.setReturnValue((Boolean)((Object)MultiSelect.contains(var0, var1)));
         }
     }
 

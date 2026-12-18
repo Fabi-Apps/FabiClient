@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.millida.core.json.Json;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class JsonValue {
     public static final JsonValue NULL = new JsonValue(null);
@@ -170,7 +174,8 @@ public final class JsonValue {
         }
         out.append('{');
         boolean first = true;
-        for (Map.Entry entry : ((Map)this.value).entrySet()) {
+        for (Object entryObj : ((Map)this.value).entrySet()) {
+            Map.Entry entry = (Map.Entry)entryObj;
             if (!first) {
                 out.append(',');
             }

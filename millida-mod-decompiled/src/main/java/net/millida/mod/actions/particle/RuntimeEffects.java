@@ -46,6 +46,10 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import software.bernie.geckolib.cache.model.BakedGeoModel;
 import software.bernie.geckolib.cache.model.GeoBone;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class RuntimeEffects {
     private static final long FRESH_NANOS = 250000000L;
@@ -232,7 +236,7 @@ public final class RuntimeEffects {
                 BakedGeoModel model = BoneTransforms.model(layer.model());
                 ModelLocator loc = model == null ? null : RuntimeEffects.locator(model, name);
                 if (loc == null) continue;
-                Map<String, Object> a = anchors.get(model);
+                Map<String, Object> a = (Map<String, Object>)((Object)anchors.get(model));
                 if (a == null) {
                     a = Map.of();
                 }

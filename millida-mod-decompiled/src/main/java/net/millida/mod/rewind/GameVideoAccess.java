@@ -148,7 +148,7 @@ implements GameVideo.Access {
             return;
         }
         try {
-            option.method_41748((Object)Double.parseDouble(value.trim()));
+            option.method_41748((Double)((Object)Double.parseDouble(value.trim())));
         }
         catch (RuntimeException runtimeException) {
             // empty catch block
@@ -157,7 +157,7 @@ implements GameVideo.Access {
 
     private static void truth(String value, class_7172<Boolean> option) {
         if (value != null) {
-            option.method_41748((Object)Boolean.parseBoolean(value.trim()));
+            option.method_41748((Boolean)((Object)Boolean.parseBoolean(value.trim())));
         }
     }
 

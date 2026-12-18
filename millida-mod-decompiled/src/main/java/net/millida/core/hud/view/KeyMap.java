@@ -25,6 +25,10 @@ import net.millida.core.hud.view.HudMenu;
 import net.millida.core.hud.view.MenuLook;
 import net.millida.core.hud.view.SettingsPage;
 import net.millida.core.i18n.Lang;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class KeyMap {
     static final int NONE = Integer.MIN_VALUE;
@@ -77,7 +81,7 @@ final class KeyMap {
         }
         out.add(new float[]{320.0f, 18.8f, 5.0f, 2.0f});
         out.add(new float[]{330.0f, 20.8f, 5.0f, 1.0f});
-        return (float[][])out.toArray((T[])new float[0][]);
+        return (float[][])out.toArray(new float[0][]);
     }
 
     private static void row(List<float[]> out, int row, float from, int[] codes, float width, int last, float lastW) {
@@ -96,7 +100,7 @@ final class KeyMap {
             if (host == null || !host.isMenuKey(code)) continue;
             KeyMap.add(out, code, new Use(Lang.tr("menu.settings.menu_key"), "Millida", null, null));
         }
-        Object object = hud.registry().modules().iterator();
+        java.util.Iterator object = hud.registry().modules().iterator();
         while (object.hasNext()) {
             HudModule module = (HudModule)object.next();
             ModuleState state = hud.state(module.id());

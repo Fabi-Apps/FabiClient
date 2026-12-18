@@ -45,6 +45,10 @@ import net.minecraft.class_2818;
 import net.minecraft.class_2826;
 import net.minecraft.class_310;
 import net.minecraft.class_638;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class Occlusion {
     private static final int SEEN_FRAMES = 240;
@@ -165,7 +169,7 @@ public final class Occlusion {
         boolean seen = Occlusion.seen(world, cx, cy, cz, Occlusion.entityPoints(box));
         if (look == null) {
             look = new Look();
-            ENTITIES.put(entity.method_5628(), (Object)look);
+            ENTITIES.put(entity.method_5628(), look);
         }
         Occlusion.remember(look, camera, at, seen);
         return !seen;
@@ -203,7 +207,7 @@ public final class Occlusion {
         boolean seen = Occlusion.seen(world, cx, cy, cz, count);
         if (look == null) {
             look = new Look();
-            BLOCKS.put(key, (Object)look);
+            BLOCKS.put(key, look);
         }
         Occlusion.remember(look, camera, key, seen);
         return !seen;

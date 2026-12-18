@@ -673,6 +673,7 @@ pub fn run() {
             commands::launch::list_worlds,
             commands::launch::list_servers,
             commands::launch::add_server,
+            commands::launch::edit_server,
             commands::launch::remove_server,
             commands::launch::pin_server_dat,
             commands::launch::unpin_server_dat,

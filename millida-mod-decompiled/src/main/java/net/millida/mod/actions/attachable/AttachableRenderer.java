@@ -60,6 +60,10 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
 import software.bernie.geckolib.util.RenderUtil;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class AttachableRenderer {
     public static boolean relativeAllLayers = !"false".equalsIgnoreCase(System.getProperty("ans.relativeAllLayers"));
@@ -179,13 +183,14 @@ public final class AttachableRenderer {
                 break;
             }
             ArrayList todo = new ArrayList(found.values());
-            todo.sort((a, bx) -> Integer.compare(AttachableRenderer.depth(a), AttachableRenderer.depth(bx)));
+            todo.sort((a, bx) -> Integer.compare(AttachableRenderer.depth((GeoBone)a), AttachableRenderer.depth((GeoBone)bx)));
             boolean[] bound = new boolean[1];
             Quaternionf chain = new Quaternionf();
             Quaternionf desired = new Quaternionf();
             Quaternionf tmp = new Quaternionf();
             Vector3f euler = new Vector3f();
-            for (GeoBone bone : todo) {
+            for (Object boneIter : todo) {
+                GeoBone bone = (GeoBone)boneIter;
                 Map binds = (Map)bindsOf.get(bone);
                 ArrayList<GeoBone> parents = new ArrayList<GeoBone>();
                 GeoBone holderAnchor = null;
@@ -334,7 +339,8 @@ public final class AttachableRenderer {
     private static Map<String, Matrix4f> anchors(GeoModel<?> geoModel, BakedGeoModel model, Map<String, String> binds, FrameResult holder) {
         HashMap<String, Matrix4f> out = new HashMap<String, Matrix4f>();
         boolean[] bound = new boolean[1];
-        for (GeoBone bone : ((Map)model.boneLookup().get()).values()) {
+        for (Object boneIter : (((Map)model.boneLookup().get()).values())) {
+            GeoBone bone = (GeoBone)boneIter;
             String target = AttachableRenderer.anchorName(bone, binds, bound, n -> AttachableRenderer.holderHasExact(geoModel, holder, n));
             if (target == null) continue;
             GeoBone hb = AttachableRenderer.holderBone(geoModel, holder, target);
@@ -404,8 +410,9 @@ public final class AttachableRenderer {
                     ps.method_22909();
                 }
             }
-            for (GeoCube geoCube : bone.children()) {
-                AttachableRenderer.renderTree((GeoBone)geoCube, ps, base, anchors, meshes, info, out, light, overlay, color);
+            for (GeoBone geoCube : bone.children()) {
+            GeoBone boneChild = (GeoBone)geoCubeIter;
+            AttachableRenderer.renderTree(boneChild, ps, base, anchors, meshes, info, out, light, overlay, color);
             }
             ps.method_22909();
         }

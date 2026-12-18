@@ -20,6 +20,10 @@ import net.minecraft.class_353;
 import net.minecraft.class_4185;
 import net.minecraft.class_437;
 import net.minecraft.class_7172;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class PerformanceOptions {
     private PerformanceOptions() {
@@ -34,7 +38,7 @@ final class PerformanceOptions {
         class_4185 more = class_4185.method_46430((class_2561)class_2561.method_43470((String)label), self -> SodiumScreen.open(from)).method_46432(150).method_46431();
         ArrayList<class_4185> row = new ArrayList<class_4185>();
         row.add(more);
-        list.method_58227(row);
+        list.method_58227((List)row);
     }
 }
 

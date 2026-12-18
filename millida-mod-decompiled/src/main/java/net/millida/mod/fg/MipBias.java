@@ -16,6 +16,10 @@ import net.millida.mod.fg.IrisTerrainSamplers;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL33;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MipBias {
     private static final int MAX_TEXTURE_MAX_ANISOTROPY = 34047;
@@ -57,7 +61,7 @@ public final class MipBias {
                 for (Object s : IrisTerrainSamplers.gpuSamplers()) {
                     iris += GpuCompat.applyLodBiasToSampler(s, target, aniso, irisAniso) ? 1 : 0;
                 }
-                Iterator<Object> iterator = IrisTerrainSamplers.irisGlIds().iterator();
+                Iterator<Integer> iterator = IrisTerrainSamplers.irisGlIds().iterator();
                 while (iterator.hasNext()) {
                     int id = (Integer)iterator.next();
                     GL33.glSamplerParameterf((int)id, (int)34049, (float)target);

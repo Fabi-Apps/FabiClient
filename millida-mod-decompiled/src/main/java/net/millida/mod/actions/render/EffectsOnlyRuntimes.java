@@ -27,6 +27,10 @@ import net.minecraft.class_10042;
 import net.minecraft.class_1297;
 import net.minecraft.class_1937;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class EffectsOnlyRuntimes {
     public static final boolean ENABLED = !"false".equalsIgnoreCase(System.getProperty("ans.effectsOnly"));
@@ -35,7 +39,7 @@ public final class EffectsOnlyRuntimes {
     private static final Map<Integer, Run> RUNS = new HashMap<Integer, Run>();
     private static final Set<String> FAILED = new HashSet<String>();
     private static final class_10042 STATE = new class_10042();
-    private static WeakReference<Object> level;
+    private static WeakReference<class_1937> level;
     private static long lastSweep;
 
     private EffectsOnlyRuntimes() {

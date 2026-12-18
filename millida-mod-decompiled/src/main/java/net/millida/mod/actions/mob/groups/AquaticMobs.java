@@ -50,6 +50,10 @@ import net.minecraft.class_5776;
 import net.minecraft.class_6880;
 import net.minecraft.class_7923;
 import net.minecraft.class_9848;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
+import java.util.function.ToDoubleBiFunction;
 
 public final class AquaticMobs {
     private static final List<class_5762.class_5767> AXOLOTLS = List.of(class_5762.class_5767.field_28341, class_5762.class_5767.field_28344, class_5762.class_5767.field_28343, class_5762.class_5767.field_28342, class_5762.class_5767.field_28345);
@@ -77,23 +81,26 @@ public final class AquaticMobs {
         EngineVariables.registerFor(EntityTypes.TROPICAL_FISH, "TropicalFish.Base", f -> f.method_66681().method_47867() == class_1474.class_7991.field_41574 ? 0.0 : 1.0);
         EngineVariables.registerFor(EntityTypes.TROPICAL_FISH, "TropicalFish.Pattern", f -> f.method_66681().ordinal());
         ChangeColors.registerTextureTints(EntityTypes.TROPICAL_FISH, (f, var1x, i) -> class_9848.method_61334((int)(i == 0 ? f.method_6658() : f.method_6655()).method_7787()));
-        for (class_1299<class_1474> class_12992 : List.of(EntityTypes.COD, EntityTypes.SALMON, EntityTypes.TROPICAL_FISH)) {
+        for (Object class_12992Iter : (List.of(EntityTypes.COD, EntityTypes.SALMON, EntityTypes.TROPICAL_FISH))) {
+            class_1299<class_1474> class_12992 = (class_1299<class_1474>)class_12992Iter;
             EngineVariables.registerFor(class_12992, "AnimationAmount", e -> e.field_6012);
             EngineVariables.registerFor(class_12992, "AnimationAmountPrev", e -> e.field_6012 - 1);
         }
-        for (class_1299<class_1474> class_12993 : List.of(EntityTypes.COD, EntityTypes.SALMON, EntityTypes.TROPICAL_FISH, EntityTypes.PUFFERFISH)) {
+        for (Object class_12993Iter : (List.of(EntityTypes.COD, EntityTypes.SALMON, EntityTypes.TROPICAL_FISH, EntityTypes.PUFFERFISH))) {
+            class_1299<class_1474> class_12993 = (class_1299<class_1474>)class_12993Iter;
             AquaticMobs.pitchQuery(class_12993);
         }
     }
 
     private static <E extends class_1309> void pitchQuery(class_1299<E> type) {
-        AquaticMobs.partialTickQuery(type, "body_x_rotation", (e, pt) -> e.method_61414(pt.floatValue()));
+        AquaticMobs.partialTickQuery(type, "body_x_rotation", (e, pt) -> ((class_5776)e).method_61414(pt.floatValue()));
     }
 
     private static void squids() {
         AnimatedMob.builder(EntityTypes.SQUID).register();
         AnimatedMob.builder(EntityTypes.GLOW_SQUID).register();
-        for (class_1299<class_5776> type : List.of(EntityTypes.SQUID, EntityTypes.GLOW_SQUID)) {
+        for (Object typeIter : (List.of(EntityTypes.SQUID, EntityTypes.GLOW_SQUID))) {
+            class_1299<class_5776> type = (class_1299<class_5776>)typeIter;
             AquaticMobs.squid(type);
         }
         EngineVariables.registerFor(EntityTypes.GLOW_SQUID, "glow_alpha", s -> class_3532.method_15350((double)((double)s.method_33334() / 10.0), (double)0.0, (double)1.0));
@@ -120,7 +127,8 @@ public final class AquaticMobs {
     }
 
     private static void guardians() {
-        for (class_1299<class_1550> type : List.of(EntityTypes.GUARDIAN, EntityTypes.ELDER_GUARDIAN)) {
+        for (Object typeIter : (List.of(EntityTypes.GUARDIAN, EntityTypes.ELDER_GUARDIAN))) {
+            class_1299<class_1550> type = (class_1299<class_1550>)typeIter;
             AnimatedMob.builder(type).register();
             AquaticMobs.perType(type, "has_target", g -> !g.method_7063() && !g.method_6510() ? 0.0 : 1.0);
         }
@@ -134,7 +142,8 @@ public final class AquaticMobs {
     private static void nautiluses() {
         AnimatedMob.builder(EntityTypes.NAUTILUS).actorScale(var0 -> 1.0).register();
         AnimatedMob.builder(EntityTypes.ZOMBIE_NAUTILUS).actorScale(var0 -> 1.0).property("minecraft:variant", z -> z.method_76453().method_40230().map(k -> k.method_29177().method_12832()).orElse("").equals("warm") ? "coral" : "default").register();
-        for (class_1299<class_12119> type : List.of(EntityTypes.NAUTILUS, EntityTypes.ZOMBIE_NAUTILUS)) {
+        for (Object typeIter : (List.of(EntityTypes.NAUTILUS, EntityTypes.ZOMBIE_NAUTILUS))) {
+            class_1299<class_12119> type = (class_1299<class_12119>)typeIter;
             AquaticMobs.perType(type, "has_dash_cooldown", n -> n.method_45327() > 0 ? 1.0 : 0.0);
             MolangQueries.registerFactoryFor(type, "armor_texture_slot", var0 -> c -> c.entity == null ? 0.0 : (double)AquaticMobs.nautilusArmor(c.entity.method_6118(class_1304.field_48824)));
         }
@@ -145,7 +154,7 @@ public final class AquaticMobs {
         if (body.method_7960()) {
             return 0;
         }
-        String path = class_7923.field_41178.method_10221((Object)body.method_7909()).method_12832();
+        String path = class_7923.field_41178.method_10221((class_1792)((Object)body.method_7909())).method_12832();
         if (!path.endsWith("_nautilus_armor")) {
             return 0;
         }
@@ -168,8 +177,8 @@ public final class AquaticMobs {
         MolangQueries.registerFor(type, name, fn);
     }
 
-    private static <E extends class_1309> void partialTickQuery(class_1299<E> type, String name, BiFunction<E, Float, Double> fn) {
-        MolangQueries.registerFactoryFor(type, name, var1x -> c -> c.entity == null ? 0.0 : (Double)fn.apply(c.entity, Float.valueOf(c.partialTick)));
+    private static <E extends class_1309> void partialTickQuery(class_1299<E> type, String name, ToDoubleBiFunction<E, Float> fn) {
+        MolangQueries.registerFactoryFor(type, name, var1x -> c -> c.entity == null ? 0.0 : (Double)fn.applyAsDouble((E)c.entity, Float.valueOf(c.partialTick)));
     }
 }
 

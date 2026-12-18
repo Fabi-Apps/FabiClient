@@ -26,6 +26,9 @@ import net.minecraft.class_364;
 import net.minecraft.class_4185;
 import net.minecraft.class_437;
 import net.minecraft.class_5365;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
 
 final class SetupScreen
 extends class_437 {
@@ -50,10 +53,10 @@ extends class_437 {
             class_5365 preset = PRESETS[i];
             class_4185 button = class_4185.method_46430((class_2561)class_2561.method_43470((String)MenuLang.text(NAMES[i])), self -> this.pick(preset)).method_46434(left + i * (row + 4), y, row, 20).method_46431();
             ButtonIcons.force((class_339)button, preset == now ? "check" : ICONS[i]);
-            this.method_37063((class_364)button);
+            this.method_37063(button);
         }
         class_4185 done = class_4185.method_46430((class_2561)class_2561.method_43471((String)"gui.done"), self -> this.method_25419()).method_46434((this.field_22789 - 200) / 2, y + 48, 200, 20).method_46431();
-        this.method_37063((class_364)done);
+        this.method_37063(done);
     }
 
     private void pick(class_5365 preset) {

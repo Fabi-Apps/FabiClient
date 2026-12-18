@@ -241,6 +241,10 @@ import net.minecraft.class_9157;
 import net.minecraft.class_9178;
 import net.minecraft.class_9834;
 import net.minecraft.class_9835;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_339;
+import com.mojang.authlib.properties.PropertyMap;
 
 public final class ReplayRecorder
 implements Replays.Recorder {
@@ -357,7 +361,7 @@ implements Replays.Recorder {
     }
 
     private static void encodeConfig(ByteBuf buf, class_2596<?> packet) {
-        class_9157.field_48699.comp_2236().encode((Object)buf, packet);
+        class_9157.field_48699.comp_2236().encode((ByteBuf)((Object)buf), (class_2596)packet);
     }
 
     public void handled(class_2547 packetListener, class_2596<?> packet) {
@@ -597,7 +601,7 @@ implements Replays.Recorder {
     }
 
     private void encodeWith(ByteBuf buf, class_2596<?> packet) {
-        this.codec.comp_2236().encode((Object)buf, packet);
+        this.codec.comp_2236().encode((ByteBuf)((Object)buf), (class_2596)packet);
     }
 
     public void tick() {
@@ -801,7 +805,7 @@ implements Replays.Recorder {
                 slots.add(Pair.of((Object)slot, (Object)stack.method_7972()));
             }
             if (!slots.isEmpty()) {
-                this.add(out, (class_2596<?>)new class_2744(entity.method_5628(), slots));
+                this.add(out, (class_2596<?>)new class_2744(entity.method_5628(), ((List)slots)));
             }
             if (!(attributes = living.method_6127().method_26851()).isEmpty()) {
                 this.add(out, (class_2596<?>)new class_2781(entity.method_5628(), attributes));
@@ -832,14 +836,14 @@ implements Replays.Recorder {
         }
         class_9129 buf = new class_9129(Unpooled.buffer((int)1024), (class_5455)this.listener.method_29091());
         try {
-            EnumSet<class_2703.class_5893[]> actions = EnumSet.of(class_2703.class_5893.field_29136, new class_2703.class_5893[]{class_2703.class_5893.field_29137, class_2703.class_5893.field_40700, class_2703.class_5893.field_29138, class_2703.class_5893.field_29139, class_2703.class_5893.field_52324, class_2703.class_5893.field_54981});
+            EnumSet actions = EnumSet.of(class_2703.class_5893.field_29136, new class_2703.class_5893[]{class_2703.class_5893.field_29137, class_2703.class_5893.field_40700, class_2703.class_5893.field_29138, class_2703.class_5893.field_29139, class_2703.class_5893.field_52324, class_2703.class_5893.field_54981});
             buf.method_46253(actions, class_2703.class_5893.class);
             buf.method_10804(all.size());
             for (class_640 info : all) {
                 GameProfile profile = info.method_2966();
                 buf.method_10797(profile.id());
-                class_9135.field_62276.encode((Object)buf, (Object)profile.name());
-                class_9135.field_49678.encode((Object)buf, (Object)profile.properties());
+                class_9135.field_62276.encode((ByteBuf)((Object)buf), (String)((Object)profile.name()));
+                class_9135.field_49678.encode((ByteBuf)((Object)buf), profile.properties());
                 buf.method_10804(info.method_2958().method_8379());
                 buf.method_52964(listed.contains(info));
                 buf.method_10804(info.method_2959());
@@ -847,7 +851,7 @@ implements Replays.Recorder {
                 buf.method_10804(info.method_62154());
                 buf.method_52964(info.method_65195());
             }
-            class_2703 packet = (class_2703)class_2703.field_47955.decode((Object)buf);
+            class_2703 packet = (class_2703)class_2703.field_47955.decode((class_9129)((Object)buf));
             byte[] byArray = this.encode((class_2596<?>)packet);
             return byArray;
         }
@@ -932,7 +936,7 @@ implements Replays.Recorder {
             changed.add(Pair.of((Object)slot, (Object)stack.method_7972()));
             this.sentEquipment.put(slot, stack.method_7972());
         }
-        if (changed != null && (bytes2 = this.encode((class_2596<?>)new class_2744(player.method_5628(), changed))) != null) {
+        if (changed != null && (bytes2 = this.encode((class_2596<?>)new class_2744(player.method_5628(), ((List)changed)))) != null) {
             this.record(bytes2);
         }
         if ((vehicle = player.method_5854()) != null && vehicle.method_66247() && (bytes = this.encode((class_2596<?>)new class_10264(vehicle.method_5628(), class_10182.method_63638((class_1297)vehicle), vehicle.method_24828()))) != null) {

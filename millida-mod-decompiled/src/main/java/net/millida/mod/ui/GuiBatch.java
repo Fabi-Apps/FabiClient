@@ -33,8 +33,56 @@ import net.minecraft.class_332;
 import net.minecraft.class_4588;
 import net.minecraft.class_8030;
 import org.joml.Matrix3x2fc;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class GuiBatch {
+    private static final java.lang.reflect.Field FIELD_59826;
+
+    static {
+        java.lang.reflect.Field f = null;
+        try {
+            f = class_332.class.getDeclaredField("field_59826");
+            f.setAccessible(true);
+        }
+        catch (ReflectiveOperationException reflectiveOperationException) {
+            // ignorado
+        }
+        FIELD_59826 = f;
+    }
+
+    private static Object guiState(class_332 graphics) {
+        try {
+            return FIELD_59826.get(graphics);
+        }
+        catch (IllegalAccessException reflectiveOperationException) {
+            return null;
+        }
+    }
+
+    private static void guiRender(Object state, Object task) {
+        try {
+            state.getClass().getMethod("method_70919", task.getClass()).invoke(state, task);
+        }
+        catch (ReflectiveOperationException reflectiveOperationException) {
+            // ignorado
+        }
+    }
+
+    private static Object guiLayer(class_332 graphics) {
+        try {
+            java.lang.reflect.Field f = class_332.class.getDeclaredField("field_44659");
+            f.setAccessible(true);
+            Object layer = f.get(graphics);
+            return layer == null ? null : layer.getClass().getMethod("method_70863").invoke(layer);
+        }
+        catch (ReflectiveOperationException reflectiveOperationException) {
+            return null;
+        }
+    }
+
     private static final int FLOATS_PER_QUAD = 16;
     private RenderPipeline pipeline;
     private class_2960 texture;
@@ -85,8 +133,9 @@ final class GuiBatch {
         }
         class_8030 bounds = new class_8030(this.left, this.top, this.right - this.left, this.bottom - this.top);
         try {
-            if (graphics.field_59826 != null) {
-                graphics.field_59826.method_70919((class_11244)new Run(this.pipeline, this.setup, this.scissor, bounds, this.texture != null, Arrays.copyOf(this.vertices, this.quads * 16), Arrays.copyOf(this.colors, this.quads), this.quads));
+            Object guiStateObj = guiState(graphics);
+            if (guiStateObj != null) {
+                guiRender(guiStateObj, new Run(this.pipeline, this.setup, this.scissor, bounds, this.texture != null, Arrays.copyOf(this.vertices, this.quads * 16), Arrays.copyOf(this.colors, this.quads), this.quads));
             }
         }
         catch (IllegalAccessError | NoSuchFieldError incompatibleClassChangeError) {
@@ -107,7 +156,7 @@ final class GuiBatch {
     private static class_8030 clip(class_332 graphics) {
         if (!clipBlocked) {
             try {
-                return graphics.field_44659.method_70863();
+                return (class_8030)guiLayer(graphics);
             }
             catch (IllegalAccessError | NoSuchFieldError blocked) {
                 clipBlocked = true;

@@ -9,6 +9,10 @@ import net.millida.core.hud.gfx.Gfx;
 import net.millida.core.menu.Ds;
 import net.millida.core.menu.MenuBackground;
 import net.millida.core.menu.NewYear;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class NewYearVillage {
     static final int W = 576;
@@ -124,7 +128,7 @@ final class NewYearVillage {
         NewYearVillage.spruce(px, 492, 224, 92, 0.0f, true);
         NewYearVillage.spruce(px, 14, 226, 140, 0.0f, true);
         NewYearVillage.spruce(px, 566, 226, 150, 0.0f, true);
-        Object object = lamps.iterator();
+        java.util.Iterator object = lamps.iterator();
         while (object.hasNext()) {
             int[] lamp = (int[])object.next();
             NewYearVillage.halo(px, lamp[0], lamp[1], 9, -18340, 0.45f);

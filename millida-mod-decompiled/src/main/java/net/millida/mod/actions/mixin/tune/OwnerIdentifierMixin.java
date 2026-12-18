@@ -19,6 +19,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={AttachableQueries.class}, remap=false)
 public abstract class OwnerIdentifierMixin {
@@ -42,7 +46,7 @@ public abstract class OwnerIdentifierMixin {
                     string = null;
                 }
                 var2 = string;
-                var3 = class_7923.field_41177.method_10221((Object)var1.actor.method_5864()).toString();
+                var3 = class_7923.field_41177.method_10221((class_1299<?>)((Object)var1.actor.method_5864())).toString();
                 if (var2 == null) {
                     var2 = var3;
                 }

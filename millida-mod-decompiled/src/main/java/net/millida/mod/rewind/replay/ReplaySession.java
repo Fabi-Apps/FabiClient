@@ -281,6 +281,10 @@ import net.minecraft.class_9814;
 import net.minecraft.class_9815;
 import net.minecraft.class_9834;
 import net.minecraft.class_9835;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ReplaySession
 implements ReplayControls {
@@ -453,7 +457,7 @@ implements ReplayControls {
         this.channel.register();
         GameProfile profile = new GameProfile(CAMERA_UUID, "Camera");
         class_8675 cookie = new class_8675(new class_11653(), profile, new class_7975(class_7965.field_41434, false, null, null), class_7756.method_45738().method_45926(), class_7701.field_40183, null, null, (class_437)new class_442(), new HashMap(), null, Map.of(), class_9782.field_51977, new HashMap(), true);
-        this.connection.method_56330(class_9157.field_48699, (class_2547)new class_8674(minecraft, this.connection, cookie));
+        this.connection.method_56330(class_9157.field_48699, new class_8674(minecraft, this.connection, cookie));
         this.connection.method_56329(class_9157.field_48698);
         for (byte[] packet : this.file.config) {
             this.feed(packet);
@@ -547,10 +551,12 @@ implements ReplayControls {
             class_634 listener = minecraft.method_1562();
             if (listener != null) {
                 class_269 board = listener.method_55823();
-                for (class_266 objective : new ArrayList(board.method_1151())) {
+                for (Object objectiveIter : new ArrayList(board.method_1151())) {
+                    class_266 objective = (class_266)objectiveIter;
                     board.method_1194(objective);
                 }
-                for (class_268 team : new ArrayList(board.method_1159())) {
+                for (Object teamIter : new ArrayList(board.method_1159())) {
+                    class_268 team = (class_268)teamIter;
                     board.method_1191(team);
                 }
                 minecraft.field_1705.method_1740().method_1801();
@@ -590,7 +596,7 @@ implements ReplayControls {
             return new class_2678(-5065036, false, login.comp_92(), login.comp_97(), login.comp_98(), login.comp_169(), false, false, false, ReplaySession.spectator(login.comp_1727()), false);
         }
         if (packet instanceof class_2724) {
-            return new class_2724(ReplaySession.spectator(((class_2724)packet).comp_1728()), 3);
+            return new class_2724(ReplaySession.spectator(((class_2724)packet).comp_1728()), (byte)3);
         }
         if (packet instanceof class_2668) {
             class_2668.class_5402 type = ((class_2668)packet).method_11491();
@@ -622,7 +628,7 @@ implements ReplayControls {
                 return;
             }
             try {
-                packet.method_65081(listener);
+                ((class_2596)packet).method_65081(listener);
             }
             catch (class_2987 class_29872) {
             }

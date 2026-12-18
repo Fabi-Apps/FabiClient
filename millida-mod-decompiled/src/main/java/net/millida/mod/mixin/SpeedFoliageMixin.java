@@ -48,7 +48,7 @@ abstract class SpeedFoliageMixin {
     @Inject(method={"method_26217"}, at={@At(value="RETURN")}, cancellable=true)
     private void millida$foliage(CallbackInfoReturnable<class_2464> info) {
         if (PlayTweaks.hidesFoliageNow() && SpeedFoliageMixin.millida$foliage(this.method_26204())) {
-            info.setReturnValue((Object)class_2464.field_11455);
+            info.setReturnValue((class_2464)((Object)class_2464.field_11455));
         }
     }
 

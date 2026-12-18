@@ -11,6 +11,10 @@ import net.millida.core.hud.visual.scene.SceneShot;
 import net.millida.core.hud.visual.scene.SceneSupport;
 import net.millida.core.hud.visual.scene.WorldShots;
 import net.millida.core.hud.visual.scene.WorldSnapshot;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class WorldLobby
 extends Lobby {
@@ -50,15 +54,15 @@ extends Lobby {
      * WARNING - void declaration
      */
     static BlockScene scene(WorldSnapshot world) {
-        void var5_14;
+        int var5_14 = 0;
         BlockSceneBuilder b = new BlockSceneBuilder(world.width, world.height, world.depth);
         for (String[] stringArray : LIGHTS) {
             b.light(stringArray[0], Integer.parseInt(stringArray[1], 16), Float.parseFloat(stringArray[2]));
         }
-        for (String[] stringArray : world.palette) {
-            float amount = WorldLobby.sway((String)stringArray);
+        for (String paletteId : world.palette) {
+            float amount = WorldLobby.sway(paletteId);
             if (!(amount > 0.0f)) continue;
-            b.sway(BlockSceneBuilder.block((String)stringArray), amount);
+            b.sway(BlockSceneBuilder.block(paletteId), amount);
         }
         for (int y = 0; y < world.height; ++y) {
             for (int z = 0; z < world.depth; ++z) {

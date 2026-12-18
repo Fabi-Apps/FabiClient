@@ -54,6 +54,10 @@ import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 import software.bernie.geckolib.renderer.base.BoneSnapshots;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public class ReplacedEntityRenderer<E extends class_1297>
 extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10017> {
@@ -63,7 +67,7 @@ extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10017> {
     private boolean failed;
 
     public ReplacedEntityRenderer(class_5617.class_5618 context, AnimatedMob<E> mob, class_5617<E> vanilla) {
-        super(context, (GeoModel)new MobGeoModel(mob), (GeoAnimatable)new MobAnimatable(mob));
+        super(context, (GeoModel)new MobGeoModel(mob), (MobAnimatable)((GeoAnimatable)new MobAnimatable(mob)));
         this.mob = mob;
         this.field_4673 = Float.isNaN(mob.shadowRadius()) ? ReplacedEntityRenderer.vanillaShadow(context, vanilla) : mob.shadowRadius();
     }
@@ -85,7 +89,7 @@ extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10017> {
 
     public void addRenderData(MobAnimatable animatable, E entity, class_10017 renderState, float partialTick) {
         if (entity != null) {
-            renderState.addGeckolibData(YAW, (Object)Float.valueOf(this.mob.yaw((class_1297)entity, partialTick)));
+            renderState.addGeckolibData(YAW, Float.valueOf(this.mob.yaw((class_1297)entity, partialTick)));
             EntityBundle bundle = EntityBundles.get(this.mob.id(), this.mob.bundleFor((class_1297)entity));
             AnimatableManager manager = (AnimatableManager)renderState.getGeckolibData(DataTickets.ANIMATABLE_MANAGER);
             if (bundle != null && manager != null) {
@@ -95,7 +99,7 @@ extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10017> {
                     manager.setAnimatableData(RUNTIME, (Object)runtime);
                 }
                 try {
-                    renderState.addGeckolibData(FrameResult.TICKET, (Object)runtime.tick((class_1297)entity, partialTick, (GeoRenderState)renderState));
+                    renderState.addGeckolibData(FrameResult.TICKET, runtime.tick((class_1297)entity, partialTick, (GeoRenderState)renderState));
                     if (ReplacedMobRenderer.debug) {
                         ReplacedMobRenderer.DEBUG_RUNTIMES.put(entity.method_5628(), runtime);
                     }
@@ -126,7 +130,7 @@ extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10017> {
     }
 
     protected void applyRotations(RenderPassInfo<class_10017> renderPassInfo, class_4587 poseStack, float nativeScale) {
-        float yaw = ((Float)((class_10017)renderPassInfo.renderState()).getOrDefaultGeckolibData(YAW, (Object)Float.valueOf(0.0f))).floatValue();
+        float yaw = ((Float)((class_10017)renderPassInfo.renderState()).getOrDefaultGeckolibData(YAW, Float.valueOf(0.0f))).floatValue();
         Gfx.rotate(poseStack, (Quaternionfc)class_7833.field_40716.rotationDegrees(180.0f - yaw));
     }
 

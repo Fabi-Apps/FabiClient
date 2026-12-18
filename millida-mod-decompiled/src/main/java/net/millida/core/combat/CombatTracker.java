@@ -9,6 +9,10 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class CombatTracker {
     public static final long HOLD_MILLIS = 10000L;
@@ -32,8 +36,9 @@ public final class CombatTracker {
         }
         this.self = me.id;
         HashMap<UUID, Body> seen = new HashMap<UUID, Body>();
-        List<Object> around = others == null ? Collections.emptyList() : others;
-        for (Body body : around) {
+        List<Body> around = others == null ? Collections.<Body>emptyList() : others;
+        for (Object bodyIter : around) {
+            Body body = (Body)bodyIter;
             if (body == null || body.id == null || body.id.equals(this.self)) continue;
             if (this.swingStarted(body)) {
                 this.swungAt.put(body.id, now);

@@ -63,6 +63,10 @@ import net.minecraft.class_906;
 import net.minecraft.class_9278;
 import net.minecraft.class_9282;
 import net.minecraft.class_9334;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class EngineQueries {
     private EngineQueries() {
@@ -90,9 +94,9 @@ public final class EngineQueries {
                 Object object;
                 if (a.length > 0 && (object = c.owner) instanceof MolangContext.BoneSource) {
                     MolangContext.BoneSource src = (MolangContext.BoneSource)object;
-                    v0 = src.boneOrientationTrs(MolangQueries.string(a[0], c));
+                    v = src.boneOrientationTrs(MolangQueries.string(a[0], c));
                 } else {
-                    v0 = v = null;
+                    v = null;
                 }
                 if (v != null) {
                     dArray = v;
@@ -125,9 +129,9 @@ public final class EngineQueries {
                 Object object;
                 if (a.length > 0 && (object = c.owner) instanceof MolangContext.BoneSource) {
                     MolangContext.BoneSource src = (MolangContext.BoneSource)object;
-                    v0 = src.boneOrigin(MolangQueries.string(a[0], c));
+                    v = src.boneOrigin(MolangQueries.string(a[0], c));
                 } else {
-                    v0 = v = null;
+                    v = null;
                 }
                 if (v == null) {
                     v = new double[3];
@@ -219,14 +223,14 @@ public final class EngineQueries {
     }
 
     private static boolean dyeable(class_1799 s) {
-        return class_7923.field_41178.method_10221((Object)s.method_7909()).method_12832().startsWith("leather_");
+        return class_7923.field_41178.method_10221((class_1792)((Object)s.method_7909())).method_12832().startsWith("leather_");
     }
 
     public static int armorTextureIndex(class_1799 s) {
         if (s.method_7960()) {
             return 0;
         }
-        String path = class_7923.field_41178.method_10221((Object)s.method_7909()).method_12832();
+        String path = class_7923.field_41178.method_10221((class_1792)((Object)s.method_7909())).method_12832();
         if (path.endsWith("nautilus_armor")) {
             if (path.startsWith("copper")) {
                 return 1;

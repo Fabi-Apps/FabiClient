@@ -40,6 +40,10 @@ import net.minecraft.class_5601;
 import net.minecraft.class_5602;
 import net.minecraft.class_7923;
 import net.minecraft.class_9817;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class NetherMobs {
     private static final int BLAZE_ENGAGED_TICKS = 100;
@@ -105,9 +109,9 @@ public final class NetherMobs {
 
     private static boolean typeMatches(class_1297 e, String bedrockId) {
         Object id = bedrockId.contains(":") ? bedrockId : "minecraft:" + bedrockId;
-        String key = class_7923.field_41177.method_10221((Object)e.method_5864()).toString();
+        String key = class_7923.field_41177.method_10221((class_1299<?>)((Object)e.method_5864())).toString();
         String path = key.substring(key.indexOf(58) + 1);
-        return switch (id) {
+        return switch ((String)id) {
             case "minecraft:boat" -> {
                 if ((path.endsWith("_boat") || path.endsWith("_raft")) && !path.contains("chest")) {
                     yield true;

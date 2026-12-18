@@ -15,6 +15,10 @@ import java.util.Map;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
 import net.millida.core.platform.Resources;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MilliRig {
     public static final String RESOURCE = "/assets/millida/menu/milli-rig.json";
@@ -466,7 +470,7 @@ public final class MilliRig {
                 ring.add(Float.valueOf(y));
             }
             Markup.flush(rings, ring);
-            return (float[][])rings.toArray((T[])new float[0][]);
+            return (float[][])rings.toArray(new float[0][]);
         }
 
         private static void flush(List<float[]> rings, List<Float> ring) {

@@ -6,6 +6,10 @@ package net.millida.core.hud;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudLayout {
     public static final int THRESHOLD = 4;
@@ -46,7 +50,7 @@ public final class HudLayout {
             }
         }
         if (others != null) {
-            Object object = others.iterator();
+            java.util.Iterator object = others.iterator();
             while (object.hasNext()) {
                 int[] lines;
                 Box other = (Box)object.next();

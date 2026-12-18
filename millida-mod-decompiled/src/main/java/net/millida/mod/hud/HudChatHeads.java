@@ -33,6 +33,10 @@ import net.minecraft.class_5348;
 import net.minecraft.class_634;
 import net.minecraft.class_640;
 import net.minecraft.class_9296;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudChatHeads {
     private static final Set<class_2561> SEEN = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap()));
@@ -76,10 +80,10 @@ public final class HudChatHeads {
     }
 
     private static GameProfile byName(class_634 connection, String plain) {
-        class_640 info2;
         ArrayList<String> names = new ArrayList<String>();
-        for (class_640 info2 : connection.method_2880()) {
-            names.add(info2.method_2966().name());
+        class_640 info2;
+        for (class_640 infoEntry : connection.method_2880()) {
+            names.add(infoEntry.method_2966().name());
         }
         String name = ChatHeads.sender(plain, names);
         if (name == null) {

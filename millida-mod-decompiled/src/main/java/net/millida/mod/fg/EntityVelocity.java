@@ -35,6 +35,10 @@ import net.minecraft.class_638;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class EntityVelocity {
     private static final int MAX_ENTITIES = 192;
@@ -95,7 +99,7 @@ public final class EntityVelocity {
             centre[1] = cy;
             centre[2] = cz;
             double[] previous = (double[])prevCentres.get(id);
-            nextCentres.put(id, (Object)centre);
+            nextCentres.put(id, centre);
             if (!hasPrev || previous == null || splats.size() >= 384 || Float.isNaN(uNow = EntityVelocity.project(vpCurr, scratch, cx - camX, cy - camY, cz - camZ))) continue;
             float vNow = EntityVelocity.scratch.y;
             float uPrev = EntityVelocity.project(vpPrev, scratch, previous[0] - camPrevX, previous[1] - camPrevY, previous[2] - camPrevZ);

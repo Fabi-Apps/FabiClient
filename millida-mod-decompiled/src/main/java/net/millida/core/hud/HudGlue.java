@@ -13,6 +13,10 @@ import java.util.Set;
 import net.millida.core.hud.HudLayout;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudGlue {
     public static final int MAGNET_MIN = 2;
@@ -152,7 +156,8 @@ public final class HudGlue {
             int top = Integer.MAX_VALUE;
             int right = Integer.MIN_VALUE;
             int bottom = Integer.MIN_VALUE;
-            for (String id : group) {
+            for (Object idIter : group) {
+                String id = (String)idIter;
                 HudLayout.Box box = (HudLayout.Box)out.get(id);
                 left = Math.min(left, box.x);
                 top = Math.min(top, box.y);
@@ -162,7 +167,8 @@ public final class HudGlue {
             int dx = HudGlue.shift(left, right, screenWidth);
             int dy = HudGlue.shift(top, bottom, screenHeight);
             if (dx == 0 && dy == 0) continue;
-            for (String id : group) {
+            for (Object idIter : group) {
+                String id = (String)idIter;
                 HudLayout.Box box = (HudLayout.Box)out.get(id);
                 out.put(id, new HudLayout.Box(box.x + dx, box.y + dy, box.width, box.height));
             }

@@ -5,6 +5,10 @@ package net.millida.core.hud.modules.impl.combat;
 
 import net.millida.core.hud.HudContext;
 import net.millida.core.hud.modules.impl.Plates;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class RollingNumber {
     static final int DIGITS = 4;
@@ -25,7 +29,7 @@ final class RollingNumber {
         char[] digits = new char[4];
         for (i = 0; i < 4; ++i) {
             int at = i - (4 - text.length());
-            digits[i] = at >= 0 ? (int)text.charAt(at) : 32;
+            digits[i] = at >= 0 ? (char)text.charAt(at) : 32;
         }
         if (this.last < 0 || instant) {
             for (i = 0; i < 4; ++i) {

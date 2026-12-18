@@ -52,6 +52,10 @@ import net.minecraft.class_630;
 import net.minecraft.class_746;
 import net.minecraft.class_9282;
 import net.minecraft.class_9334;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudArmSleeve {
     private static final class_10186.class_10190 TYPE = class_10186.class_10190.field_54125;
@@ -76,7 +80,7 @@ public final class HudArmSleeve {
             if (asset.isEmpty()) {
                 return;
             }
-            List layers = this.assets.method_64087((class_5321)asset.get()).method_63996(TYPE);
+            List<class_10186.class_10189> layers = this.assets.method_64087((class_5321)asset.get()).method_63996(TYPE);
             class_630 sleeve = right ? this.model.field_3401 : this.model.field_27433;
             sleeve.method_32085(arm.method_32084());
             for (class_10186.class_10189 layer : layers) {

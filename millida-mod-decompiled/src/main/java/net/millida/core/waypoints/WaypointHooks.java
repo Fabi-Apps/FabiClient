@@ -19,6 +19,10 @@ import net.millida.core.waypoints.Waypoint;
 import net.millida.core.waypoints.WaypointCamera;
 import net.millida.core.waypoints.WaypointService;
 import net.millida.core.waypoints.WaypointStore;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class WaypointHooks {
     public static final String FILE_NAME = "millida-waypoints.json";
@@ -78,14 +82,14 @@ public final class WaypointHooks {
                 return System.currentTimeMillis();
             }
         }, new Random()))){
-            final /* synthetic */ WaypointService val$started;
+
             {
-                this.val$started = waypointService;
+
             }
 
             @Override
             public void run() {
-                this.val$started.saveNow();
+                started.saveNow();
             }
         })) {
             started.saveNow();

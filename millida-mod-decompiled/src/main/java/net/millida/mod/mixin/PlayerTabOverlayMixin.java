@@ -31,7 +31,7 @@ public abstract class PlayerTabOverlayMixin {
         }
         class_2561 named = PlayerBadges.mark(info.method_2966(), (class_2561)cir.getReturnValue());
         if (named != null) {
-            cir.setReturnValue((Object)named);
+            cir.setReturnValue((class_2561)((Object)named));
         }
     }
 }

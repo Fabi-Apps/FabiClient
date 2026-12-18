@@ -9,6 +9,10 @@ import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import net.millida.mod.fg.Fg;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class IrisWrapper {
     private static boolean initialized;
@@ -110,7 +114,7 @@ final class IrisWrapper {
             return false;
         }
         try {
-            return handle.invokeExact();
+            return (Boolean)handle.invokeExact();
         }
         catch (Throwable var2) {
             Fg.LOGGER.warn("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043f\u0440\u043e\u0441\u0438\u0442\u044c Iris \u043e \u043f\u0440\u043e\u0445\u043e\u0434\u0435 \u0442\u0435\u043d\u0435\u0439 \u2014 \u043f\u043e\u043a\u0430\u0437 \u0432 \u0441\u0435\u0440\u0435\u0434\u0438\u043d\u0435 \u043a\u0430\u0434\u0440\u0430 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u0431\u0443\u0434\u0435\u0442 \u0435\u0433\u043e \u043e\u0431\u0445\u043e\u0434\u0438\u0442\u044c", var2);

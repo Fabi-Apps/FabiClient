@@ -31,6 +31,9 @@ import net.minecraft.class_5135;
 import net.minecraft.class_5617;
 import net.minecraft.class_7923;
 import net.minecraft.class_897;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class AnimatedMob<E extends class_1297> {
     private final class_1299<E> type;
@@ -82,14 +85,14 @@ public final class AnimatedMob<E extends class_1297> {
 
     public class_2960 bundleFor(class_1297 entity) {
         class_2960 id;
-        if (this.bundleSelector != null && (id = this.bundleSelector.apply(entity)) != null) {
+        if (this.bundleSelector != null && (id = this.bundleSelector.apply((E)entity)) != null) {
             return id;
         }
         return this.bundleFile;
     }
 
     public float yaw(class_1297 entity, float partialTick) {
-        return this.yaw == null ? 0.0f : (float)this.yaw.applyAsDouble(entity, Float.valueOf(partialTick));
+        return this.yaw == null ? 0.0f : (float)this.yaw.applyAsDouble((E)entity, Float.valueOf(partialTick));
     }
 
     public float deathRotation() {

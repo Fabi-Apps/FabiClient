@@ -33,7 +33,7 @@ public abstract class EntityRendererMixin {
         }
         class_2561 named = PlayerBadges.mark(entity.method_5667(), (class_2561)cir.getReturnValue());
         if (named != null) {
-            cir.setReturnValue((Object)named);
+            cir.setReturnValue((class_2561)((Object)named));
         }
     }
 }

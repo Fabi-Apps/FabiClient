@@ -71,7 +71,7 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
         class_2680 carried = Mobs.carriedBlock(entity);
         if (carried == null) {
             if (renderState.hasGeckolibData(BLOCK)) {
-                renderState.addGeckolibData(BLOCK, (Object)Boolean.FALSE);
+                renderState.addGeckolibData(BLOCK, Boolean.FALSE);
             }
         } else {
             renderState.addGeckolibData(BLOCK, Mc.carriedBlock(carried));

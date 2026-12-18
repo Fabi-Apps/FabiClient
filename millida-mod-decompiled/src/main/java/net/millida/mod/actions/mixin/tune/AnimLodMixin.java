@@ -57,7 +57,7 @@ public abstract class AnimLodMixin {
             double var6 = var1.method_5858(var5);
             int n = var6 < 576.0 ? 1 : (var6 < 2304.0 ? 2 : (var8 = var6 < 6400.0 ? 3 : 4));
             if (++this.ansLod$skipped < var8) {
-                var4.setReturnValue((Object)this.ansLod$last);
+                var4.setReturnValue((FrameResult)((Object)this.ansLod$last));
             } else {
                 this.ansLod$skipped = 0;
             }

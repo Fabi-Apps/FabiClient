@@ -54,6 +54,10 @@ import net.minecraft.class_9334;
 import net.minecraft.class_9791;
 import software.bernie.geckolib.renderer.base.GeoRenderer;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class Mc {
     public static final List<class_9331<? extends class_6880<?>>> CLIMATE_COMPONENTS = List.of(class_9334.field_56508, class_9334.field_56135);
@@ -115,7 +119,7 @@ public final class Mc {
     }
 
     public static <R extends class_10017> void renderPass(GeoRenderer renderer, R state, class_4587 pose, class_11659 collector, class_12075 camera, RenderPassInfo.BoneUpdater<R> updater) {
-        renderer.performRenderPass(state, pose, collector, camera, updater);
+        ((GeoRenderer<R>)renderer).performRenderPass(state, pose, collector, camera, updater);
     }
 }
 

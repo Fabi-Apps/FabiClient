@@ -29,7 +29,7 @@ abstract class ReplayHideMixin {
     @Inject(method={"method_3950"}, at={@At(value="HEAD")}, cancellable=true)
     private void millida$hideBody(class_1297 entity, class_4604 frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> info) {
         if (ReplaySession.hidden(entity)) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 }

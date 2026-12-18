@@ -39,6 +39,10 @@ import net.minecraft.class_465;
 import net.minecraft.class_746;
 import net.minecraft.class_7923;
 import net.minecraft.class_9334;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudSlotView
 implements SlotView {
@@ -129,7 +133,7 @@ implements SlotView {
     @Override
     public String id(int index) {
         class_1799 stack = this.stack(index);
-        return stack.method_7960() ? "" : class_7923.field_41178.method_10221((Object)stack.method_7909()).toString();
+        return stack.method_7960() ? "" : class_7923.field_41178.method_10221((class_1792)((Object)stack.method_7909())).toString();
     }
 
     @Override
@@ -168,7 +172,7 @@ implements SlotView {
     @Override
     public String handKind() {
         class_1799 carried = this.menu.method_34255();
-        return carried.method_7960() ? "" : String.valueOf(class_7923.field_41178.method_10221((Object)carried.method_7909())) + "#" + class_1799.method_57355((class_1799)carried);
+        return carried.method_7960() ? "" : String.valueOf(class_7923.field_41178.method_10221((class_1792)((Object)carried.method_7909()))) + "#" + class_1799.method_57355((class_1799)carried);
     }
 
     @Override

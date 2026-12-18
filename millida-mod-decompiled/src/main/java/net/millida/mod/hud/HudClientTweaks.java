@@ -25,7 +25,7 @@ public final class HudClientTweaks {
         int current = (Integer)client.field_1690.method_42474().method_41753();
         int next = GuiZoom.next(current, (int)Math.round((double)window.method_4495()), largest, step);
         if (next != current) {
-            client.field_1690.method_42474().method_41748((Object)next);
+            client.field_1690.method_42474().method_41748((Integer)((Object)next));
             client.field_1690.method_1640();
             HudResize.gui(client);
         }

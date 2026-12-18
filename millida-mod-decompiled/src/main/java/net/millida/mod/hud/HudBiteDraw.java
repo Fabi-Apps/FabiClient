@@ -37,6 +37,10 @@ import net.minecraft.class_3298;
 import net.minecraft.class_4587;
 import net.minecraft.class_7923;
 import net.minecraft.class_9334;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudBiteDraw {
     static final int MAX_PICTURES = 24;
@@ -64,7 +68,7 @@ public final class HudBiteDraw {
         }
         try {
             boolean drink = HandFeel.drinking();
-            String itemId = class_7923.field_41178.method_10221((Object)stack.method_7909()).toString();
+            String itemId = class_7923.field_41178.method_10221((class_1792)((Object)stack.method_7909())).toString();
             int tint = drink ? HudBiteDraw.potionColor(stack) : -1;
             BittenItems.Look look = BittenItems.client().look(itemId, tint, drink, stage, HandFeel.biteStages(), HudBiteDraw::read);
             HandFeel.textured(look != null);

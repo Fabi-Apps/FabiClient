@@ -22,12 +22,15 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
 
 @Mixin(value={class_8130.class})
 public abstract class MenuCaptionMixin {
     @Inject(method={"method_48579(Lnet/minecraft/class_332;IIF)V"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private void millida$caption(class_332 graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
-        MenuCaptionMixin self = this;
+        Object self = this;
         if (self instanceof class_7842 && MenuStyleDraw.caption((class_339)self, graphics)) {
             info.cancel();
         }

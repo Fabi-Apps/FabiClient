@@ -18,12 +18,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_437.class})
 public abstract class MenuSceneMixin {
     @Inject(method={"method_57728"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private void millida$scene(class_332 graphics, float partial, CallbackInfo info) {
-        if (MenuBackdrop.draw(graphics, (class_437)this)) {
+        if (MenuBackdrop.draw(graphics, (class_437)(Object)this)) {
             info.cancel();
         }
     }

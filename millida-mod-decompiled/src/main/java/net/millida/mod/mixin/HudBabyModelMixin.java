@@ -34,6 +34,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_922.class})
 public abstract class HudBabyModelMixin {
@@ -46,7 +50,7 @@ public abstract class HudBabyModelMixin {
 
     @Inject(method={"method_4054(Lnet/minecraft/class_10042;Lnet/minecraft/class_4587;Lnet/minecraft/class_11659;Lnet/minecraft/class_12075;)V", "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"}, at={@At(value="HEAD")})
     private void millida$baby(class_10042 state, class_4587 pose, class_11659 collector, @Coerce Object camera, CallbackInfo info) {
-        if (this instanceof class_1007 && HudBaby.marked(state)) {
+        if ((Object)this instanceof class_1007 && HudBaby.marked(state)) {
             this.millida$grown = this.field_4737;
             this.field_4737 = HudBaby.body((class_10055)state);
         }

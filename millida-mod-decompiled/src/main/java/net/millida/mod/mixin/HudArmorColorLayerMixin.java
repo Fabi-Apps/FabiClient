@@ -25,7 +25,7 @@ public abstract class HudArmorColorLayerMixin {
     private static void millida$tint(class_10186.class_10189 layer, int dye, CallbackInfoReturnable<Integer> info) {
         int shown = HudArmorColor.apply(info.getReturnValueI());
         if (shown != info.getReturnValueI()) {
-            info.setReturnValue((Object)shown);
+            info.setReturnValue((Integer)((Object)shown));
         }
     }
 }

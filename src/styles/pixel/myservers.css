@@ -268,14 +268,32 @@
   justify-content: center;
 }
 
+.ms-edit-btn,
 .ms-del-btn {
   color: var(--m-fg-faint);
   padding: 6px 10px;
 }
 
+.ms-edit-btn:hover {
+  color: var(--m-fg);
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .ms-del-btn:hover {
   color: #ff5555;
   background: rgba(255, 85, 85, 0.1);
+}
+
+.ms-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ms-edit-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
 /* Estado vacío */

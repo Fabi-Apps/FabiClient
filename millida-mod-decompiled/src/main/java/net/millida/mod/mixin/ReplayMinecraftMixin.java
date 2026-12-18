@@ -30,6 +30,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_310.class})
 abstract class ReplayMinecraftMixin {
@@ -50,7 +54,7 @@ abstract class ReplayMinecraftMixin {
         SoundTap.install();
         SoundTap.tick();
         GameVideoAccess.offer();
-        Voice.get().tick(((class_310)this).field_1687 != null && (ClipRecorder.get().enabled() || ClipRecorder.get().fullRecording()));
+        Voice.get().tick(((class_310)(Object)this).field_1687 != null && (ClipRecorder.get().enabled() || ClipRecorder.get().fullRecording()));
     }
 
     @Inject(method={"method_1523"}, at={@At(value="INVOKE", target="Lnet/minecraft/class_11980;method_74449()V")})
@@ -73,7 +77,7 @@ abstract class ReplayMinecraftMixin {
 
     @Inject(method={"method_20539"}, at={@At(value="HEAD")}, cancellable=true)
     private void millida$replayMenu(boolean pauseOnly, CallbackInfo info) {
-        class_310 self = (class_310)this;
+        class_310 self = (class_310)(Object)this;
         ReplaySession session = ReplaySession.current();
         if (session != null && self.field_1755 == null) {
             if (!session.exporting()) {
@@ -87,7 +91,7 @@ abstract class ReplayMinecraftMixin {
     private void millida$replayClick(CallbackInfoReturnable<Boolean> info) {
         if (ReplaySession.current() != null) {
             ReplaySession.attack();
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 

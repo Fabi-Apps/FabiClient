@@ -27,6 +27,10 @@ import net.millida.core.music.MusicSeason;
 import net.millida.core.music.MusicStore;
 import net.millida.core.music.Station;
 import net.millida.core.music.Track;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MusicPlayer
 implements MediaSource {
@@ -418,7 +422,7 @@ implements MediaSource {
             stream = this.decoder.open(file);
             AudioFormat format = new AudioFormat(stream.rate(), 16, stream.channels(), true, false);
             line = AudioSystem.getSourceDataLine(format);
-            line.open(format, Math.max(16384, stream.rate() * stream.channels() / 2));
+            ((SourceDataLine)line).open(format, Math.max(16384, stream.rate() * stream.channels() / 2));
             line.start();
             this.failures = 0;
             this.problem = "";

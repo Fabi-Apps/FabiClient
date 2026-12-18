@@ -71,7 +71,7 @@ final class FirstRun {
             changed = true;
         }
         if (((Boolean)game.field_1690.method_42440().method_41753()).booleanValue()) {
-            game.field_1690.method_42440().method_41748((Object)false);
+            game.field_1690.method_42440().method_41748((Boolean)((Object)false));
             changed = true;
         }
         if (changed) {

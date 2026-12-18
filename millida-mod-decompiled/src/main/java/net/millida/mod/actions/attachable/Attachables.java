@@ -79,6 +79,9 @@ import net.minecraft.class_9282;
 import net.minecraft.class_9334;
 import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class Attachables {
     public static final class_2960 INDEX = ActionsCommon.id("attachable/_index.json");
@@ -171,7 +174,7 @@ public final class Attachables {
     }
 
     public static String ownerIdentifier(class_1297 owner, EntityRuntime runtime) {
-        return runtime != null ? "minecraft:" + runtime.mobId() : class_7923.field_41177.method_10221((Object)owner.method_5864()).toString();
+        return runtime != null ? "minecraft:" + runtime.mobId() : class_7923.field_41177.method_10221((class_1299<?>)((Object)owner.method_5864())).toString();
     }
 
     /*
@@ -180,7 +183,7 @@ public final class Attachables {
     public static AttachableBundle select(class_1799 stack, String slot, class_1309 owner, String ownerId, float partialTick) {
         if (ENABLED && !stack.method_7960()) {
             Attachables.ensureLoaded();
-            String itemId = class_7923.field_41178.method_10221((Object)stack.method_7909()).toString();
+            String itemId = class_7923.field_41178.method_10221((class_1792)((Object)stack.method_7909())).toString();
             List<Candidate> list = index.get(itemId);
             if (list != null && (DEV_JAVA_ITEMS.isEmpty() || !DEV_JAVA_ITEMS.contains(itemId))) {
                 AttachableBundle b;
@@ -266,7 +269,7 @@ public final class Attachables {
                     if (stack.method_7960()) continue;
                     String name = SLOT_NAMES.get(slot);
                     AttachableBundle b = Attachables.select(stack, name, living, ownerId, ctx.partialTick);
-                    if (b != null && slot == class_1304.field_6173 && b.auxVariable != null && (aux = b.itemAux.get(class_7923.field_41178.method_10221((Object)stack.method_7909()).toString())) != null) {
+                    if (b != null && slot == class_1304.field_6173 && b.auxVariable != null && (aux = b.itemAux.get(class_7923.field_41178.method_10221((class_1792)((Object)stack.method_7909())).toString())) != null) {
                         runtime.variables().set(MolangVars.id(b.auxVariable), aux.intValue());
                     }
                     if (b == null || b.parentSetup == null) continue;
@@ -370,7 +373,7 @@ public final class Attachables {
         if (!masked) {
             return frame;
         }
-        int color = !stack.method_57826(class_9334.field_49644) && !class_7923.field_41178.method_10221((Object)stack.method_7909()).method_12832().startsWith("leather_") ? -1 : class_9282.method_57470((class_1799)stack, (int)-6265536) | 0xFF000000;
+        int color = !stack.method_57826(class_9334.field_49644) && !class_7923.field_41178.method_10221((class_1792)((Object)stack.method_7909())).method_12832().startsWith("leather_") ? -1 : class_9282.method_57470((class_1799)stack, (int)-6265536) | 0xFF000000;
         ArrayList<RenderLayer> out = new ArrayList<RenderLayer>(frame.layers().size());
         for (RenderLayer l : frame.layers()) {
             out.add(l.changeColor() == 0 ? l : new RenderLayer(l.model(), l.texture(), l.materials(), l.visibility(), l.tint(), l.hurtOverlay(), l.ignoreLighting(), l.uvOffsetU(), l.uvOffsetV(), color, l.overlay(), l.uvScaleU(), l.uvScaleV()));

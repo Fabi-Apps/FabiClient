@@ -39,6 +39,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={PlayerRenderer.class}, remap=false)
 public abstract class ElytraRollMixin {
@@ -80,7 +84,7 @@ public abstract class ElytraRollMixin {
     private void actions$roll(RenderPassInfo<?> var1, class_4587 var2, float var3, CallbackInfo var4) {
         GeoRenderState geoRenderState;
         Float var5 = (Float)var1.getGeckolibData(ANS_ROLL);
-        if (var5 != null && var5.floatValue() != 0.0f && (geoRenderState = var1.renderState()) instanceof PlayerRenderState) {
+        if (var5 != null && var5.floatValue() != 0.0f && ((geoRenderState = var1.renderState()) instanceof PlayerRenderState)) {
             PlayerRenderState var6 = (PlayerRenderState)geoRenderState;
             if (var6.field_53411) {
                 var2.method_34425((Matrix4fc)new Matrix4f().rotationY(var5.floatValue()));

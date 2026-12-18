@@ -9,6 +9,10 @@ import java.util.Iterator;
 import java.util.List;
 import net.millida.core.hud.HudSnapshot;
 import net.millida.core.hud.fight.CritWatch;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HitFeed {
     public static final long KEEP_MILLIS = 2000L;
@@ -123,9 +127,9 @@ public final class HitFeed {
     }
 
     private void expire(long now) {
-        Iterator<Object> it = this.marks.iterator();
+        Iterator it = this.marks.iterator();
         while (it.hasNext()) {
-            if (now - it.next().at <= 2000L) continue;
+            if (now - ((Mark)it.next()).at <= 2000L) continue;
             it.remove();
         }
         it = this.damage.iterator();

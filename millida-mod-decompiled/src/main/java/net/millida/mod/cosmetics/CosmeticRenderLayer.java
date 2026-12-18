@@ -65,6 +65,10 @@ import net.minecraft.class_4587;
 import net.minecraft.class_4608;
 import net.minecraft.class_591;
 import net.minecraft.class_630;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class CosmeticRenderLayer
 extends class_3887<class_10055, class_591> {
@@ -385,5 +389,9 @@ extends class_3887<class_10055, class_591> {
             ModTelemetry.error("render", broken);
         }
     }
+    @Override
+    public void method_4199(class_4587 pose, class_11659 queue, int light, class_10055 state, float f, float g) {
+    }
+
 }
 

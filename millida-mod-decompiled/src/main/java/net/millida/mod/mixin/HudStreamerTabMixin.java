@@ -30,7 +30,7 @@ public abstract class HudStreamerTabMixin {
         class_2561 name = (class_2561)cir.getReturnValue();
         class_2561 masked = HudStreamerText.tab(name);
         if (masked != name) {
-            cir.setReturnValue((Object)masked);
+            cir.setReturnValue((class_2561)((Object)masked));
         }
     }
 

@@ -31,14 +31,14 @@ public abstract class ArmorStandNameMixin {
         if (ActionsSwitch.live() && var1 instanceof class_1531) {
             class_1531 var5 = (class_1531)var1;
             if (!var5.method_16914()) {
-                var4.setReturnValue((Object)false);
+                var4.setReturnValue((Boolean)((Object)false));
             } else {
                 String var6 = var5.method_5797().getString();
                 if (!(var6.equalsIgnoreCase("prop") || var6.equalsIgnoreCase("item") || var6.startsWith("\u00a7"))) {
                     class_310 var7 = class_310.method_1551();
-                    var4.setReturnValue((Object)(!Client.hudHidden(var7) && var7.method_1561().field_4678 == var5 ? 1 : 0));
+                    var4.setReturnValue((Boolean)((Object)(!Client.hudHidden(var7) && var7.method_1561().field_4678 == var5 ? 1 : 0)));
                 } else {
-                    var4.setReturnValue((Object)false);
+                    var4.setReturnValue((Boolean)((Object)false));
                 }
             }
         }

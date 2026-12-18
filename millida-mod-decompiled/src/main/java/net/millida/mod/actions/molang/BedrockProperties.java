@@ -21,6 +21,9 @@ import net.minecraft.class_2960;
 import net.minecraft.class_5321;
 import net.minecraft.class_6880;
 import net.minecraft.class_9331;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class BedrockProperties {
     private static final Map<String, Function<class_1297, Object>> GLOBAL = new ConcurrentHashMap<String, Function<class_1297, Object>>();
@@ -34,7 +37,7 @@ public final class BedrockProperties {
     }
 
     public static <E extends class_1297> void register(class_1299<E> type, String name, Function<E, Object> provider) {
-        PER_TYPE.computeIfAbsent(name, var0x -> new ConcurrentHashMap()).put(type, e -> provider.apply(e));
+        PER_TYPE.computeIfAbsent(name, var0x -> new ConcurrentHashMap<class_1299<?>, Function<class_1297, Object>>()).put(type, e -> provider.apply((E)e));
     }
 
     public static Object get(class_1297 entity, String name) {

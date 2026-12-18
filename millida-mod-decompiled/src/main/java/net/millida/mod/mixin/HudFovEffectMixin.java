@@ -24,7 +24,7 @@ public abstract class HudFovEffectMixin {
         float vanilla = info.getReturnValueF();
         float kept = Zoom.client().fovEffect(vanilla);
         if (kept != vanilla) {
-            info.setReturnValue((Object)Float.valueOf(kept));
+            info.setReturnValue((Float)((Object)Float.valueOf(kept)));
         }
     }
 }

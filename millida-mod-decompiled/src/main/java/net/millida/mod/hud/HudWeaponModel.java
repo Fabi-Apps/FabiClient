@@ -21,6 +21,10 @@ import net.minecraft.class_4587;
 import net.minecraft.class_811;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudWeaponModel
 implements class_10515<HudWeaponDraw.Picture> {
@@ -45,5 +49,11 @@ implements class_10515<HudWeaponDraw.Picture> {
     public HudWeaponDraw.Picture extractArgument(class_1799 stack) {
         return null;
     }
+
+    @Override
+    public HudWeaponDraw.Picture method_65695(class_1799 stack) {
+        return null;
+    }
+
 }
 

@@ -1,0 +1,49 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  net.minecraft.class_10515
+ *  net.minecraft.class_11659
+ *  net.minecraft.class_1799
+ *  net.minecraft.class_4587
+ *  net.minecraft.class_811
+ *  org.joml.Vector3f
+ *  org.joml.Vector3fc
+ */
+package net.millida.mod.hud;
+
+import java.util.function.Consumer;
+import net.millida.mod.hud.HudWeaponDraw;
+import net.minecraft.class_10515;
+import net.minecraft.class_11659;
+import net.minecraft.class_1799;
+import net.minecraft.class_4587;
+import net.minecraft.class_811;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+
+public final class HudWeaponModel
+implements class_10515<HudWeaponDraw.Picture> {
+    public static final HudWeaponModel INSTANCE = new HudWeaponModel();
+
+    private HudWeaponModel() {
+    }
+
+    public void submit(HudWeaponDraw.Picture picture, class_811 context, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
+        HudWeaponDraw.submit(picture, matrices, queue, light, overlay);
+    }
+
+    public void submit(HudWeaponDraw.Picture picture, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
+        HudWeaponDraw.submit(picture, matrices, queue, light, overlay);
+    }
+
+    public void method_72175(Consumer<Vector3fc> corners) {
+        corners.accept((Vector3fc)new Vector3f(0.0f, 0.0f, 0.0f));
+        corners.accept((Vector3fc)new Vector3f(1.0f, 1.0f, 1.0f));
+    }
+
+    public HudWeaponDraw.Picture extractArgument(class_1799 stack) {
+        return null;
+    }
+}
+

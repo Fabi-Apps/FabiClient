@@ -24,7 +24,7 @@ public abstract class HudMenuBlurMixin {
     @Inject(method={"method_57703"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private void millida$menuBlur(CallbackInfoReturnable<Integer> info) {
         if (HudMenuBlur.active()) {
-            info.setReturnValue((Object)Math.round(HudMenuBlur.radius(class_310.method_1551())));
+            info.setReturnValue((Integer)((Object)Math.round(HudMenuBlur.radius(class_310.method_1551()))));
         }
     }
 }

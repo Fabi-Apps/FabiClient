@@ -36,6 +36,9 @@ import net.minecraft.class_4667;
 import net.minecraft.class_6599;
 import net.minecraft.class_7172;
 import net.minecraft.class_7919;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
 
 final class SettingsSearchScreen
 extends class_4667 {
@@ -72,7 +75,7 @@ extends class_4667 {
                 this.field_22787.method_1507((class_437)new SettingsSearchScreen(this.field_21335, this.field_21336, (String)text));
             }
         });
-        this.method_37063((class_364)this.box);
+        this.method_37063(this.box);
     }
 
     protected void method_57732() {

@@ -32,6 +32,10 @@ import net.millida.core.json.JsonValue;
 import net.millida.core.mods.Toml;
 import net.millida.core.packs.CatalogFiles;
 import net.millida.core.packs.PackCatalog;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ModLibrary {
     public static final int MAX_ICON = 262144;
@@ -473,7 +477,7 @@ public final class ModLibrary {
             for (JsonValue badge : parent.get("badges").items()) {
                 ModLibrary.addBadge(parentBadges, badge.asString(""));
             }
-            draft.parent = parentId;
+            draft.parent = (String)parentId;
             draft.parentInfo = new Parent((String)parentId, ModLibrary.text(parent.get("name").asString(""), 80), ModLibrary.text(parent.get("description").asString(""), 600), parent.get("icon").asString(null), parentBadges);
         }
         if (draft.parent != null && draft.parent.equals(draft.id)) {
@@ -720,7 +724,7 @@ public final class ModLibrary {
      * WARNING - void declaration
      */
     static Draft mcmod(JsonValue root, String manifestVersion) {
-        void var7_10;
+        int var7_10 = 0;
         JsonValue list = root.isArray() ? root : root.get("modList");
         JsonValue first = list.get(0);
         if (!first.isObject()) {

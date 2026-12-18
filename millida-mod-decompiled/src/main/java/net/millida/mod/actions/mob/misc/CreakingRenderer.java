@@ -25,6 +25,10 @@ import net.minecraft.class_1309;
 import net.minecraft.class_4608;
 import net.minecraft.class_5617;
 import software.bernie.geckolib.animatable.GeoAnimatable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class CreakingRenderer
 extends ReplacedMobRenderer<class_10275> {
@@ -42,7 +46,7 @@ extends ReplacedMobRenderer<class_10275> {
     }
 
     public int getPackedOverlay(MobAnimatable animatable, class_10275 entity, float u, float partialTick) {
-        return entity.method_65786() ? class_4608.method_23625((int)class_4608.method_23210((float)u), (int)class_4608.method_23212((boolean)false)) : super.getPackedOverlay((GeoAnimatable)animatable, (class_1297)entity, u, partialTick);
+        return entity.method_65786() ? class_4608.method_23625((int)class_4608.method_23210((float)u), (int)class_4608.method_23212((boolean)false)) : super.getPackedOverlay((MobAnimatable)((GeoAnimatable)animatable), (class_10275)((class_1297)entity), u, partialTick);
     }
 }
 

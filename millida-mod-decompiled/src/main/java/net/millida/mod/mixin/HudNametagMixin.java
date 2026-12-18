@@ -25,7 +25,7 @@ public abstract class HudNametagMixin {
     private void millida$ownName(class_1309 entity, double distance, CallbackInfoReturnable<Boolean> info) {
         boolean shown = HudAssist.nameShown(entity, info.getReturnValueZ());
         if (shown != info.getReturnValueZ()) {
-            info.setReturnValue((Object)shown);
+            info.setReturnValue((Boolean)((Object)shown));
         }
     }
 }

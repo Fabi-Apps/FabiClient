@@ -9,6 +9,10 @@ import net.millida.core.rewind.ClipEdit;
 import net.millida.core.rewind.ClipFolder;
 import net.millida.core.rewind.ClipRecorder;
 import net.millida.core.rewind.Mov;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class KillCam {
     public static final int MIN_SECONDS = 3;
@@ -97,11 +101,6 @@ public final class KillCam {
         }
         boolean dying = this.death;
         if (this.recorder.save(dying ? "\u0421\u043c\u0435\u0440\u0442\u044c" : "\u0423\u0431\u0438\u0439\u0441\u0442\u0432\u043e", new ClipRecorder.Saved(){
-            final /* synthetic */ long val$window;
-            {
-                this.val$window = l;
-            }
-
             @Override
             public void saved(File file, String why) {
                 if (file == null) {
@@ -109,7 +108,7 @@ public final class KillCam {
                     return;
                 }
                 try {
-                    KillCam.trim(file, this.val$window);
+                    KillCam.trim(file, window);
                     KillCam.this.kept++;
                     KillCam.this.problem = "";
                 }

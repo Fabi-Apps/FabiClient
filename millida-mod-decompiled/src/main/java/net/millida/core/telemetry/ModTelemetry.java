@@ -319,8 +319,8 @@ public final class ModTelemetry {
      * WARNING - void declaration
      */
     public String toJson(Map<String, Object> session, long now) {
-        void var10_23;
-        void var9_15;
+        int var10_23 = 0;
+        int var9_15 = 0;
         StringBuilder out = new StringBuilder(1024);
         out.append('{');
         boolean first = true;
@@ -347,8 +347,8 @@ public final class ModTelemetry {
         first = ModTelemetry.field(out, first, "errors");
         out.append('{');
         inner = true;
-        for (Map.Entry<String, Object> entry : new TreeMap<String, AtomicInteger>(this.errors).entrySet()) {
-            inner = ModTelemetry.field(out, inner, entry.getKey());
+        for (Map.Entry entry : new TreeMap<String, AtomicInteger>(this.errors).entrySet()) {
+            inner = ModTelemetry.field(out, inner, (String)entry.getKey());
             out.append(((AtomicInteger)entry.getValue()).get());
         }
         out.append('}');

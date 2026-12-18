@@ -32,6 +32,10 @@ import net.millida.core.menu.MenuPrefs;
 import net.millida.core.quick.Quick;
 import net.millida.core.sound.UiSounds;
 import net.millida.core.voice.VoiceHooks;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class SettingsPage
 extends MenuPage {
@@ -800,7 +804,7 @@ extends MenuPage {
             if (!"ru_ru".equals(each[0]) && Lang.table(each[0]).isEmpty()) continue;
             shown.add(each);
         }
-        String[][] choices = (String[][])shown.toArray((T[])new String[0][]);
+        String[][] choices = (String[][])shown.toArray(new String[0][]);
         String current = Lang.code();
         float size = look.u(13.0f);
         float cx = x + width;

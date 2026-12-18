@@ -39,6 +39,9 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.renderer.base.GeoRenderer;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class GuardianBeamLayer<E extends class_1309>
 extends GeoRenderLayer<MobAnimatable, E, class_10042> {
@@ -65,18 +68,18 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
         class_1309 target;
         if (entity instanceof class_1577) {
             class_1577 g = (class_1577)entity;
-            v0 = g.method_7052();
+            target = g.method_7052();
         } else {
-            v0 = target = null;
+            target = null;
         }
         if (target == null) {
             if (renderState.hasGeckolibData(BEAM)) {
-                renderState.addGeckolibData(BEAM, (Object)NONE);
+                renderState.addGeckolibData(BEAM, NONE);
             }
         } else {
             class_1577 gx = (class_1577)entity;
             class_243 at = new class_243(class_3532.method_16436((double)partialTick, (double)target.field_6038, (double)target.method_23317()), class_3532.method_16436((double)partialTick, (double)target.field_5971, (double)target.method_23318()) + (double)target.method_17682() * 0.5, class_3532.method_16436((double)partialTick, (double)target.field_5989, (double)target.method_23321()));
-            renderState.addGeckolibData(BEAM, (Object)new Beam(true, at.method_1020(gx.method_5836(partialTick)), gx.method_5751(), gx.method_48161() + partialTick, gx.method_7061(partialTick)));
+            renderState.addGeckolibData(BEAM, new Beam(true, at.method_1020(gx.method_5836(partialTick)), gx.method_5751(), gx.method_48161() + partialTick, gx.method_7061(partialTick)));
         }
     }
 

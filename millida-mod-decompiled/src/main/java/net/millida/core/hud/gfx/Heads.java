@@ -18,6 +18,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import net.millida.core.hud.HudCanvas;
 import net.millida.core.hud.gfx.Gfx;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class Heads {
     private static final String ROOT = "https://api.millida.net/v2/heads/skin/";
@@ -58,15 +62,11 @@ public final class Heads {
         int[] face = Heads.face(nick);
         boolean real = face != null && face.length > 0;
         String key = real ? "head." + nick.trim().toLowerCase(Locale.ROOT) : "head.~steve";
-        Object texture = Gfx.texture(canvas, key, 8, 8, new Gfx.Source(shown = real ? face : STEVE){
-            final /* synthetic */ int[] val$shown;
-            {
-                this.val$shown = nArray;
-            }
-
+        final int[] shownPixels = real ? face : STEVE;
+        Object texture = Gfx.texture(canvas, key, 8, 8, new Gfx.Source(){
             @Override
             public int[] pixels() {
-                return this.val$shown;
+                return shownPixels;
             }
         });
         if (texture == null) {

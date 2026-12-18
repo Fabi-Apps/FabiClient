@@ -25,7 +25,7 @@ public abstract class BlockTagLadderMixin {
     @Inject(method={"has"}, at={@At(value="HEAD")}, cancellable=true)
     private static void actions$ladder(class_2680 var0, String var1, CallbackInfoReturnable<Boolean> var2) {
         if (var0.method_27852(class_2246.field_9983) && "wood".equals(var1.toLowerCase(Locale.ROOT).replace("minecraft:", ""))) {
-            var2.setReturnValue((Object)true);
+            var2.setReturnValue((Boolean)((Object)true));
         }
     }
 }

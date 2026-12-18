@@ -35,7 +35,7 @@ public abstract class HudGlowBufferMixin {
     private void millida$glow(class_1921 type, CallbackInfoReturnable<class_4588> info) {
         Object glow;
         if (this.field_61740 == 0x1FFFFFF && (glow = HudGlowPass.buffer(type)) != null) {
-            info.setReturnValue((Object)((class_4588)glow));
+            info.setReturnValue((class_4588)((Object)((class_4588)glow)));
         }
     }
 

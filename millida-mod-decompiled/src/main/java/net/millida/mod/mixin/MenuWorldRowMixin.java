@@ -33,7 +33,7 @@ public abstract class MenuWorldRowMixin {
 
     @Inject(method={"method_25343"}, at={@At(value="HEAD")}, require=0)
     private void millida$row(class_332 graphics, int mouseX, int mouseY, boolean hovered, float delta, CallbackInfo info) {
-        MenuStyleDraw.worldRow((class_339)this.field_62206);
+        MenuStyleDraw.worldRow((class_339)(Object)this.field_62206);
     }
 
     @Inject(method={"method_25343"}, at={@At(value="TAIL")}, require=0)

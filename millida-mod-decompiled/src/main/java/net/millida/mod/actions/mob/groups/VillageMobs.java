@@ -35,6 +35,9 @@ import net.minecraft.class_1799;
 import net.minecraft.class_3532;
 import net.minecraft.class_5955;
 import net.minecraft.class_6880;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class VillageMobs {
     private static final List<String> PROFESSIONS = List.of("none", "farmer", "fisherman", "shepherd", "fletcher", "librarian", "cartographer", "cleric", "armorer", "weaponsmith", "toolsmith", "butcher", "leatherworker", "mason", "nitwit");
@@ -71,7 +74,8 @@ public final class VillageMobs {
     }
 
     private static void illagers() {
-        for (class_1299<class_1564> type : List.of(EntityTypes.PILLAGER, EntityTypes.VINDICATOR, EntityTypes.EVOKER)) {
+        for (Object typeIter : (List.of(EntityTypes.PILLAGER, EntityTypes.VINDICATOR, EntityTypes.EVOKER))) {
+            class_1299<class_1564> type = (class_1299<class_1564>)typeIter;
             MobEquipment.builder().headItems(true).register(type);
         }
         EngineVariables.registerFor(EntityTypes.VINDICATOR, "has_target", m -> m.method_6510() ? 1.0 : 0.0);

@@ -39,6 +39,10 @@ import net.minecraft.class_9909;
 import net.minecraft.class_9922;
 import net.minecraft.class_9925;
 import org.joml.Matrix4fc;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudSunRays {
     static final class_2960 MAIN = class_2960.method_60656((String)"main");
@@ -93,7 +97,7 @@ public final class HudSunRays {
             return;
         }
         class_9909 frame = new class_9909();
-        chain.method_62234(frame, main.field_1482, main.field_1481, (class_279.class_9961)new Targets((class_9925<class_276>)frame.method_61914("main", (Object)main)));
+        chain.method_62234(frame, main.field_1482, main.field_1481, (class_279.class_9961)new Targets((class_9925<class_276>)((class_9925<class_276>)((class_9925<class_276>)frame.method_61914("main", main)))));
         class_757 renderer = client.field_1773;
         frame.method_61909((class_9922)((HudResourcePoolAccessor)renderer).millida$resourcePool());
     }

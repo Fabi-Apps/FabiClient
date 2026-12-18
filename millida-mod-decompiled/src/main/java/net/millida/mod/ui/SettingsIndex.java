@@ -54,6 +54,9 @@ import net.minecraft.class_4667;
 import net.minecraft.class_6777;
 import net.minecraft.class_7172;
 import net.minecraft.class_9246;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
 
 final class SettingsIndex {
     static volatile boolean building;
@@ -156,7 +159,8 @@ final class SettingsIndex {
                 // empty catch block
             }
         }
-        for (Method method : class_3419.values()) {
+        for (Object methodIter : class_3419.values()) {
+            class_3419 method = (class_3419)methodIter;
             try {
                 out.add(options.method_45578((class_3419)method));
             }

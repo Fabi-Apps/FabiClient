@@ -18,22 +18,26 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_310.class})
 public abstract class MenuMusicMixin {
     @Inject(method={"method_1544"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private void millida$menuMusic(CallbackInfoReturnable<class_5195> info) {
-        class_5195 next = MenuMusic.situational((class_310)this, (class_5195)info.getReturnValue());
+        class_5195 next = MenuMusic.situational((class_310)(Object)this, (class_5195)info.getReturnValue());
         if (next != info.getReturnValue()) {
-            info.setReturnValue((Object)next);
+            info.setReturnValue((class_5195)((Object)next));
         }
     }
 
     @Inject(method={"method_75759"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private void millida$menuVolume(CallbackInfoReturnable<Float> info) {
-        float volume = MenuMusic.volume((class_310)this);
+        float volume = MenuMusic.volume((class_310)(Object)this);
         if (!Float.isNaN(volume)) {
-            info.setReturnValue((Object)Float.valueOf(volume));
+            info.setReturnValue((Float)((Object)Float.valueOf(volume)));
         }
     }
 }

@@ -36,33 +36,129 @@ pub fn delete_world(profile: &str, folder: &str) -> Result<(), String> {
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone)]
-pub struct ServerEntry { pub name: String, pub ip: String }
+pub struct ServerEntry {
+    pub name: String,
+    pub ip: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+}
 
 pub(crate) fn servers_file(profile: &str) -> PathBuf { profile_dir(profile).join("millida-servers.json") }
 
-pub fn list_servers(profile: &str) -> Vec<ServerEntry> {
+fn norm_server_ip(ip: &str) -> String {
+    let s = ip.trim().to_ascii_lowercase();
+    s.strip_suffix(":25565").unwrap_or(&s).to_string()
+}
+
+fn read_json_servers(profile: &str) -> Vec<ServerEntry> {
     std::fs::read(servers_file(profile)).ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default()
+}
+
+fn read_dat_servers(profile: &str) -> Vec<ServerRecord> {
+    let path = profile_dir(profile).join("servers.dat");
+    let raw = std::fs::read(&path).unwrap_or_default();
+    if raw.is_empty() { return vec![]; }
+    read_servers(&raw)
+}
+
+pub fn list_servers(profile: &str) -> Vec<ServerEntry> {
+    let dat = read_dat_servers(profile);
+    let json = read_json_servers(profile);
+    let mut out: Vec<ServerEntry> = Vec::with_capacity(dat.len() + json.len());
+    let mut seen = std::collections::HashSet::new();
+
+    for rec in dat {
+        let key = norm_server_ip(&rec.ip);
+        if key.is_empty() || !seen.insert(key) { continue; }
+        let icon = rec.icon();
+        out.push(ServerEntry { name: rec.name, ip: rec.ip, icon });
+    }
+    for s in json {
+        let key = norm_server_ip(&s.ip);
+        if key.is_empty() || !seen.insert(key) { continue; }
+        out.push(s);
+    }
+    out
 }
 
 /// Dedup by name as well as by address: a hosting server keeps its name while
 /// its address follows the entry it is routed through (PL, MSK, direct), and
 /// matching on the address alone left one duplicate per route in the list.
 pub fn add_server(profile: &str, name: String, ip: String) -> Vec<ServerEntry> {
-    let mut all = list_servers(profile);
+    let mut all = read_json_servers(profile);
     let same_name = !name.trim().is_empty();
-    all.retain(|s| s.ip != ip && !(same_name && s.name == name));
-    all.insert(0, ServerEntry { name, ip });
+    let key = norm_server_ip(&ip);
+    all.retain(|s| norm_server_ip(&s.ip) != key && !(same_name && s.name == name));
+    all.insert(0, ServerEntry { name: name.clone(), ip: ip.clone(), icon: None });
     write_json_quiet(&servers_file(profile), &all);
-    all
+    let _ = pin_server_dat(profile, &name, &ip);
+    list_servers(profile)
+}
+
+pub fn edit_server(profile: &str, old_ip: String, name: String, ip: String) -> Vec<ServerEntry> {
+    let old_key = norm_server_ip(&old_ip);
+    let new_key = norm_server_ip(&ip);
+    if new_key.is_empty() { return list_servers(profile); }
+
+    let mut json = read_json_servers(profile);
+    let mut found_json = false;
+    for s in &mut json {
+        if norm_server_ip(&s.ip) == old_key {
+            s.name = name.clone();
+            s.ip = ip.clone();
+            found_json = true;
+            break;
+        }
+    }
+    if !found_json {
+        json.insert(0, ServerEntry { name: name.clone(), ip: ip.clone(), icon: None });
+    }
+    write_json_quiet(&servers_file(profile), &json);
+
+    let dat_path = profile_dir(profile).join("servers.dat");
+    let raw = std::fs::read(&dat_path).unwrap_or_default();
+    let mut dat = read_servers(&raw);
+    if !dat.is_empty() || raw.is_empty() {
+        let mut found_dat = false;
+        for rec in &mut dat {
+            if norm_server_ip(&rec.ip) == old_key {
+                rec.name = name.clone();
+                rec.ip = ip.clone();
+                found_dat = true;
+                break;
+            }
+        }
+        if !found_dat && !dat.is_empty() {
+            dat.insert(0, ServerRecord::new(&name, &ip));
+        }
+        if !dat.is_empty() {
+            if let Some(par) = dat_path.parent() { std::fs::create_dir_all(par).ok(); }
+            let _ = write_bytes_atomic(&dat_path, &write_servers(&dat));
+        }
+    }
+
+    list_servers(profile)
 }
 
 pub fn remove_server(profile: &str, ip: &str) -> Vec<ServerEntry> {
-    let mut all = list_servers(profile);
-    all.retain(|s| s.ip != ip);
+    let key = norm_server_ip(ip);
+    let mut all = read_json_servers(profile);
+    all.retain(|s| norm_server_ip(&s.ip) != key);
     write_json_quiet(&servers_file(profile), &all);
-    all
+
+    let dat_path = profile_dir(profile).join("servers.dat");
+    if let Ok(raw) = std::fs::read(&dat_path) {
+        let mut dat = read_servers(&raw);
+        let before = dat.len();
+        dat.retain(|s| norm_server_ip(&s.ip) != key);
+        if dat.len() != before {
+            let _ = write_bytes_atomic(&dat_path, &write_servers(&dat));
+        }
+    }
+
+    list_servers(profile)
 }
 
 /// Pins a server to the first slot of the in-game servers.dat list, keeping the

@@ -12,6 +12,10 @@ import java.util.List;
 import java.util.Map;
 import net.millida.core.hud.inventory.ItemRank;
 import net.millida.core.hud.inventory.SlotView;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class InventorySorter {
     private static final int GUARD_PER_SLOT = 12;
@@ -79,7 +83,8 @@ public final class InventorySorter {
         Arrays.fill(want, "");
         Arrays.fill(wantCount, 0);
         int at = 0;
-        for (String each : order) {
+        for (Object eachIter : order) {
+            String each = (String)eachIter;
             int put;
             int[] total = (int[])totals.get(each);
             for (int left = total[0]; left > 0 && at < want.length; left -= put, ++at) {

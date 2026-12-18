@@ -10,6 +10,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import net.millida.core.voice.VoiceHooks;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class VoicePeers {
     public static final int MAX = 24;
@@ -34,12 +38,12 @@ public final class VoicePeers {
     }
 
     public static <P extends Peer> List<P> visible(List<P> all, UUID self, Status status) {
-        ArrayList<Peer> out = new ArrayList<Peer>();
+        List<P> out = new ArrayList<P>();
         if (all == null) {
             return out;
         }
         HashSet<UUID> seen = new HashSet<UUID>();
-        for (Peer peer : all) {
+        for (P peer : all) {
             String name;
             UUID id = peer == null ? null : peer.id();
             String string = name = peer == null ? null : peer.name();
@@ -54,7 +58,7 @@ public final class VoicePeers {
                 return byName != 0 ? byName : left.id().compareTo(right.id());
             }
         });
-        return out.size() > 24 ? new ArrayList<Peer>(out.subList(0, 24)) : out;
+        return out.size() > 24 ? new ArrayList<P>(out.subList(0, 24)) : out;
     }
 
     public static interface Status {

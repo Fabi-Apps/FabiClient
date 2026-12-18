@@ -75,6 +75,10 @@ import software.bernie.geckolib.cache.model.BakedGeoModel;
 import software.bernie.geckolib.cache.model.GeoBone;
 import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class EnderDragonRenderer
 extends ReplacedMobRenderer<class_1510> {
@@ -101,11 +105,11 @@ extends ReplacedMobRenderer<class_1510> {
             renderState.field_53446 = entity.field_52493.method_61485(0, partialTick).comp_2917();
             class_1511 crystal = entity.field_7024;
             class_243 beam = crystal == null ? class_243.field_1353 : crystal.method_30950(partialTick).method_1031(0.0, (double)class_892.method_23155((float)((float)crystal.field_7034 + partialTick)), 0.0).method_1020(entity.method_30950(partialTick));
-            renderState.addGeckolibData(BEAM, (Object)beam);
-            renderState.addGeckolibData(DEATH, (Object)Float.valueOf(entity.field_7031 > 0 ? (float)entity.field_7031 + partialTick : 0.0f));
-            renderState.addGeckolibData(YAW, (Object)Float.valueOf(entity.field_52493.method_61485(7, partialTick).comp_2917()));
-            renderState.addGeckolibData(PITCH, (Object)Float.valueOf((float)(entity.field_52493.method_61485(5, partialTick).comp_2916() - entity.field_52493.method_61485(10, partialTick).comp_2916()) * 10.0f));
-            renderState.addGeckolibData(AGE, (Object)Float.valueOf((float)entity.field_6012 + partialTick));
+            renderState.addGeckolibData(BEAM, beam);
+            renderState.addGeckolibData(DEATH, Float.valueOf(entity.field_7031 > 0 ? (float)entity.field_7031 + partialTick : 0.0f));
+            renderState.addGeckolibData(YAW, Float.valueOf(entity.field_52493.method_61485(7, partialTick).comp_2917()));
+            renderState.addGeckolibData(PITCH, Float.valueOf((float)(entity.field_52493.method_61485(5, partialTick).comp_2916() - entity.field_52493.method_61485(10, partialTick).comp_2916()) * 10.0f));
+            renderState.addGeckolibData(AGE, Float.valueOf((float)entity.field_6012 + partialTick));
         }
     }
 
@@ -156,7 +160,8 @@ extends ReplacedMobRenderer<class_1510> {
     private static void posed(BakedGeoModel model, MobPose pose, RenderLayer layer, Runnable render) {
         ArrayList<BoneSnapshot> applied = new ArrayList<BoneSnapshot>();
         try {
-            for (GeoBone bone : ((Map)model.boneLookup().get()).values()) {
+            for (Object boneIter : (((Map)model.boneLookup().get()).values())) {
+                GeoBone bone = (GeoBone)boneIter;
                 boolean hidden;
                 float[] v = pose.get(bone.name());
                 boolean bl = hidden = !layer.visible(bone.name());
@@ -184,7 +189,7 @@ extends ReplacedMobRenderer<class_1510> {
 
     public void submit(class_10042 state, class_4587 poseStack, class_11659 collector, class_12075 camera) {
         class_243 beam;
-        super.method_3936((class_10017)state, poseStack, collector, camera);
+        super.method_3936((class_10042)((class_10017)state), poseStack, collector, camera);
         Float death = (Float)state.getGeckolibData(DEATH);
         Float age = (Float)state.getGeckolibData(AGE);
         if (death != null && death.floatValue() > 0.0f) {

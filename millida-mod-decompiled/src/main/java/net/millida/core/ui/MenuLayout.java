@@ -4,6 +4,10 @@
 package net.millida.core.ui;
 
 import java.util.List;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MenuLayout {
     public static final int BUTTON_HEIGHT = 20;
@@ -62,19 +66,18 @@ public final class MenuLayout {
     }
 
     public static int[] button(int screenWidth, int screenHeight, List<int[]> widgets) {
-        Object widget2;
         int rowY = Integer.MIN_VALUE;
-        for (Object widget2 : widgets) {
+        for (int[] widget2 : widgets) {
             if (widget2[3] < 20) continue;
-            rowY = Math.max(rowY, (int)widget2[1]);
+            rowY = Math.max(rowY, widget2[1]);
         }
         if (rowY == Integer.MIN_VALUE) {
             rowY = screenHeight - 20 - 24;
         }
         int leftmost = Integer.MAX_VALUE;
-        widget2 = widgets.iterator();
-        while (widget2.hasNext()) {
-            int[] widget3 = (int[])widget2.next();
+        java.util.Iterator<int[]> widgetIt = widgets.iterator();
+        while (widgetIt.hasNext()) {
+            int[] widget3 = widgetIt.next();
             if (widget3[3] < 20 || widget3[1] + widget3[3] <= rowY) continue;
             leftmost = Math.min(leftmost, widget3[0]);
         }

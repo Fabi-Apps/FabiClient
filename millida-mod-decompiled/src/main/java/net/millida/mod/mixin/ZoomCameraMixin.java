@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ZoomCameraMixin {
     @Inject(method={"calculateFov"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private void millida$zoom(float partialTick, CallbackInfoReturnable<Float> info) {
-        info.setReturnValue((Object)Float.valueOf((float)((double)((Float)info.getReturnValue()).floatValue() * Zoom.client().advance(System.nanoTime()))));
+        info.setReturnValue((Float)((Object)Float.valueOf((float)((double)((Float)info.getReturnValue()).floatValue() * Zoom.client().advance(System.nanoTime())))));
         WaypointHooks.fov(((Float)info.getReturnValue()).floatValue());
     }
 }

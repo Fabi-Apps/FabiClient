@@ -20,6 +20,9 @@ import net.millida.mod.actions.molang.MolangVars;
 import net.minecraft.class_1297;
 import net.minecraft.class_1299;
 import net.minecraft.class_1309;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class EngineVariables {
     private static final List<Var> GLOBAL = new CopyOnWriteArrayList<Var>();
@@ -50,8 +53,8 @@ public final class EngineVariables {
     public static <E extends class_1297> void registerFor(class_1299<E> type, String name, ToDoubleFunction<E> fn) {
         int slot = EngineVariables.slot(name);
         List list = PER_TYPE.computeIfAbsent(type, var0x -> new CopyOnWriteArrayList());
-        list.removeIf(v -> v.slot == slot);
-        list.add(new Var(slot, (e, var2x) -> fn.applyAsDouble(e)));
+        list.removeIf(v -> ((Var)v).slot == slot);
+        list.add(new Var(slot, (e, var2x) -> fn.applyAsDouble((E)e)));
     }
 
     public static void apply(class_1297 entity, float partialTick, MolangScope vars) {
@@ -71,8 +74,8 @@ public final class EngineVariables {
     public static <E extends class_1297> void registerForPartial(class_1299<E> type, String name, PartialProvider<E> fn) {
         int slot = EngineVariables.slot(name);
         List list = PER_TYPE.computeIfAbsent(type, var0x -> new CopyOnWriteArrayList());
-        list.removeIf(v -> v.slot == slot);
-        list.add(new Var(slot, (e, pt) -> fn.value(e, pt)));
+        list.removeIf(v -> ((Var)v).slot == slot);
+        list.add(new Var(slot, (e, pt) -> fn.value((E)e, pt)));
     }
 
     public static void apply(class_1309 entity, float partialTick, MolangScope vars) {

@@ -30,6 +30,10 @@ import net.minecraft.class_1767;
 import net.minecraft.class_1799;
 import net.minecraft.class_2960;
 import net.minecraft.class_7923;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class CritterMobs {
     private CritterMobs() {
@@ -72,7 +76,7 @@ public final class CritterMobs {
         if (body.method_7960()) {
             return 0.0;
         }
-        String path = class_7923.field_41178.method_10221((Object)body.method_7909()).method_12832();
+        String path = class_7923.field_41178.method_10221((class_1792)((Object)body.method_7909())).method_12832();
         if (!path.endsWith("_carpet")) {
             return 0.0;
         }

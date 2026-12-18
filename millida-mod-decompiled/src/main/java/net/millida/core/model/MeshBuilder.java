@@ -14,6 +14,10 @@ import net.millida.core.model.GeometryModel;
 import net.millida.core.model.MeshBone;
 import net.millida.core.model.MeshQuad;
 import net.millida.core.model.PlayerAnchor;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MeshBuilder {
     public static final float BODY_HEIGHT = 24.0f;
@@ -119,7 +123,7 @@ public final class MeshBuilder {
      * WARNING - void declaration
      */
     static void addCube(List<MeshQuad> quads, GeometryCube cube, GeometryBone bone, float[] bonePivot, float textureWidth, float textureHeight, float extraInflate) {
-        void var17_19;
+        int var17_19 = 0;
         boolean mirror;
         float inflate = MeshBuilder.cubeInflate(cube.inflate(), extraInflate);
         float x0 = cube.originX() - inflate;
@@ -140,7 +144,7 @@ public final class MeshBuilder {
         while (var17_19 < 2) {
             for (int yi = 0; yi < 2; ++yi) {
                 for (int zi = 0; zi < 2; ++zi) {
-                    corners[index] = new float[]{var17_19 == false ? x0 : x1, yi == 0 ? y0 : y1, zi == 0 ? z0 : z1};
+                    corners[index] = new float[]{var17_19 == 0 ? x0 : x1, yi == 0 ? y0 : y1, zi == 0 ? z0 : z1};
                     ++index;
                 }
             }

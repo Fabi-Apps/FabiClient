@@ -19,6 +19,10 @@ import net.minecraft.class_327;
 import net.minecraft.class_332;
 import net.minecraft.class_4587;
 import org.joml.Matrix3x2fStack;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudTooltipPanel {
     private static final ScreenPaint PAINT = new ScreenPaint();
@@ -40,7 +44,7 @@ public final class HudTooltipPanel {
             return;
         }
         class_332 graphics = (class_332)target;
-        Matrix3x2fStack pose = graphics.method_51448();
+        Object pose = graphics.method_51448();
         if (pose instanceof class_4587) {
             ((class_4587)pose).method_22903();
             ((class_4587)pose).method_46416(0.0f, 0.0f, 350.0f);

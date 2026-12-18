@@ -78,6 +78,7 @@ export interface WorldInstall {
 export interface ServerEntry {
   name: string
   ip: string
+  icon?: string | null
 }
 
 export interface FoundInstance {
@@ -264,6 +265,9 @@ export const pickContentFiles = (kind: string) => invoke<string[]>('pick_content
 
 export const addServer = (profile: string, name: string, ip: string) =>
   invoke<ServerEntry[]>('add_server', { profile, name, ip })
+
+export const editServer = (profile: string, oldIp: string, name: string, ip: string) =>
+  invoke<ServerEntry[]>('edit_server', { profile, oldIp, name, ip })
 
 export const backupWorld = (profile: string, folder: string) =>
   invoke<string>('backup_world', { profile, folder })

@@ -60,7 +60,7 @@ public final class HudColorGrade {
             return;
         }
         class_9909 frame = new class_9909();
-        class_279.class_9961 targets = class_279.class_9961.method_62241((class_2960)MAIN, (class_9925)frame.method_61914("main", (Object)main));
+        class_279.class_9961 targets = class_279.class_9961.method_62241((class_2960)MAIN, (class_9925)frame.method_61914("main", main));
         if (contrastChain != null) {
             contrastChain.method_62234(frame, main.field_1482, main.field_1481, targets);
         }

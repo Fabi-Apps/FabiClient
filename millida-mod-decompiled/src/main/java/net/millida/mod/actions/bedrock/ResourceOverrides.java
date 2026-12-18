@@ -13,6 +13,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.class_1297;
 import net.minecraft.class_1299;
 import net.minecraft.class_2960;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ResourceOverrides {
     private static final Map<class_1299<?>, Provider> GEOMETRY = new ConcurrentHashMap();
@@ -34,7 +37,13 @@ public final class ResourceOverrides {
         if (entity == null) {
             return null;
         }
-        Map<Object, Provider> map2 = prefix.startsWith("geometry") ? GEOMETRY : (map = prefix.startsWith("texture") ? TEXTURE : null);
+        if (prefix.startsWith("geometry")) {
+            map = GEOMETRY;
+        } else if (prefix.startsWith("texture")) {
+            map = TEXTURE;
+        } else {
+            map = null;
+        }
         if (map != null && !map.isEmpty()) {
             Provider p = map.get(entity.method_5864());
             return p == null ? null : p.resolve(entity, key);

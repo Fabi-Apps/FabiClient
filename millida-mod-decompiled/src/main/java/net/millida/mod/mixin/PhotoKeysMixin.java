@@ -20,6 +20,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_304.class})
 public abstract class PhotoKeysMixin {
@@ -29,9 +33,9 @@ public abstract class PhotoKeysMixin {
             return;
         }
         class_315 options = class_310.method_1551().field_1690;
-        PhotoKeysMixin self = this;
+        Object self = this;
         if (self == options.field_1894 || self == options.field_1881 || self == options.field_1913 || self == options.field_1849 || self == options.field_1903 || self == options.field_1832 || self == options.field_1867) {
-            info.setReturnValue((Object)Boolean.FALSE);
+            info.setReturnValue((Boolean)((Object)Boolean.FALSE));
         }
     }
 }

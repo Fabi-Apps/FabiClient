@@ -19,11 +19,15 @@ import net.minecraft.class_155;
 import net.minecraft.class_310;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public abstract class ClientPlatform
 implements Platform {
     private static final Logger LOGGER = LoggerFactory.getLogger((String)"Millida");
-    private final ModLogger logger = new ModLogger(this){
+    private final ModLogger logger = new ModLogger(){
 
         @Override
         public void info(String message) {
@@ -40,7 +44,7 @@ implements Platform {
             LOGGER.debug(message);
         }
     };
-    private final Scheduler scheduler = new ThreadPoolScheduler(this, 6){
+    private final Scheduler scheduler = new ThreadPoolScheduler(6){
 
         @Override
         public void runOnGameThread(Runnable task) {

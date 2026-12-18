@@ -34,6 +34,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
+import net.millida.mod.actions.attachable.Attachables.Frame;
 
 @Mixin(value={Attachables.class}, remap=false)
 public abstract class ElytraCapeMixin {
@@ -56,7 +61,7 @@ public abstract class ElytraCapeMixin {
             }
             if (var11 != null) {
                 FrameResult var15 = new FrameResult(var10.pose(), List.copyOf(var11), var10.scaleX(), var10.scaleY(), var10.scaleZ());
-                var6.setReturnValue((Object)new Attachables.Frame(var7.slot(), var7.javaSlot(), var7.bundle(), var7.runtime(), var15, var7.bindings()));
+                var6.setReturnValue((Frame)((Object)new Attachables.Frame(var7.slot(), var7.javaSlot(), var7.bundle(), var7.runtime(), var15, var7.bindings())));
             }
         }
     }

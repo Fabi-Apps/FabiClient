@@ -40,6 +40,10 @@ import net.minecraft.class_315;
 import net.minecraft.class_437;
 import net.minecraft.class_4667;
 import net.minecraft.class_7172;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class MillidaOptionsScreen
 extends class_4667 {

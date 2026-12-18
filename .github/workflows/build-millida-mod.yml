@@ -1,0 +1,58 @@
+name: Build Millida Mod (decompiled)
+
+# Compila millida-mod-decompiled/src/main (código intermediary-nativo, sin refmap)
+# en un jar de Fabric para Minecraft 1.21.11 y lo sube como artefacto.
+# No publica releases ni descarga jars de terceros: compila solo fuentes locales.
+#
+# El pipeline lo hace millida-mod-decompiled/build-mod.sh:
+#   1. Descarga client.jar vanilla de Mojang (nombres obfuscados)
+#   2. Remapa obfuscated -> intermediary con tiny-remapper (mappings de Fabric)
+#   3. Parchea el jar con ASM: inyecta la interfaz GeoRenderState de GeckoLib 5
+#      en los render states (class_10042/class_10017) y hace pública
+#      class_7172$class_7178 (solo para compilar)
+#   4. Descarga librerías de Mojang + Fabric Loader/API + sponge-mixin + ASM +
+#      jcef-api (org.cef) + JNA + annotations de JetBrains + MixinExtras
+#   5. Compila los stubs de MCEF (solo compilación, no se empaquetan)
+#   6. javac --release 21 -proc:none sobre src/main/java
+#   7. Empaqueta clases + recursos en build/jars/fabiclient-1.21.11-<versión>.jar
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "millida-mod-decompiled/src/main/**"
+      - "millida-mod-decompiled/build-mod.sh"
+      - "millida-mod-decompiled/tools/**"
+      - "millida-mod-decompiled/stubs/**"
+      - ".github/workflows/build-millida-mod.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Compilar el mod
+        working-directory: millida-mod-decompiled
+        run: bash build-mod.sh
+
+      - name: Listar resultado
+        run: ls -lh millida-mod-decompiled/build/jars/
+
+      - name: Subir jar como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabiclient-mod-1.21.11
+          path: millida-mod-decompiled/build/jars/*.jar
+          if-no-files-found: error
+          retention-days: 30

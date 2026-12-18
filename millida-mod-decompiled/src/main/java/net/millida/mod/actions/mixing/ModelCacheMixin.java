@@ -32,7 +32,7 @@ public abstract class ModelCacheMixin {
     @Inject(method={"getModel"}, at={@At(value="HEAD")}, cancellable=true)
     private void actions$missingPackModel(class_2960 file, CallbackInfoReturnable<BakedGeoModel> cir) {
         if ("ans".equals(file.method_12836()) && !this.cache().containsKey(file)) {
-            cir.setReturnValue((Object)Geo.MISSING);
+            cir.setReturnValue((BakedGeoModel)((Object)Geo.MISSING));
         }
     }
 }

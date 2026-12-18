@@ -30,6 +30,10 @@ import net.millida.core.mods.ModManager;
 import net.millida.core.mods.hot.Hotload;
 import net.millida.core.packs.PackCatalog;
 import net.millida.core.sound.UiSounds;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class ModCatalogPane {
     static final String[][] CATEGORIES = new String[][]{{"", "all"}, {"\u043e\u043f\u0442\u0438\u043c\u0438\u0437\u0430\u0446\u0438\u044f", "optimization"}, {"\u0443\u0442\u0438\u043b\u0438\u0442\u044b", "utility"}, {"\u0434\u0435\u043a\u043e\u0440", "decoration"}, {"\u043f\u0440\u0438\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f", "adventure"}, {"\u043c\u0435\u0445\u0430\u043d\u0438\u043a\u0430", "mechanics"}, {"\u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0438", "library"}};
@@ -429,7 +433,7 @@ final class ModCatalogPane {
         float bodyTop = top + bh + look.u(18.0f);
         float leftW = Math.min(look.u(720.0f), width * 0.6f);
         float galleryH = Math.min(leftW * 9.0f / 16.0f, bottom - bodyTop);
-        List<Object> gallery = known != null && !known.gallery.isEmpty() ? known.gallery : (entry.cover == null ? Collections.emptyList() : Collections.singletonList(entry.cover));
+        List<String> gallery = known != null && !known.gallery.isEmpty() ? known.gallery : (entry.cover == null ? Collections.<String>emptyList() : Collections.singletonList(entry.cover));
         int count = gallery.size();
         if (this.picture >= count) {
             this.picture = 0;

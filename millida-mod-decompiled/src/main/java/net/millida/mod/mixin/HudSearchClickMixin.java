@@ -24,7 +24,7 @@ public abstract class HudSearchClickMixin {
     @Inject(method={"method_25402"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private void millida$click(class_11909 event, boolean doubleClick, CallbackInfoReturnable<Boolean> info) {
         if (HudSlotLook.click(event.comp_4798(), event.comp_4799(), event.method_74245())) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 }

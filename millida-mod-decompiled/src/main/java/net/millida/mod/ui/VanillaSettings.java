@@ -87,6 +87,9 @@ import net.minecraft.class_6599;
 import net.minecraft.class_7743;
 import net.minecraft.class_7842;
 import net.minecraft.class_7919;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
 
 public final class VanillaSettings {
     public static final boolean ENABLED = true;
@@ -148,7 +151,8 @@ public final class VanillaSettings {
                         client.method_1507((class_437)new SettingsSearchScreen(screen, client.field_1690, (String)text));
                     }
                 });
-                for (class_339 widget : buttons) {
+                for (Object widgetIter : (buttons)) {
+                    class_339 widget = (class_339)widgetIter;
                     if (!(widget instanceof class_7842) || widget.method_46427() >= 26) continue;
                     widget.field_22764 = false;
                 }
@@ -286,15 +290,16 @@ public final class VanillaSettings {
         if (cells.size() < 2) {
             return spots;
         }
-        cells.sort((a, b) -> a.method_46427() != b.method_46427() ? Integer.compare(a.method_46427(), b.method_46427()) : Integer.compare(a.method_46426(), b.method_46426()));
+        cells.sort((class_339 a, class_339 b) -> a.method_46427() != b.method_46427() ? Integer.compare(a.method_46427(), b.method_46427()) : Integer.compare(a.method_46426(), b.method_46426()));
         int left = Integer.MAX_VALUE;
         int right = Integer.MIN_VALUE;
-        for (Object cell : cells) {
+        for (class_339 cell : cells) {
             left = Math.min(left, cell.method_46426());
             right = Math.max(right, cell.method_46426());
         }
         int pitch = 24;
-        for (class_339 class_3392 : cells) {
+        for (Object class_3392Iter : cells) {
+            class_339 class_3392 = (class_339)class_3392Iter;
             if (class_3392.method_46427() <= ((class_339)cells.get(0)).method_46427()) continue;
             pitch = class_3392.method_46427() - ((class_339)cells.get(0)).method_46427();
             break;
@@ -312,7 +317,8 @@ public final class VanillaSettings {
         if (rows > 0 && (rows - 1) * pitch + n > room) {
             int gap = Math.min(pitch - n, 2);
             int fitted = Math.max(14, Math.min(n, (room - (rows - 1) * gap) / rows));
-            for (class_339 class_3393 : cells) {
+            for (Object class_3393Iter : cells) {
+                class_339 class_3393 = (class_339)class_3393Iter;
                 class_3393.method_53533(fitted);
             }
             pitch = fitted + gap;

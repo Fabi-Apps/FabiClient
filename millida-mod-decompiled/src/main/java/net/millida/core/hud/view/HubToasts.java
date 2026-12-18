@@ -17,6 +17,10 @@ import net.millida.core.hud.view.HubFrame;
 import net.millida.core.hud.view.MenuLook;
 import net.millida.core.i18n.Lang;
 import net.millida.core.sound.UiSounds;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HubToasts {
     public static final long TTL_MILLIS = 7000L;
@@ -68,8 +72,8 @@ public final class HubToasts {
                 UiSounds.notice();
             }
         }
-        ArrayList<String> heads = nicks == null ? Collections.emptyList() : new ArrayList<String>(nicks.subList(0, Math.min(3, nicks.size())));
-        ArrayList<Action> buttons = actions == null ? Collections.emptyList() : new ArrayList<Action>(Arrays.asList(actions));
+        ArrayList<String> heads = nicks == null ? new ArrayList<String>() : new ArrayList<String>(nicks.subList(0, Math.min(3, nicks.size())));
+        ArrayList<Action> buttons = actions == null ? new ArrayList<Action>() : new ArrayList<Action>(Arrays.asList(actions));
         List<Card> list = CARDS;
         synchronized (list) {
             CARDS.add(new Card(shown, title, text, icon, heads, Math.max(1000L, ttlMillis), open, buttons, System.currentTimeMillis()));

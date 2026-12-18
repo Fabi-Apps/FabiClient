@@ -18,6 +18,10 @@ import net.millida.core.hud.visual.fx.FxScene;
 import net.millida.core.i18n.Lang;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudSettings {
     public static final int VERSION = 1;
@@ -450,7 +454,7 @@ public final class HudSettings {
         if (!this.icons.isEmpty()) {
             out.append(",\"profileIcons\":{");
             boolean firstIcon = true;
-            for (Map.Entry<String, Object> entry : this.icons.entrySet()) {
+            for (Map.Entry<String, String> entry : this.icons.entrySet()) {
                 if (!this.profiles.containsKey(entry.getKey())) continue;
                 if (!firstIcon) {
                     out.append(',');
@@ -462,7 +466,7 @@ public final class HudSettings {
         }
         out.append(",\"profiles\":{");
         boolean firstProfile = true;
-        for (Map.Entry<String, Object> entry : this.profiles.entrySet()) {
+        for (Map.Entry<String, Profile> entry : this.profiles.entrySet()) {
             if (!firstProfile) {
                 out.append(',');
             }

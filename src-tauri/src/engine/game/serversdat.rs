@@ -16,6 +16,25 @@ impl ServerRecord {
     pub fn new(name: &str, ip: &str) -> Self {
         Self { name: name.to_string(), ip: ip.to_string(), extra: vec![] }
     }
+
+    /// Reads the cached base64 PNG `icon` tag from raw NBT `extra`, if present.
+    pub fn icon(&self) -> Option<String> {
+        let mut r = Reader { b: &self.extra, i: 0, depth: 0 };
+        while r.i < r.b.len() {
+            let id = r.u8()?;
+            if id == 0 { break; }
+            let key = r.str()?;
+            if id == 8 {
+                let val = r.str()?;
+                if key == "icon" && !val.is_empty() {
+                    return Some(val);
+                }
+            } else {
+                r.skip(id)?;
+            }
+        }
+        None
+    }
 }
 
 pub fn read_servers(b: &[u8]) -> Vec<ServerRecord> {

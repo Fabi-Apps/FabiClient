@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class HubMcefDragMixin {
     @Inject(method={"startDragging"}, at={@At(value="HEAD")}, cancellable=true, require=0, remap=false)
     private void millida$startDragging(CefBrowser browser, CefDragData data, int mask, int x, int y, CallbackInfoReturnable<Boolean> result) {
-        result.setReturnValue((Object)McefDrags.started(browser, data, mask));
+        result.setReturnValue((Boolean)((Object)McefDrags.started(browser, data, mask)));
     }
 
     @Inject(method={"updateDragCursor"}, at={@At(value="HEAD")}, require=0, remap=false)

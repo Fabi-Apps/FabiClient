@@ -20,6 +20,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_640.class})
 public abstract class PlayerInfoMixin {
@@ -32,10 +36,10 @@ public abstract class PlayerInfoMixin {
         if (vanilla == null) {
             return;
         }
-        GameProfile profile = ((class_640)this).method_2966();
+        GameProfile profile = ((class_640)(Object)this).method_2966();
         class_8685 patched = Millida.skins().apply(profile, vanilla);
         if (patched != vanilla) {
-            info.setReturnValue((Object)patched);
+            info.setReturnValue((class_8685)((Object)patched));
         }
     }
 }

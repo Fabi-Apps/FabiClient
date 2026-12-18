@@ -99,6 +99,10 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class PlayerRenderer
 extends ReplacedMobRenderer<class_1657> {
@@ -173,17 +177,16 @@ extends ReplacedMobRenderer<class_1657> {
     public void submit(class_10042 state, class_4587 poseStack, class_11659 renderTasks, class_12075 camera) {
         float fade;
         if (state instanceof PlayerRenderState) {
-            PlayerRenderState ps = (PlayerRenderState)state;
-            v0 = ps.cameraFade;
+            fade = ((PlayerRenderState)state).cameraFade;
         } else {
-            v0 = fade = 1.0f;
+            fade = 1.0f;
         }
         if (fade >= 1.0f) {
-            super.method_3936((class_10017)state, poseStack, renderTasks, camera);
+            super.method_3936((class_10042)((class_10017)state), poseStack, renderTasks, camera);
         } else {
             float previous = LayerSubmitter.fade(fade);
             try {
-                super.method_3936((class_10017)state, poseStack, renderTasks, camera);
+                super.method_3936((class_10042)((class_10017)state), poseStack, renderTasks, camera);
             }
             finally {
                 LayerSubmitter.fade(previous);

@@ -84,6 +84,10 @@ import net.minecraft.class_7924;
 import net.minecraft.class_8836;
 import net.minecraft.class_9817;
 import software.bernie.geckolib.util.ClientUtil;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class BedrockQueries {
     public static String graphicsMode = "fancy";
@@ -449,10 +453,10 @@ public final class BedrockQueries {
     }
 
     private static boolean typeMatches(class_1297 vehicle, String bedrockId) {
-        Object id;
-        class_2960 key = class_7923.field_41177.method_10221((Object)vehicle.method_5864());
+        String id = bedrockId.contains(":") ? bedrockId : "minecraft:" + bedrockId;
+        class_2960 key = class_7923.field_41177.method_10221((class_1299<?>)((Object)vehicle.method_5864()));
         String path = key.method_12832();
-        return switch (id = bedrockId.contains(":") ? bedrockId : "minecraft:" + bedrockId) {
+        return switch (id) {
             case "minecraft:boat" -> {
                 if ((path.endsWith("_boat") || path.endsWith("_raft")) && !path.contains("chest")) {
                     yield true;

@@ -22,6 +22,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
 
 @Mixin(value={class_357.class})
 public abstract class MenuSliderMixin {
@@ -30,7 +33,7 @@ public abstract class MenuSliderMixin {
 
     @Inject(method={"method_48579(Lnet/minecraft/class_332;IIF)V"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private void millida$plate(class_332 graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
-        if (MenuStyleDraw.slider((class_339)this, graphics, this.field_22753)) {
+        if (MenuStyleDraw.slider((class_339)(Object)this, graphics, this.field_22753)) {
             info.cancel();
         }
     }

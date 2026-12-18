@@ -19,6 +19,10 @@ import net.minecraft.class_310;
 import net.minecraft.class_3414;
 import net.minecraft.class_5195;
 import net.minecraft.class_6880;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class MenuMusic {
     private static class_5195 track;
@@ -33,7 +37,7 @@ public final class MenuMusic {
     private static class_5195 track() {
         if (track == null) {
             class_3414 event = class_3414.method_47908((class_2960)Compat.id("millida", "music.menu"));
-            track = new class_5195(class_6880.method_40223((Object)event), 20, 600, true);
+            track = new class_5195(class_6880.method_40223(event), 20, 600, true);
         }
         return track;
     }

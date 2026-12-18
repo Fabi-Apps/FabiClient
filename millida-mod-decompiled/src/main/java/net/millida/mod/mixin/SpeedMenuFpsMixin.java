@@ -35,7 +35,7 @@ abstract class SpeedMenuFpsMixin {
         int vanilla = info.getReturnValueI();
         int limit = IdleWindow.menuFrameLimit(vanilla, resting = client.field_1687 != null && (client.field_1755 instanceof class_465 || client.field_1755 instanceof class_433));
         if (limit != vanilla) {
-            info.setReturnValue((Object)limit);
+            info.setReturnValue((Integer)((Object)limit));
         }
     }
 }

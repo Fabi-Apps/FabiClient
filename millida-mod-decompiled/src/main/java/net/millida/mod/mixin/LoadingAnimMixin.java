@@ -130,7 +130,7 @@ public abstract class LoadingAnimMixin {
     private void millida$holdFadeOut(CallbackInfoReturnable<Boolean> info) {
         LoadingAnimation animation = this.millida$animation;
         if (animation != null && info.getReturnValueZ() && animation.holdsFadeOut()) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 }

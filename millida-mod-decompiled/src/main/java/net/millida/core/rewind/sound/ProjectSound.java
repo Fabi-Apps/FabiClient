@@ -16,7 +16,7 @@ import net.millida.core.rewind.sound.MusicBank;
 import net.millida.core.rewind.sound.SoundBank;
 import net.millida.core.rewind.sound.SoundMix;
 
-public final class ProjectSound {
+public final class ProjectSound implements AutoCloseable {
     public static final int RATE = 48000;
     static final long FADE_MILLIS = 600L;
     static final long MUSIC_FADE_MILLIS = 1500L;
@@ -260,5 +260,9 @@ public final class ProjectSound {
             }
         }
     }
+    @Override
+    public void close() {
+    }
+
 }
 

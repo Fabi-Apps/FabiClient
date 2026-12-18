@@ -26,7 +26,7 @@ public abstract class HudStreamerObjectiveMixin {
         class_2561 title = (class_2561)cir.getReturnValue();
         class_2561 masked = HudStreamerText.sidebarLine(title);
         if (masked != title) {
-            cir.setReturnValue((Object)masked);
+            cir.setReturnValue((class_2561)((Object)masked));
         }
     }
 }

@@ -22,7 +22,7 @@ public abstract class ArmorStandHurtMixin {
     @Inject(method={"lambda$armorStand$0"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private static void actions$hurtDir(class_1531 var0, CallbackInfoReturnable<Double> var1) {
         if (!"false".equals(System.getProperty("ans.standWiggle", "true"))) {
-            var1.setReturnValue((Object)ArmorStandHurt.direction(var0));
+            var1.setReturnValue((Double)((Object)ArmorStandHurt.direction(var0)));
         }
     }
 }

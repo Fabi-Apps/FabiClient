@@ -34,7 +34,7 @@ public abstract class FpParticlesOnMixin {
     @Inject(method={"particlesOn"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private void actions$fp(CallbackInfoReturnable<Boolean> var1) {
         if (!(var1.getReturnValueZ() || "false".equals(System.getProperty("ans.fpParticles", "true")) || this.ui || this.ctx.attachable == null || !this.ctx.attachable.firstPerson() || this.bundle.particles.isEmpty())) {
-            var1.setReturnValue((Object)true);
+            var1.setReturnValue((Boolean)((Object)true));
         }
     }
 }

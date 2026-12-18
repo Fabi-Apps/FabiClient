@@ -38,6 +38,9 @@ import net.minecraft.class_6880;
 import net.minecraft.class_7923;
 import net.minecraft.class_9069;
 import net.minecraft.class_9334;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class PetMobs {
     private static final List<String> WOLF_VARIANTS = List.of("pale", "ashen", "black", "chestnut", "rusty", "snowy", "spotted", "striped", "woods");
@@ -91,7 +94,8 @@ public final class PetMobs {
         AnimatedMob.builder(EntityTypes.MULE).register();
         AnimatedMob.builder(EntityTypes.SKELETON_HORSE).register();
         AnimatedMob.builder(EntityTypes.ZOMBIE_HORSE).register();
-        for (class_1299<class_1507> type : List.of(EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.MULE, EntityTypes.SKELETON_HORSE, EntityTypes.ZOMBIE_HORSE)) {
+        for (Object typeIter : (List.of(EntityTypes.HORSE, EntityTypes.DONKEY, EntityTypes.MULE, EntityTypes.SKELETON_HORSE, EntityTypes.ZOMBIE_HORSE))) {
+            class_1299<class_1507> type = (class_1299<class_1507>)typeIter;
             EngineVariables.registerFor(type, "armor_texture_slot", PetMobs::horseArmorSlot);
             EngineVariables.registerForPartial(type, "stand_anim", (h, pt) -> h.method_6767(pt));
             EngineVariables.registerFor(type, "shake_tail", h -> h.field_6957 > 0 ? 1.0 : 0.0);
@@ -119,13 +123,13 @@ public final class PetMobs {
 
     private static void panda() {
         AnimatedMob.builder(EntityTypes.PANDA).query("variant", p -> p.method_6554().ordinal()).query("is_eating", p -> p.method_6527() ? 1.0 : 0.0).query("roll_counter", p -> p.field_6767).query("sneeze_counter", p -> p.method_6532()).register();
-        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "sit_amount", PetMobs.partial((p, pt) -> p.method_6534(pt.floatValue())));
-        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "lie_amount", PetMobs.partial((p, pt) -> p.method_6555(pt.floatValue())));
+        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "sit_amount", PetMobs.partial((p, pt) -> ((class_1440)p).method_6534(pt.floatValue())));
+        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "lie_amount", PetMobs.partial((p, pt) -> ((class_1440)p).method_6555(pt.floatValue())));
     }
 
     private static void polarBear() {
         AnimatedMob.builder(EntityTypes.POLAR_BEAR).register();
-        MolangQueries.registerFactoryFor(EntityTypes.POLAR_BEAR, "standing_scale", PetMobs.partial((b, pt) -> b.method_6601(pt.floatValue())));
+        MolangQueries.registerFactoryFor(EntityTypes.POLAR_BEAR, "standing_scale", PetMobs.partial((b, pt) -> ((class_1456)b).method_6601(pt.floatValue())));
     }
 
     private static void armadillo() {
@@ -165,7 +169,7 @@ public final class PetMobs {
         if (body.method_7960()) {
             return 0.0;
         }
-        return switch (var2 = class_7923.field_41178.method_10221((Object)body.method_7909()).method_12832()) {
+        return switch (var2 = class_7923.field_41178.method_10221((class_1792)((Object)body.method_7909())).method_12832()) {
             case "leather_horse_armor" -> 1;
             case "iron_horse_armor" -> 2;
             case "golden_horse_armor" -> 3;
@@ -181,7 +185,7 @@ public final class PetMobs {
         if (body.method_7960()) {
             return 0.0;
         }
-        String path = class_7923.field_41178.method_10221((Object)body.method_7909()).method_12832();
+        String path = class_7923.field_41178.method_10221((class_1792)((Object)body.method_7909())).method_12832();
         if (!path.endsWith("_carpet")) {
             return 0.0;
         }
@@ -190,7 +194,7 @@ public final class PetMobs {
     }
 
     private static <E extends class_1309> MolangQueries.Factory partial(BiFunction<E, Float, Double> fn) {
-        return var1 -> c -> c.entity == null ? 0.0 : (Double)fn.apply(c.entity, Float.valueOf(c.partialTick));
+        return var1 -> c -> c.entity == null ? 0.0 : (Double)fn.apply((E)c.entity, Float.valueOf(c.partialTick));
     }
 
     private static void saddled(String coat, int size, String saddleAsset) {

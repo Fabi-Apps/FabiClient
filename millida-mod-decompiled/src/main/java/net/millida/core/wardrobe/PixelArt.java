@@ -8,6 +8,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class PixelArt {
     public static final int TEXT = 1;
@@ -45,10 +49,10 @@ public final class PixelArt {
                 char cell = PixelArt.cell(art, x, y);
                 if (cell == '.') {
                     boolean near = !PixelArt.open(PixelArt.cell(art, x - 1, y)) || !PixelArt.open(PixelArt.cell(art, x + 1, y)) || !PixelArt.open(PixelArt.cell(art, x, y - 1)) || !PixelArt.open(PixelArt.cell(art, x, y + 1));
-                    grid[y][x] = near && outline ? 107 : 46;
+                    grid[y][x] = near && outline ? (char)107 : 46;
                     continue;
                 }
-                grid[y][x] = PixelArt.open(cell) ? 46 : (int)cell;
+                grid[y][x] = PixelArt.open(cell) ? 46 : cell;
             }
         }
         ArrayList<Run> out = new ArrayList<Run>();

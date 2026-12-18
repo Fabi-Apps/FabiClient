@@ -52,13 +52,13 @@ public final class EquipmentQueries {
             @Override
             public Object value(MolangContext c) {
                 class_1799 s = EquipmentQueries.stack(c, a, 0);
-                return s.method_7960() ? "" : class_7923.field_41178.method_10221((Object)s.method_7909()).method_12832();
+                return s.method_7960() ? "" : class_7923.field_41178.method_10221((class_1792)((Object)s.method_7909())).method_12832();
             }
         });
         MolangQueries.register("is_item_name_any", a -> c -> {
             class_1799 s = EquipmentQueries.stack(c, a, 0);
             int from = a.length > 2 && !(a[1].value(c) instanceof String) ? 2 : 1;
-            String id = s.method_7960() ? "" : class_7923.field_41178.method_10221((Object)s.method_7909()).toString();
+            String id = s.method_7960() ? "" : class_7923.field_41178.method_10221((class_1792)((Object)s.method_7909())).toString();
             for (int i = from; i < a.length; ++i) {
                 String n = MolangQueries.string(a[i], c);
                 if (!(!n.isEmpty() && !n.equals("minecraft:air") && !n.equals("air") ? !s.method_7960() && ((String)(n.contains(":") ? n : "minecraft:" + n)).equals(id) : s.method_7960())) continue;
@@ -152,7 +152,7 @@ public final class EquipmentQueries {
     }
 
     private static void tier(String bedrock, String prefix) {
-        TAGS.put(bedrock, s -> EquipmentQueries.isTool(s) && class_7923.field_41178.method_10221((Object)s.method_7909()).method_12832().startsWith(prefix));
+        TAGS.put(bedrock, s -> EquipmentQueries.isTool(s) && class_7923.field_41178.method_10221((class_1792)((Object)s.method_7909())).method_12832().startsWith(prefix));
     }
 
     private static boolean isTool(class_1799 s) {
@@ -184,7 +184,7 @@ public final class EquipmentQueries {
         TAGS.put("minecraft:is_tool", EquipmentQueries::isTool);
         TAGS.put("minecraft:is_food", s -> s.method_57826(class_9334.field_50075));
         TAGS.put("minecraft:is_armor", s -> s.method_31573(class_3489.field_48297) || s.method_31573(class_3489.field_48296) || s.method_31573(class_3489.field_48295) || s.method_31573(class_3489.field_48294));
-        TAGS.put("minecraft:nautilus_armor", s -> class_7923.field_41178.method_10221((Object)s.method_7909()).method_12832().endsWith("_nautilus_armor"));
+        TAGS.put("minecraft:nautilus_armor", s -> class_7923.field_41178.method_10221((class_1792)((Object)s.method_7909())).method_12832().endsWith("_nautilus_armor"));
         EquipmentQueries.tier("minecraft:wooden_tier", "wooden_");
         EquipmentQueries.tier("minecraft:stone_tier", "stone_");
         EquipmentQueries.tier("minecraft:copper_tier", "copper_");

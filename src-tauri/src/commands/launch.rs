@@ -123,6 +123,9 @@ pub fn list_servers(profile: String) -> Vec<engine::ServerEntry> { engine::list_
 pub fn add_server(profile: String, name: String, ip: String) -> Vec<engine::ServerEntry> { engine::add_server(&profile, name, ip) }
 
 #[tauri::command(async)]
+pub fn edit_server(profile: String, old_ip: String, name: String, ip: String) -> Vec<engine::ServerEntry> { engine::edit_server(&profile, old_ip, name, ip) }
+
+#[tauri::command(async)]
 pub fn remove_server(profile: String, ip: String) -> Vec<engine::ServerEntry> { engine::remove_server(&profile, &ip) }
 
 #[tauri::command(async)]

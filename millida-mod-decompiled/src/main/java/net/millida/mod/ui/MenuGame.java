@@ -149,7 +149,7 @@ implements MenuHost {
                     case "skin" -> new class_440(parent, game.field_1690);
                     case "online" -> new class_6777(parent, game.field_1690);
                     case "packs" -> new class_5375(game.method_1520(), repository -> {
-                        game2.field_1690.method_49598(repository);
+                        game.field_1690.method_49598(repository);
                         game.method_1507(parent);
                     }, game.method_1479(), (class_2561)class_2561.method_43471((String)"resourcePack.title"));
                     default -> new class_429(parent, game.field_1690);
@@ -216,7 +216,7 @@ implements MenuHost {
     public void fov(int degrees) {
         class_310 game = MenuGame.client();
         if ((Integer)game.field_1690.method_41808().method_41753() != degrees) {
-            game.field_1690.method_41808().method_41748((Object)degrees);
+            game.field_1690.method_41808().method_41748((Integer)((Object)degrees));
             game.field_1690.method_1640();
         }
     }

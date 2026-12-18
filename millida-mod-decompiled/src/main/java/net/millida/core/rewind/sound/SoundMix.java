@@ -8,6 +8,10 @@ import java.util.List;
 import net.millida.core.rewind.Mov;
 import net.millida.core.rewind.sound.SoundBank;
 import net.millida.core.rewind.sound.SoundLog;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class SoundMix
 implements Mov.Feed {
@@ -22,7 +26,7 @@ implements Mov.Feed {
 
     public SoundMix(SoundLog.Snapshot snapshot, List<long[]> spans) {
         this.snapshot = snapshot;
-        this.spans = (long[][])spans.toArray((T[])new long[0][]);
+        this.spans = (long[][])spans.toArray(new long[0][]);
     }
 
     public boolean silent() {

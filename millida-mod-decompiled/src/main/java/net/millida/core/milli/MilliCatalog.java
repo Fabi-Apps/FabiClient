@@ -105,7 +105,8 @@ public final class MilliCatalog {
         } else if (value instanceof Map) {
             out.append('{');
             boolean first = true;
-            for (Map.Entry entry : new TreeMap((Map)value).entrySet()) {
+            for (Object entryObj : new TreeMap((Map)value).entrySet()) {
+                Map.Entry entry = (Map.Entry)entryObj;
                 if (!first) {
                     out.append(',');
                 }

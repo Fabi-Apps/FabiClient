@@ -30,6 +30,10 @@ import net.minecraft.class_437;
 import net.minecraft.class_5348;
 import net.minecraft.class_9288;
 import net.minecraft.class_9334;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HudTooltips {
     private static final int SLOTS = 27;
@@ -81,7 +85,8 @@ public final class HudTooltips {
         class_310 client = class_310.method_1551();
         List tip = class_437.method_25408((class_310)client, (class_1799)stack);
         int width = 0;
-        for (class_2561 line : tip) {
+        for (Object lineIter : (tip)) {
+            class_2561 line = (class_2561)lineIter;
             width = Math.max(width, client.field_1772.method_27525((class_5348)line));
         }
         ContainerGrid.Layout layout = Tooltips.preview(last, 27, mouseX, mouseY, width, tip.size(), client.method_22683().method_4486(), client.method_22683().method_4502());

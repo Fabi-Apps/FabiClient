@@ -39,6 +39,9 @@ import net.minecraft.class_339;
 import net.minecraft.class_3419;
 import net.minecraft.class_3675;
 import net.minecraft.class_7172;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
 
 final class GameOptions {
     private static final Set<String> VIDEO = new HashSet<String>(Arrays.asList("fov", "renderDistance", "simulationDistance", "framerateLimit", "guiScale", "gamma", "graphicsMode", "ambientOcclusion", "cloudStatus", "particles", "biomeBlendRadius", "entityDistanceScaling", "entityShadows", "bobView", "enableVsync", "fullscreen", "attackIndicator", "mipmapLevels", "maxAnisotropyBit", "improvedTransparency", "menuBackgroundBlurriness", "screenEffectScale", "fovEffectScale", "damageTiltStrength", "inactivityFpsLimit", "cutoutLeaves", "weatherRadius", "vignette", "textureFiltering"));
@@ -65,7 +68,8 @@ final class GameOptions {
                 // empty catch block
             }
         }
-        for (Method method : class_3419.values()) {
+        for (Object methodIter : class_3419.values()) {
+            class_3419 method = (class_3419)methodIter;
             try {
                 rows.add(new Row(game, "sound", "sound." + method.method_14840(), options.method_45578((class_3419)method)));
             }
@@ -73,7 +77,8 @@ final class GameOptions {
                 // empty catch block
             }
         }
-        for (Method method : options.field_1839) {
+        for (Object methodIter : options.field_1839) {
+            class_304 method = (class_304)methodIter;
             rows.add(new KeyRow(game, (class_304)method));
         }
         Collections.sort(rows, new Comparator<OptRow>(){
@@ -160,7 +165,7 @@ final class GameOptions {
         private final class_310 game;
         private final String section;
         private final String id;
-        private final class_7172<Object> option;
+        private final class_7172<?> option;
         private final int min;
         private final int max;
         private final boolean unit;
@@ -283,9 +288,9 @@ final class GameOptions {
             float f = Math.max(0.0f, Math.min(1.0f, fraction));
             Object now = this.option.method_41753();
             if (now instanceof Integer && this.max > this.min) {
-                this.option.method_41748((Object)(this.min + Math.round(f * (float)(this.max - this.min))));
+                ((class_7172)this.option).method_41748((this.min + Math.round(f * (float)(this.max - this.min))));
             } else if (now instanceof Double) {
-                this.option.method_41748((Object)f);
+                ((class_7172)this.option).method_41748(f);
             } else {
                 return;
             }
@@ -297,7 +302,7 @@ final class GameOptions {
         public void click() {
             Object now = this.option.method_41753();
             if (now instanceof Boolean) {
-                this.option.method_41748((Object)((Boolean)now == false ? 1 : 0));
+                ((class_7172)this.option).method_41748(((Boolean)now == false ? 1 : 0));
                 this.game.field_1690.method_1640();
                 this.refresh();
             }

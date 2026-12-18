@@ -25,7 +25,7 @@ public abstract class HudSoundMixin {
     private void millida$volume(class_1113 sound, CallbackInfoReturnable<Float> info) {
         float scale = PlayTweaks.soundVolume(sound.method_4774().method_14840());
         if (scale != 1.0f) {
-            info.setReturnValue((Object)Float.valueOf(info.getReturnValueF() * scale));
+            info.setReturnValue((Float)((Object)Float.valueOf(info.getReturnValueF() * scale)));
         }
     }
 }

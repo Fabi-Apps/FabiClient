@@ -22,13 +22,17 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Pseudo
 @Mixin(targets={"net/minecraft/class_9976"})
 public abstract class HudSnowMixin {
     @Inject(method={"method_62317"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private void millida$precipitation(class_1937 level, class_2338 pos, CallbackInfoReturnable<class_1959.class_1963> info) {
-        info.setReturnValue((Object)HudWorld.precipitation(level, (class_1959.class_1963)info.getReturnValue()));
+        info.setReturnValue((class_1959.class_1963)((Object)HudWorld.precipitation(level, (class_1959.class_1963)info.getReturnValue())));
     }
 }
 

@@ -35,7 +35,7 @@ public abstract class SurfaceSplashMixin {
 
     @Inject(method={"method_5670"}, at={@At(value="TAIL")}, require=0)
     private void actions$surface(CallbackInfo var1) {
-        class_1297 var2 = (class_1297)this;
+        class_1297 var2 = (class_1297)(Object)this;
         if (ANS_ON && ActionsSwitch.live() && var2 instanceof class_1657 && var2.method_73183().method_8608() && !var2.method_7325() && !var2.method_5869() && WaterNear.touching(var2) && var2.method_5799()) {
             class_243 var3 = var2.method_18798();
             double var4 = var3.method_37267();

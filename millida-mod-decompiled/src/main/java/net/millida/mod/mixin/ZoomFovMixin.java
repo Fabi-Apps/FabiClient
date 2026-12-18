@@ -25,7 +25,7 @@ public abstract class ZoomFovMixin {
     @Inject(method={"method_3196"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private void millida$zoom(class_4184 camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> info) {
         if (useFovSetting) {
-            info.setReturnValue((Object)Float.valueOf((float)((double)((Float)info.getReturnValue()).floatValue() * Zoom.client().advance(System.nanoTime()))));
+            info.setReturnValue((Float)((Object)Float.valueOf((float)((double)((Float)info.getReturnValue()).floatValue() * Zoom.client().advance(System.nanoTime())))));
             WaypointHooks.fov(((Float)info.getReturnValue()).floatValue());
         }
     }

@@ -91,6 +91,10 @@ import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.GeoRenderer;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class WolfArmorLayer<E extends class_1309>
 extends GeoRenderLayer<MobAnimatable, E, GeoRenderState> {
@@ -121,7 +125,7 @@ extends GeoRenderLayer<MobAnimatable, E, GeoRenderState> {
             var5 = class_1799.field_8037;
         }
         if (!var5.method_7960() || var3.hasGeckolibData(ARMOR)) {
-            var3.addGeckolibData(ARMOR, (Object)(var5.method_7960() ? class_1799.field_8037 : var5.method_7972()));
+            var3.addGeckolibData(ARMOR, (var5.method_7960() ? class_1799.field_8037 : var5.method_7972()));
         }
     }
 

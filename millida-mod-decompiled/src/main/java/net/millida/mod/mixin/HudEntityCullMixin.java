@@ -60,15 +60,15 @@ public abstract class HudEntityCullMixin {
             KillBodies.client().see(entity.method_5628(), entity.method_23317(), entity.method_23321(), dying.field_6283, entity.method_17682());
         }
         if (Ragdolls.client().hides(entity.method_5628()) || KillBodies.client().hides(entity.method_5628())) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
             return;
         }
         if (PlayTweaks.entityHidden(entity instanceof class_1657, entity.method_5649(x, y, z))) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
             return;
         }
         if (entity instanceof class_8113 && !((class_8113)entity).method_61402() && PlayTweaks.offscreenHologramsCulled() && !frustum.method_23093(HudEntityCullMixin.millida$around(entity))) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 

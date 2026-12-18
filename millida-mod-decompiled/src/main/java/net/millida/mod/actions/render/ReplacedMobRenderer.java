@@ -61,6 +61,10 @@ import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 import software.bernie.geckolib.renderer.base.BoneSnapshots;
 import software.bernie.geckolib.renderer.base.GeoRenderState;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public class ReplacedMobRenderer<E extends class_1309>
 extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10042> {
@@ -73,7 +77,7 @@ extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10042> {
     static final boolean BEDROCK_BED_POSITION;
 
     public ReplacedMobRenderer(class_5617.class_5618 context, AnimatedMob<E> mob, class_5617<E> vanilla) {
-        super(context, (GeoModel)new MobGeoModel(mob), (GeoAnimatable)new MobAnimatable(mob));
+        super(context, (GeoModel)new MobGeoModel(mob), (MobAnimatable)((GeoAnimatable)new MobAnimatable(mob)));
         this.mob = mob;
         this.field_4673 = Float.isNaN(mob.shadowRadius()) ? ReplacedMobRenderer.vanillaShadow(context, vanilla) : mob.shadowRadius();
         this.withRenderLayer(new EquipmentLayer(this, context, MobEquipment.get(mob.type())));
@@ -105,7 +109,7 @@ extends GeoReplacedEntityRenderer<MobAnimatable, E, class_10042> {
                     manager.setAnimatableData(RUNTIME, (Object)runtime);
                 }
                 try {
-                    renderState.addGeckolibData(FrameResult.TICKET, (Object)runtime.tick((class_1297)entity, partialTick, (GeoRenderState)renderState));
+                    renderState.addGeckolibData(FrameResult.TICKET, runtime.tick((class_1297)entity, partialTick, (GeoRenderState)renderState));
                     if (debug) {
                         DEBUG_RUNTIMES.put(entity.method_5628(), runtime);
                     }

@@ -59,14 +59,14 @@ abstract class SpeedEntityMixin {
         int kind = SpeedEntityMixin.millida$kind(entity);
         boolean bl = hologram = entity instanceof class_1531 && (entity.method_5767() || ((class_1531)entity).method_6912()) && entity.method_16914();
         if (kind != 0 && PlayTweaks.lightHidden(kind, hologram, entity.method_5649(x, y, z))) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
             return;
         }
         if (!PlayTweaks.cullsEntity(entity instanceof class_1657) || entity.method_16914() || entity.method_5851() || client.method_27022(entity)) {
             return;
         }
         if (Occlusion.entityHidden(entity, x, y, z)) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 

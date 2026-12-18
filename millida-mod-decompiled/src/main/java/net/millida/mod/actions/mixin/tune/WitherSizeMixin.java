@@ -38,7 +38,7 @@ public abstract class WitherSizeMixin {
     @Inject(method={"correction"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private static void actions$wither(class_1297 var0, CallbackInfoReturnable<Float> var1) {
         if (var0.method_5864() == EntityTypes.WITHER && ANS_SCALE != 1.0f) {
-            var1.setReturnValue((Object)Float.valueOf(var1.getReturnValueF() * ANS_SCALE));
+            var1.setReturnValue((Float)((Object)Float.valueOf(var1.getReturnValueF() * ANS_SCALE)));
         }
     }
 }

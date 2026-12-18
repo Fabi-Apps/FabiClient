@@ -30,6 +30,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_1007.class})
 public abstract class HudArmSleeveMixin {
@@ -44,7 +48,7 @@ public abstract class HudArmSleeveMixin {
     @Inject(method={"method_23205(Lnet/minecraft/class_4587;Lnet/minecraft/class_11659;ILnet/minecraft/class_2960;Lnet/minecraft/class_630;Z)V"}, at={@At(value="TAIL")}, require=0)
     private void millida$wear(class_4587 pose, class_11659 queue, int light, class_2960 skin, class_630 arm, boolean sleeve, CallbackInfo info) {
         if (this.millida$sleeve != null) {
-            boolean right = arm == ((class_591)((class_1007)this).method_4038()).field_3401;
+            boolean right = arm == ((class_591)((class_1007)(Object)this).method_4038()).field_3401;
             this.millida$sleeve.submit(pose, queue, light, arm, right);
         }
     }

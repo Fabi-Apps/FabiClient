@@ -18,6 +18,10 @@ import java.util.zip.ZipFile;
 import net.millida.core.rewind.replay.Blocks;
 import net.millida.core.rewind.replay.ReplayMeta;
 import net.millida.core.rewind.replay.ReplayWriter;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ReplayFile {
     public static final String EXTENSION = ".mrp";
@@ -42,40 +46,34 @@ public final class ReplayFile {
      * Loose catch block
      */
     public static ReplayMeta meta(File file) {
-        ZipEntry entry;
-        ZipFile zip;
-        block8: {
-            zip = null;
+        ZipFile zip = null;
+        try {
             zip = new ZipFile(file);
-            entry = zip.getEntry("meta.json");
-            if (entry != null) break block8;
-            ReplayMeta replayMeta = null;
-            ReplayFile.close(zip);
-            return replayMeta;
-        }
-        InputStream in = zip.getInputStream(entry);
-        ReplayMeta replayMeta = ReplayMeta.parse(new String(Blocks.readAll(in), ReplayWriter.UTF8));
-        in.close();
-        ReplayFile.close(zip);
-        return replayMeta;
-        {
-            catch (Throwable throwable) {
+            ZipEntry entry = zip.getEntry("meta.json");
+            if (entry == null) {
+                return null;
+            }
+            InputStream in = zip.getInputStream(entry);
+            try {
+                return ReplayMeta.parse(new String(Blocks.readAll(in), ReplayWriter.UTF8));
+            }
+            catch (IOException | RuntimeException unreadable) {
+                return null;
+            }
+            finally {
                 try {
-                    try {
-                        in.close();
-                        throw throwable;
-                    }
-                    catch (IOException | RuntimeException unreadable) {
-                        ReplayMeta replayMeta2 = null;
-                        ReplayFile.close(zip);
-                        return replayMeta2;
-                    }
+                    in.close();
                 }
-                catch (Throwable throwable2) {
-                    ReplayFile.close(zip);
-                    throw throwable2;
+                catch (IOException | RuntimeException unreadable) {
+                    // ignorado
                 }
             }
+        }
+        catch (Throwable throwable) {
+            return null;
+        }
+        finally {
+            ReplayFile.close(zip);
         }
     }
 
@@ -84,40 +82,34 @@ public final class ReplayFile {
      * Loose catch block
      */
     public static byte[] thumb(File file) {
-        ZipEntry entry;
-        ZipFile zip;
-        block8: {
-            zip = null;
+        ZipFile zip = null;
+        try {
             zip = new ZipFile(file);
-            entry = zip.getEntry("thumb.jpg");
-            if (entry != null) break block8;
-            byte[] byArray = null;
-            ReplayFile.close(zip);
-            return byArray;
-        }
-        InputStream in = zip.getInputStream(entry);
-        byte[] byArray = Blocks.readAll(in);
-        in.close();
-        ReplayFile.close(zip);
-        return byArray;
-        {
-            catch (Throwable throwable) {
+            ZipEntry entry = zip.getEntry("thumb.jpg");
+            if (entry == null) {
+                return null;
+            }
+            InputStream in = zip.getInputStream(entry);
+            try {
+                return Blocks.readAll(in);
+            }
+            catch (IOException | RuntimeException unreadable) {
+                return null;
+            }
+            finally {
                 try {
-                    try {
-                        in.close();
-                        throw throwable;
-                    }
-                    catch (IOException | RuntimeException unreadable) {
-                        byte[] byArray2 = null;
-                        ReplayFile.close(zip);
-                        return byArray2;
-                    }
+                    in.close();
                 }
-                catch (Throwable throwable2) {
-                    ReplayFile.close(zip);
-                    throw throwable2;
+                catch (IOException | RuntimeException unreadable) {
+                    // ignorado
                 }
             }
+        }
+        catch (Throwable throwable) {
+            return null;
+        }
+        finally {
+            ReplayFile.close(zip);
         }
     }
 
@@ -201,7 +193,7 @@ public final class ReplayFile {
         for (int i = 0; i < timeArray.length; ++i) {
             timeArray[i] = (Long)times.get(i);
         }
-        return new Segment(start, end, snapshot, timeArray, (byte[][])packets.toArray((T[])new byte[0][]));
+        return new Segment(start, end, snapshot, timeArray, (byte[][])packets.toArray(new byte[0][]));
     }
 
     private static void close(ZipFile zip) {

@@ -45,6 +45,10 @@ import org.joml.Quaternionfc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 import org.joml.Vector3f;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class Emitter {
     static final int V_EMITTER_AGE = MolangVars.id("emitter_age");
@@ -565,7 +569,7 @@ public final class Emitter {
                 String id;
                 Vector3d w = this.worldPos(p, new Vector3d());
                 class_2680 bs = f.level.method_8320(class_2338.method_49637((double)w.x, (double)w.y, (double)w.z));
-                String string = id = bs.method_26215() ? "minecraft:air" : class_7923.field_41175.method_10221((Object)bs.method_26204()).toString();
+                String string = id = bs.method_26215() ? "minecraft:air" : class_7923.field_41175.method_10221((class_2248)((Object)bs.method_26204())).toString();
                 if (d.expireInBlocks != null && d.expireInBlocks.contains(id)) {
                     this.kill(p);
                     return;

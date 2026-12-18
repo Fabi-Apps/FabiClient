@@ -25,6 +25,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_437.class})
 public abstract class HudAnimScreenMixin {
@@ -37,8 +41,8 @@ public abstract class HudAnimScreenMixin {
 
     @Inject(method={"method_47413"}, at={@At(value="INVOKE", target="Lnet/minecraft/class_437;method_25394(Lnet/minecraft/class_332;IIF)V")}, require=0)
     private void millida$start(class_332 graphics, int mouseX, int mouseY, float partial, CallbackInfo info) {
-        HudAnimScreenMixin self = this;
-        millida$pushed = self instanceof class_465 && HudMotion.pose(graphics, (float)this.field_22789 / 2.0f, (float)this.field_22790 / 2.0f, GameMotion.screenPose(self));
+        Object self = this;
+        millida$pushed = (self instanceof class_465 )&& HudMotion.pose(graphics, (float)this.field_22789 / 2.0f, (float)this.field_22790 / 2.0f, GameMotion.screenPose(self));
     }
 
     @Inject(method={"method_47413"}, at={@At(value="INVOKE", target="Lnet/minecraft/class_437;method_25394(Lnet/minecraft/class_332;IIF)V", shift=At.Shift.AFTER)}, require=0)

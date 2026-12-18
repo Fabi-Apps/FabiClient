@@ -15,6 +15,10 @@ import net.millida.mod.actions.molang.MolangScope;
 import net.millida.mod.actions.molang.MolangVars;
 import net.millida.mod.actions.molang.Node;
 import net.millida.mod.actions.molang.Nodes;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class MolangParser {
     private final String src;
@@ -327,31 +331,31 @@ final class MolangParser {
      * Could not resolve type clashes
      */
     private Node postfix() {
-        x = this.primary();
+        Node x = this.primary();
         while (true) {
-            block4: {
-                if (this.at("->")) break block4;
-                if (!this.at("[")) {
-                    return x;
-                }
+            if (this.at("->")) {
                 this.next();
-                index = this.expr();
-                this.expect("]");
-                if (!(x instanceof Nodes.Str)) ** GOTO lbl-1000
-                s = (Nodes.Str)x;
-                if (s.s.startsWith("array.")) {
-                    v0 /* !! */  = new Nodes.ArrayIndex(s.s, index);
-                } else lbl-1000:
-                // 2 sources
-
-                {
-                    v0 /* !! */  = new Nodes.Const(0.0);
-                }
-                x = v0 /* !! */ ;
+                x = new Nodes.Arrow(x, this.primary());
                 continue;
             }
+            if (!this.at("[")) {
+                return x;
+            }
             this.next();
-            x = new Nodes.Arrow(x, this.primary());
+            Node index = this.expr();
+            this.expect("]");
+            Node v0;
+            if (x instanceof Nodes.Str) {
+                Nodes.Str s = (Nodes.Str)x;
+                if (s.s.startsWith("array.")) {
+                    v0 = new Nodes.ArrayIndex(s.s, index);
+                } else {
+                    v0 = new Nodes.Const(0.0);
+                }
+            } else {
+                v0 = new Nodes.Const(0.0);
+            }
+            x = v0;
         }
     }
 
@@ -471,70 +475,17 @@ final class MolangParser {
 
     private static Node fold(Node n) {
         boolean constant;
-        Node node = n;
-        Objects.requireNonNull(node);
-        Node node2 = node;
-        int n2 = 0;
-        switch (SwitchBootstraps.typeSwitch("typeSwitch", new Object[]{Nodes.Bin.class, Nodes.Eq.class, Nodes.And.class, Nodes.Or.class, Nodes.Not.class, Nodes.Ternary.class}, (Object)node2, n2)) {
-            case 0: {
-                boolean bl;
-                Nodes.Bin b = (Nodes.Bin)node2;
-                if (b.a.isConstant() && b.b.isConstant() && !b.a.stringy() && !b.b.stringy()) {
-                    bl = true;
-                    break;
-                }
-                bl = false;
-                break;
-            }
-            case 1: {
-                boolean bl;
-                Nodes.Eq e = (Nodes.Eq)node2;
-                if (e.a.isConstant() && e.b.isConstant()) {
-                    bl = true;
-                    break;
-                }
-                bl = false;
-                break;
-            }
-            case 2: {
-                boolean bl;
-                Nodes.And a = (Nodes.And)node2;
-                if (a.a.isConstant() && a.b.isConstant()) {
-                    bl = true;
-                    break;
-                }
-                bl = false;
-                break;
-            }
-            case 3: {
-                boolean bl;
-                Nodes.Or o = (Nodes.Or)node2;
-                if (o.a.isConstant() && o.b.isConstant()) {
-                    bl = true;
-                    break;
-                }
-                bl = false;
-                break;
-            }
-            case 4: {
-                Nodes.Not x = (Nodes.Not)node2;
-                boolean bl = x.x.isConstant();
-                break;
-            }
-            case 5: {
-                boolean bl;
-                Nodes.Ternary t = (Nodes.Ternary)node2;
-                if (t.cond.isConstant() && !t.cond.stringy()) {
-                    bl = true;
-                    break;
-                }
-                bl = false;
-                break;
-            }
-            default: {
-                boolean bl = constant = false;
-            }
-        }
+        Node node2 = n;
+        Objects.requireNonNull(node2);
+        constant = switch (node2) {
+            case Nodes.Bin b -> b.a.isConstant() && b.b.isConstant() && !b.a.stringy() && !b.b.stringy();
+            case Nodes.Eq e -> e.a.isConstant() && e.b.isConstant();
+            case Nodes.And a -> a.a.isConstant() && a.b.isConstant();
+            case Nodes.Or o -> o.a.isConstant() && o.b.isConstant();
+            case Nodes.Not x -> x.x.isConstant();
+            case Nodes.Ternary t -> t.cond.isConstant() && !t.cond.stringy();
+            default -> false;
+        };
         if (!constant) {
             return n;
         }

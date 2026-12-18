@@ -22,7 +22,7 @@ public abstract class HudDropMixin {
     @Inject(method={"method_7290(Z)Z"}, at={@At(value="HEAD")}, cancellable=true, require=0)
     private void millida$lockedSlot(boolean wholeStack, CallbackInfoReturnable<Boolean> info) {
         if (HudAssist.dropLocked(this)) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 }

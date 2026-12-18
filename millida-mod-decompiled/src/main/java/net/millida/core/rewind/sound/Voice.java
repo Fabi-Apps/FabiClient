@@ -13,6 +13,10 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.TargetDataLine;
 import net.millida.core.rewind.Mov;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class Voice {
     public static final int RATE = 48000;
@@ -274,7 +278,7 @@ public final class Voice {
         if (copy.isEmpty()) {
             return null;
         }
-        final long[][] stretches = (long[][])spans.toArray((T[])new long[0][]);
+        final long[][] stretches = (long[][])spans.toArray(new long[0][]);
         return new Mov.Feed(){
             int span;
             long done;

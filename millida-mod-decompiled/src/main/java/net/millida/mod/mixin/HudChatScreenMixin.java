@@ -62,7 +62,7 @@ extends class_437 {
     @Inject(method={"method_25404"}, at={@At(value="HEAD")}, cancellable=true)
     private void millida$tabsKey(class_11908 event, CallbackInfoReturnable<Boolean> info) {
         if (HudChatTabs.key(class_310.method_1551(), this.field_2382, HudChatScreenMixin.millida$tabsAction(event.comp_4795()))) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 
@@ -82,14 +82,14 @@ extends class_437 {
     @Inject(method={"method_25402"}, at={@At(value="HEAD")}, cancellable=true)
     private void millida$press(class_11909 event, boolean doubleClick, CallbackInfoReturnable<Boolean> info) {
         if (HudChatInput.press(event.comp_4798(), event.comp_4799(), event.method_74245())) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 
     @Inject(method={"method_25401"}, at={@At(value="HEAD")}, cancellable=true)
     private void millida$scroll(double x, double y, double horizontal, double vertical, CallbackInfoReturnable<Boolean> info) {
         if (HudChatInput.scroll(x, y, vertical)) {
-            info.setReturnValue((Object)true);
+            info.setReturnValue((Boolean)((Object)true));
         }
     }
 

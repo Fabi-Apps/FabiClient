@@ -19,6 +19,10 @@ import java.util.Locale;
 import java.util.Map;
 import net.millida.mod.actions.molang.Molang;
 import net.millida.mod.actions.molang.MolangExpr;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class BundleParticles {
     public static final BundleParticles EMPTY = new BundleParticles(Map.of(), Map.of());
@@ -78,7 +82,7 @@ public final class BundleParticles {
                     states.computeIfAbsent(key, var0x -> new HashMap()).put((String)s.getKey(), ev);
                 }
             }
-            return anims.isEmpty() && states.isEmpty() ? EMPTY : new BundleParticles(Collections.unmodifiableMap(anims), Collections.unmodifiableMap(states));
+            return anims.isEmpty() && states.isEmpty() ? EMPTY : new BundleParticles((Map)Collections.unmodifiableMap(anims), (Map)Collections.unmodifiableMap(states));
         }
         return EMPTY;
     }

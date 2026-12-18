@@ -22,6 +22,9 @@ import net.millida.mod.actions.render.ReplacedMobRenderer;
 import net.minecraft.class_1297;
 import net.minecraft.class_1299;
 import net.minecraft.class_5617;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class AnimatedMobs {
     private static final Map<class_1299<?>, AnimatedMob<?>> MOBS = new LinkedHashMap();
@@ -31,7 +34,7 @@ public final class AnimatedMobs {
     }
 
     public static synchronized <E extends class_1297> AnimatedMob<E> register(AnimatedMob<E> mob) {
-        AnimatedMob<E> previous = MOBS.put(mob.type(), mob);
+        AnimatedMob<E> previous = (AnimatedMob<E>)((Map)MOBS).put(mob.type(), mob);
         if (previous != null) {
             ActionsCommon.LOGGER.warn("[ans] {} replaces earlier registration {}", mob, previous);
         }
@@ -72,7 +75,7 @@ public final class AnimatedMobs {
     }
 
     private static <E extends class_1297> class_5617<E> vanillaProvider(class_1299<E> type) {
-        return EntityRenderersInvoker.actions$providers().get(type);
+        return (class_5617)EntityRenderersInvoker.actions$providers().get(type);
     }
 }
 

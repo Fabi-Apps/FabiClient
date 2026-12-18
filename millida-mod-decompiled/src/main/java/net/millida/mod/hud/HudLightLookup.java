@@ -24,7 +24,7 @@ public final class HudLightLookup {
         int packed = info.getReturnValueI();
         int lit = DynamicLights.block(packed, pos.method_10263(), pos.method_10264(), pos.method_10260());
         if (lit != packed && !state.method_26216()) {
-            info.setReturnValue((Object)lit);
+            info.setReturnValue((Integer)((Object)lit));
         }
     }
 }

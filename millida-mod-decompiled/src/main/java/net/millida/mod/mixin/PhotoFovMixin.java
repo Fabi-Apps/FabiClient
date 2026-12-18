@@ -25,7 +25,7 @@ public abstract class PhotoFovMixin {
     private void millida$photoFov(class_4184 camera, float partialTick, boolean useFovSetting, CallbackInfoReturnable<Float> info) {
         float fov;
         if (useFovSetting && (fov = PhotoCamera.fov(((Float)info.getReturnValue()).floatValue())) != ((Float)info.getReturnValue()).floatValue()) {
-            info.setReturnValue((Object)Float.valueOf(fov));
+            info.setReturnValue((Float)((Object)Float.valueOf(fov)));
         }
     }
 }

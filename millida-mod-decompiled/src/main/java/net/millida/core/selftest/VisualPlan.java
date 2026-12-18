@@ -49,6 +49,10 @@ import net.millida.core.selftest.SelfTestRun;
 import net.millida.core.selftest.VisualDriver;
 import net.millida.core.social.VoicePhrases;
 import net.millida.core.social.graffiti.SprayActions;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class VisualPlan {
     static final int WINDOW_WIDTH = 960;
@@ -751,11 +755,7 @@ final class VisualPlan {
             private int typed;
             private int next;
             private Map<String, Object> pending;
-            private final HubRun hubRun;
-            {
-                super(name, timeout);
-                this.hubRun = VisualPlan.hub(scenario) ? new HubRun(scenario, problems) : null;
-            }
+            private final HubRun hubRun = VisualPlan.hub(scenario) ? new HubRun(scenario, problems) : null;
 
             @Override
             boolean poll(long now, long since) {

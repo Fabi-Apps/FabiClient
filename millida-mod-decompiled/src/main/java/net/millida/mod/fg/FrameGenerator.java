@@ -54,6 +54,10 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class FrameGenerator {
     private static final int INFO_BYTES = 800;
@@ -523,7 +527,7 @@ public final class FrameGenerator {
                 pass.setUniform("UiMaskInfo", uiMaskInfoBuffer.current());
                 GpuCompat.draw(pass, 3);
             }
-            pass = GpuCompat.pass(encoder, () -> "Millida FG uidilate", uiNearbyView);
+                        GpuCompat.Pass pass = GpuCompat.pass(encoder, () -> "Millida FG uidilate", uiNearbyView);
             try {
                 pass.setPipeline(FgPipelines.UI_DILATE);
                 pass.bindTexture("UiMaskSampler", uiMaskView, nearest);
@@ -567,7 +571,7 @@ public final class FrameGenerator {
                     pass.setUniform("FrameGenInfo", info.current());
                     GpuCompat.draw(pass, 3);
                 }
-                pass = GpuCompat.pass(encoder, () -> "Millida FG framegen", GpuCompat.colorView(out));
+                                pass = GpuCompat.pass(encoder, () -> "Millida FG framegen", GpuCompat.colorView(out));
                 try {
                     pass.setPipeline(voxyCurr != null ? FgPipelines.FRAMEGEN_VOXY : FgPipelines.FRAMEGEN);
                     FrameGenerator.bindVoxy(pass, voxyCurr, voxyPrev, nearest);

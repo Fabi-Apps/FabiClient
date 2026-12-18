@@ -120,7 +120,7 @@ public final class ModList {
             }
             seen.clear();
             while (true) {
-                Entry entry2 = parent = byId.containsKey(parentId) ? (Entry)byId.get(parentId) : (Entry)dummies.get(parentId);
+                Entry entry2 = parent = byId.containsKey(parentId) ? (Entry)byId.get(parentId) : dummies.get(parentId);
                 if (parent == null) {
                     parent = ModList.dummy(entry.mod, parentId);
                     dummies.put(parentId, parent);

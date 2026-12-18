@@ -27,7 +27,7 @@ public abstract class HudDayTimeMixin {
         HudVisuals.timeSeen();
         long chosen = WorldLook.dayTime();
         if (chosen >= 0L) {
-            info.setReturnValue((Object)FeatureLook.withHour((Long)info.getReturnValue(), chosen));
+            info.setReturnValue((Long)((Object)FeatureLook.withHour((Long)info.getReturnValue(), chosen)));
         }
     }
 }

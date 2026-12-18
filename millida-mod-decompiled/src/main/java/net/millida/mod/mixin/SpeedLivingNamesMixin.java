@@ -29,7 +29,7 @@ abstract class SpeedLivingNamesMixin {
     @Inject(method={"method_4055(Lnet/minecraft/class_1309;D)Z"}, at={@At(value="RETURN")}, cancellable=true)
     private void millida$farNames(class_1309 entity, double distanceSquared, CallbackInfoReturnable<Boolean> info) {
         if (info.getReturnValueZ() && !(entity instanceof class_1657) && PlayTweaks.mobNameHidden(distanceSquared)) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 }

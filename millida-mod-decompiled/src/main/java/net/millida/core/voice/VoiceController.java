@@ -608,41 +608,28 @@ public final class VoiceController {
         final String name = world.localPlayerName();
         final VoiceWorld target = world;
         this.lastTicketFetch = this.clock.millis();
-        this.background.execute(new Runnable(){
-
-            @Override
-            public void run() {
-                TicketResult fetched;
-                TicketResult answer = null;
-                try {
-                    answer = VoiceController.this.obtain(expected, target, server, player, name);
-                    fetched = answer == null ? TicketResult.failed(0, null) : answer;
-                }
-                catch (Throwable failed) {
-                    TicketResult fetched2;
-                    try {
-                        VoiceLog.once(VoiceController.REASON_TICKET, failed);
-                        fetched2 = answer == null ? TicketResult.failed(0, null) : answer;
-                    }
-                    catch (Throwable throwable) {
-                        TicketResult fetched3 = answer == null ? TicketResult.failed(0, null) : answer;
-                        VoiceController.this.events.add(new Runnable(){
-                            final /* synthetic */ TicketResult val$fetched;
-                            {
-                                this.val$fetched = ticketResult;
-                            }
-
-                            @Override
-                            public void run() {
-                                VoiceController.this.ticketArrived(expected, this.val$fetched, renewal);
-                            }
-                        });
-                        throw throwable;
-                    }
-                    VoiceController.this.events.add(new /* invalid duplicate definition of identical inner class */);
-                }
-                VoiceController.this.events.add(new /* invalid duplicate definition of identical inner class */);
+        this.background.execute(() -> {
+            TicketResult fetched;
+            TicketResult answer = null;
+            try {
+                answer = VoiceController.this.obtain(expected, target, server, player, name);
+                fetched = answer == null ? TicketResult.failed(0, null) : answer;
             }
+            catch (Throwable failed) {
+                TicketResult fetched2;
+                try {
+                    VoiceLog.once(VoiceController.REASON_TICKET, failed);
+                    fetched2 = answer == null ? TicketResult.failed(0, null) : answer;
+                }
+                catch (Throwable throwable) {
+                    TicketResult fetched3 = answer == null ? TicketResult.failed(0, null) : answer;
+                    VoiceController.this.events.add(() -> VoiceController.this.ticketArrived(expected, fetched3, renewal));
+                    throw throwable;
+                }
+                VoiceController.this.events.add(() -> VoiceController.this.ticketArrived(expected, fetched2, renewal));
+                return;
+            }
+            VoiceController.this.events.add(() -> VoiceController.this.ticketArrived(expected, fetched, renewal));
         });
     }
 

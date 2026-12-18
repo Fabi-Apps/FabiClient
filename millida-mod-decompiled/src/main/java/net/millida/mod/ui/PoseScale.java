@@ -19,9 +19,9 @@ public final class PoseScale {
     }
 
     public static void push(class_332 graphics) {
-        Matrix3x2fStack stack = graphics.method_51448();
+        Object stack = graphics.method_51448();
         if (stack instanceof Matrix3x2fStack) {
-            Matrix3x2fStack matrix = stack;
+            Matrix3x2fStack matrix = (Matrix3x2fStack)stack;
             matrix.pushMatrix();
         } else if (stack instanceof class_4587) {
             class_4587 pose = (class_4587)stack;
@@ -30,9 +30,9 @@ public final class PoseScale {
     }
 
     public static void pop(class_332 graphics) {
-        Matrix3x2fStack stack = graphics.method_51448();
+        Object stack = graphics.method_51448();
         if (stack instanceof Matrix3x2fStack) {
-            Matrix3x2fStack matrix = stack;
+            Matrix3x2fStack matrix = (Matrix3x2fStack)stack;
             matrix.popMatrix();
         } else if (stack instanceof class_4587) {
             class_4587 pose = (class_4587)stack;
@@ -41,9 +41,9 @@ public final class PoseScale {
     }
 
     public static void scale(class_332 graphics, float factor) {
-        Matrix3x2fStack stack = graphics.method_51448();
+        Object stack = graphics.method_51448();
         if (stack instanceof Matrix3x2fStack) {
-            Matrix3x2fStack matrix = stack;
+            Matrix3x2fStack matrix = (Matrix3x2fStack)stack;
             matrix.scale(factor, factor);
         } else if (stack instanceof class_4587) {
             class_4587 pose = (class_4587)stack;
@@ -52,7 +52,7 @@ public final class PoseScale {
     }
 
     public static void lift(class_332 graphics, float depth) {
-        Matrix3x2fStack stack = graphics.method_51448();
+        Object stack = graphics.method_51448();
         if (stack instanceof class_4587) {
             class_4587 pose = (class_4587)stack;
             pose.method_46416(0.0f, 0.0f, depth);
@@ -60,9 +60,9 @@ public final class PoseScale {
     }
 
     public static void translate(class_332 graphics, float x, float y) {
-        Matrix3x2fStack stack = graphics.method_51448();
+        Object stack = graphics.method_51448();
         if (stack instanceof Matrix3x2fStack) {
-            Matrix3x2fStack matrix = stack;
+            Matrix3x2fStack matrix = (Matrix3x2fStack)stack;
             matrix.translate(x, y);
         } else if (stack instanceof class_4587) {
             class_4587 pose = (class_4587)stack;
@@ -75,9 +75,9 @@ public final class PoseScale {
         float moveX;
         float scaleY;
         float scaleX;
-        Matrix3x2fStack stack = graphics.method_51448();
+        Object stack = graphics.method_51448();
         if (stack instanceof Matrix3x2fStack) {
-            Matrix3x2fStack matrix = stack;
+            Matrix3x2fStack matrix = (Matrix3x2fStack)stack;
             scaleX = matrix.m00();
             scaleY = matrix.m11();
             moveX = matrix.m20();
@@ -96,9 +96,9 @@ public final class PoseScale {
     }
 
     public static void flatten(class_332 graphics) {
-        Matrix3x2fStack stack = graphics.method_51448();
+        Object stack = graphics.method_51448();
         if (stack instanceof Matrix3x2fStack) {
-            Matrix3x2fStack matrix = stack;
+            Matrix3x2fStack matrix = (Matrix3x2fStack)stack;
             matrix.identity();
         } else if (stack instanceof class_4587) {
             class_4587 pose = (class_4587)stack;

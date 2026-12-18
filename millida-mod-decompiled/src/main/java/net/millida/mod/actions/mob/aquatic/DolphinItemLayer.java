@@ -44,6 +44,10 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.renderer.base.GeoRenderer;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class DolphinItemLayer<E extends class_1309>
 extends GeoRenderLayer<MobAnimatable, E, class_10042> {
@@ -70,7 +74,7 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
             class_310.method_1551().method_65386().method_65597(state, stack, class_811.field_4318, entity);
         }
         if (!state.method_65606() || renderState.hasGeckolibData(ITEM)) {
-            renderState.addGeckolibData(ITEM, (Object)state);
+            renderState.addGeckolibData(ITEM, state);
         }
     }
 

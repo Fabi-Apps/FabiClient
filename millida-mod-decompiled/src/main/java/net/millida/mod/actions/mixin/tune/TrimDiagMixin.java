@@ -45,7 +45,7 @@ public abstract class TrimDiagMixin {
             actions$last = var5;
             ANS_LOG.info("[ans_trim] {} {} -> {}", new Object[]{var0, var1, var4});
         }
-        var3.setReturnValue((Object)var4);
+        var3.setReturnValue((class_2960)((Object)var4));
     }
 }
 

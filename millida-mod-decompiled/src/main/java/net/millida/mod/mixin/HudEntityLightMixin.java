@@ -31,7 +31,7 @@ public abstract class HudEntityLightMixin {
         int level = info.getReturnValueI();
         int lit = DynamicLights.entity(level, pos.method_10263(), pos.method_10264(), pos.method_10260());
         if (lit != level) {
-            info.setReturnValue((Object)lit);
+            info.setReturnValue((Integer)((Object)lit));
         }
     }
 }

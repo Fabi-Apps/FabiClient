@@ -21,6 +21,10 @@ import net.millida.core.hud.view.Hits;
 import net.millida.core.hud.view.HudMenu;
 import net.millida.core.hud.view.MenuLook;
 import net.millida.core.hud.visual.fx.FxStage;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class EffectCards
 extends HudMenu.ChoiceItem {
@@ -39,9 +43,7 @@ extends HudMenu.ChoiceItem {
     private final HudOption.Choice choice;
 
     EffectCards(HudMenu menu, String label, HudModule module, ModuleState state, HudOption.Choice choice, List<String> labels) {
-        HudMenu hudMenu = menu;
-        Objects.requireNonNull(hudMenu);
-        super(hudMenu, label, labels);
+        menu.super(label, labels);
         this.menu = menu;
         this.module = module;
         this.state = state;

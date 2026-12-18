@@ -10,6 +10,10 @@ import net.millida.core.hud.HudCanvas;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.gfx.Gfx;
 import net.millida.core.hud.gfx.Type;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class PlusMark {
     private static final String[][] GLYPHS = new String[][]{{"P", "####.", "##.##", "##.##", "####.", "##...", "##..."}, {"L", "##...", "##...", "##...", "##...", "#####", "#####"}, {"U", "##.##", "##.##", "##.##", "##.##", "#####", ".###."}, {"S", ".####", "##...", ".###.", "...##", "...##", "####."}, {"D", "####.", "##.##", "##.##", "##.##", "##.##", "####."}, {"I", "##", "##", "##", "##", "##", "##"}, {"A", ".###.", "##.##", "##.##", "#####", "##.##", "##.##"}, {"M", "##...##", "###.###", "#######", "##.#.##", "##...##", "##...##"}, {"O", ".###.", "##.##", "##.##", "##.##", "##.##", ".###."}, {"N", "##..##", "###.##", "######", "##.###", "##..##", "##..##"}};
@@ -101,15 +105,11 @@ public final class PlusMark {
     public static boolean drawPlain(HudCanvas canvas, float x, float y, float height, boolean diamond) {
         int[] argb;
         int w;
-        Object texture = Gfx.texture(canvas, diamond ? "pmark.d" : "pmark.p", w = diamond ? diamondWidth : plusWidth, 9, new Gfx.Source(argb = PlusMark.pixels(diamond)){
-            final /* synthetic */ int[] val$argb;
-            {
-                this.val$argb = nArray;
-            }
-
+        argb = PlusMark.pixels(diamond);
+        Object texture = Gfx.texture(canvas, diamond ? "pmark.d" : "pmark.p", w = diamond ? diamondWidth : plusWidth, 9, new Gfx.Source(){
             @Override
             public int[] pixels() {
-                return this.val$argb;
+                return argb;
             }
         });
         if (texture == null) {

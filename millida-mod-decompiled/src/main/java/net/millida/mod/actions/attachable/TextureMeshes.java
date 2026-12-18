@@ -40,6 +40,10 @@ import software.bernie.geckolib.cache.model.BakedGeoModel;
 import software.bernie.geckolib.cache.model.GeoBone;
 import software.bernie.geckolib.cache.model.cuboid.CuboidGeoBone;
 import software.bernie.geckolib.cache.model.cuboid.GeoCube;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class TextureMeshes {
     private static final boolean ENABLED = !"false".equalsIgnoreCase(System.getProperty("ans.runtimeTextureMeshes"));
@@ -88,7 +92,7 @@ public final class TextureMeshes {
 
     public static synchronized Map<String, GeoCube[]> overrides(BakedGeoModel model, class_2960 modelId, Spec spec, class_2960 texture) {
         String key;
-        Map<String, Object> cached;
+        Map<String, GeoCube[]> cached;
         if (!ENABLED) {
             return Map.of();
         }
@@ -97,7 +101,7 @@ public final class TextureMeshes {
             seenGeneration = generation;
             CACHE.clear();
         }
-        if ((cached = CACHE.get(key = String.valueOf(modelId) + "|" + String.valueOf(texture))) == null) {
+        if ((cached = (Map<String,GeoCube[]>)CACHE.get(key = String.valueOf(modelId) + "|" + String.valueOf(texture))) == null) {
             try {
                 cached = TextureMeshes.build(model, modelId, spec, texture);
             }

@@ -8,6 +8,10 @@ import net.millida.core.hud.visual.fx.FxColor;
 import net.millida.core.hud.visual.fx.FxMesh;
 import net.millida.core.hud.visual.fx.FxSites;
 import net.millida.core.hud.visual.scan.WorldProbe;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class FxFireflies {
     public static final int MAX = 64;
@@ -83,6 +87,7 @@ public final class FxFireflies {
             int spot = FxSites.fireflySpot(probe, FxSites.floor(sx), FxSites.floor(sz), by + 4, by - 5, biome > 1.0f);
             if (spot == -2147483647) continue;
             ++this.live;
+            int i = this.live - 1;
             this.homeX[i] = sx;
             this.homeY[i] = (double)spot + 0.5 + this.random.nextDouble() * 1.3;
             this.homeZ[i] = sz;

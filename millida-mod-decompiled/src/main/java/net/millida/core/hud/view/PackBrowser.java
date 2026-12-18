@@ -34,6 +34,10 @@ import net.millida.core.packs.PackCatalog;
 import net.millida.core.packs.PackInstaller;
 import net.millida.core.packs.PvpLibrary;
 import net.millida.core.sound.UiSounds;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class PackBrowser {
     static final String[][] CATEGORIES = new String[][]{{"", "all"}, {"pvp", "pvp"}, {"\u0432\u0430\u043d\u0438\u043b\u044c\u043d\u044b\u0435", "vanilla"}, {"16x", "x16"}, {"\u043c\u0438\u043d\u0438\u043c\u0430\u043b\u0438\u0437\u043c", "minimal"}, {"\u0440\u0435\u0430\u043b\u0438\u0437\u043c", "realism"}, {"\u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441", "ui"}, {"\u0442\u0435\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435", "themed"}, {"\u043e\u0440\u0443\u0436\u0438\u0435", "weapons"}};
@@ -552,7 +556,7 @@ public final class PackBrowser {
         float bodyTop = top + bh + this.look.u(18.0f);
         float leftW = this.look.u(720.0f);
         float galleryH = leftW * 9.0f / 16.0f;
-        List<Object> list = this.details != null && !this.details.gallery.isEmpty() ? this.details.gallery : (gallery = pack.cover == null ? Collections.emptyList() : Collections.singletonList(pack.cover));
+        List<String> list = this.details != null && !this.details.gallery.isEmpty() ? this.details.gallery : (List<String>)(gallery = pack.cover == null ? Collections.emptyList() : Collections.singletonList(pack.cover));
         if (this.picture >= gallery.size()) {
             this.picture = 0;
         }

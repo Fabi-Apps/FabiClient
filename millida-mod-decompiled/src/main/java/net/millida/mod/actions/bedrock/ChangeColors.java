@@ -12,6 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToIntBiFunction;
 import net.minecraft.class_1297;
 import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class ChangeColors {
     public static final int NONE = -1;
@@ -22,7 +25,7 @@ public final class ChangeColors {
     }
 
     public static <E extends class_1297> void register(class_1299<E> type, ToIntBiFunction<E, Float> provider) {
-        PROVIDERS.put(type, (e, pt) -> provider.applyAsInt((Object)e, (Float)pt));
+        PROVIDERS.put((class_1299<class_1297>)type, (e, pt) -> provider.applyAsInt((E)e, pt));
     }
 
     public static int get(class_1297 entity, float partialTick) {
@@ -31,7 +34,7 @@ public final class ChangeColors {
     }
 
     public static <E extends class_1297> void registerTextureTints(class_1299<E> type, TextureTint<E> provider) {
-        TEXTURE_TINTS.put(type, (e, pt, i) -> provider.argb(e, pt, i));
+        TEXTURE_TINTS.put((class_1299<class_1297>)type, (e, pt, i) -> provider.argb((E)e, pt, i));
     }
 
     public static int textureTint(class_1297 entity, float partialTick, int index) {

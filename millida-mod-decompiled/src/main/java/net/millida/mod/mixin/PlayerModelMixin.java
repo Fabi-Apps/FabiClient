@@ -37,6 +37,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_591.class})
 public abstract class PlayerModelMixin {
@@ -50,11 +54,11 @@ public abstract class PlayerModelMixin {
             ArmorHiding.clear();
             return;
         }
-        class_572 model = (class_572)this;
+        class_572 model = (class_572)(Object)this;
         PlayerModelMixin.millida$rememberHiddenArmor(id);
         this.millida$hideCoveredParts(id, state);
         PlayerModelMixin.millida$hideRegularCape(id, state);
-        HudSkinLayers.hide((class_591)this, state, this.millida$hiddenParts);
+        HudSkinLayers.hide((class_591)(Object)this, state, this.millida$hiddenParts);
         Emotes.controller().movementDetected(id, state.field_53451);
         Emotes.apply(id, "head", model.field_3398);
         Emotes.apply(id, "body", model.field_3391);
@@ -111,7 +115,7 @@ public abstract class PlayerModelMixin {
 
     @Unique
     private class_630 millida$partOf(SkinPart part) {
-        class_591 model = (class_591)this;
+        class_591 model = (class_591)(Object)this;
         switch (part) {
             case HEAD: {
                 return model.field_3398;

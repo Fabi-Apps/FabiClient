@@ -29,7 +29,7 @@ abstract class SpeedMobNamesMixin {
     @Inject(method={"method_3921"}, at={@At(value="RETURN")}, cancellable=true)
     private void millida$farNames(class_1297 entity, double distanceSquared, CallbackInfoReturnable<Boolean> info) {
         if (info.getReturnValueZ() && !(entity instanceof class_1657) && PlayTweaks.mobNameHidden(distanceSquared)) {
-            info.setReturnValue((Object)false);
+            info.setReturnValue((Boolean)((Object)false));
         }
     }
 }

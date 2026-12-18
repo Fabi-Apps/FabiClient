@@ -73,6 +73,10 @@ import net.millida.core.hud.visual.fx.FxStage;
 import net.millida.core.i18n.Lang;
 import net.millida.core.platform.Folders;
 import net.millida.core.sound.UiSounds;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class HudMenu {
     static final String BRAND = "Millida";
@@ -1177,7 +1181,7 @@ final class HudMenu {
             width = Math.max(width, Math.min(240.0f, (float)previewSize[0] * 1.0f) + 16.0f);
         }
         width = Math.min(width, 256.0f);
-        ArrayList lines = description.isEmpty() ? new ArrayList() : HudMenu.wrap(canvas, theme, description, width - 16.0f, 7.5f);
+        ArrayList<String> lines = description.isEmpty() ? new ArrayList<String>() : new ArrayList<String>(HudMenu.wrap(canvas, theme, description, width - 16.0f, 7.5f));
         float previewScale = previewSize == null ? 0.0f : Math.min(1.0f, Math.min((width - 16.0f) / (float)previewSize[0], 72.0f / (float)previewSize[1]));
         float previewHeight = previewSize == null ? 0.0f : (float)previewSize[1] * previewScale + 8.0f;
         float height = 24.8f + (float)lines.size() * 10.5f + 16.0f + previewHeight;
@@ -1190,7 +1194,8 @@ final class HudMenu {
         float ty = y + 7.0f;
         theme.label(canvas, ModuleText.name(module), x + 8.0f, ty, 9.0f, true, theme.textColor());
         ty += 15.8f;
-        for (String line : lines) {
+        for (Object lineIter : lines) {
+            String line = (String)lineIter;
             theme.label(canvas, line, x + 8.0f, ty, 7.5f, false, theme.mutedColor());
             ty += 10.5f;
         }

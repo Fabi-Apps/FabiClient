@@ -20,6 +20,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 @Mixin(value={class_742.class})
 abstract class ReplaySkinMixin {
@@ -28,9 +32,9 @@ abstract class ReplaySkinMixin {
 
     @Inject(method={"method_52814"}, at={@At(value="HEAD")}, cancellable=true)
     private void millida$puppetSkin(CallbackInfoReturnable<class_8685> info) {
-        class_8685 skin = ReplaySession.puppetSkin((class_1297)((class_742)this));
+        class_8685 skin = ReplaySession.puppetSkin((class_1297)((class_742)(Object)this));
         if (skin != null) {
-            info.setReturnValue((Object)skin);
+            info.setReturnValue((class_8685)((Object)skin));
         }
     }
 }

@@ -58,6 +58,10 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.renderer.base.GeoRenderer;
 import software.bernie.geckolib.renderer.base.RenderPassInfo;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class HappyGhastHarnessLayer<E extends class_1309>
 extends GeoRenderLayer<MobAnimatable, E, class_10042> {
@@ -92,9 +96,9 @@ extends GeoRenderLayer<MobAnimatable, E, class_10042> {
             state.field_59979 = entity.method_5782();
             boolean fakeBaby = HappyGhastHarnessLayer.hasName(entity, new String[]{"baby", "Baby", "ghastlet", "Ghastlet", "smiley", "Smiley"});
             float squeeze = fakeBaby ? 0.99375f : 0.93529f;
-            renderState.addGeckolibData(DATA, (Object)new Data(state.field_59978, state, squeeze));
+            renderState.addGeckolibData(DATA, new Data(state.field_59978, state, squeeze));
         } else if (renderState.hasGeckolibData(DATA)) {
-            renderState.addGeckolibData(DATA, (Object)new Data(class_1799.field_8037, new class_11262(), 1.0f));
+            renderState.addGeckolibData(DATA, new Data(class_1799.field_8037, new class_11262(), 1.0f));
         }
     }
 

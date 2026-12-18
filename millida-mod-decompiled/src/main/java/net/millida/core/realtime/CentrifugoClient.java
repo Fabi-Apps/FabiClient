@@ -23,6 +23,10 @@ import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
 import net.millida.core.platform.ModLogger;
 import net.millida.core.realtime.WebSocketClient;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 public final class CentrifugoClient {
     public static final long MIN_BACKOFF_MILLIS = 1000L;
@@ -359,7 +363,7 @@ public final class CentrifugoClient {
             public void answer(JsonValue message, JsonValue error) {
                 boolean unwanted;
                 JsonValue result = message.get("subscribe");
-                Iterator<JsonValue> iterator = CentrifugoClient.this.lock;
+                Iterator<JsonValue> iterator = (Iterator<JsonValue>)CentrifugoClient.this.lock;
                 synchronized (iterator) {
                     if (issued != CentrifugoClient.this.socketGeneration) {
                         return;

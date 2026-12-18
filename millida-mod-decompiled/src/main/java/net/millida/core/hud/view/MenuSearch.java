@@ -18,6 +18,10 @@ import net.millida.core.hud.ModuleText;
 import net.millida.core.hud.view.HudMenu;
 import net.millida.core.i18n.Lang;
 import net.millida.core.text.SearchText;
+import net.minecraft.class_1299;
+import net.minecraft.class_1792;
+import net.minecraft.class_2248;
+import net.minecraft.class_339;
 
 final class MenuSearch {
     static final float MIN_SCORE = 28.0f;
@@ -221,7 +225,7 @@ final class MenuSearch {
         if (variants.isEmpty()) {
             return Collections.emptyList();
         }
-        List<Object> hits = MenuSearch.pass(items, variants, false);
+        List<Hit> hits = MenuSearch.pass(items, variants, false);
         boolean several = false;
         for (Variant each : variants) {
             several |= each.tokens.size() > 1;
@@ -229,7 +233,7 @@ final class MenuSearch {
         if (hits.isEmpty() && several) {
             hits = MenuSearch.pass(items, variants, true);
         }
-        return hits.size() > limit ? new ArrayList<Object>(hits.subList(0, limit)) : hits;
+        return hits.size() > limit ? new ArrayList<Hit>(hits.subList(0, limit)) : hits;
     }
 
     private static List<Hit> pass(List<Item> items, List<Variant> variants, boolean loose) {
@@ -341,7 +345,7 @@ final class MenuSearch {
             }
         }
         if (tabs.contains((Object)HudMenu.Tab.SETTINGS)) {
-            for (Iterator<Object> iterator : SETTINGS) {
+            for (String[] iterator : SETTINGS) {
                 String key = "menu.settings." + iterator[0];
                 String ruText = ru.get(key);
                 if (ruText == null) continue;
