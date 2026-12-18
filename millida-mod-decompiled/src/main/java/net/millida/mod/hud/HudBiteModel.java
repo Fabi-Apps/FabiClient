@@ -33,6 +33,11 @@ implements class_10515<HudBiteDraw.Picture> {
     private HudBiteModel() {
     }
 
+    @Override
+    public void method_65694(HudBiteDraw.Picture picture, class_811 context, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
+        HudBiteDraw.submit(picture, matrices, queue, light, overlay);
+    }
+
     public void submit(HudBiteDraw.Picture picture, class_811 context, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
         HudBiteDraw.submit(picture, matrices, queue, light, overlay);
     }

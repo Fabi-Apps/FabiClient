@@ -32,7 +32,7 @@ import net.minecraft.class_339;
 public abstract class HudSnowLevelMixin {
     @Inject(method={"getPrecipitationAt"}, at={@At(value="RETURN")}, cancellable=true, require=0)
     private void millida$precipitation(class_2338 pos, CallbackInfoReturnable<class_1959.class_1963> info) {
-        info.setReturnValue((class_1959.class_1963)((class_1937)((Object)HudWorld.precipitation((class_1937)(Object)this, (class_1959.class_1963)info.getReturnValue()))));
+        info.setReturnValue(HudWorld.precipitation((class_1937)(Object)this, info.getReturnValue()));
     }
 }
 

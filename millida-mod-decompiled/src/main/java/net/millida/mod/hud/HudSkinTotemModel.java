@@ -33,6 +33,11 @@ implements class_10515<HudSkinTotemDraw.Picture> {
     private HudSkinTotemModel() {
     }
 
+    @Override
+    public void method_65694(HudSkinTotemDraw.Picture picture, class_811 context, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
+        HudSkinTotemDraw.submit(picture, matrices, queue, light, overlay);
+    }
+
     public void submit(HudSkinTotemDraw.Picture picture, class_811 context, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
         HudSkinTotemDraw.submit(picture, matrices, queue, light, overlay);
     }

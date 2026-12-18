@@ -33,6 +33,11 @@ implements class_10515<HudWeaponDraw.Picture> {
     private HudWeaponModel() {
     }
 
+    @Override
+    public void method_65694(HudWeaponDraw.Picture picture, class_811 context, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
+        HudWeaponDraw.submit(picture, matrices, queue, light, overlay);
+    }
+
     public void submit(HudWeaponDraw.Picture picture, class_811 context, class_4587 matrices, class_11659 queue, int light, int overlay, boolean foil, int outline) {
         HudWeaponDraw.submit(picture, matrices, queue, light, overlay);
     }

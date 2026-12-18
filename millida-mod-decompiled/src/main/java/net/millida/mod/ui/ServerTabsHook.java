@@ -342,7 +342,7 @@ public final class ServerTabsHook {
                     made.add((class_4267.class_504)new Tile(this.list, this.screen, servers.method_2982(i), null));
                 }
             }
-            made.addAll((Collection)(lan));
+            made.addAll(lan);
             List<class_4267.class_504> old = this.ours;
             this.list.method_25314(made);
             this.ours = made;

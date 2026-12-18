@@ -12,6 +12,7 @@
 package net.millida.mod.ui;
 
 import java.util.ArrayList;
+import java.util.List;
 import net.millida.core.menu.MenuLang;
 import net.millida.mod.ui.SodiumScreen;
 import net.minecraft.class_2561;

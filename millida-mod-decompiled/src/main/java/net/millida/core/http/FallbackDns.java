@@ -48,7 +48,6 @@ implements FallbackSocket.Lookup {
 
     @Override
     public List<InetAddress> addresses(String rawHost) throws UnknownHostException {
-        List<Object> found;
         String host;
         String string = host = rawHost == null ? "" : UrlGuard.normaliseHost(rawHost);
         if (!FallbackDns.worthAsking(host)) {

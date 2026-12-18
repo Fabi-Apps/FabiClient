@@ -119,7 +119,7 @@ public final class Mc {
     }
 
     public static <R extends class_10017> void renderPass(GeoRenderer renderer, R state, class_4587 pose, class_11659 collector, class_12075 camera, RenderPassInfo.BoneUpdater<R> updater) {
-        ((GeoRenderer<R>)renderer).performRenderPass(state, pose, collector, camera, updater);
+        renderer.performRenderPass(state, pose, collector, camera, updater);
     }
 }
 

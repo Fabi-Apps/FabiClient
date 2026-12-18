@@ -20,6 +20,8 @@ public class MakePublic {
         String inJar = args[0];
         String outJar = args[1];
         String cls = args[2];
+        int dollar = cls.indexOf('$');
+        String outerCls = dollar > 0 ? cls.substring(0, dollar) : null;
         try (ZipFile zf = new ZipFile(inJar);
              ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(outJar))) {
             var en = zf.entries();
@@ -27,7 +29,8 @@ public class MakePublic {
             while (en.hasMoreElements()) {
                 ZipEntry e = en.nextElement();
                 zos.putNextEntry(new ZipEntry(e.getName()));
-                if (e.getName().equals(cls + ".class")) {
+                if (e.getName().equals(cls + ".class") || (outerCls != null && e.getName().equals(outerCls + ".class"))) {
+                    boolean isTarget = e.getName().equals(cls + ".class");
                     byte[] bytes = zf.getInputStream(e).readAllBytes();
                     ClassReader cr = new ClassReader(bytes);
                     ClassWriter cw = new ClassWriter(cr, 0);
@@ -35,12 +38,14 @@ public class MakePublic {
                         @Override
                         public void visit(int version, int access, String name, String signature,
                                           String superName, String[] interfaces) {
-                            super.visit(version, access | Opcodes.ACC_PUBLIC, name, signature, superName, interfaces);
+                            int next = isTarget ? ((access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC) : access;
+                            super.visit(version, next, name, signature, superName, interfaces);
                         }
 
                         @Override
                         public void visitInnerClass(String name, String outerName, String innerName, int access) {
-                            super.visitInnerClass(name, outerName, innerName, access | Opcodes.ACC_PUBLIC);
+                            int next = name.equals(cls) ? ((access & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC) : access;
+                            super.visitInnerClass(name, outerName, innerName, next);
                         }
                     };
                     cr.accept(cv, 0);

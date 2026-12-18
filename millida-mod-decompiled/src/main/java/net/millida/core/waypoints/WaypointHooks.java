@@ -73,26 +73,17 @@ public final class WaypointHooks {
     }
 
     public static synchronized WaypointService start(Path configDir, Executor io) {
-        Path file;
-        WaypointService started;
-        if (service == null && !ExitHooks.add("millida-waypoints-save", new Runnable(started = (service = new WaypointService(WaypointStore.load(file = configDir == null ? null : configDir.resolve(FILE_NAME)), file, io, new HudGate(), new WaypointService.Clock(){
-
-            @Override
-            public long millis() {
-                return System.currentTimeMillis();
-            }
-        }, new Random()))){
-
-            {
-
-            }
-
-            @Override
-            public void run() {
+        if (service == null) {
+            Path file = configDir == null ? null : configDir.resolve(FILE_NAME);
+            WaypointService started = (service = new WaypointService(WaypointStore.load(file), file, io, new HudGate(), new WaypointService.Clock(){
+                @Override
+                public long millis() {
+                    return System.currentTimeMillis();
+                }
+            }, new Random()));
+            if (!ExitHooks.add("millida-waypoints-save", started::saveNow)) {
                 started.saveNow();
             }
-        })) {
-            started.saveNow();
         }
         return service;
     }

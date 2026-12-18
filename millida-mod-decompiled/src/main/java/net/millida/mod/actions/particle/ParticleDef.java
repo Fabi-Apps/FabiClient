@@ -450,7 +450,7 @@ public final class ParticleDef {
     }
 
     private static MolangExpr[] vec(JsonElement e, MolangExpr fill) {
-        Object[] out = new MolangExpr[]{fill, fill, fill};
+        MolangExpr[] out = new MolangExpr[]{fill, fill, fill};
         if (e != null && e.isJsonArray()) {
             JsonArray a = e.getAsJsonArray();
             for (int i = 0; i < 3 && i < a.size(); ++i) {

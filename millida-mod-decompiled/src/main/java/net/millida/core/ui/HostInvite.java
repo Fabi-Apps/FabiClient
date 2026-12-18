@@ -49,7 +49,6 @@ public final class HostInvite {
     }
 
     public static int[] lanButton(int screenWidth, int screenHeight, List<int[]> widgets) {
-        Object widget2;
         int width = Math.min(150, screenWidth - 8);
         if (width < 100) {
             return null;

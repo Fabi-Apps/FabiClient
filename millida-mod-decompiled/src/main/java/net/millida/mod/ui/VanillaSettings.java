@@ -274,7 +274,7 @@ public final class VanillaSettings {
             top = Math.min(top, widget.method_46427());
             bottom = Math.max(bottom, widget.method_46427());
         }
-        ArrayList<Object> cells = new ArrayList<Object>();
+        ArrayList<class_339> cells = new ArrayList<class_339>();
         int topHeight = 20;
         int shift = Math.max(0, 34 - top);
         for (class_339 widget : own) {

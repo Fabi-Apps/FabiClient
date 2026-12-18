@@ -29,6 +29,8 @@ import net.millida.mod.actions.render.BedrockTextures;
 import net.minecraft.class_1299;
 import net.minecraft.class_1304;
 import net.minecraft.class_1309;
+import net.minecraft.class_1440;
+import net.minecraft.class_1456;
 import net.minecraft.class_1493;
 import net.minecraft.class_1507;
 import net.minecraft.class_1767;

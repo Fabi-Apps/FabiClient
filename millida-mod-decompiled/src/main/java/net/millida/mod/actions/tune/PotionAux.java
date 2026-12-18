@@ -19,6 +19,7 @@ import net.minecraft.class_1309;
 import net.minecraft.class_1799;
 import net.minecraft.class_1802;
 import net.minecraft.class_1844;
+import net.minecraft.class_5321;
 import net.minecraft.class_6880;
 import net.minecraft.class_9334;
 import net.minecraft.class_1299;
@@ -45,7 +46,7 @@ public final class PotionAux {
                     class_1844 var6 = (class_1844)var5.method_58694(class_9334.field_49651);
                     int var7 = 0;
                     if (var6 != null && var6.comp_2378().isPresent()) {
-                        String var8 = ((class_6880)var6.comp_2378().get()).method_40230().map(var0xx -> ((class_5321)var0xx).method_29177().method_12832()).orElse("water");
+                        String var8 = ((class_6880<?>)var6.comp_2378().get()).method_40230().map(var0xx -> ((class_5321<?>)var0xx).method_29177().method_12832()).orElse("water");
                         var7 = MAP.getOrDefault(var8, 0);
                     }
                     var2.variables().set(var0, var7);

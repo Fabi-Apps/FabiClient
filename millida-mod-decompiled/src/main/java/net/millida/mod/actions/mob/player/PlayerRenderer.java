@@ -120,7 +120,7 @@ extends ReplacedMobRenderer<class_1657> {
         this.equipmentAssets = context.method_64071();
         this.field_4673 = 0.5f;
         this.withRenderLayer(new PlayerWingsLayer(this, context));
-        this.withRenderLayer(new ShoulderParrotLayer(this, context));
+        this.withRenderLayer((software.bernie.geckolib.renderer.layer.GeoRenderLayer)new ShoulderParrotLayer(this, context));
     }
 
     public class_10042 createRenderState(MobAnimatable animatable, class_1657 entity) {

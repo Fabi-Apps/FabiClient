@@ -410,9 +410,8 @@ public final class AttachableRenderer {
                     ps.method_22909();
                 }
             }
-            for (GeoBone geoCube : bone.children()) {
-            GeoBone boneChild = (GeoBone)geoCubeIter;
-            AttachableRenderer.renderTree(boneChild, ps, base, anchors, meshes, info, out, light, overlay, color);
+            for (GeoBone boneChild : bone.children()) {
+                AttachableRenderer.renderTree(boneChild, ps, base, anchors, meshes, info, out, light, overlay, color);
             }
             ps.method_22909();
         }

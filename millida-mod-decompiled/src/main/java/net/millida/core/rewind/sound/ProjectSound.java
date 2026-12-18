@@ -260,9 +260,6 @@ public final class ProjectSound implements AutoCloseable {
             }
         }
     }
-    @Override
-    public void close() {
-    }
 
 }
 

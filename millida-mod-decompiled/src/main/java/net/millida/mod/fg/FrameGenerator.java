@@ -527,7 +527,7 @@ public final class FrameGenerator {
                 pass.setUniform("UiMaskInfo", uiMaskInfoBuffer.current());
                 GpuCompat.draw(pass, 3);
             }
-                        GpuCompat.Pass pass = GpuCompat.pass(encoder, () -> "Millida FG uidilate", uiNearbyView);
+                        Pass pass = GpuCompat.pass(encoder, () -> "Millida FG uidilate", uiNearbyView);
             try {
                 pass.setPipeline(FgPipelines.UI_DILATE);
                 pass.bindTexture("UiMaskSampler", uiMaskView, nearest);

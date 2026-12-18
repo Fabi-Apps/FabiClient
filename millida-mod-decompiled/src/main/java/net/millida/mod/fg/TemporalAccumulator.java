@@ -175,7 +175,7 @@ public final class TemporalAccumulator {
         accumInfoBuffer.used();
         if (debug) {
             TemporalAccumulator.ensureDebugTarget(outWidth, outHeight);
-                        GpuCompat.Pass pass = GpuCompat.pass(encoder, () -> "Millida FG accumulate debug", debugView);
+                        Pass pass = GpuCompat.pass(encoder, () -> "Millida FG accumulate debug", debugView);
             try {
                 pass.setPipeline(FgPipelines.ACCUMULATE_DEBUG);
                 pass.bindTexture("HistorySampler", readHistory, linear);

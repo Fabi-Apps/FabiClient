@@ -191,7 +191,7 @@ final class GraphicsAuto {
                     entries.add(i + 1, class_353.class_354.method_76260((class_315)game.field_1690, auto, null, (class_4667)screen));
                 }
                 double scroll = list.method_44387();
-                list.method_25314((Collection<class_12142>)(entries));
+                list.method_25314(entries);
                 list.method_44382(scroll);
                 return true;
             }
