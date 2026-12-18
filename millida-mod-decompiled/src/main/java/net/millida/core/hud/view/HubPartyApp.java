@@ -645,7 +645,7 @@ extends HubApp {
         }
         PartyCodec.Share share = self ? null : party.share(member.userId);
         HudSnapshot hudSnapshot = game = self ? HubPartyApp.game() : null;
-        float f = self ? (game != null && game.inWorld ? game.health : -1.0f) : (health = share == null ? -1.0f : share.health);
+        health = self ? (game != null && game.inWorld ? game.health : -1.0f) : share == null ? -1.0f : share.health;
         float max = self ? (game == null ? 20.0f : game.maxHealth) : (share == null ? 20.0f : share.maxHealth);
         float row = y + pad + head + frame.u(8.0f);
         if (health < 0.0f) {

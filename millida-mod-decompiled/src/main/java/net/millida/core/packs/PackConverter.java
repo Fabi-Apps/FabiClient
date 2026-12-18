@@ -171,7 +171,7 @@ public final class PackConverter {
         }
         String tex = path.substring(TEX.length());
         boolean meta = tex.endsWith(".png.mcmeta");
-        String string = meta ? tex.substring(0, tex.length() - ".png.mcmeta".length()) : (name = tex.endsWith(".png") ? tex.substring(0, tex.length() - 4) : null);
+        name = meta ? tex.substring(0, tex.length() - ".png.mcmeta".length()) : tex.endsWith(".png") ? tex.substring(0, tex.length() - 4) : null;
         if (name == null) {
             out.put(path, PackConverter.read(in, entry));
             return out;

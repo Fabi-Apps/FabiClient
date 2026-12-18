@@ -50,7 +50,7 @@ extends HudModule {
         context.theme.modulePlate(context.canvas, 0, 0, width, height, context.style);
         int pad = context.theme.padding();
         HudSnapshot.Item kind = context.game.kinds.get(TOTEM);
-        Object object = kind != null ? kind.stack : (stack = TotemTracker.held(context) ? context.game.offHand.stack : null);
+        stack = kind != null ? kind.stack : TotemTracker.held(context) ? context.game.offHand.stack : null;
         if (!context.canvas.item(stack, pad, pad)) {
             context.text(Lang.tr("hud.totems.letter"), pad + (16 - context.width(Lang.tr("hud.totems.letter"))) / 2, pad + 4);
         }

@@ -69,7 +69,7 @@ public final class FxDust {
             boolean keep;
             double dx = this.x[i] - eyeX;
             double dz = this.z[i] - eyeZ;
-            boolean bl = dx * dx + dz * dz <= reach && (this.ember[i] ? sparksLive < sparks : dustLive < dust) ? true : (keep = false);
+            keep = dx * dx + dz * dz <= reach && (this.ember[i] ? sparksLive < sparks : dustLive < dust) ? true : false;
             if (!keep) {
                 this.life[i] = Math.min(this.life[i], this.age[i] + 1.2f);
                 continue;

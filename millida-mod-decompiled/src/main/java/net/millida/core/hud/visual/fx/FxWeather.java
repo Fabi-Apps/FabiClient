@@ -288,7 +288,7 @@ public final class FxWeather {
         }
         int kind = this.rain > 0.0f ? this.falls : 0;
         boolean bl = storming = kind == 2 && this.season == 1;
-        int n = kind == 1 ? FxWeather.drops(this.rain, this.low) : (kind != 2 ? 0 : (target = storming ? FxWeather.blizzardFlakes(this.rain, this.low) : FxWeather.flakes(this.rain, this.low)));
+        target = kind == 1 ? FxWeather.drops(this.rain, this.low) : (kind != 2 ? 0 : (storming ? FxWeather.blizzardFlakes(this.rain, this.low) : FxWeather.flakes(this.rain, this.low)));
         if (kind != this.drawn || storming != this.blizzard) {
             this.drawn = kind;
             this.blizzard = storming;

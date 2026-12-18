@@ -457,7 +457,7 @@ extends MenuPage {
         float bw = (width - gap * 27.0f) / 28.0f;
         for (int i = 0; i < 28; ++i) {
             int colour;
-            int n = i >= lit ? -15790063 : (i >= 24 ? -1750963 : (colour = i >= 19 ? -10179 : -9649335));
+            colour = i >= lit ? -15790063 : (i >= 24 ? -1750963 : (i >= 19 ? -10179 : -9649335));
             if (i < lit && quiet) {
                 colour = Px.blend(-15197924, colour & 0xFFFFFF | 0x59000000);
             }

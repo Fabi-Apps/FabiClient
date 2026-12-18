@@ -175,7 +175,7 @@ final class MusicView {
             boolean chosen = station.id.equals(this.browsing);
             boolean onAir = player.station() == station && player.active();
             boolean hover = hits.over(48.0f, y, 340.0f, 72.0f);
-            int n = chosen ? -619570672 : (fill = hover ? -433578213 : -871100659);
+            fill = chosen ? -619570672 : hover ? -433578213 : -871100659;
             int ring = chosen ? -1285634483 : (hover ? 1509421546 : 570418376);
             d.plate(48.0f, y, 340.0f, 72.0f, 5.0f, fill, ring, 2.0f, 0x1AFFFFFF, 3.0f, 0x59000000, 4.0f);
             d.plate(60.0f, y + 12.0f, 44.0f, 44.0f, 4.0f, station.tint, 0x4D000000, 2.0f, 0x33FFFFFF, 3.0f, 0x4D000000, 3.0f);
@@ -334,7 +334,7 @@ final class MusicView {
                 int fill;
                 boolean on = track == current;
                 boolean hover = hits.over(x, ry, w, 48.0f);
-                int n = on ? -619570672 : (fill = hover ? -433578213 : -871100659);
+                fill = on ? -619570672 : hover ? -433578213 : -871100659;
                 int ring = on ? -1285634483 : (hover ? 1509421546 : 570418376);
                 d.plate(x, ry, w, 48.0f, 5.0f, fill, ring, 2.0f, 0x14FFFFFF, 2.0f, 0x4D000000, 3.0f);
                 Cover.draw(d.canvas, (x + 8.0f) * d.u, (ry + 8.0f) * d.u, 32.0f * d.u, track.seed(), station.tint);

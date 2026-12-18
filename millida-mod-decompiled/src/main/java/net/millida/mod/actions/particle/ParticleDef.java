@@ -230,7 +230,7 @@ public final class ParticleDef {
             this.direction = ParticleDef.vec(dir, Molang.ZERO);
         } else {
             MolangExpr[] molangExprArray2;
-            int n = dir != null && dir.isJsonPrimitive() && dir.getAsString().equalsIgnoreCase("inwards") ? 1 : (this.directionMode = shape != Shape.POINT && shape != Shape.CUSTOM ? 0 : 2);
+            this.directionMode = dir != null && dir.isJsonPrimitive() && dir.getAsString().equalsIgnoreCase("inwards") ? 1 : shape != Shape.POINT && shape != Shape.CUSTOM ? 0 : 2;
             if (this.directionMode == 2) {
                 MolangExpr[] molangExprArray3 = new MolangExpr[3];
                 molangExprArray3[0] = Molang.ZERO;

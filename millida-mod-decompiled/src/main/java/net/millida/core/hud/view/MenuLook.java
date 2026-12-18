@@ -288,7 +288,7 @@ final class MenuLook {
 
     void plate(HudCanvas canvas, float x, float y, float width, float height, Kind kind, float hover, boolean pressed) {
         int fill;
-        int n = kind == Kind.GREEN ? MenuLook.mix(ACCENT, ACCENT_HOVER, hover) : (fill = kind == Kind.DANGER ? MenuLook.mix(-869658092, -432006627, hover) : MenuLook.mix(-871100659, -433578213, hover));
+        fill = kind == Kind.GREEN ? MenuLook.mix(ACCENT, ACCENT_HOVER, hover) : kind == Kind.DANGER ? MenuLook.mix(-869658092, -432006627, hover) : MenuLook.mix(-871100659, -433578213, hover);
         int ringColor = kind == Kind.GREEN ? 0x4D000000 : (kind == Kind.DANGER ? -1275106466 : MenuLook.mix(570418376, 1509421546, hover));
         Gfx.roundRect(canvas, x, y, width, height, this.u(10.0f), fill);
         Gfx.outline(canvas, x, y, width, height, this.u(10.0f), this.u(1.0f), ringColor);

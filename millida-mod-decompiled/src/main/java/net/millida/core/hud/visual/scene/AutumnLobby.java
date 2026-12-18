@@ -149,7 +149,7 @@ extends Lobby {
                 float away = AutumnLobby.water(x, z);
                 for (y = 0; y <= top; ++y) {
                     String surface;
-                    String string = away < 0.0f ? "minecraft:sand" : (away < 1.2f ? (SceneNoise.unit(x, 2, z) < 0.5f ? "minecraft:gravel" : "minecraft:coarse_dirt") : (surface = AutumnLobby.path(x, z) ? "minecraft:dirt_path" : "minecraft:grass_block"));
+                    surface = away < 0.0f ? "minecraft:sand" : (away < 1.2f ? (SceneNoise.unit(x, 2, z) < 0.5f ? "minecraft:gravel" : "minecraft:coarse_dirt") : (AutumnLobby.path(x, z) ? "minecraft:dirt_path" : "minecraft:grass_block"));
                     b.set(x, y, z, y < top - 5 ? "minecraft:stone" : (y < top - 2 ? "minecraft:dirt" : surface));
                 }
                 for (y = top + 1; y <= 13 && away < 0.0f; ++y) {

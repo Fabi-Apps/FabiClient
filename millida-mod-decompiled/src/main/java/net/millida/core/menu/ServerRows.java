@@ -87,7 +87,7 @@ final class ServerRows {
                 pick.pick(row);
             }
         });
-        int n = selected ? -619570672 : (fill = hover ? -870443245 : -1290531059);
+        fill = selected ? -619570672 : hover ? -870443245 : -1290531059;
         int ring = selected ? (row.room != null ? -1 : -10566067) : (row.source == ServerRow.Source.MILLIDA || row.source == ServerRow.Source.SPONSORED ? -1285634483 : 570418376);
         d.plate(left, y, column, 80.0f, 5.0f, fill, ring, 2.0f, 0xFFFFFFF, 2.0f, 0x4D000000, 4.0f);
         this.tile(d, row, left + 8.0f, y + 8.0f);

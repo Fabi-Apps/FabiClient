@@ -37,8 +37,8 @@ public final class Sight {
         double deltaX = dx == 0.0 ? Double.MAX_VALUE : Math.abs(1.0 / dx);
         double deltaY = dy == 0.0 ? Double.MAX_VALUE : Math.abs(1.0 / dy);
         double d = deltaZ = dz == 0.0 ? Double.MAX_VALUE : Math.abs(1.0 / dz);
-        double d2 = dx == 0.0 ? Double.MAX_VALUE : (nextX = deltaX * (dx > 0.0 ? (double)(x + 1) - fromX : fromX - (double)x));
-        double d3 = dy == 0.0 ? Double.MAX_VALUE : (nextY = deltaY * (dy > 0.0 ? (double)(y + 1) - fromY : fromY - (double)y));
+        nextX = dx == 0.0 ? Double.MAX_VALUE : deltaX * (dx > 0.0 ? (double)(x + 1) - fromX : fromX - (double)x);
+        nextY = dy == 0.0 ? Double.MAX_VALUE : deltaY * (dy > 0.0 ? (double)(y + 1) - fromY : fromY - (double)y);
         double nextZ = dz == 0.0 ? Double.MAX_VALUE : deltaZ * (dz > 0.0 ? (double)(z + 1) - fromZ : fromZ - (double)z);
         for (int visited = 0; visited < 96; ++visited) {
             int kind;

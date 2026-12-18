@@ -459,7 +459,7 @@ public final class Rewind {
             Rewind.pollReplayKeys(keys, glfw, !blocked, replays);
             return;
         }
-        boolean bl = !blocked && keys.down(glfw ? 298 : 67) ? true : (toggle = false);
+        toggle = !blocked && keys.down(glfw ? 298 : 67) ? true : false;
         if (toggle && !comboHeld) {
             if (Rewind.mode() == Mode.GAME) {
                 Rewind.full(!ClipRecorder.get().fullRecording());
@@ -468,17 +468,17 @@ public final class Rewind {
             }
         }
         comboHeld = toggle;
-        boolean bl2 = !blocked && keys.down(glfw ? 296 : 65) ? true : (pause = false);
+        pause = !blocked && keys.down(glfw ? 296 : 65) ? true : false;
         if (pause && !pauseHeld && ClipRecorder.get().fullRecording()) {
             Rewind.pause(!ClipRecorder.get().fullPaused());
         }
         pauseHeld = pause;
-        boolean bl3 = !blocked && keys.down(glfw ? 297 : 66) ? true : (mark = false);
+        mark = !blocked && keys.down(glfw ? 297 : 66) ? true : false;
         if (mark && !markHeld && ClipRecorder.get().fullRecording()) {
             Rewind.marker();
         }
         markHeld = mark;
-        boolean bl4 = !blocked && keys.down(glfw ? 299 : 68) ? true : (save = false);
+        save = !blocked && keys.down(glfw ? 299 : 68) ? true : false;
         if (save && !saveHeld && Rewind.mode() == Mode.GAME) {
             Rewind.save();
         }
@@ -490,22 +490,22 @@ public final class Rewind {
         boolean pause;
         boolean toggle;
         boolean save;
-        boolean bl = free && keys.down(glfw ? 299 : 68) ? true : (save = false);
+        save = free && keys.down(glfw ? 299 : 68) ? true : false;
         if (save && !saveHeld && replays.inWorld()) {
             replays.save(Replays.seconds());
         }
         saveHeld = save;
-        boolean bl2 = free && keys.down(glfw ? 298 : 67) ? true : (toggle = false);
+        toggle = free && keys.down(glfw ? 298 : 67) ? true : false;
         if (toggle && !comboHeld && replays.inWorld()) {
             replays.full(!replays.fullOn());
         }
         comboHeld = toggle;
-        boolean bl3 = free && keys.down(glfw ? 296 : 65) ? true : (pause = false);
+        pause = free && keys.down(glfw ? 296 : 65) ? true : false;
         if (pause && !pauseHeld && replays.fullOn()) {
             replays.pause(!replays.fullPaused());
         }
         pauseHeld = pause;
-        boolean bl4 = free && keys.down(glfw ? 297 : 66) ? true : (mark = false);
+        mark = free && keys.down(glfw ? 297 : 66) ? true : false;
         if (mark && !markHeld) {
             replays.marker();
         }

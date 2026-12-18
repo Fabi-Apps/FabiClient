@@ -1237,7 +1237,7 @@ final class StudioView {
         float inset = look.u(4.0f);
         float tw = w - inset * 2.0f;
         float tth = th - inset;
-        PackCatalog.Picture picture2 = item.replay ? this.page.replayCover(item.file) : (picture = item.clip == null ? null : this.page.cover(item.clip));
+        picture = item.replay ? this.page.replayCover(item.file) : item.clip == null ? null : this.page.cover(item.clip);
         if (picture == null || !this.page.draw(canvas, look, this.page.thumbs, "st:" + item.key(), picture, x + inset, y + inset, tw, tth, look.modern ? look.u(6.0f) : look.u(2.0f))) {
             this.page.block(canvas, look, x + inset, y + inset, tw, tth, -15724268);
         }

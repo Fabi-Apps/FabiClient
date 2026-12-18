@@ -72,7 +72,7 @@ public final class HudSkinTotemDraw {
                 size[1] = HudSkinLayers.SIZE[1];
                 return argb;
             });
-            TotemMesh.Shape shape2 = look == null ? null : (shape = solid ? look.figure : look.flat);
+            shape = look == null ? null : solid ? look.figure : look.flat;
             if (shape == null) {
                 return null;
             }

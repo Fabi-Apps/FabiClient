@@ -238,12 +238,12 @@ public final class Quick {
         for (int code : glfw ? GLFW_ALT : LWJGL_ALT) {
             alt |= keys.down(code);
         }
-        boolean bl = !blocked && alt && keys.down(glfw ? 76 : 38) ? true : (flip = false);
+        flip = !blocked && alt && keys.down(glfw ? 76 : 38) ? true : false;
         if (flip && !flipHeld) {
             Quick.flipLanguage();
         }
         flipHeld = flip;
-        boolean bl2 = !blocked && alt && keys.down(glfw ? 80 : 25) ? true : (sets = false);
+        sets = !blocked && alt && keys.down(glfw ? 80 : 25) ? true : false;
         if (sets && !setsHeld) {
             control.openPackSets();
         }

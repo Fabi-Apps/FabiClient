@@ -84,7 +84,7 @@ final class Kit {
         float iconSize = picture ? Math.min(32.0f, h - 16.0f) : (h >= 48.0f ? 24.0f : 20.0f);
         float iconBox = picture ? iconSize * d.aspect(icon.substring(4)) : iconSize;
         float f = textWidth = label == null ? 0.0f : d.measure(label, Ds.BOLD, size);
-        float f2 = icon == null ? 0.0f : (iconWidth = iconBox + (label == null ? 0.0f : (picture ? 12.0f : 10.0f)));
+        iconWidth = icon == null ? 0.0f : iconBox + (label == null ? 0.0f : (picture ? 12.0f : 10.0f));
         if (label != null && textWidth + iconWidth > w - 16.0f) {
             icon = null;
             picture = false;
@@ -119,7 +119,7 @@ final class Kit {
         float textWidth;
         int fill;
         boolean hover = hits.over(x, y, w, h);
-        int n = active ? -1587624371 : (fill = hover ? -433578213 : -871100659);
+        fill = active ? -1587624371 : hover ? -433578213 : -871100659;
         int ring = active ? -10566067 : (hover ? 1509421546 : 570418376);
         d.plate(x, y, w, h, 5.0f, active ? -619570672 : fill, ring, 2.0f, 0x14FFFFFF, 2.0f, 0x4D000000, 3.0f);
         int color = active ? -10566067 : -527894;

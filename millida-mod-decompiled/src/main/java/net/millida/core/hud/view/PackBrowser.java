@@ -556,7 +556,7 @@ public final class PackBrowser {
         float bodyTop = top + bh + this.look.u(18.0f);
         float leftW = this.look.u(720.0f);
         float galleryH = leftW * 9.0f / 16.0f;
-        List<String> list = this.details != null && !this.details.gallery.isEmpty() ? this.details.gallery : (List<String>)(gallery = pack.cover == null ? Collections.emptyList() : Collections.singletonList(pack.cover));
+        gallery = this.details != null && !this.details.gallery.isEmpty() ? this.details.gallery : (pack.cover == null ? Collections.emptyList() : Collections.singletonList(pack.cover));
         if (this.picture >= gallery.size()) {
             this.picture = 0;
         }

@@ -240,7 +240,7 @@ public final class SoundField {
                 for (int i = 0; i < total && count < limit; ++i) {
                     boolean wanted;
                     Voice voice = this.voices.get((this.voiceCursor + i) % total);
-                    boolean bl = pass == 0 ? !voice.known : (wanted = voice.known && (now - voice.stamp >= 300L || now < voice.stamp));
+                    wanted = pass == 0 ? !voice.known : voice.known && (now - voice.stamp >= 300L || now < voice.stamp);
                     if (!wanted || this.taken(voice, count)) continue;
                     this.due[count++] = voice;
                 }

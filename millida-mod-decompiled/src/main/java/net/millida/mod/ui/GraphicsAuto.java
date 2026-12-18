@@ -125,7 +125,7 @@ final class GraphicsAuto {
     static void apply(class_310 game, HardwareProfile profile) {
         class_5365 target;
         class_315 o = game.field_1690;
-        class_5365 class_53652 = profile.tier == 0 ? class_5365.field_25427 : (target = profile.tier == 2 ? class_5365.field_25429 : class_5365.field_25428);
+        target = profile.tier == 0 ? class_5365.field_25427 : profile.tier == 2 ? class_5365.field_25429 : class_5365.field_25428;
         if (o.method_75329().method_41753() != target) {
             o.method_75329().method_41748((class_5365)((Object)target));
         }

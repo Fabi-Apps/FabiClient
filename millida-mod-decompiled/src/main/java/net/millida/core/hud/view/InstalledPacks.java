@@ -529,7 +529,7 @@ final class InstalledPacks {
         if (lit <= 0.01f && !current) {
             return;
         }
-        int n = current ? (on ? 442418765 : 0x14FFFFFF) : (fill = Math.round(16.0f * lit) << 24 | 0xFFFFFF);
+        fill = current ? (on ? 442418765 : 0x14FFFFFF) : Math.round(16.0f * lit) << 24 | 0xFFFFFF;
         if (this.look.modern) {
             Gfx.roundRect(canvas, x, y + this.look.u(2.0f), w, h - this.look.u(4.0f), this.look.u(10.0f), fill);
         } else {

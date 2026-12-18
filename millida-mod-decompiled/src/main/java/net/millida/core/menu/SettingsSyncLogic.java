@@ -52,7 +52,7 @@ public final class SettingsSyncLogic {
             String before = seen.get(key);
             Entry other = shared.get(key);
             boolean bl = changedHere = before != null && !mine.equals(before);
-            boolean bl2 = other != null && (before == null ? !other.value.equals(mine) : !other.value.equals(before)) ? true : (changedThere = false);
+            changedThere = other != null && (before == null ? !other.value.equals(mine) : !other.value.equals(before)) ? true : false;
             if (changedHere || other == null) {
                 out.shared.put(key, new Entry(mine, now));
                 out.seen.put(key, mine);

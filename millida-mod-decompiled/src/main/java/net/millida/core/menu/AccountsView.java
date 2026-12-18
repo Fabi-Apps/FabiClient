@@ -73,7 +73,7 @@ final class AccountsView {
             public void run() {
                 try {
                     AccountSource.Result r;
-                    AccountSource.Result result = "switch".equals(what) ? s.switchTo(id) : (r = "add".equals(what) ? s.add() : s.remove(id));
+                    r = "switch".equals(what) ? s.switchTo(id) : "add".equals(what) ? s.add() : s.remove(id);
                     if (r.ok) {
                         AccountsView.this.app.toast(MenuLang.text("switch".equals(what) ? "account.restarting" : ("add".equals(what) ? "account.add_opened" : "account.removed")));
                         if ("remove".equals(what)) {

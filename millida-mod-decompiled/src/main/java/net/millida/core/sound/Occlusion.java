@@ -31,8 +31,8 @@ public final class Occlusion {
         double dx = x - earX;
         double dy = y - earY;
         double dz = z - earZ;
-        int n = dx > 0.0 ? 1 : (stepX = dx < 0.0 ? -1 : 0);
-        int n2 = dy > 0.0 ? 1 : (stepY = dy < 0.0 ? -1 : 0);
+        stepX = dx > 0.0 ? 1 : dx < 0.0 ? -1 : 0;
+        stepY = dy > 0.0 ? 1 : dy < 0.0 ? -1 : 0;
         int stepZ = dz > 0.0 ? 1 : (dz < 0.0 ? -1 : 0);
         double deltaX = stepX == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dx);
         double deltaY = stepY == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dy);

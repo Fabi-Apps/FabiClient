@@ -74,7 +74,7 @@ public final class MarkMesh {
             return false;
         }
         int turn = quarter & 3;
-        float f = turn == 1 ? -1.0f : (fx = turn == 3 ? 1.0f : 0.0f);
+        fx = turn == 1 ? -1.0f : turn == 3 ? 1.0f : 0.0f;
         float fz = turn == 0 ? 1.0f : (turn == 2 ? -1.0f : 0.0f);
         float rx = -fz;
         float rz = fx;

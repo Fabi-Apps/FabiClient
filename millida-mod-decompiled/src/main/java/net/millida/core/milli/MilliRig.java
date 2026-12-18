@@ -375,7 +375,7 @@ public final class MilliRig {
                 String name = text.substring(i, open).trim();
                 String[] args = text.substring(open + 1, close).trim().split("[\\s,]+");
                 float f = a = args.length > 0 ? Markup.number(args[0]) : 0.0f;
-                float f2 = args.length > 1 ? Markup.number(args[1]) : (b = "scale".equals(name) ? a : 0.0f);
+                b = args.length > 1 ? Markup.number(args[1]) : "scale".equals(name) ? a : 0.0f;
                 if ("translate".equals(name)) {
                     m = MilliRig.multiply(m, new float[]{1.0f, 0.0f, 0.0f, 1.0f, a, b});
                 } else if ("scale".equals(name)) {

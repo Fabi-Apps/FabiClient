@@ -344,7 +344,7 @@ extends Lobby {
                 int top;
                 float chance;
                 float r = CaveScene.distance(x, z, PLAZA);
-                float f = r < 30.0f ? 0.004f : (chance = r < 38.0f ? 0.02f : 0.045f);
+                chance = r < 30.0f ? 0.004f : r < 38.0f ? 0.02f : 0.045f;
                 if (SceneNoise.unit(x * 11, 71, z * 7) > chance || NewYearLobby.lake(x, z) < 4.0f || NewYearLobby.reserved(x, z) || !b.is(x, top = b.top(x, z), z, "minecraft:snow_block") || !NewYearLobby.clear(b, x, top, z)) continue;
                 NewYearLobby.spruce(b, x, top + 1, z, 7 + (int)(SceneNoise.unit(x, 72, z) * 6.0f));
             }

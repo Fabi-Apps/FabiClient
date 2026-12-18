@@ -67,7 +67,7 @@ final class HudKeyOwners {
             int code;
             String saved;
             String string = saved = mapping.method_1415() ? null : mapping.method_1428();
-            int n = saved == null ? 0 : (code = saved.startsWith(KEYBOARD) ? class_3675.method_15981((String)saved).method_1444() : HudKeyOwners.mouse(saved));
+            code = saved == null ? 0 : saved.startsWith(KEYBOARD) ? class_3675.method_15981((String)saved).method_1444() : HudKeyOwners.mouse(saved);
             if (code == 0) continue;
             out.add(new GameKeys.Key(class_1074.method_4662((String)mapping.method_1431(), (Object[])new Object[0]), GameKeys.owner(mapping.method_1431()), code, mapping.method_1431().startsWith(DEBUG)));
         }

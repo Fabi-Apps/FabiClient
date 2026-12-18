@@ -115,7 +115,7 @@ implements Mov.Feed {
                 }
                 int index = (int)at;
                 float frac = (float)(at - (double)index);
-                int n2 = index + 1 < pcm.frames ? index + 1 : (next = event.looping ? 0 : index);
+                next = index + 1 < pcm.frames ? index + 1 : event.looping ? 0 : index;
                 if (pcm.channels == 2) {
                     float l = (float)pcm.data[index * 2] + (float)(pcm.data[next * 2] - pcm.data[index * 2]) * frac;
                     float r = (float)pcm.data[index * 2 + 1] + (float)(pcm.data[next * 2 + 1] - pcm.data[index * 2 + 1]) * frac;

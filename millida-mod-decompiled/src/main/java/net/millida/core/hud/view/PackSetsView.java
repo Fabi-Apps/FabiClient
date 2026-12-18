@@ -176,7 +176,7 @@ extends QuickView {
 
     private void apply(int number) {
         Quick.PackSet set;
-        Quick.PackSet packSet = number == 0 ? new Quick.PackSet(Lang.tr("quick.sets.none"), Collections.emptyList()) : (set = number - 1 < this.sets.size() ? this.sets.get(number - 1) : null);
+        set = number == 0 ? new Quick.PackSet(Lang.tr("quick.sets.none"), Collections.emptyList()) : number - 1 < this.sets.size() ? this.sets.get(number - 1) : null;
         if (set == null) {
             return;
         }

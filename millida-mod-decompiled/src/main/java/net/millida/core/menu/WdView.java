@@ -389,7 +389,7 @@ final class WdView {
 
     private void tileGrid(Ds d, Hits hits, float x, float y, float w, float h, int cols, float cw) {
         List<WdTiles.Tile> list;
-        List<WdTiles.Tile> list2 = this.state.tab.equals("looks") ? this.tiles.looks() : (list = this.state.tab.equals("skin") ? this.tiles.skins() : this.tiles.capes());
+        list = this.state.tab.equals("looks") ? this.tiles.looks() : this.state.tab.equals("skin") ? this.tiles.skins() : this.tiles.capes();
         if (list.isEmpty()) {
             String key = this.state.source.core().settings().hasToken() ? "wd.nothing" : "wd.sign_in";
             d.textMidCentered(MenuLang.text(key), x + w / 2.0f, y + 60.0f, Ds.BOLD, 18.0f, -1711803926);

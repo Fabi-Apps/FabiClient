@@ -55,7 +55,7 @@ public abstract class AnimLodMixin {
         if (ANS_LOD && !this.firstPerson && !this.ui && !(var1 instanceof class_1657) && this.ansLod$last != null && this.ansLod$entity == var1 && (var5 = class_310.method_1551().method_1560()) != null) {
             int var8;
             double var6 = var1.method_5858(var5);
-            int n = var6 < 576.0 ? 1 : (var6 < 2304.0 ? 2 : (var8 = var6 < 6400.0 ? 3 : 4));
+            var8 = var6 < 576.0 ? 1 : (var6 < 2304.0 ? 2 : (var6 < 6400.0 ? 3 : 4));
             if (++this.ansLod$skipped < var8) {
                 var4.setReturnValue((FrameResult)((Object)this.ansLod$last));
             } else {

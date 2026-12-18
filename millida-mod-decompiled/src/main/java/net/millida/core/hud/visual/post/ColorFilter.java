@@ -40,7 +40,7 @@ public final class ColorFilter {
         if (GRAY.equals(mode)) {
             return new float[]{0.2126f, 0.7152f, 0.0722f, 0.2126f, 0.7152f, 0.0722f, 0.2126f, 0.7152f, 0.0722f};
         }
-        Object object = PROTAN.equals(mode) ? PROTAN_SEEN : (DEUTAN.equals(mode) ? DEUTAN_SEEN : (seen = (float[])((Object)(TRITAN.equals(mode) ? TRITAN_SEEN : null))));
+        seen = PROTAN.equals(mode) ? PROTAN_SEEN : (DEUTAN.equals(mode) ? DEUTAN_SEEN : (TRITAN.equals(mode) ? TRITAN_SEEN : null));
         if (seen == null) {
             return IDENTITY;
         }

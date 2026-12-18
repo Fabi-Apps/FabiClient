@@ -215,7 +215,7 @@ public final class MenuStyleDraw {
                 return false;
             }
             String text = widget.method_25369().getString().replace('\u202f', ' ').replace('\u00a0', ' ');
-            boolean bl2 = row ? widget == rowName : (title = text.equals(client.field_1755.method_25440().getString()));
+            title = row ? widget == rowName : text.equals(client.field_1755.method_25440().getString());
             if (row) {
                 PAINT.bind(graphics, client.field_1772);
                 Type.Face face = title ? Type.Face.BOLD : Type.Face.REGULAR;
@@ -336,7 +336,7 @@ public final class MenuStyleDraw {
                 MenuStyle.plate(PAINT, x, y, w, h, hot && widget.field_22763, widget.field_22763, alpha);
             }
             String label = widget.method_25369().getString();
-            int n = chosen ? -15853045 : (ink = widget.field_22763 ? -1 : -7695475);
+            ink = chosen ? -15853045 : widget.field_22763 ? -1 : -7695475;
             if (tab) {
                 MenuStyle.label((HudCanvas)PAINT, label, null, x, y + (h - 20) / 2, w, 20, alpha, ink);
             } else {

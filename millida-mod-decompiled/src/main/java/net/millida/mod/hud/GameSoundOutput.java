@@ -107,7 +107,7 @@ AmbientSounds.Output {
             sound = class_3417.field_14998;
         } else {
             class_2498 type = level.method_8320(new class_2338(blockX, blockY, blockZ)).method_26231();
-            class_3414 class_34142 = part == 2 ? type.method_10593() : (part == 1 ? type.method_10596() : (sound = part == 4 ? type.method_10598() : type.method_10594()));
+            sound = part == 2 ? type.method_10593() : (part == 1 ? type.method_10596() : (part == 4 ? type.method_10598() : type.method_10594()));
             if (own) {
                 loud *= type.method_10597();
                 tone *= type.method_10599();

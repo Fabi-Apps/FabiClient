@@ -220,7 +220,7 @@ extends HudModule {
             return;
         }
         boolean round = context.theme.roundedCorners();
-        float f = round ? (shownLook == Look.COMPACT || shownLook == Look.RING ? 6.0f : 8.0f) : (radius = 0.0f);
+        radius = round ? (shownLook == Look.COMPACT || shownLook == Look.RING ? 6.0f : 8.0f) : 0.0f;
         if (shownLook == Look.NEON) {
             int glow = this.barColor(context, 0.0f);
             Gfx.shadow(context.canvas, 0.0f, 0.0f, width, height, radius, 6.0f, Plates.alpha(glow, 0.55f));
@@ -489,7 +489,7 @@ extends HudModule {
         }
         float lead = context.game.health - target.health;
         boolean bl = even = Math.abs(lead) < 0.5f;
-        String string = even ? "=" : (text = (lead > 0.0f ? "+" : "-") + Target.number(Math.abs(lead)));
+        text = even ? "=" : (lead > 0.0f ? "+" : "-") + Target.number(Math.abs(lead));
         int tone = even ? -11170 : (lead > 0.0f ? -10566067 : -38050);
         float size = large ? 7.0f : 6.5f;
         float textWidth = Plates.labelWidth(context, text, size, true);

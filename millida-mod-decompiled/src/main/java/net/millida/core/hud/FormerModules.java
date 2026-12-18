@@ -50,7 +50,7 @@ final class FormerModules {
             weather.set("weather", (clearSky ? Weather.Sky.CLEAR : Weather.Sky.SERVER).stored());
         }
         weather.enabled(ownTime || clearSky);
-        JsonValue jsonValue = FormerModules.keyed(time, ownTime) ? time : (FormerModules.keyed(sky, clearSky) ? sky : (keyed = FormerModules.keyed(time, true) ? time : sky));
+        keyed = FormerModules.keyed(time, ownTime) ? time : (FormerModules.keyed(sky, clearSky) ? sky : (FormerModules.keyed(time, true) ? time : sky));
         if (FormerModules.keyed(keyed, true)) {
             weather.toggleKey(keyed.get("key").asString(""));
             weather.holdKey("hold".equals(keyed.get("keyMode").asString("")));

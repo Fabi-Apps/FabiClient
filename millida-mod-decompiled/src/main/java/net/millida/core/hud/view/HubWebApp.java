@@ -404,7 +404,7 @@ extends HubApp {
         float tw = fx + fw - tx - frame.u(12.0f);
         float textSize = frame.u(13.0f);
         float ty = y + (size - textSize * 1.2f) / 2.0f;
-        String string = this.addressFocus ? this.address : (shown = real ? url : HOME);
+        shown = this.addressFocus ? this.address : (real ? url : HOME);
         if (shown.isEmpty()) {
             frame.text(frame.fit(Lang.tr("hub.web.address"), textSize, false, tw), tx, ty, textSize, -2131890194);
         } else {

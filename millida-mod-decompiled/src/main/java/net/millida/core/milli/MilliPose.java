@@ -184,7 +184,7 @@ public final class MilliPose {
         }
         for (int k = frames.at.length - 1; k >= 0; --k) {
             boolean defines;
-            boolean bl = forTransform ? frames.transform[k] != null : (defines = !Float.isNaN(frames.opacity[k]));
+            defines = forTransform ? frames.transform[k] != null : !Float.isNaN(frames.opacity[k]);
             if (!((double)frames.at[k] <= percent + 1.0E-6) || !defines) continue;
             return k;
         }

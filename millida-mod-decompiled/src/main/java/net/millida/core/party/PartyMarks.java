@@ -66,7 +66,7 @@ public final class PartyMarks {
         PartyMarks partyMarks = this;
         synchronized (partyMarks) {
             boolean changed;
-            boolean bl = on ? this.shared.size() < 512 && this.shared.add(PartyMarks.entry(scope, markId)) : (changed = this.shared.remove(PartyMarks.entry(scope, markId)));
+            changed = on ? this.shared.size() < 512 && this.shared.add(PartyMarks.entry(scope, markId)) : this.shared.remove(PartyMarks.entry(scope, markId));
             if (!changed) {
                 return;
             }

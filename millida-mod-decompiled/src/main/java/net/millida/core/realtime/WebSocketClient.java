@@ -237,7 +237,7 @@ public final class WebSocketClient {
             if (head.size() > 16384) {
                 throw new IOException("handshake answer too long");
             }
-            boolean bl = matched % 2 == 0 ? next == 13 : (expected = next == 10);
+            expected = matched % 2 == 0 ? next == 13 : next == 10;
             matched = expected ? matched + 1 : (next == 13 ? 1 : 0);
         }
         return new String(head.toByteArray(), ASCII);

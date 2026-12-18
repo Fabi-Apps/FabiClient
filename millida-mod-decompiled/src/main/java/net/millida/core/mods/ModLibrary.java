@@ -182,7 +182,7 @@ public final class ModLibrary {
                     quilt = ModLibrary.streamText(in, 0x100000);
                 }
             }
-            Draft draft2 = fabric != null ? ModLibrary.fabric(Json.parse(fabric)) : (draft = quilt != null ? ModLibrary.quilt(Json.parse(quilt)) : null);
+            draft = fabric != null ? ModLibrary.fabric(Json.parse(fabric)) : quilt != null ? ModLibrary.quilt(Json.parse(quilt)) : null;
             if (draft == null || draft.id == null || draft.id.isEmpty()) {
                 return null;
             }

@@ -612,7 +612,7 @@ public final class ModScreenView {
         String full = ModScreenView.countText(counts, true);
         String brief = ModScreenView.countText(counts, false);
         float size = this.look.u(12.5f);
-        String string = Type.width(canvas, full, Type.Face.REGULAR, size) <= right - x ? full : (text = Type.width(canvas, brief, Type.Face.REGULAR, size) <= right - x ? brief : null);
+        text = Type.width(canvas, full, Type.Face.REGULAR, size) <= right - x ? full : (Type.width(canvas, brief, Type.Face.REGULAR, size) <= right - x ? brief : null);
         if (text != null && this.scanned) {
             Type.draw(canvas, text, x + this.look.u(2.0f), y + (h - size * 1.2f) / 2.0f, Type.Face.REGULAR, size, -1460801554);
         }
@@ -1570,9 +1570,9 @@ public final class ModScreenView {
         int vertical;
         boolean enter;
         boolean glfw = "glfw".equals(this.hud.keySpace());
-        boolean bl = glfw ? code == 257 || code == 335 : (enter = code == 28 || code == 156);
-        int n = glfw ? (code == 265 ? -1 : (code == 264 ? 1 : 0)) : (code == 200 ? -1 : (vertical = code == 208 ? 1 : 0));
-        int n2 = glfw ? (code == 262 ? 1 : (code == 263 ? -1 : 0)) : (code == 205 ? 1 : (horizontal = code == 203 ? -1 : 0));
+        enter = glfw ? code == 257 || code == 335 : code == 28 || code == 156;
+        vertical = glfw ? (code == 265 ? -1 : (code == 264 ? 1 : 0)) : (code == 200 ? -1 : (code == 208 ? 1 : 0));
+        horizontal = glfw ? (code == 262 ? 1 : (code == 263 ? -1 : 0)) : (code == 205 ? 1 : (code == 203 ? -1 : 0));
         if (this.pendingDrop != null) {
             if (enter) {
                 this.copyDropped(this.pendingDrop);

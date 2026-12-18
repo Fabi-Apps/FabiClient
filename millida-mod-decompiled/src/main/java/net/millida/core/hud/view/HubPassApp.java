@@ -256,7 +256,7 @@ extends HubApp {
         frame.icon(HubPassApp.icon(first.kind), x + (w - icon) / 2.0f, y + frame.u(10.0f), icon, plus ? -2055640 : MenuLook.mix(-1460801554, -1183762, 0.5f));
         String text = frame.fit(HubPassApp.label(first) + (rewards.size() > 1 ? " +" + (rewards.size() - 1) : ""), frame.u(11.0f), false, w - frame.u(8.0f));
         frame.text(text, x + (w - frame.width(text, frame.u(11.0f), false)) / 2.0f, y + frame.u(10.0f) + icon + frame.u(8.0f), frame.u(11.0f), ink);
-        String string = state == SeasonPass.Cell.CLAIMED ? "check" : (corner = state == SeasonPass.Cell.LOCKED ? "lock" : null);
+        corner = state == SeasonPass.Cell.CLAIMED ? "check" : state == SeasonPass.Cell.LOCKED ? "lock" : null;
         if (corner != null) {
             float size = frame.u(14.0f);
             frame.icon(corner, x + w - size - frame.u(5.0f), y + frame.u(5.0f), size, corner.equals("check") ? MenuLook.ACCENT : -2131890194);

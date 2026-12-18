@@ -103,7 +103,7 @@ public final class EmoteWheelView {
         if (key == 257 || key == 335) {
             return this.invite(this.selected);
         }
-        int n = key >= 321 && key < 330 ? key - 321 : (digit = key >= 49 && key < 58 ? key - 49 : -1);
+        digit = key >= 321 && key < 330 ? key - 321 : key >= 49 && key < 58 ? key - 49 : -1;
         if (digit >= 0 && digit < this.partners.size()) {
             return this.invite(digit);
         }

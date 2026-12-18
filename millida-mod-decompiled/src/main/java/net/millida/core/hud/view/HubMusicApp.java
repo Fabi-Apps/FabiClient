@@ -331,7 +331,7 @@ extends HubApp {
             int index = this.rowLine.get(r);
             String text = this.rows.get(r);
             boolean bl = current = index == active;
-            int n = !found.synced ? -1460801554 : (current ? -1183762 : (ink = index < active ? -2131890194 : -1460801554));
+            ink = !found.synced ? -1460801554 : (current ? -1183762 : (index < active ? -2131890194 : -1460801554));
             if (text.isEmpty()) {
                 text = "...";
             }

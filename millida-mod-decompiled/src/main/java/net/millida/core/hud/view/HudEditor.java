@@ -594,7 +594,7 @@ implements Hud.Decor {
         Theme theme = this.hud.theme();
         this.guides(canvas, theme, width, height);
         this.magnetMark(canvas);
-        Hud.Placed placed = this.resizing != null ? this.find(this.resizing.module) : (active = this.dragging != null && this.moved ? this.find(this.dragging.module) : null);
+        active = this.resizing != null ? this.find(this.resizing.module) : (this.dragging != null && this.moved ? this.find(this.dragging.module) : null);
         if (active != null) {
             if (this.resizing == null) {
                 this.dragging = active;

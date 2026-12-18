@@ -490,7 +490,7 @@ extends class_437 {
 
     public boolean method_25401(double mouseX, double mouseY, double scrollX, double scrollY) {
         int step;
-        int n = scrollY > 0.0 ? 1 : (step = scrollY < 0.0 ? -1 : 0);
+        step = scrollY > 0.0 ? 1 : scrollY < 0.0 ? -1 : 0;
         if (step == 0) {
             return super.method_25401(mouseX, mouseY, scrollX, scrollY);
         }

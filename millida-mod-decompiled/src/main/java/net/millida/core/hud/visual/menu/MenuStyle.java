@@ -272,7 +272,7 @@ public final class MenuStyle {
         float room = (float)width - 8.0f;
         String words = text == null ? "" : text;
         float f = textWidth = words.isEmpty() ? 0.0f : Type.width(canvas, words, Type.Face.BOLD, size);
-        float f2 = icon == null ? 0.0f : (iconWidth = iconSize + (words.isEmpty() ? 0.0f : 4.0f));
+        iconWidth = icon == null ? 0.0f : iconSize + (words.isEmpty() ? 0.0f : 4.0f);
         if (icon != null && textWidth + iconWidth > room && (float)width <= (float)height * 2.5f) {
             words = "";
             textWidth = 0.0f;

@@ -74,7 +74,7 @@ public final class TotemMesh {
             boolean arm;
             boolean leftLimb = part.anchor == PlayerAnchor.LEFT_ARM || part.anchor == PlayerAnchor.LEFT_LEG;
             boolean bl = arm = part.anchor == PlayerAnchor.LEFT_ARM || part.anchor == PlayerAnchor.RIGHT_ARM;
-            float f = !arm ? 0.0f : (turn = part.anchor == PlayerAnchor.RIGHT_ARM ? -125.0f : 125.0f);
+            turn = !arm ? 0.0f : part.anchor == PlayerAnchor.RIGHT_ARM ? -125.0f : 125.0f;
             VanillaFigure.Part painted = !old || !leftLimb ? part : VanillaFigure.of(arm ? PlayerAnchor.RIGHT_ARM : PlayerAnchor.RIGHT_LEG);
             boolean mirrored = painted != part;
             mesh.box(part, slim, 0.0f, painted.uv, mirrored, turn, rows);

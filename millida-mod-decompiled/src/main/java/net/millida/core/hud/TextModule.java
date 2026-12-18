@@ -67,7 +67,7 @@ extends HudModule {
             int x;
             String line = lines.get(i);
             int free = width - pad * 2 - context.width(line) - open - close;
-            int n = column == 0 ? pad : (x = column == 1 ? pad + free / 2 : pad + free);
+            x = column == 0 ? pad : column == 1 ? pad + free / 2 : pad + free;
             if (brackets) {
                 context.text("[", x, y, context.style.bracketColor);
                 context.text("]", x + open + context.width(line), y, context.style.bracketColor);

@@ -72,7 +72,7 @@ public final class LiveCosmetics {
                 LiveCosmetics.pet(pose, key, itemId, clips, player, state, motion, seconds, now);
             } else if (state.bool("stateClips")) {
                 AnimationClip special;
-                AnimationClip animationClip = motion.gliding() ? LiveCosmetics.clip(clips, GLIDE_CLIPS) : (special = motion.moving() ? LiveCosmetics.clip(clips, MOVE_CLIPS) : null);
+                special = motion.gliding() ? LiveCosmetics.clip(clips, GLIDE_CLIPS) : motion.moving() ? LiveCosmetics.clip(clips, MOVE_CLIPS) : null;
                 if (special != null) {
                     pose.clearMotion();
                     pose.animate(special, seconds);

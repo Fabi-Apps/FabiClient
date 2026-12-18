@@ -1407,7 +1407,7 @@ public final class MilliView {
         boolean leftFits = left >= margin;
         boolean rightFits = right + w <= (float)this.width - margin;
         boolean bl = preferLeft = this.px + this.size / 2.0f > (float)this.width / 2.0f;
-        float f = preferLeft ? (leftFits ? left : (rightFits ? right : -1.0f)) : (rightFits ? right : (x = leftFits ? left : -1.0f));
+        x = preferLeft ? (leftFits ? left : (rightFits ? right : -1.0f)) : (rightFits ? right : (leftFits ? left : -1.0f));
         if (this.header > 0.0f && this.onEdge && !this.busy()) {
             y = this.spanTop() + this.header + this.look.u(6.0f);
             if (x < 0.0f) {

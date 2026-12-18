@@ -294,7 +294,7 @@ public final class MilliCheck {
                 String key;
                 MilliChange change;
                 change = accepted.get(i);
-                String string = change.type == MilliChange.Type.BIND ? (String)change.to : (key = change.type == MilliChange.Type.OPT && change.to instanceof String && book.option(change.id, change.option) instanceof HudOption.Key ? (String)change.to : null);
+                key = change.type == MilliChange.Type.BIND ? (String)change.to : change.type == MilliChange.Type.OPT && change.to instanceof String && book.option(change.id, change.option) instanceof HudOption.Key ? (String)change.to : null;
                 if (key == null || key.isEmpty()) continue;
                 String why = book.reserved(key);
                 if (why == null) {

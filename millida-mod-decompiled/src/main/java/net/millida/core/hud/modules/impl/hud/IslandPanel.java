@@ -462,12 +462,12 @@ final class IslandPanel {
                 this.island.icon(context, 57814, textX + Plates.labelWidth(context, name, 7.0f, true) + 3.0f, y + 4.5f, 7.0f, context.theme.accentColor() | 0xFF000000);
             }
             PartyCodec.Share share2 = share = self ? null : feed.share(member.userId);
-            String string = self ? Lang.tr("hud.island.you") : (detail = share != null && share.server != null ? share.server : "");
+            detail = self ? Lang.tr("hud.island.you") : share != null && share.server != null ? share.server : "";
             if (!detail.isEmpty()) {
                 this.island.label(context, Plates.fit(context, detail, 6.5f, false, barX - textX - 6.0f), textX, y + 13.0f, 6.5f, false, Plates.muted(context));
             }
-            float f = self ? context.game.health : (health = share != null ? share.health : -1.0f);
-            float f2 = self ? context.game.maxHealth : (maxHealth = share != null ? share.maxHealth : -1.0f);
+            health = self ? context.game.health : share != null ? share.health : -1.0f;
+            maxHealth = self ? context.game.maxHealth : share != null ? share.maxHealth : -1.0f;
             if (health >= 0.0f && maxHealth > 0.0f) {
                 this.health(context, barX, y + 9.5f, health / maxHealth);
             }

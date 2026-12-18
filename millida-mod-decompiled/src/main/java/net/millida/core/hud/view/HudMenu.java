@@ -1521,7 +1521,7 @@ final class HudMenu {
 
     private int countFor(HudGroup which, String key, List<HudModule> all) {
         int options;
-        int n = which != HudGroup.OPTIMIZATION || MenuSections.mode(key) ? 0 : (options = SpeedOptions.in(this.hud, "all".equals(key) ? null : key).size());
+        options = which != HudGroup.OPTIMIZATION || MenuSections.mode(key) ? 0 : SpeedOptions.in(this.hud, "all".equals(key) ? null : key).size();
         if ("all".equals(key)) {
             return all.size() + options;
         }

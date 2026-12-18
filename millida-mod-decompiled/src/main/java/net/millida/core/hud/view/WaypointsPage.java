@@ -603,7 +603,7 @@ extends MenuPage {
     @Override
     boolean backspace() {
         StringBuilder text;
-        StringBuilder stringBuilder = this.editing != null ? this.draft : (text = this.searching ? this.query : null);
+        text = this.editing != null ? this.draft : this.searching ? this.query : null;
         if (text == null) {
             return false;
         }

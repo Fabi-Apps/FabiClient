@@ -159,7 +159,7 @@ final class NewYearVillage {
             float keep = 1.0f - (float)y / 140.0f;
             if ((float)(NewYear.hash(i, 303) >>> 8 & 0xFF) / 255.0f > keep * keep || (dx = x - 418) * dx + (dy = y - 34) * dy < 900) continue;
             int kind = NewYear.hash(i, 404) >>> 4 & 0xF;
-            int n = kind < 2 ? -5712 : (colour = kind < 6 ? -4205313 : -1);
+            colour = kind < 2 ? -5712 : kind < 6 ? -4205313 : -1;
             if (kind == 0 || kind == 9) {
                 NewYearVillage.set(px, x, y, -1);
                 for (int[] arm : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {

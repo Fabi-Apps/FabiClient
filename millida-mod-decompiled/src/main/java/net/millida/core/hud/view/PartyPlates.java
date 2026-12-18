@@ -68,7 +68,7 @@ public final class PartyPlates {
             PartyCodec.Member member;
             if (player == null || (!player.equals(self) ? !world.shown(player) : !selfToo)) continue;
             double[] at = world.locate(player);
-            PartyCodec.Member member2 = at == null || at.length < 3 ? null : (member = PartyMates.of(party, friends, world.name(player), at[0], at[1], at[2], selfToo ? "demo.millida.test" : game.server, game.dimension));
+            member = at == null || at.length < 3 ? null : PartyMates.of(party, friends, world.name(player), at[0], at[1], at[2], selfToo ? "demo.millida.test" : game.server, game.dimension);
             if (member == null) continue;
             kept.add(player);
             if (!this.sight.seen(player, eyeX, eyeY, eyeZ, at, context.now)) continue;
