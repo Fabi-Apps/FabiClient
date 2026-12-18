@@ -95,7 +95,7 @@ public final class HubGame {
         class_239 block = camera.method_5745(range, 1.0f, false);
         class_243 eye = camera.method_5836(1.0f);
         class_3966 entity = class_1675.method_18075((class_1297)camera, (class_243)eye, (class_243)(end = eye.method_1019((look = camera.method_5828(1.0f)).method_1021(reach = (landed = block != null && block.method_17783() == class_239.class_240.field_1332) ? eye.method_1022(block.method_17784()) : range))), (class_238)(sweep = camera.method_5829().method_18804(look.method_1021(reach)).method_1014(1.0)), (Predicate)class_1301.field_52443, (double)(reach * reach));
-        Object object = entity != null ? entity.method_17784() : (at = landed ? block.method_17784() : null);
+        at = entity != null ? entity.method_17784() : (landed ? block.method_17784() : null);
         if (at == null) {
             dArray = null;
         } else {

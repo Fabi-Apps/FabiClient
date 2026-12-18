@@ -319,10 +319,10 @@ public final class ServerTabsHook {
             }
             this.shown = signature;
             class_4267.class_504 selected = (class_4267.class_504)this.list.method_25334();
-            ArrayList<Object> lan = new ArrayList<Object>();
+            ArrayList<class_4267.class_504> lan = new ArrayList<class_4267.class_504>();
             for (Object each : this.list.method_25396()) {
                 if (each instanceof class_4267.class_4270) continue;
-                lan.add(each);
+                lan.add((class_4267.class_504)each);
             }
             ArrayList<class_4267.class_504> made = new ArrayList<class_4267.class_504>();
             for (ServerTabs.Row row : rows) {

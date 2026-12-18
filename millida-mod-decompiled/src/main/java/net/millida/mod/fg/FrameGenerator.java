@@ -558,18 +558,18 @@ public final class FrameGenerator {
                     invViewProjMid.set((Matrix4fc)viewProjMid).invert();
                     block.putMat4f((Matrix4fc)currFromMid.set((Matrix4fc)viewProjCurr).translate(-(1.0f - phase) * deltaX, -(1.0f - phase) * deltaY, -(1.0f - phase) * deltaZ).mul((Matrix4fc)invViewProjMid)).putMat4f((Matrix4fc)prevFromMid.set((Matrix4fc)viewProjPrev).translate(phase * deltaX, phase * deltaY, phase * deltaZ).mul((Matrix4fc)invViewProjMid)).putVec4(voxyMap[0], voxyMap[1], voxyMap[2], voxyMap[3]).putVec4(jitterRotM00, jitterRotM11, prevJitterRotM00, prevJitterRotM11);
                 }
-                try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG framegen reject", reject);){
-                    pass.setPipeline(voxyCurr != null ? FgPipelines.FRAMEGEN_REJECT_VOXY : FgPipelines.FRAMEGEN_REJECT);
-                    FrameGenerator.bindVoxy(pass, voxyCurr, voxyPrev, nearest);
-                    pass.bindTexture("WorldPrevSampler", prevWorldView, linear);
-                    pass.bindTexture("WorldCurrSampler", currWorldView, linear);
-                    pass.bindTexture("DepthSampler", depthView, nearest);
-                    pass.bindTexture("PrevDepthSampler", prevDepthValid ? prevDepthView : depthView, nearest);
-                    pass.bindTexture("HandCurrSampler", currMaskView, linear);
-                    pass.bindTexture("HandPrevSampler", prevMaskView, linear);
-                    pass.bindTexture("EntityVelSampler", entityVel, nearest);
-                    pass.setUniform("FrameGenInfo", info.current());
-                    GpuCompat.draw(pass, 3);
+                try (Pass rejectPass = GpuCompat.pass(encoder, () -> "Millida FG framegen reject", reject);){
+                    rejectPass.setPipeline(voxyCurr != null ? FgPipelines.FRAMEGEN_REJECT_VOXY : FgPipelines.FRAMEGEN_REJECT);
+                    FrameGenerator.bindVoxy(rejectPass, voxyCurr, voxyPrev, nearest);
+                    rejectPass.bindTexture("WorldPrevSampler", prevWorldView, linear);
+                    rejectPass.bindTexture("WorldCurrSampler", currWorldView, linear);
+                    rejectPass.bindTexture("DepthSampler", depthView, nearest);
+                    rejectPass.bindTexture("PrevDepthSampler", prevDepthValid ? prevDepthView : depthView, nearest);
+                    rejectPass.bindTexture("HandCurrSampler", currMaskView, linear);
+                    rejectPass.bindTexture("HandPrevSampler", prevMaskView, linear);
+                    rejectPass.bindTexture("EntityVelSampler", entityVel, nearest);
+                    rejectPass.setUniform("FrameGenInfo", info.current());
+                    GpuCompat.draw(rejectPass, 3);
                 }
                                 pass = GpuCompat.pass(encoder, () -> "Millida FG framegen", GpuCompat.colorView(out));
                 try {

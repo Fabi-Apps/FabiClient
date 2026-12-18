@@ -125,13 +125,13 @@ public final class PetMobs {
 
     private static void panda() {
         AnimatedMob.builder(EntityTypes.PANDA).query("variant", p -> p.method_6554().ordinal()).query("is_eating", p -> p.method_6527() ? 1.0 : 0.0).query("roll_counter", p -> p.field_6767).query("sneeze_counter", p -> p.method_6532()).register();
-        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "sit_amount", PetMobs.partial((p, pt) -> ((class_1440)p).method_6534(pt.floatValue())));
-        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "lie_amount", PetMobs.partial((p, pt) -> ((class_1440)p).method_6555(pt.floatValue())));
+        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "sit_amount", PetMobs.partial((p, pt) -> (double)((class_1440)p).method_6534(pt.floatValue())));
+        MolangQueries.registerFactoryFor(EntityTypes.PANDA, "lie_amount", PetMobs.partial((p, pt) -> (double)((class_1440)p).method_6555(pt.floatValue())));
     }
 
     private static void polarBear() {
         AnimatedMob.builder(EntityTypes.POLAR_BEAR).register();
-        MolangQueries.registerFactoryFor(EntityTypes.POLAR_BEAR, "standing_scale", PetMobs.partial((b, pt) -> ((class_1456)b).method_6601(pt.floatValue())));
+        MolangQueries.registerFactoryFor(EntityTypes.POLAR_BEAR, "standing_scale", PetMobs.partial((b, pt) -> (double)((class_1456)b).method_6601(pt.floatValue())));
     }
 
     private static void armadillo() {
