@@ -1,5 +1,5 @@
 // Shared network code: HTTP client, file downloads with checksum checks, resume, retries.
-// Every request has the User-Agent "MillidaLauncher/version". No tokens, nickname or hardware are added here. They get into headers only where the calling modules put them.
+// Every request has the User-Agent "FabiClientLauncher/version". No tokens, nickname or hardware are added here. They get into headers only where the calling modules put them.
 use futures::StreamExt;
 use serde_json::Value;
 use std::io::Write;
@@ -15,7 +15,7 @@ use super::jobs::{count_downloaded, Halt, CANCELLED};
 pub(crate) const PAUSED: &str = "Загрузка на паузе";
 
 // The only header we send to every server ourselves: launcher version and site.
-const UA: &str = concat!("MillidaLauncher/", env!("MILLIDA_VERSION"), " (+https://millida.net)");
+const UA: &str = concat!("FabiClientLauncher/", env!("MILLIDA_VERSION"), " (+https://fabiapps.us.ci)");
 const JSON_TIMEOUT: Duration = Duration::from_secs(30);
 const TRIES: u32 = 3;
 
@@ -61,7 +61,7 @@ pub(crate) fn plain_route_error(err: &str) -> String {
     let tail_at = at + MIRROR_PATH.len() + raw.len();
     let target = percent_decode(raw);
     let host = url::Url::parse(&target).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or(target);
-    format!("{}{} (через зеркало Millida){}", &err[..start], host, &err[tail_at..])
+    format!("{}{} (через зеркало FabiClient){}", &err[..start], host, &err[tail_at..])
 }
 
 fn percent_decode(s: &str) -> String {
@@ -347,7 +347,7 @@ mod tls_roots_tests {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let status = rt.block_on(async {
             super::client()
-                .get("https://api.millida.net/v2/rating/servers?limit=1&offset=0&sort=rating")
+                .get("https://api.fabiapps.us.ci/v2/rating/servers?limit=1&offset=0&sort=rating")
                 .send()
                 .await
                 .map(|r| r.status().as_u16())
@@ -380,7 +380,7 @@ pub(crate) fn net_err(e: &reqwest::Error) -> String {
 pub(crate) const TRY_AGAIN: &str = "попробуй ещё раз";
 
 fn our_host(url: Option<&reqwest::Url>) -> bool {
-    url.and_then(reqwest::Url::host_str).is_some_and(|h| h == "millida.net" || h.ends_with(".millida.net"))
+    url.and_then(reqwest::Url::host_str).is_some_and(|h| h == "fabiapps.us.ci" || h.ends_with(".fabiapps.us.ci"))
 }
 
 /// A refused connection to our own host is our outage: the firewall and antivirus advice sent
@@ -2041,10 +2041,10 @@ mod tests {
     /// Адрес нашего зеркала в тексте ошибки заменяется хостом самого файла: код отчёта был голым адресом.
     #[test]
     fn a_mirror_failure_names_the_file_host_not_the_mirror_address() {
-        let mirror = "https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fpiston-data.mojang.com%2Fv1%2Fobjects%2Fabc%2Fclient.jar";
+        let mirror = "https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fpiston-data.mojang.com%2Fv1%2Fobjects%2Fabc%2Fclient.jar";
         let first = plain_route_error(&format!("{}: нет связи (operation timed out)", mirror));
-        assert!(first.starts_with("piston-data.mojang.com (через зеркало Millida): нет связи"), "got {first:?}");
-        assert!(!first.contains("api.millida.net") && !first.contains("%3A"), "got {first:?}");
+        assert!(first.starts_with("piston-data.mojang.com (через зеркало FabiClient): нет связи"), "got {first:?}");
+        assert!(!first.contains("api.fabiapps.us.ci") && !first.contains("%3A"), "got {first:?}");
         let second = plain_route_error(&format!("{}: timed out — no data for 10 s", mirror));
         assert!(second.contains("timed out — no data for") && !second.contains("launcher/dl"), "классификатор страницы читает «timed out»: {second:?}");
         let direct = "https://piston-data.mojang.com/a/client.jar: нет связи (reset)";
@@ -2068,12 +2068,12 @@ mod tests {
     #[test]
     fn only_the_upstream_proxies_ask_the_shield_to_cache_for_everyone() {
         let table: [(&str, bool, &str); 6] = [
-            ("https://api.millida.net/v2/launcher/mr/v2/search?limit=20", true, "Modrinth search is the same for every player"),
-            ("https://api.millida.net/v2/launcher/cf/v1/mods/search", true, "CurseForge proxy too"),
-            ("https://api.millida.net/v2/launcher/profile", false, "a personal answer must never be cached for others"),
-            ("https://api.millida.net/v2/launcher/mrx/v2/search", false, "a lookalike route is not the proxy"),
+            ("https://api.fabiapps.us.ci/v2/launcher/mr/v2/search?limit=20", true, "Modrinth search is the same for every player"),
+            ("https://api.fabiapps.us.ci/v2/launcher/cf/v1/mods/search", true, "CurseForge proxy too"),
+            ("https://api.fabiapps.us.ci/v2/launcher/profile", false, "a personal answer must never be cached for others"),
+            ("https://api.fabiapps.us.ci/v2/launcher/mrx/v2/search", false, "a lookalike route is not the proxy"),
             ("https://evil.example/v2/launcher/mr/v2/search", false, "another host is never ours"),
-            ("https://api.millida.net/v2/launcher/dl?url=x", false, "file mirror answers are cached by their own headers"),
+            ("https://api.fabiapps.us.ci/v2/launcher/dl?url=x", false, "file mirror answers are cached by their own headers"),
         ];
         for (url, want, why) in table {
             assert_eq!(shared_answer_url(url), want, "{}", why);
@@ -2244,14 +2244,14 @@ PK"),
     /// the signature) and no query in the text the player and the report see.
     #[test]
     fn a_signed_address_is_neither_bypassed_nor_shown() {
-        let signed = "https://garage.millida.net/packs/a.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=k%2F20261111%2Fgarage%2Fs3%2Faws4_request&X-Amz-Expires=900&X-Amz-Signature=abc";
+        let signed = "https://garage.fabiapps.us.ci/packs/a.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=k%2F20261111%2Fgarage%2Fs3%2Faws4_request&X-Amz-Expires=900&X-Amz-Signature=abc";
         assert!(is_signed(signed));
         assert!(!is_signed("https://host/a.jar?x=1"));
         let text = status_text(signed, reqwest::StatusCode::FORBIDDEN, None);
-        assert_eq!(text, "https://garage.millida.net/packs/a.zip → 403 Forbidden");
+        assert_eq!(text, "https://garage.fabiapps.us.ci/packs/a.zip → 403 Forbidden");
         assert_eq!(status_text("https://host/a.jar?x=1", reqwest::StatusCode::NOT_FOUND, None), "https://host/a.jar?x=1 → 404 Not Found");
-        assert_eq!(without_signature(&format!("{}: обрыв загрузки (reset)", signed)), "https://garage.millida.net/packs/a.zip: обрыв загрузки (reset)");
-        assert_eq!(without_signature(&format!("{} → 403 Forbidden", signed)), "https://garage.millida.net/packs/a.zip → 403 Forbidden");
+        assert_eq!(without_signature(&format!("{}: обрыв загрузки (reset)", signed)), "https://garage.fabiapps.us.ci/packs/a.zip: обрыв загрузки (reset)");
+        assert_eq!(without_signature(&format!("{} → 403 Forbidden", signed)), "https://garage.fabiapps.us.ci/packs/a.zip → 403 Forbidden");
         assert_eq!(without_signature("https://host/a.jar?x=1: нет связи"), "https://host/a.jar?x=1: нет связи");
         assert_eq!(without_signature("Что-то пошло не так?"), "Что-то пошло не так?");
     }
@@ -2770,7 +2770,7 @@ PK"),
     /// минутное окно»: короткая пауза сжигала попытки внутри того же окна.
     #[test]
     fn rate_limit_waits_longer_than_a_dropped_connection() {
-        let throttled = format!("https://api.millida.net/v2/launcher/dl → {}", reqwest::StatusCode::TOO_MANY_REQUESTS);
+        let throttled = format!("https://api.fabiapps.us.ci/v2/launcher/dl → {}", reqwest::StatusCode::TOO_MANY_REQUESTS);
         assert!(retry_pause(1, &throttled) >= Duration::from_secs(5), "429 должен ждать окно лимита");
         assert_eq!(retry_pause(1, "x: обрыв загрузки (нет связи (reset))"), Duration::from_millis(400), "обрыв повторяется сразу");
     }
@@ -2803,7 +2803,7 @@ PK"),
     /// loops, so its Retry-After marker has to survive the round trip.
     #[test]
     fn retry_after_rides_in_the_failure_text() {
-        let url = "https://cdn.millida.net/mod/millida-mod-fabric-1.21.1-0.2.37.jar";
+        let url = "https://cdn.fabiapps.us.ci/mod/millida-mod-fabric-1.21.1-0.2.37.jar";
         let too_many = reqwest::StatusCode::TOO_MANY_REQUESTS;
         type Case<'a> = (reqwest::StatusCode, Option<&'a str>, Option<u64>, bool, &'a str);
         let cases: [Case; 6] = [
@@ -2827,7 +2827,7 @@ PK"),
     /// Failed lookup -> whether the catalogue already gave its final answer.
     #[test]
     fn only_an_absent_address_is_a_final_answer() {
-        let url = "https://api.millida.net/v2/launcher/mr/v2/project/Thaumcraft/version";
+        let url = "https://api.fabiapps.us.ci/v2/launcher/mr/v2/project/Thaumcraft/version";
         let cases: [(String, bool, &str); 5] = [
             (status_message(url, reqwest::StatusCode::NOT_FOUND), true, "30.10: a mod id guessed as a Modrinth slug kept a «Поставить» that ended in this 404"),
             (status_message(url, reqwest::StatusCode::GONE), true, "a removed project is just as absent"),
@@ -2871,7 +2871,7 @@ PK"),
     /// Errors of the routes in the order they were tried -> what the player is shown.
     #[test]
     fn a_route_verdict_outlives_a_later_dead_route() {
-        let mirror = "https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fmeta.fabricmc.net%2Fv2%2Fversions%2Floader%2F1.8.9";
+        let mirror = "https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fmeta.fabricmc.net%2Fv2%2Fversions%2Floader%2F1.8.9";
         let direct = "https://meta.fabricmc.net/v2/versions/loader/1.8.9";
         let refused = format!("400 Bad Request от {}", mirror);
         let absent = format!("404 Not Found от {}", mirror);
@@ -2898,9 +2898,9 @@ PK"),
     /// "1.0" made every build look the same.
     #[test]
     fn user_agent_carries_the_real_app_version() {
-        let expected = format!("MillidaLauncher/{} (+https://millida.net)", env!("MILLIDA_VERSION"));
+        let expected = format!("FabiClientLauncher/{} (+https://fabiapps.us.ci)", env!("MILLIDA_VERSION"));
         assert_eq!(UA, expected, "User-Agent обязан нести версию из Cargo.toml, которую CI ставит при выпуске");
-        assert_ne!(env!("MILLIDA_VERSION"), "", "пустая версия дала бы «MillidaLauncher/» без номера");
+        assert_ne!(env!("MILLIDA_VERSION"), "", "пустая версия дала бы «FabiClientLauncher/» без номера");
     }
 }
 
@@ -3026,8 +3026,8 @@ mod launch_speed_tests {
         }
         assert!(firewall.is_some(), "the firewall advice stays for other hosts");
         let host = |u: &str| our_host(reqwest::Url::parse(u).ok().as_ref());
-        assert!(host("https://api.millida.net/v2/x") && host("https://launcher-storage.millida.net/a") && host("https://millida.net/"));
-        assert!(!host("https://millida.net.evil.example/") && !host("https://notmillida.net/") && !our_host(None), "only our own domain counts");
+        assert!(host("https://api.fabiapps.us.ci/v2/x") && host("https://launcher-storage.fabiapps.us.ci/a") && host("https://fabiapps.us.ci/"));
+        assert!(!host("https://fabiapps.us.ci.evil.example/") && !host("https://notfabiapps.us.ci/") && !our_host(None), "only our own domain counts");
     }
 
     #[tokio::test]

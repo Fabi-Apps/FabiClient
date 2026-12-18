@@ -615,7 +615,7 @@ async fn exchange_unbounded(base: &str, call: &Call<'_>, token: Option<String>, 
             "PUT" => c.put(url),
             _ => c.delete(url),
         };
-        // The Millida account token is added to the header. The address above is always api.millida.net.
+        // The FabiClient account token is added to the header. The address above is always api.fabiapps.us.ci.
         if let Some(t) = token.as_ref() {
             req = req.header("Authorization", format!("Bearer {}", t));
         }
@@ -800,7 +800,7 @@ fn keep_pair(access: &str, refresh: &str) {
     match save_pair_patiently(access, refresh) {
         Ok(()) => set_unsaved_pair(None),
         Err(e) => {
-            eprintln!("[auth] новая сессия Millida не записана на диск, держим её в памяти до следующей попытки: {e}");
+            eprintln!("[auth] новая сессия FabiClient не записана на диск, держим её в памяти до следующей попытки: {e}");
             set_unsaved_pair(Some((access.to_string(), refresh.to_string())));
         }
     }
@@ -810,7 +810,7 @@ fn keep_pair(access: &str, refresh: &str) {
 /// (POST /launcher/mod-session). Полный токен аккаунта в окружение игры не
 /// уходит: его прочитал бы любой мод сборки (аудит 24.09.2026). Ручка не
 /// ответила — мод работает без входа (каталог и косметика на игроках видны и так).
-// A separate narrow token for the Millida mod in the game (cosmetics only, 12 hours). The full account token is not passed to the game.
+// A separate narrow token for the FabiClient mod in the game (cosmetics only, 12 hours). The full account token is not passed to the game.
 pub async fn mod_session_token(budget: std::time::Duration) -> ModToken {
     if millida_token().is_none() {
         return ModToken::NoSession;
@@ -828,7 +828,7 @@ pub async fn mod_session_token(budget: std::time::Duration) -> ModToken {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ModToken {
     Issued(String),
-    /// Nobody is signed in to Millida: nothing was lost.
+    /// Nobody is signed in to FabiClient: nothing was lost.
     NoSession,
     Failed,
 }
@@ -976,7 +976,7 @@ async fn refresh_session(used: Option<String>) -> Refreshed {
         Err(e) => match verdict_for(&e) {
             RefreshVerdict::SessionOver => {
                 if let Err(e) = millida_forget_session() {
-                    eprintln!("[auth] не удалось очистить мёртвую сессию Millida: {e}");
+                    eprintln!("[auth] не удалось очистить мёртвую сессию FabiClient: {e}");
                 }
                 set_refresh_cooldown(false);
                 Refreshed::Dead
@@ -1015,7 +1015,7 @@ pub(crate) async fn refresh_millida_if_expiring(window: std::time::Duration) {
     let _ = refresh_session(Some(token)).await;
 }
 
-/// The only way the launcher talks to the Millida API as the signed-in user:
+/// The only way the launcher talks to the FabiClient API as the signed-in user:
 /// the token is read from the vault here and never leaves the core.
 pub async fn millida_api_auth(path: String, method: String, body: Option<Value>) -> Result<Value, String> {
     millida_api_auth_in(path, method, body, None, None, None).await
@@ -1352,7 +1352,7 @@ fn cookie_value(header: &str, name: &str) -> Option<String> {
 /// Returns (access, next refresh). The rotated refresh token arrives only in a
 /// Set-Cookie header; missing it trips server-side reuse detection, which
 /// invalidates the whole token family.
-// Session refresh: the refresh token goes to api.millida.net, the new one comes back in the rt2 cookie.
+// Session refresh: the refresh token goes to api.fabiapps.us.ci, the new one comes back in the rt2 cookie.
 pub async fn millida_refresh(refresh_token: &str) -> Result<(String, String), String> {
     refresh_at(MILLIDA_API, refresh_token, [client(), spare_client()], REFRESH_ATTEMPT).await
 }
@@ -1539,7 +1539,7 @@ mod tests {
 
     #[test]
     fn a_remembered_answer_is_replayed_only_to_its_own_account_and_address() {
-        let url = "https://api.millida.net/v2/cosmetics/catalog";
+        let url = "https://api.fabiapps.us.ci/v2/cosmetics/catalog";
         let alice = "token-alice".to_string();
         let bob = "token-bob".to_string();
         let mut cache: BTreeMap<String, Tagged> = BTreeMap::new();
@@ -1549,7 +1549,7 @@ mod tests {
             (Some(&alice), url, Some("\"v1\""), "the same session asks again and gets a 304 instead of 1.4 MB"),
             (Some(&bob), url, None, "another account must never see a personal answer cached for the first one"),
             (None, url, None, "a signed-out call is a different audience from a signed-in one"),
-            (Some(&alice), "https://api.millida.net/v2/cosmetics/owned", None, "one address never answers for another"),
+            (Some(&alice), "https://api.fabiapps.us.ci/v2/cosmetics/owned", None, "one address never answers for another"),
         ];
         for (account, address, expected, why) in cases {
             let got = cache.get(&etag_key(account, address, None, None, None)).map(|t| t.etag.as_str());
@@ -1586,7 +1586,7 @@ mod tests {
     fn the_catalog_copy_survives_a_restart_for_its_own_request_only() {
         let root = catalog_root("owner");
         let path = "/cosmetics/catalog?lang=ru";
-        let url = "https://api.millida.net/v2/cosmetics/catalog?lang=ru";
+        let url = "https://api.fabiapps.us.ci/v2/cosmetics/catalog?lang=ru";
         let (alice, renewed, bob, opaque) = (jwt("alice", 1), jwt("alice", 2), jwt("bob", 1), "opaque-token".to_string());
         let key = |token: Option<&String>, url: &str, market: Option<&str>, lang: Option<&str>, tz: Option<&str>| {
             catalog_key("GET", path, token, url, market, lang, tz).unwrap_or_default()
@@ -1599,7 +1599,7 @@ mod tests {
             (key(Some(&renewed), url, None, Some("ru"), None), true, "a renewed token is the same account, or every renewal downloads the catalog again"),
             (key(Some(&bob), url, None, Some("ru"), None), false, "the catalog differs per account and must not cross to another one"),
             (key(None, url, None, Some("ru"), None), false, "a signed-out call is a different audience from a signed-in one"),
-            (key(Some(&alice), "https://api.millida.net/v2/cosmetics/catalog?lang=de", None, Some("de"), None), false, "names in one language never stand in for another"),
+            (key(Some(&alice), "https://api.fabiapps.us.ci/v2/cosmetics/catalog?lang=de", None, Some("de"), None), false, "names in one language never stand in for another"),
             (key(Some(&alice), url, Some("EN"), Some("ru"), None), false, "another market is another answer"),
             (key(Some(&alice), url, None, Some("ru"), Some("Asia/Kolkata")), false, "another price region is another answer"),
             (key(Some(&opaque), url, None, Some("ru"), None), false, "a token without an account id has no copy at all"),
@@ -1709,7 +1709,7 @@ mod tests {
     #[test]
     fn the_v3_root_keeps_requests_inside_v3() {
         let inside = super::api_url_at(super::MILLIDA_API_V3, "/launcher/telemetry").expect("a v3 route must resolve");
-        assert_eq!(inside.as_str(), "https://api.millida.net/v3/launcher/telemetry", "the ticketed route must go to /v3");
+        assert_eq!(inside.as_str(), "https://api.fabiapps.us.ci/v3/launcher/telemetry", "the ticketed route must go to /v3");
         assert!(super::api_url_at(super::MILLIDA_API_V3, "/../v2/auth/refresh").is_err(), "a dot segment must not walk out of /v3");
         let v2 = super::api_url_at(MILLIDA_API, "/launcher/telemetry").expect("a v2 route must resolve");
         assert!(v2.path().starts_with("/v2/"), "the plain root must stay on /v2: old routes depend on it");

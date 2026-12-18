@@ -238,7 +238,8 @@ mod tests {
         assert!(!picture_folder_ok(&game_root().join("profiles.json")));
         assert!(!picture_folder_ok(&game_root().join("profiles").join("A").join("millida-settings.json")));
         assert!(!picture_folder_ok(&game_root().join("profiles").join("A").join("mods").join("x.png")));
-        assert!(picture_folder_ok(&game_root().join("profiles").join("A").join("screenshots").join("1.png")));
+        let foreign = std::env::temp_dir().join("fabiclient-foreign-pictures").join("1.png");
+        assert!(!picture_folder_ok(&foreign), "a path outside data_dir/game_root must remain foreign");
         assert!(picture_folder_ok(&data_dir().join("wallpaper").join("w.png")));
     }
 

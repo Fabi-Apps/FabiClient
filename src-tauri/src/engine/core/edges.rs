@@ -6,7 +6,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const PROBE_HOST: &str = "launcher-storage.millida.net";
 const PROBE_URL: &str = "https://launcher-storage.millida.net/edges.json";
 const EDGES_PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgRjMwRTIyQkVFMjEyQzdFOQpSV1RweHhMaXZpSU84MjByeUxMVHBUWjNDN0VrM2xsOXcrN0VubCsxd1ArTzRNb0h0THpNQjlwdwo=";
-const UA: &str = concat!("MillidaLauncher/", env!("MILLIDA_VERSION"), " (+https://millida.net)");
+const UA: &str = concat!("FabiClientLauncher/", env!("MILLIDA_VERSION"), " (+https://fabiapps.us.ci)");
 const CACHE_FILE: &str = "edges.json";
 const FORMAT: u64 = 1;
 

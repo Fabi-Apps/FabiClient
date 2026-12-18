@@ -401,7 +401,7 @@ mod tests {
             "v": 1,
             "exe": { "size": 1000, "sha256": good, "signature": "c2ln" },
             "patches": [
-                { "from": good, "version": "2.0.1", "url": "https://launcher-storage.millida.net/d/1.zst", "size": 10, "sha256": good, "mirror": "https://github.com/x/1.zst" },
+                { "from": good, "version": "2.0.1", "url": "https://launcher-storage.fabiapps.us.ci/d/1.zst", "size": 10, "sha256": good, "mirror": "https://github.com/x/1.zst" },
                 { "from": "short", "url": "https://x/2.zst", "size": 10, "sha256": good },
                 { "from": good, "url": "http://x/3.zst", "size": 10, "sha256": good },
                 { "from": good, "url": "https://x/4.zst", "size": 0, "sha256": good }
@@ -449,9 +449,9 @@ mod tests {
 
     #[test]
     fn staged_files_are_recognised_by_their_name() {
-        assert!(is_delta_file(Path::new("/x/updates/millida-launcher-2.0.9.delta.exe")));
-        assert!(!is_delta_file(Path::new("/x/updates/Millida-Launcher_2.0.9_x64-setup.exe")));
-        assert_eq!(staged_name("2.0.9"), "millida-launcher-2.0.9.delta.exe");
+        assert!(is_delta_file(Path::new("/x/updates/fabiclient-launcher-2.0.9.delta.exe")));
+        assert!(!is_delta_file(Path::new("/x/updates/FabiClient-Launcher_2.0.9_x64-setup.exe")));
+        assert_eq!(staged_name("2.0.9"), "fabiclient-launcher-2.0.9.delta.exe");
         let odd = staged_name("../2.0\\9");
         assert!(!odd.contains('/') && !odd.contains('\\') && odd.ends_with(DELTA_SUFFIX), "no path pieces get into the name: {odd}");
     }

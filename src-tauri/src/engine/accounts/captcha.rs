@@ -119,7 +119,7 @@ fn solver_window(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     }
     let url = url::Url::parse(SOLVER_URL).map_err(|e| e.to_string())?;
     WebviewWindowBuilder::new(app, SOLVER_LABEL, WebviewUrl::External(url))
-        .title("Millida")
+        .title("FabiClient")
         .visible(false)
         .focused(false)
         .skip_taskbar(true)
@@ -223,11 +223,11 @@ mod tests {
     #[test]
     fn the_solver_window_goes_nowhere_but_its_page() {
         let cases: &[(&str, bool, &str)] = &[
-            ("https://api.millida.net/v3/captcha/solver", true, "its own page loads"),
-            ("https://api.millida.net/v3/captcha/ticket?t=abc", false, "a report is read and cancelled, the page stays"),
-            ("https://api.millida.net/v2/friends", false, "no other API page opens in a window without IPC rules of its own"),
+            ("https://api.fabiapps.us.ci/v3/captcha/solver", true, "its own page loads"),
+            ("https://api.fabiapps.us.ci/v3/captcha/ticket?t=abc", false, "a report is read and cancelled, the page stays"),
+            ("https://api.fabiapps.us.ci/v2/friends", false, "no other API page opens in a window without IPC rules of its own"),
             ("https://evil.example/v3/captcha/solver", false, "a third-party script cannot lead the window elsewhere"),
-            ("http://api.millida.net/v3/captcha/solver", false, "never over plain HTTP"),
+            ("http://api.fabiapps.us.ci/v3/captcha/solver", false, "never over plain HTTP"),
         ];
         for (u, allowed, why) in cases {
             assert_eq!(on_solver_navigation(&url::Url::parse(u).unwrap()), *allowed, "{u}: {why}");

@@ -115,8 +115,8 @@ jvm:
   -Dsun.stderr.encoding=UTF-8
   -Dlog4j.configurationFile=/G/assets/log_configs/client-1.21.2.xml
   -Dlog4j2.formatMsgNoLookups=true
-  -Dauthlibinjector.yggdrasil.prefetched=eyJtZXRhIjp7InNlcnZlck5hbWUiOiJNaWxsaWRhIn0sInNraW5Eb21haW5zIjpbIm1pbGxpZGEubmV0Il19
-  -javaagent:/D/agents/authlib-injector.jar=https://api.millida.net/v2/yggdrasil
+  -Dauthlibinjector.yggdrasil.prefetched=eyJtZXRhIjp7InNlcnZlck5hbWUiOiJGYWJpQ2xpZW50In0sInNraW5Eb21haW5zIjpbImZhYmlhcHBzLnVzLmNpIl19
+  -javaagent:/D/agents/authlib-injector.jar=https://api.fabiapps.us.ci/v2/yggdrasil
   -XX:HeapDumpPath=MojangTricksIntelDriversForPerformance_javaw.exe_minecraft.exe.heapdump
   -Xss1M
   -XX:StackShadowPages=32
@@ -127,7 +127,7 @@ jvm:
   -Djna.tmpdir=/G/versions/26.3/natives/jna
   -Dorg.lwjgl.system.SharedLibraryExtractPath=/G/versions/26.3/natives/lwjgl
   -Dio.netty.native.workdir=/G/versions/26.3/natives/netty
-  -Dminecraft.launcher.brand=MillidaLauncher
+  -Dminecraft.launcher.brand=FabiClientLauncher
   -Dminecraft.launcher.version=0.1
   -cp
   ${classpath}

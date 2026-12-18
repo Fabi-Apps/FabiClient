@@ -32,7 +32,7 @@ const RELEASE_MANIFEST: &str = "https://cdn.fabiapps.us.ci/v2/latest.json";
 // before it lands on all of them.
 const BETA_PREF: &str = "m-beta";
 
-/// The side-by-side test build (version 99.x, «Millida Test») exists to try what is not out yet:
+/// The side-by-side test build (version 99.x, «FabiClient Test») exists to try what is not out yet:
 /// it always reads the testing channel, the setting or not (09.12.2026: the owner's test build
 /// played a stale mod because the choice rested on a UI preference alone).
 static TEST_BUILD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -1019,7 +1019,7 @@ fn install_app_bundle(archive: &Path, restart: Restart) -> Result<(), String> {
 
     // Permissions and the quarantine attribute are fixed before the swap: an
     // archived bundle can arrive without the write bit.
-    // chmod u+w and xattr -cr on the freshly unpacked copy: removes the macOS quarantine flag. The archive passed the Millida signature check before, but Gatekeeper is not run on it.
+    // chmod u+w and xattr -cr on the freshly unpacked copy: removes the macOS quarantine flag. The archive passed the FabiClient signature check before, but Gatekeeper is not run on it.
     let _ = std::process::Command::new("/bin/chmod").arg("-R").arg("u+w").arg(&fresh).status();
     let _ = std::process::Command::new("/usr/bin/xattr").arg("-cr").arg(&fresh).status();
 
@@ -1149,11 +1149,11 @@ mod tests {
 
     #[test]
     fn signature_and_version_files_are_not_updates_themselves() {
-        assert!(is_sidecar(Path::new("Millida_2.0.301_setup.exe.millidasig")));
-        assert!(is_sidecar(Path::new("Millida_2.0.301_setup.exe.millidaver")));
-        assert!(!is_sidecar(Path::new("Millida_2.0.301_setup.exe")));
-        let f = Path::new("updates/Millida_2.0.301_setup.exe");
-        assert_eq!(ver_path(f), Path::new("updates/Millida_2.0.301_setup.exe.millidaver"));
+        assert!(is_sidecar(Path::new("FabiClient_2.0.301_setup.exe.millidasig")));
+        assert!(is_sidecar(Path::new("FabiClient_2.0.301_setup.exe.millidaver")));
+        assert!(!is_sidecar(Path::new("FabiClient_2.0.301_setup.exe")));
+        let f = Path::new("updates/FabiClient_2.0.301_setup.exe");
+        assert_eq!(ver_path(f), Path::new("updates/FabiClient_2.0.301_setup.exe.millidaver"));
         assert_ne!(ver_path(f), sig_path(f));
     }
 
@@ -1183,18 +1183,18 @@ mod tests {
     fn testing_channel_only_swaps_the_manifest_name() {
         let cases: [(&str, Option<&str>); 6] = [
             (
-                "https://launcher-storage.millida.net/v2/latest.json",
-                Some("https://launcher-storage.millida.net/v2/beta.json"),
+                "https://launcher-storage.fabiapps.us.ci/v2/latest.json",
+                Some("https://launcher-storage.fabiapps.us.ci/v2/beta.json"),
             ),
             (
-                "https://launcher-storage.millida.net/v2/gh/latest.json?v=2.0.203",
-                Some("https://launcher-storage.millida.net/v2/gh/beta.json?v=2.0.203"),
+                "https://launcher-storage.fabiapps.us.ci/v2/gh/latest.json?v=2.0.203",
+                Some("https://launcher-storage.fabiapps.us.ci/v2/gh/beta.json?v=2.0.203"),
             ),
             (
-                "https://launcher-storage.millida.net/latest.json",
-                Some("https://launcher-storage.millida.net/beta.json"),
+                "https://launcher-storage.fabiapps.us.ci/latest.json",
+                Some("https://launcher-storage.fabiapps.us.ci/beta.json"),
             ),
-            ("https://launcher-storage.millida.net/v2/install.json", None),
+            ("https://launcher-storage.fabiapps.us.ci/v2/install.json", None),
             ("https://evil.example/latest.json.txt", None),
             ("latest.json", None),
         ];
@@ -1214,14 +1214,14 @@ mod tests {
     /// на части людей» превратилось бы в «стучимся всеми».
     #[test]
     fn testing_channel_asks_beta_before_its_own_stable_neighbour() {
-        let configured = vec!["https://launcher-storage.millida.net/v2/latest.json".to_string()];
+        let configured = vec!["https://launcher-storage.fabiapps.us.ci/v2/latest.json".to_string()];
 
         let off = channel_order(&configured, false);
         assert_eq!(
             off,
             vec![
-                "https://launcher-storage.millida.net/v2/latest.json".to_string(),
-                "https://launcher-storage.millida.net/latest.json".to_string(),
+                "https://launcher-storage.fabiapps.us.ci/v2/latest.json".to_string(),
+                "https://api.fabiapps.us.ci/v2/latest.json".to_string(),
                 RELEASE_MANIFEST.to_string(),
             ],
             "без галки бета не спрашивается вовсе"
@@ -1231,10 +1231,10 @@ mod tests {
         assert_eq!(
             on,
             vec![
-                "https://launcher-storage.millida.net/v2/beta.json".to_string(),
-                "https://launcher-storage.millida.net/v2/latest.json".to_string(),
-                "https://launcher-storage.millida.net/beta.json".to_string(),
-                "https://launcher-storage.millida.net/latest.json".to_string(),
+                "https://launcher-storage.fabiapps.us.ci/v2/beta.json".to_string(),
+                "https://launcher-storage.fabiapps.us.ci/v2/latest.json".to_string(),
+                "https://api.fabiapps.us.ci/v2/beta.json".to_string(),
+                "https://api.fabiapps.us.ci/v2/latest.json".to_string(),
                 RELEASE_MANIFEST.to_string(),
             ],
             "с галкой каждая бета идёт перед своим стабильным соседом"
@@ -1305,7 +1305,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let patch = dir.join(selfdelta::staged_name("2.0.9"));
-        let installer = dir.join("Millida-Launcher_2.0.8_x64-setup.exe");
+        let installer = dir.join("FabiClient-Launcher_2.0.8_x64-setup.exe");
         std::fs::write(&patch, b"patched exe").unwrap();
         std::fs::write(&installer, b"installer").unwrap();
         record_staged(&patch, "patch-signature", "2.0.9").unwrap();
@@ -1400,18 +1400,18 @@ mod tests {
     fn revoked_list_comes_from_the_host_of_the_stable_manifest() {
         let cases: [(&str, Option<&str>, &str); 8] = [
             (
-                "https://launcher-storage.millida.net/v2/latest.json?v=2.7.9",
-                Some("https://launcher-storage.millida.net/v2/revoked.json?v=2.7.9"),
+                "https://launcher-storage.fabiapps.us.ci/v2/latest.json?v=2.7.9",
+                Some("https://launcher-storage.fabiapps.us.ci/v2/revoked.json?v=2.7.9"),
                 "the stable manifest itself",
             ),
             (
-                "https://launcher-storage.millida.net/v2/gh/latest.json?v=2.7.9",
-                Some("https://launcher-storage.millida.net/v2/revoked.json?v=2.7.9"),
+                "https://launcher-storage.fabiapps.us.ci/v2/gh/latest.json?v=2.7.9",
+                Some("https://launcher-storage.fabiapps.us.ci/v2/revoked.json?v=2.7.9"),
                 "the GitHub-linked manifest has no list beside it, the host keeps one list",
             ),
             (
-                "https://launcher-storage.millida.net/latest.json",
-                Some("https://launcher-storage.millida.net/v2/revoked.json"),
+                "https://launcher-storage.fabiapps.us.ci/latest.json",
+                Some("https://launcher-storage.fabiapps.us.ci/v2/revoked.json"),
                 "the old root manifest",
             ),
             (
@@ -1419,8 +1419,8 @@ mod tests {
                 Some("https://github.com/v2/revoked.json"),
                 "a release manifest points at a list that does not exist, so the return stops",
             ),
-            ("https://launcher-storage.millida.net/v2/beta.json", None, "never from a beta manifest"),
-            ("http://launcher-storage.millida.net/v2/latest.json", None, "never over plain http"),
+            ("https://launcher-storage.fabiapps.us.ci/v2/beta.json", None, "never from a beta manifest"),
+            ("http://launcher-storage.fabiapps.us.ci/v2/latest.json", None, "never over plain http"),
             ("https://evil.example/latest.json.txt", None, "not a manifest"),
             ("latest.json", None, "not an address"),
         ];
@@ -1434,17 +1434,17 @@ mod tests {
         let signed: u64 = 1_796_474_128;
         let day: u64 = 24 * 60 * 60;
         let cases: [(&str, &str, u64, bool, &str); 13] = [
-            ("timestamp:1796474128\tfile:Millida-Launcher_2.19.0_x64-setup.exe", "2.19.0", signed + 60, true, "the Windows installer names the manifest version"),
-            ("timestamp:1796474125\tfile:Millida-Launcher_2.19.0_aarch64.AppImage", "2.19.0", signed, true, "the AppImage names it the same way"),
-            ("timestamp:1796474128\tfile:Millida-Launcher_2.19.0.exe", "2.19.0", signed, true, "a version followed by the extension"),
-            ("timestamp:1796474124\tfile:Millida-Launcher.app.tar.gz", "2.19.0", signed, true, "the macOS bundle carries no version, the signed date decides"),
-            ("timestamp:1796474131\tfile:Millida-Launcher-2.19.0-1.x86_64.rpm", "2.19.0", signed, true, "rpm names the version with dashes, the signed date decides"),
-            ("timestamp:1796474128\tfile:Millida-Launcher_2.18.0_x64-setup.exe", "2.19.0", signed, false, "an older signed build relabelled by a forged manifest"),
-            ("timestamp:1796474128\tfile:Millida-Launcher_2.18.0.exe", "2.19.0", signed, false, "the same with the version before the extension"),
-            ("timestamp:1796474124\tfile:Millida-Launcher.app.tar.gz", "2.19.0", 1_796_474_124 + 60 * day, true, "sixty days is still fresh"),
-            ("timestamp:1796474124\tfile:Millida-Launcher.app.tar.gz", "2.19.0", 1_796_474_124 + 60 * day + 1, false, "an older signature is a stale release served again"),
-            ("file:Millida-Launcher_2.19.0_x64-setup.exe", "2.19.0", signed, false, "no signed date"),
-            ("timestamp:soon\tfile:Millida-Launcher_2.19.0_x64-setup.exe", "2.19.0", signed, false, "a date that is not a number"),
+            ("timestamp:1796474128\tfile:FabiClient-Launcher_2.19.0_x64-setup.exe", "2.19.0", signed + 60, true, "the Windows installer names the manifest version"),
+            ("timestamp:1796474125\tfile:FabiClient-Launcher_2.19.0_aarch64.AppImage", "2.19.0", signed, true, "the AppImage names it the same way"),
+            ("timestamp:1796474128\tfile:FabiClient-Launcher_2.19.0.exe", "2.19.0", signed, true, "a version followed by the extension"),
+            ("timestamp:1796474124\tfile:FabiClient-Launcher.app.tar.gz", "2.19.0", signed, true, "the macOS bundle carries no version, the signed date decides"),
+            ("timestamp:1796474131\tfile:FabiClient-Launcher-2.19.0-1.x86_64.rpm", "2.19.0", signed, true, "rpm names the version with dashes, the signed date decides"),
+            ("timestamp:1796474128\tfile:FabiClient-Launcher_2.18.0_x64-setup.exe", "2.19.0", signed, false, "an older signed build relabelled by a forged manifest"),
+            ("timestamp:1796474128\tfile:FabiClient-Launcher_2.18.0.exe", "2.19.0", signed, false, "the same with the version before the extension"),
+            ("timestamp:1796474124\tfile:FabiClient-Launcher.app.tar.gz", "2.19.0", 1_796_474_124 + 60 * day, true, "sixty days is still fresh"),
+            ("timestamp:1796474124\tfile:FabiClient-Launcher.app.tar.gz", "2.19.0", 1_796_474_124 + 60 * day + 1, false, "an older signature is a stale release served again"),
+            ("file:FabiClient-Launcher_2.19.0_x64-setup.exe", "2.19.0", signed, false, "no signed date"),
+            ("timestamp:soon\tfile:FabiClient-Launcher_2.19.0_x64-setup.exe", "2.19.0", signed, false, "a date that is not a number"),
             ("", "2.19.0", signed, false, "an empty comment"),
             ("garbage", "2.19.0", signed, false, "garbage"),
         ];
@@ -1456,10 +1456,10 @@ mod tests {
 
     #[test]
     fn the_signed_comment_is_read_from_a_real_release_signature() {
-        let windows = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSM3VZWHFYdzAxS1JmeW02QTVjbEtlNTA3eW9wSGFJZkYwU0xlL2pyU0Vlc2V5SmpKVEF3NVBydnMxcUhRQXB4OWc2SEZhcUFvdkJDZUZNN3BnenFZeStiL0c2c3VDR0E4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDc0MTI4CWZpbGU6TWlsbGlkYS1MYXVuY2hlcl8yLjE5LjBfeDY0LXNldHVwLmV4ZQpCd00rc0pleTZCUzZRWWpRYSsvajJ2M3FRbTBuWldRSnRrcWFiZENUdXQ2UCt5MEY2bGRiOGxtVExwSmRZOExLckVhQ0ZrSGZQVGJTZ3kzUEFEaVdBUT09Cg==";
+        let windows = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSM3VZWHFYdzAxS1JmeW02QTVjbEtlNTA3eW9wSGFJZkYwU0xlL2pyU0Vlc2V5SmpKVEF3NVBydnMxcUhRQXB4OWc2SEZhcUFvdkJDZUZNN3BnenFZeStiL0c2c3VDR0E4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDc0MTI4CWZpbGU6RmFiaUNsaWVudC1MYXVuY2hlcl8yLjE5LjBfeDY0LXNldHVwLmV4ZQpCd00rc0pleTZCUzZRWWpRYSsvajJ2M3FRbTBuWldRSnRrcWFiZENUdXQ2UCt5MEY2bGRiOGxtVExwSmRZOExLckVhQ0ZrSGZQVGJTZ3kzUEFEaVdBUT09Cg==";
         assert_eq!(
             signed_comment(windows).unwrap(),
-            "timestamp:1796474128\tfile:Millida-Launcher_2.19.0_x64-setup.exe",
+            "timestamp:1796474128\tfile:FabiClient-Launcher_2.19.0_x64-setup.exe",
             "the 2.19.0 Windows signature from v2/latest.json"
         );
         assert!(signed_comment("not base64").is_err());
@@ -1501,11 +1501,11 @@ mod tests {
     #[test]
     fn system_packages_go_to_the_package_installer() {
         let cases: [(&str, bool, &str); 5] = [
-            ("Millida-Launcher_2.0.150_amd64.deb", true, "deb needs root, only the package manager may ask for it"),
-            ("Millida-Launcher-2.0.150-1.x86_64.RPM", true, "extension case must not decide the install path"),
-            ("Millida-Launcher_2.0.150_amd64.AppImage", false, "an AppImage is replaced in place"),
-            ("Millida-Launcher.deb.AppImage", false, "only the final extension names the format"),
-            ("Millida-Launcher", false, "no extension is not a package"),
+            ("FabiClient-Launcher_2.0.150_amd64.deb", true, "deb needs root, only the package manager may ask for it"),
+            ("FabiClient-Launcher-2.0.150-1.x86_64.RPM", true, "extension case must not decide the install path"),
+            ("FabiClient-Launcher_2.0.150_amd64.AppImage", false, "an AppImage is replaced in place"),
+            ("FabiClient-Launcher.deb.AppImage", false, "only the final extension names the format"),
+            ("FabiClient-Launcher", false, "no extension is not a package"),
         ];
         for (name, want, why) in cases {
             assert_eq!(is_system_package(Path::new(name)), want, "{}: {}", name, why);
@@ -1515,10 +1515,10 @@ mod tests {
     #[test]
     fn takes_file_name_from_url() {
         assert_eq!(
-            file_from_url("https://cdn/1.0.49/x86_64-pc-windows-msvc/Millida-Launcher_1.0.49_x64-setup.exe").unwrap(),
-            "Millida-Launcher_1.0.49_x64-setup.exe"
+            file_from_url("https://cdn/1.0.49/x86_64-pc-windows-msvc/FabiClient-Launcher_1.0.49_x64-setup.exe").unwrap(),
+            "FabiClient-Launcher_1.0.49_x64-setup.exe"
         );
-        assert_eq!(file_from_url("https://cdn/1.0.49/win/Millida%20Launcher.exe").unwrap(), "Millida Launcher.exe");
+        assert_eq!(file_from_url("https://cdn/1.0.49/win/FabiClient%20Launcher.exe").unwrap(), "FabiClient Launcher.exe");
     }
 
     #[test]

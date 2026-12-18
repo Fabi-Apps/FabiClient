@@ -60,8 +60,8 @@ jvm:
   -Dsun.stdout.encoding=UTF-8
   -Dsun.stderr.encoding=UTF-8
   -Dlog4j2.formatMsgNoLookups=true
-  -Dauthlibinjector.yggdrasil.prefetched=eyJtZXRhIjp7InNlcnZlck5hbWUiOiJNaWxsaWRhIn0sInNraW5Eb21haW5zIjpbIm1pbGxpZGEubmV0Il19
-  -javaagent:/D/agents/authlib-injector.jar=https://api.millida.net/v2/yggdrasil
+  -Dauthlibinjector.yggdrasil.prefetched=eyJtZXRhIjp7InNlcnZlck5hbWUiOiJGYWJpQ2xpZW50In0sInNraW5Eb21haW5zIjpbImZhYmlhcHBzLnVzLmNpIl19
+  -javaagent:/D/agents/authlib-injector.jar=https://api.fabiapps.us.ci/v2/yggdrasil
   -Djava.library.path=/G/versions/1.12.2/natives
   -cp
   ${classpath}

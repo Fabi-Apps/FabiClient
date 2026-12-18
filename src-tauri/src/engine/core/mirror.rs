@@ -1,4 +1,4 @@
-// Fallback when access is blocked. If direct access to Modrinth, CurseForge, Mojang, Java or the loaders does not work, the same request goes through api.millida.net.
+// Fallback when access is blocked. If direct access to Modrinth, CurseForge, Mojang, Java or the loaders does not work, the same request goes through api.fabiapps.us.ci.
 // Then our server sees the IP and the address of the requested file. The content is still checked by checksums. Tokens and account requests do not go through the mirror, see the host list below.
 use super::http::{client, urlencode};
 use crate::engine::MILLIDA_API;
@@ -287,68 +287,68 @@ mod tests {
         let cases: [(&str, Option<&str>, &str); 15] = [
             (
                 "https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fapi.adoptium.net%2Fv3%2Fassets%2Flatest%2F21%2Fhotspot%3Farchitecture%3Dx64"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fapi.adoptium.net%2Fv3%2Fassets%2Flatest%2F21%2Fhotspot%3Farchitecture%3Dx64"),
                 "справочник Java — без него Java не ставится",
             ),
             (
                 "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21/jre.zip",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fgithub.com%2Fadoptium%2Ftemurin21-binaries%2Freleases%2Fdownload%2Fjdk-21%2Fjre.zip"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fgithub.com%2Fadoptium%2Ftemurin21-binaries%2Freleases%2Fdownload%2Fjdk-21%2Fjre.zip"),
                 "архив Java Adoptium в релизах GitHub",
             ),
             (
                 "https://cdn.azul.com/zulu/bin/zulu21-jre-win_x64.zip",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fcdn.azul.com%2Fzulu%2Fbin%2Fzulu21-jre-win_x64.zip"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fcdn.azul.com%2Fzulu%2Fbin%2Fzulu21-jre-win_x64.zip"),
                 "архив Java Azul",
             ),
             (
                 "https://api.modrinth.com/v2/search?limit=20",
-                Some("https://api.millida.net/v2/launcher/mr/v2/search?limit=20"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/mr/v2/search?limit=20"),
                 "каталог модов",
             ),
             (
                 "https://api.modrinth.com/v2/project/sodium/version",
-                Some("https://api.millida.net/v2/launcher/mr/v2/project/sodium/version"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/mr/v2/project/sodium/version"),
                 "версии проекта",
             ),
             (
                 "https://cdn.modrinth.com/data/AAA/versions/1/mod.jar",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fcdn.modrinth.com%2Fdata%2FAAA%2Fversions%2F1%2Fmod.jar"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fcdn.modrinth.com%2Fdata%2FAAA%2Fversions%2F1%2Fmod.jar"),
                 "файл мода с CDN Modrinth",
             ),
             (
                 "https://mediafilez.forgecdn.net/files/1/2/jei.jar",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fmediafilez.forgecdn.net%2Ffiles%2F1%2F2%2Fjei.jar"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fmediafilez.forgecdn.net%2Ffiles%2F1%2F2%2Fjei.jar"),
                 "файл с CDN CurseForge",
             ),
             (
                 "https://meta.fabricmc.net/v2/versions/loader/1.20.1",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fmeta.fabricmc.net%2Fv2%2Fversions%2Floader%2F1.20.1"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fmeta.fabricmc.net%2Fv2%2Fversions%2Floader%2F1.20.1"),
                 "список версий Fabric — с него срывался запуск",
             ),
             (
                 "https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.0/neoforge-21.1.0-installer.jar",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fmaven.neoforged.net%2Freleases%2Fnet%2Fneoforged%2Fneoforge%2F21.1.0%2Fneoforge-21.1.0-installer.jar"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fmaven.neoforged.net%2Freleases%2Fnet%2Fneoforged%2Fneoforge%2F21.1.0%2Fneoforge-21.1.0-installer.jar"),
                 "установщик NeoForge",
             ),
             (
                 "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Ffiles.minecraftforge.net%2Fnet%2Fminecraftforge%2Fforge%2Fpromotions_slim.json"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Ffiles.minecraftforge.net%2Fnet%2Fminecraftforge%2Fforge%2Fpromotions_slim.json"),
                 "рекомендованные версии Forge",
             ),
-            ("https://api.millida.net/v2/launcher/packs", None, "свой API уже доступен"),
+            ("https://api.fabiapps.us.ci/v2/launcher/packs", None, "свой API уже доступен"),
             (
                 "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Flaunchermeta.mojang.com%2Fmc%2Fgame%2Fversion_manifest_v2.json"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Flaunchermeta.mojang.com%2Fmc%2Fgame%2Fversion_manifest_v2.json"),
                 "манифест версий — без него не ставится ни одна версия",
             ),
             (
                 "https://piston-data.mojang.com/v1/objects/abc/client.jar",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fpiston-data.mojang.com%2Fv1%2Fobjects%2Fabc%2Fclient.jar"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fpiston-data.mojang.com%2Fv1%2Fobjects%2Fabc%2Fclient.jar"),
                 "клиент игры",
             ),
             (
                 "https://libraries.minecraft.net/com/mojang/brigadier/1.0.18/brigadier-1.0.18.jar",
-                Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Flibraries.minecraft.net%2Fcom%2Fmojang%2Fbrigadier%2F1.0.18%2Fbrigadier-1.0.18.jar"),
+                Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Flibraries.minecraft.net%2Fcom%2Fmojang%2Fbrigadier%2F1.0.18%2Fbrigadier-1.0.18.jar"),
                 "библиотека игры",
             ),
             (
@@ -378,8 +378,8 @@ mod tests {
             (jar, "x: нет связи (operation timed out)", true, "прямой Modrinth не отвечает"),
             (jar, "x: обрыв загрузки (нет связи (connection reset))", true, "тело встало посреди файла"),
             (jar, "x → 404 Not Found", false, "сервер ответил — сеть ни при чём"),
-            ("https://api.millida.net/v2/launcher/dl?url=x", "x: нет связи (reset)", false, "это уже зеркало"),
-            ("https://garage.millida.net/a.zip", "x: нет связи (reset)", false, "у адреса нет зеркала"),
+            ("https://api.fabiapps.us.ci/v2/launcher/dl?url=x", "x: нет связи (reset)", false, "это уже зеркало"),
+            ("https://garage.fabiapps.us.ci/a.zip", "x: нет связи (reset)", false, "у адреса нет зеркала"),
         ];
         for (route, err, want, why) in cases {
             assert_eq!(abandon_direct(route, err), want, "{}", why);
@@ -411,13 +411,13 @@ mod tests {
 
     #[test]
     fn round_trip_returns_to_the_first_route() {
-        let two = vec!["https://maven.minecraftforge.net/a".to_string(), "https://api.millida.net/v2/launcher/dl?url=a".to_string()];
+        let two = vec!["https://maven.minecraftforge.net/a".to_string(), "https://api.fabiapps.us.ci/v2/launcher/dl?url=a".to_string()];
         assert_eq!(
             with_return(two.clone()),
             vec![two[0].clone(), two[1].clone(), two[0].clone()],
             "прямой → зеркало → снова прямой"
         );
-        let one = vec!["https://garage.millida.net/x.json".to_string()];
+        let one = vec!["https://garage.fabiapps.us.ci/x.json".to_string()];
         assert_eq!(with_return(one.clone()), one, "без зеркала повторять нечего");
     }
 
@@ -426,7 +426,7 @@ mod tests {
         let ok = "https://github.com/horizon-rust/horizon/releases/download/v0.2.93/horizon-windows-x64.zip";
         assert_eq!(
             proxy_url(ok).as_deref(),
-            Some("https://api.millida.net/v2/launcher/dl?url=https%3A%2F%2Fgithub.com%2Fhorizon-rust%2Fhorizon%2Freleases%2Fdownload%2Fv0.2.93%2Fhorizon-windows-x64.zip")
+            Some("https://api.fabiapps.us.ci/v2/launcher/dl?url=https%3A%2F%2Fgithub.com%2Fhorizon-rust%2Fhorizon%2Freleases%2Fdownload%2Fv0.2.93%2Fhorizon-windows-x64.zip")
         );
         for bad in [
             "https://github.com/horizon-rust/other/releases/download/v1/x.zip",
