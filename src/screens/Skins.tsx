@@ -51,6 +51,7 @@ import {
   loadLocalWorn,
   loadWardrobe,
   loadWornCosmetics,
+  LOOK_EVENT,
   removeWardrobeItem,
   saveLocalLook,
   syncLookToStore,
@@ -1127,6 +1128,19 @@ export function Skins({ on }: { on: boolean }) {
     return () => {
       alive = false
     }
+  }, [])
+
+  // Si la skin llega en segundo plano desde Supabase, actualizar la vista previa sin pisar elecciones del usuario.
+  useEffect(() => {
+    const onLook = () => {
+      if (userPicked.current || wardrobeIn.current) return
+      const restored = loadLocalLook(lookOwner())
+      if (!restored?.skinUrl) return
+      setSkinSrc(restored.skinUrl)
+      setVariant(restored.model === 'slim' ? 'slim' : 'classic')
+    }
+    window.addEventListener(LOOK_EVENT, onLook)
+    return () => window.removeEventListener(LOOK_EVENT, onLook)
   }, [])
 
   // Сторож: служба и образ с прошлого раза молчат — через DRESS_WAIT_MS показываем фигуру как есть.

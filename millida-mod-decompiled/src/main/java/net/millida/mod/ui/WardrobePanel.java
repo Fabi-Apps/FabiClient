@@ -38,6 +38,12 @@ extends EmbeddedWardrobe {
     }
 
     @Override
+    protected String ownerName() {
+        class_310 minecraft = class_310.method_1551();
+        return minecraft.method_1548() == null ? null : minecraft.method_1548().method_1676();
+    }
+
+    @Override
     protected int screenHeight() {
         return class_310.method_1551().method_22683().method_4506();
     }

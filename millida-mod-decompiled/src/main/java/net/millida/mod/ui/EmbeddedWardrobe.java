@@ -25,6 +25,10 @@ implements MenuPanel {
 
     protected abstract UUID owner();
 
+    protected String ownerName() {
+        return null;
+    }
+
     protected abstract int screenHeight();
 
     protected abstract void figure(WardrobeView var1, int[] var2, int[] var3, int var4, int var5);
@@ -37,7 +41,7 @@ implements MenuPanel {
             WardrobeView made = new WardrobeView(Millida.wardrobe());
             made.embedded(true);
             this.prepare(made);
-            made.wardrobe().bind(this.owner());
+            made.wardrobe().bind(this.owner(), this.ownerName());
             this.view = made;
         }
         return this.view;

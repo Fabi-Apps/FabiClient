@@ -37,10 +37,11 @@ implements WardrobeSource {
     @Override
     public void bind() {
         class_310 client = class_310.method_1551();
+        String nick = client.method_1548() == null ? null : client.method_1548().method_1676();
         if (client.field_1724 != null) {
-            Millida.wardrobe().bind(client.field_1724.method_5667());
+            Millida.wardrobe().bind(client.field_1724.method_5667(), nick);
         } else if (client.method_1548() != null) {
-            Millida.wardrobe().bind(client.method_1548().method_44717());
+            Millida.wardrobe().bind(client.method_1548().method_44717(), nick);
         }
     }
 

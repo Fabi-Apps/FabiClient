@@ -56,8 +56,15 @@ extends class_437 {
         return this.field_22787.method_1548() == null ? null : this.field_22787.method_1548().method_44717();
     }
 
+    private String ownerName() {
+        if (this.field_22787 == null || this.field_22787.method_1548() == null) {
+            return null;
+        }
+        return this.field_22787.method_1548().method_1676();
+    }
+
     protected void method_25426() {
-        this.view.wardrobe().bind(this.owner());
+        this.view.wardrobe().bind(this.owner(), this.ownerName());
     }
 
     private double scale() {

@@ -3,11 +3,13 @@
  */
 package net.millida.core.cosmetics;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -32,6 +34,7 @@ public final class Wardrobe {
     private EmotePlayer emotePlayer;
     private Trouble trouble;
     private UUID owner;
+    private String ownerName;
     private boolean loaded;
     private long editedAt;
     private final Map<CosmeticSlot, CosmeticItem> fitting = new LinkedHashMap<CosmeticSlot, CosmeticItem>();
@@ -51,10 +54,21 @@ public final class Wardrobe {
         this.core.refreshEntitlements();
         if (!player.equals(this.owner)) {
             this.owner = player;
+            this.ownerName = null;
             this.loaded = false;
             this.editedAt = 0L;
         }
         this.sync();
+    }
+
+    public void bind(UUID player, String nick) {
+        if (player == null) {
+            return;
+        }
+        this.bind(player);
+        if (nick != null && !nick.trim().isEmpty()) {
+            this.ownerName = nick.trim();
+        }
     }
 
     public boolean sync() {
@@ -463,6 +477,25 @@ public final class Wardrobe {
         this.notifyListeners();
     }
 
+    String wornKey() {
+        if (this.owner == null) {
+            return null;
+        }
+        if (this.ownerName != null && !this.ownerName.isEmpty()) {
+            UUID offline = UUID.nameUUIDFromBytes(("OfflinePlayer:" + this.ownerName).getBytes(StandardCharsets.UTF_8));
+            if (offline.equals(this.owner)) {
+                String slug = this.ownerName.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]+", "-").replaceAll("^-+|-+$", "");
+                if (slug.length() > 80) {
+                    slug = slug.substring(0, 80);
+                }
+                if (!slug.isEmpty()) {
+                    return "offline:" + slug;
+                }
+            }
+        }
+        return "uuid:" + this.owner.toString().replace("-", "");
+    }
+
     String requestBody(List<EquippedCosmetic> items) {
         StringBuilder body = new StringBuilder("{\"items\":[");
         for (int i = 0; i < items.size(); ++i) {
@@ -482,10 +515,14 @@ public final class Wardrobe {
             }
             body.append('}');
         }
-        if (this.owner == null) {
+        String key = this.wornKey();
+        if (key == null) {
             return body.append("]}").toString();
         }
-        body.append("],\"key\":\"uuid:").append(this.owner.toString().replace("-", "")).append("\"");
+        body.append("],\"key\":\"").append(Json.escape(key)).append('\"');
+        if (this.ownerName != null && !this.ownerName.isEmpty()) {
+            body.append(",\"nick\":\"").append(Json.escape(this.ownerName)).append('\"');
+        }
         return body.append("}").toString();
     }
 

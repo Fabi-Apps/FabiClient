@@ -550,7 +550,7 @@ interface WornStoreAnswer {
   updatedAt?: string | null
 }
 
-const MAX_STORED_SKIN_LEN = 512_000
+const MAX_STORED_SKIN_BYTES = 512 * 1024
 const wornPushes = new Map<string, Promise<unknown>>()
 
 export function wornKey(account = getAccount()): string {
@@ -561,7 +561,7 @@ function cleanSkinUrl(value: unknown): string | null | undefined {
   if (value === null) return null
   if (typeof value !== 'string') return undefined
   const trimmed = value.trim()
-  if (!trimmed || trimmed.length > MAX_STORED_SKIN_LEN) return undefined
+  if (!trimmed || new TextEncoder().encode(trimmed).byteLength > MAX_STORED_SKIN_BYTES) return undefined
   // Las URLs blob: mueren al cerrar la ventana; no se guardan en la clave única.
   if (/^blob:/i.test(trimmed)) return undefined
   if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed
@@ -593,10 +593,9 @@ function sanitizeSkinForStore(raw: LocalLookPatch | null | undefined): WornSkin 
   const capeUrl = cleanSkinUrl(raw.capeUrl)
   const model = cleanModel(raw.model)
   if (skinUrl === undefined && capeUrl === undefined && model === undefined) return null
-  const out: WornSkin = {}
+  const out: WornSkin = { model: model ?? 'classic' }
   if (skinUrl !== undefined) out.skinUrl = skinUrl
   if (capeUrl !== undefined) out.capeUrl = capeUrl
-  if (model !== undefined) out.model = model
   return out
 }
 

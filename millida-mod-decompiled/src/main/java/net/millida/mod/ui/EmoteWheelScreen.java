@@ -34,7 +34,8 @@ extends class_437 {
 
     protected void method_25426() {
         if (this.field_22787 != null && this.field_22787.field_1724 != null) {
-            Millida.wardrobe().bind(this.field_22787.field_1724.method_5667());
+            String nick = this.field_22787.method_1548() == null ? null : this.field_22787.method_1548().method_1676();
+            Millida.wardrobe().bind(this.field_22787.field_1724.method_5667(), nick);
         }
         this.view.open();
     }
