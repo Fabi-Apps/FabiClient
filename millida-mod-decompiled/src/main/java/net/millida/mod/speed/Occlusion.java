@@ -283,11 +283,6 @@ public final class Occlusion {
     }
 
     private static boolean clear(class_638 world, double x0, double y0, double z0, double x1, double y1, double z1) {
-        double ty;
-        double tx;
-        double tdz;
-        int sy;
-        int sx;
         int x = Occlusion.floor(x0);
         int y = Occlusion.floor(y0);
         int z = Occlusion.floor(z0);
@@ -297,14 +292,14 @@ public final class Occlusion {
         double dx = x1 - x0;
         double dy = y1 - y0;
         double dz = z1 - z0;
-        int n = dx > 0.0 ? 1 : (sx = dx < 0.0 ? -1 : 0);
-        int n2 = dy > 0.0 ? 1 : (sy = dy < 0.0 ? -1 : 0);
+        int sx = dx > 0.0 ? 1 : (dx < 0.0 ? -1 : 0);
+        int sy = dy > 0.0 ? 1 : (dy < 0.0 ? -1 : 0);
         int sz = dz > 0.0 ? 1 : (dz < 0.0 ? -1 : 0);
         double tdx = sx == 0 ? Double.MAX_VALUE : Math.abs(1.0 / dx);
         double tdy = sy == 0 ? Double.MAX_VALUE : Math.abs(1.0 / dy);
-        double d = tdz = sz == 0 ? Double.MAX_VALUE : Math.abs(1.0 / dz);
-        double d2 = sx > 0 ? ((double)(x + 1) - x0) * tdx : (tx = sx < 0 ? (x0 - (double)x) * tdx : Double.MAX_VALUE);
-        double d3 = sy > 0 ? ((double)(y + 1) - y0) * tdy : (ty = sy < 0 ? (y0 - (double)y) * tdy : Double.MAX_VALUE);
+        double tdz = sz == 0 ? Double.MAX_VALUE : Math.abs(1.0 / dz);
+        double tx = sx > 0 ? ((double)(x + 1) - x0) * tdx : (sx < 0 ? (x0 - (double)x) * tdx : Double.MAX_VALUE);
+        double ty = sy > 0 ? ((double)(y + 1) - y0) * tdy : (sy < 0 ? (y0 - (double)y) * tdy : Double.MAX_VALUE);
         double tz = sz > 0 ? ((double)(z + 1) - z0) * tdz : (sz < 0 ? (z0 - (double)z) * tdz : Double.MAX_VALUE);
         for (int step = 0; step < 320; ++step) {
             double t;
