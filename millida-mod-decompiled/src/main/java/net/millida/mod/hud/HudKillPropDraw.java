@@ -75,41 +75,21 @@ public final class HudKillPropDraw {
     }
 
     static byte[] read(String path) {
-        byte[] byArray;
-        block10: {
-            class_2960 id = class_2960.method_43902((String)"millida", (String)path);
-            if (id == null) {
-                return null;
-            }
-            Optional resource = class_310.method_1551().method_1478().method_14486(id);
-            if (resource.isEmpty()) {
-                return null;
-            }
-            InputStream stream = ((class_3298)resource.get()).method_14482();
-            try {
-                byte[] bytes = stream.readNBytes(0x100001);
-                byte[] byArray2 = byArray = bytes.length > 0x100000 ? null : bytes;
-                if (stream == null) break block10;
-            }
-            catch (Throwable throwable) {
-                try {
-                    if (stream != null) {
-                        try {
-                            stream.close();
-                        }
-                        catch (Throwable throwable2) {
-                            throwable.addSuppressed(throwable2);
-                        }
-                    }
-                    throw throwable;
-                }
-                catch (Exception unreadable) {
-                    return null;
-                }
-            }
-            stream.close();
+        class_2960 id = class_2960.method_43902((String)"millida", (String)path);
+        if (id == null) {
+            return null;
         }
-        return byArray;
+        Optional resource = class_310.method_1551().method_1478().method_14486(id);
+        if (resource.isEmpty()) {
+            return null;
+        }
+        try (InputStream stream = ((class_3298)resource.get()).method_14482()) {
+            byte[] bytes = stream.readNBytes(0x100001);
+            return bytes.length > 0x100000 ? null : bytes;
+        }
+        catch (Exception unreadable) {
+            return null;
+        }
     }
 }
 
