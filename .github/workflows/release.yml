@@ -19,368 +19,425 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # ==================== WINDOWS ====================
   build-windows:
     runs-on: windows-latest
     steps:
-      - name: Descargar código del repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Caché de Bun
+        uses: actions/cache@v4
         with:
-          node-version: 22
+          path: ~/.bun/install/cache
+          key: bun-win-${{ hashFiles('bun.lock', 'bun.lockb', 'package.json') }}
+          restore-keys: bun-win-
 
-      - name: Instalar Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Instalar Rust estable (Windows MSVC)
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      - name: Caché de dependencias de Rust
-        uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
-          key: windows-x86_64
+          key: win-x64
 
-      - name: Instalar dependencias de Node.js
+      - name: Instalar dependencias
         shell: pwsh
-        run: |
-          bun install --frozen-lockfile
-          if ($LASTEXITCODE -ne 0) {
-            bun install --no-save
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+        run: bun install --frozen-lockfile || bun install --no-save
 
-      - name: Verificar clave de firma del updater
+      - name: Verificar clave del updater
         shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
-            Write-Host "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY."
+            Write-Host "::error::Falta TAURI_SIGNING_PRIVATE_KEY"
             exit 1
           }
 
-      - name: Compilar Tauri v2 (Windows NSIS)
+      - name: Compilar Windows NSIS
         shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CARGO_INCREMENTAL: "0"
         run: bun run tauri build --bundles nsis --target x86_64-pc-windows-msvc
 
-      - name: Preparar artefactos de Windows
+      - name: Preparar artefactos
         shell: pwsh
         run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/x86_64-pc-windows-msvc/release/bundle --out upload/windows-x86_64 --platform windows-x86_64
 
-      - name: Subir artefactos de Windows
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: upload-windows-x86_64
           path: upload/windows-x86_64
+          retention-days: 1
           if-no-files-found: error
 
   publish-windows:
-    name: Publicar Windows en Release
+    name: Publicar Windows
     needs: build-windows
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar código del repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          sparse-checkout: |
+            src-tauri/tauri.conf.json
+            scripts/publish-release.mjs
+          sparse-checkout-cone-mode: false
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - uses: oven-sh/setup-bun@v2
 
-      - name: Descargar artefactos de Windows
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: upload-windows-x86_64
           path: artifacts/windows-x86_64
 
-      - name: Publicar en GitHub Release (Windows)
+      - name: Subir a GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
           set -eu
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            TAG="${{ github.ref_name }}"
-          elif [ -n "${INPUT_TAG_NAME}" ]; then
-            TAG="${INPUT_TAG_NAME}"
-          else
-            VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
-            TAG="v$VERSION"
-          fi
-          COMMIT_MESSAGE=$(git log -1 --pretty=%B)
-          printf '%s\n' "$COMMIT_MESSAGE" > notes.md
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          NOTES=$(git log -1 --pretty=%B 2>/dev/null || echo "FabiClient ${TAG}")
+          printf '%s\n' "$NOTES" > notes.md
 
           mkdir -p release-assets
           find artifacts -type f -exec cp {} release-assets/ \;
           setup=$(find artifacts -type f -name '*-setup.exe' | head -n 1)
-          if [ -z "$setup" ]; then
-            echo "::error::No se encontró el instalador NSIS de Windows"
-            exit 1
-          fi
-          cp "$setup" "release-assets/FabiClient-${TAG}-instalador-windows.exe"
+          [ -n "$setup" ] && cp "$setup" "release-assets/FabiClient-${TAG}-instalador-windows.exe"
 
-          for i in 1 2 3; do
-            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              break
-            fi
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 3
+          for i in 1 2 3 4; do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 2
           done
-          find release-assets -maxdepth 1 -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+          find release-assets -maxdepth 1 -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Publicar en Supabase (Windows)
+      - name: Publicar en Supabase
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
-          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
-            echo "::warning::Falta el secreto SUPABASE_SERVICE_ROLE_KEY; se omite."
-            exit 0
-          fi
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
-          node scripts/publish-release.mjs --artifacts-dir artifacts --platform windows-x86_64 --notes "FabiClient ${TAG}"
+          [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform windows-x86_64 --notes "FabiClient ${TAG}"
 
+  # ==================== LINUX ====================
   build-linux:
     runs-on: ubuntu-22.04
     steps:
-      - name: Descargar código del repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Caché de Bun
+        uses: actions/cache@v4
         with:
-          node-version: 22
+          path: ~/.bun/install/cache
+          key: bun-linux-${{ hashFiles('bun.lock', 'bun.lockb', 'package.json') }}
+          restore-keys: bun-linux-
 
-      - name: Instalar Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Instalar Rust estable (Linux x86_64)
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-unknown-linux-gnu
 
-      - name: Caché de dependencias de Rust
-        uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
-          key: linux-x86_64
+          key: linux-x64
 
-      - name: Instalar dependencias del sistema (Linux)
+      - name: Dependencias del sistema (mínimas)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential curl wget file pkg-config ca-certificates binutils patchelf rpm \
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential file pkg-config ca-certificates binutils patchelf rpm \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
-            libxdo-dev libasound2-dev libssl-dev xdg-utils desktop-file-utils \
-            libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 gstreamer1.0-plugins-base \
-            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav \
-            gstreamer1.0-gl gstreamer1.0-pulseaudio gstreamer1.0-alsa
+            libxdo-dev libasound2-dev libssl-dev xdg-utils desktop-file-utils
 
-      - name: Instalar dependencias de Node.js
+      - name: Instalar dependencias
         run: bun install --frozen-lockfile || bun install --no-save
 
-      - name: Verificar clave de firma del updater
+      - name: Verificar clave del updater
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-            echo "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY"
-            exit 1
-          fi
+          [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && { echo "::error::Falta TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
 
-      - name: Compilar Tauri v2 (Linux AppImage, deb y rpm)
+      - name: Compilar Linux (AppImage, deb, rpm)
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPIMAGE_EXTRACT_AND_RUN: "1"
+          CARGO_INCREMENTAL: "0"
         run: bun run tauri build --bundles appimage,deb,rpm --target x86_64-unknown-linux-gnu
 
-      - name: Preparar artefactos de Linux
+      - name: Preparar artefactos
         run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/x86_64-unknown-linux-gnu/release/bundle --out upload/linux-x86_64 --platform linux-x86_64
 
-      - name: Subir artefactos de Linux
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: upload-linux-x86_64
           path: upload/linux-x86_64
+          retention-days: 1
           if-no-files-found: error
 
   publish-linux:
-    name: Publicar Linux en Release
+    name: Publicar Linux
     needs: build-linux
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar código del repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          sparse-checkout: |
+            src-tauri/tauri.conf.json
+            scripts/publish-release.mjs
+          sparse-checkout-cone-mode: false
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - uses: oven-sh/setup-bun@v2
 
-      - name: Descargar artefactos de Linux
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: upload-linux-x86_64
           path: artifacts/linux-x86_64
 
-      - name: Publicar en GitHub Release (Linux)
+      - name: Subir a GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
           set -eu
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
-          COMMIT_MESSAGE=$(git log -1 --pretty=%B)
-          printf '%s\n' "$COMMIT_MESSAGE" > notes.md
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          NOTES=$(git log -1 --pretty=%B 2>/dev/null || echo "FabiClient ${TAG}")
+          printf '%s\n' "$NOTES" > notes.md
 
-          for i in 1 2 3; do
-            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              break
-            fi
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 3
+          for i in 1 2 3 4; do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 2
           done
-          find artifacts -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+          find artifacts -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Publicar en Supabase (Linux)
+      - name: Publicar en Supabase
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
-          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then exit 0; fi
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
-          node scripts/publish-release.mjs --artifacts-dir artifacts --platform linux-x86_64 --notes "FabiClient ${TAG}"
+          [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform linux-x86_64 --notes "FabiClient ${TAG}"
 
-  build-macos:
-    name: build-macos (${{ matrix.platform }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15-intel
-            target: x86_64-apple-darwin
-            platform: darwin-x86_64
-          - runner: macos-latest
-            target: aarch64-apple-darwin
-            platform: darwin-aarch64
+  # ==================== MACOS INTEL (x86_64) ====================
+  build-macos-intel:
+    name: build-macos-intel
+    runs-on: macos-15-intel
     steps:
-      - name: Descargar código del repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Caché de Bun
+        uses: actions/cache@v4
         with:
-          node-version: 22
+          path: ~/.bun/install/cache
+          key: bun-mac-intel-${{ hashFiles('bun.lock', 'bun.lockb', 'package.json') }}
+          restore-keys: bun-mac-intel-
 
-      - name: Instalar Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Instalar Rust estable (macOS ${{ matrix.target }})
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: x86_64-apple-darwin
 
-      - name: Caché de dependencias de Rust
-        uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@v2
         with:
           workspaces: "./src-tauri -> target"
-          key: ${{ matrix.platform }}
+          key: mac-x64
 
-      - name: Instalar dependencias de Node.js
+      - name: Instalar dependencias
         run: bun install --frozen-lockfile || bun install --no-save
 
-      - name: Verificar clave de firma del updater
+      - name: Verificar clave del updater
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-            echo "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY"
-            exit 1
-          fi
+          [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && { echo "::error::Falta TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
 
-      - name: Compilar Tauri v2 (macOS app + dmg)
+      - name: Compilar macOS Intel
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: bun run tauri build --bundles app,dmg --target ${{ matrix.target }}
+          CARGO_INCREMENTAL: "0"
+        run: bun run tauri build --bundles app,dmg --target x86_64-apple-darwin
 
-      - name: Preparar artefactos de macOS
-        run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/${{ matrix.target }}/release/bundle --out upload/${{ matrix.platform }} --platform ${{ matrix.platform }}
+      - name: Preparar artefactos
+        run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/x86_64-apple-darwin/release/bundle --out upload/darwin-x86_64 --platform darwin-x86_64
 
-      - name: Subir artefactos de macOS
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: upload-${{ matrix.platform }}
-          path: upload/${{ matrix.platform }}
+          name: upload-darwin-x86_64
+          path: upload/darwin-x86_64
+          retention-days: 1
           if-no-files-found: error
 
-  publish-macos:
-    name: Publicar macOS (${{ matrix.platform }}) en Release
-    needs: build-macos
+  publish-macos-intel:
+    name: Publicar macOS Intel
+    needs: build-macos-intel
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: darwin-x86_64
-          - platform: darwin-aarch64
     steps:
-      - name: Descargar código del repositorio
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          sparse-checkout: |
+            src-tauri/tauri.conf.json
+            scripts/publish-release.mjs
+          sparse-checkout-cone-mode: false
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 22
+          name: upload-darwin-x86_64
+          path: artifacts/darwin-x86_64
 
-      - name: Descargar artefactos de macOS
-        uses: actions/download-artifact@v4
-        with:
-          name: upload-${{ matrix.platform }}
-          path: artifacts/${{ matrix.platform }}
-
-      - name: Publicar en GitHub Release (macOS ${{ matrix.platform }})
+      - name: Subir a GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
           set -eu
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
-          COMMIT_MESSAGE=$(git log -1 --pretty=%B)
-          printf '%s\n' "$COMMIT_MESSAGE" > notes.md
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          NOTES=$(git log -1 --pretty=%B 2>/dev/null || echo "FabiClient ${TAG}")
+          printf '%s\n' "$NOTES" > notes.md
 
-          for i in 1 2 3; do
-            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              break
-            fi
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 3
+          for i in 1 2 3 4; do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 2
           done
-          find artifacts -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+          find artifacts -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Publicar en Supabase (macOS ${{ matrix.platform }})
+      - name: Publicar en Supabase
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
-          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then exit 0; fi
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
-          node scripts/publish-release.mjs --artifacts-dir artifacts --platform ${{ matrix.platform }} --notes "FabiClient ${TAG}"
+          [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform darwin-x86_64 --notes "FabiClient ${TAG}"
+
+  # ==================== MACOS ARM (aarch64) ====================
+  build-macos-arm:
+    name: build-macos-arm
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Caché de Bun
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-mac-arm-${{ hashFiles('bun.lock', 'bun.lockb', 'package.json') }}
+          restore-keys: bun-mac-arm-
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: mac-arm64
+
+      - name: Instalar dependencias
+        run: bun install --frozen-lockfile || bun install --no-save
+
+      - name: Verificar clave del updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && { echo "::error::Falta TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+
+      - name: Compilar macOS ARM
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CARGO_INCREMENTAL: "0"
+        run: bun run tauri build --bundles app,dmg --target aarch64-apple-darwin
+
+      - name: Preparar artefactos
+        run: node scripts/stage-artifacts.mjs --bundle src-tauri/target/aarch64-apple-darwin/release/bundle --out upload/darwin-aarch64 --platform darwin-aarch64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upload-darwin-aarch64
+          path: upload/darwin-aarch64
+          retention-days: 1
+          if-no-files-found: error
+
+  publish-macos-arm:
+    name: Publicar macOS ARM
+    needs: build-macos-arm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src-tauri/tauri.conf.json
+            scripts/publish-release.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: upload-darwin-aarch64
+          path: artifacts/darwin-aarch64
+
+      - name: Subir a GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -eu
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          NOTES=$(git log -1 --pretty=%B 2>/dev/null || echo "FabiClient ${TAG}")
+          printf '%s\n' "$NOTES" > notes.md
+
+          for i in 1 2 3 4; do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 2
+          done
+          find artifacts -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Publicar en Supabase
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform darwin-aarch64 --notes "FabiClient ${TAG}"
