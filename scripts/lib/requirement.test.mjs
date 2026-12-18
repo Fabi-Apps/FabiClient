@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { identifierRequirement } from './requirement.mjs'
 
-const here = dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
+const here = dirname(fileURLToPath(import.meta.url))
 const tauriDir = resolve(here, '..', '..', 'src-tauri')
 
 /** Expected bytes are what `csreq -r '=identifier "<id>"' -b` writes on macOS 14 and 26. */
@@ -34,6 +35,6 @@ describe('identifierRequirement', () => {
 test('требование подписи лаунчера не меняется от сборки к сборке', () => {
   const { identifier } = JSON.parse(readFileSync(join(tauriDir, 'tauri.conf.json'), 'utf8'))
   expect(identifierRequirement(identifier).toString('hex')).toBe(
-    'fade0c00000000280000000100000002000000146e65742e6d696c6c6964612e6c61756e63686572',
+    'fade0c000000002c000000010000000200000017636f6d2e66616269636c69656e742e6c61756e6368657200',
   )
 })

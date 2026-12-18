@@ -386,7 +386,7 @@ fn jar_cache(artifact: &str) -> Result<PathBuf, String> {
     let root = data_dir();
     let old_dir = root.join("millida-mod-cache");
     let dir = root.join("fabiclient-mod-cache");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Папка загрузок mода no se creó: {} — verifica espacio y permisos", e))?;
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Папка загрузок мода не создалась: {} — проверь место на диске и права", e))?;
 
     // Migración segura: reutilizar un jar ya descargado sin sobrescribir la
     // caché nueva ni borrar el directorio Millida legado.

@@ -1214,9 +1214,9 @@ export function Settings({ on }: { on: boolean }) {
 
   const account = (
     <>
-      <Group title={t('Visible en tu perfil de FabiClient')}>
+      <Group title={t('Видно в профиле на FabiClient')}>
         {!hasMillida ? (
-          <Row title={t('Se requiere una cuenta de FabiClient')} keys="privacidad perfil visible">
+          <Row title={t('Нужен аккаунт FabiClient')} keys="privacidad perfil visible">
             <button className="btn sm primary" onClick={() => showLogin()}>
               <Icon id="i-login" /> {t('Войти')}
             </button>

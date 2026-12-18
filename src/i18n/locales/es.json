@@ -7531,5 +7531,10 @@
   "Sellos de Veldora": "Sellos de Veldora",
   "Noche en Jura Tempest": "Noche en Jura Tempest",
   "Косметика и гардероб FabiClient в игре — мод для Fabric, Quilt, Forge и NeoForge одним файлом": "Cosméticos y vestidor de FabiClient en el juego: un mod para Fabric, Quilt, Forge y NeoForge en un solo archivo",
-  "Нет сборки FabiClient Mod для {loader} {mc}": "No hay versión de FabiClient Mod para {loader} {mc}"
+  "Нет сборки FabiClient Mod для {loader} {mc}": "No hay versión de FabiClient Mod para {loader} {mc}",
+  "Аккаунт FabiClient": "Cuenta de FabiClient",
+  "Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient": "Nick de la cuenta FabiClient: permite entrar en servidores compatibles",
+  "Войти через FabiClient": "Iniciar sesión con FabiClient",
+  "Видно в профиле на FabiClient": "Visible en tu perfil de FabiClient",
+  "Нужен аккаунт FabiClient": "Se requiere una cuenta de FabiClient"
 }
