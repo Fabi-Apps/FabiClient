@@ -238,12 +238,15 @@ async function loadLookOutfit(signedIn: boolean): Promise<Pick<Look, 'items' | '
     applied ??
       (signedIn
         ? playerUuid()
-            .then((uuid) => (uuid ? loadWornCosmetics(uuid) : loadLocalWorn(lookOwner())))
+            .then((uuid) => loadWornCosmetics(uuid))
             .catch(() => {
               failed = true
               return loadLocalWorn(lookOwner())
             })
-        : Promise.resolve(loadLocalWorn(lookOwner()))),
+        : loadWornCosmetics('').catch(() => {
+            failed = true
+            return loadLocalWorn(lookOwner())
+          })),
   ])
   look.show = pickShow(catalog.items || [])
   // Каталог в памяти живёт час: надетую вещь, которой в нём ещё нет, досматриваем в свежем.

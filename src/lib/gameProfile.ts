@@ -4,6 +4,7 @@ import { api, hasMillidaAccount } from './api'
 import type { Quote } from './money'
 import { siteUrl } from './siteUrl'
 import { getAccount, lookOwner } from '../state/accounts'
+import { wornPlayerKey } from './wornKey'
 import { forgetWorn, noteTexture, noteWorn } from './lookHint'
 import { getLocale } from '../i18n'
 
@@ -528,11 +529,100 @@ export async function loadCosmeticOwned(): Promise<{ items: string[] }> {
   }
 }
 
-/// Что надето прямо сейчас. Адрес общий на всех игроков, поэтому спрашиваем
-/// себя одним uuid.
+/// Что надето прямо сейчас. Локальная копия — мгновенно, а сервер (Supabase)
+/// догоняет в фоне; без локальной копии (после выхода и входа заново) сервер и
+/// есть источник правды. Адрес Millida `/cosmetics/equipped` остаётся запасным.
+interface WornStoreAnswer {
+  key?: string
+  nick?: string
+  items?: unknown
+  updatedAt?: string | null
+}
+
+const wornPushes = new Map<string, Promise<unknown>>()
+
+export function wornKey(account = getAccount()): string {
+  return wornPlayerKey(account)
+}
+
+function cleanServerItems(raw: unknown): WornCosmetic[] {
+  if (!Array.isArray(raw)) return []
+  const out: WornCosmetic[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue
+    const w = entry as Record<string, unknown>
+    if (typeof w.id !== 'string' || !w.id || typeof w.slot !== 'string' || !w.slot) continue
+    const variant = typeof w.variant === 'string' && w.variant ? w.variant : undefined
+    out.push(variant ? { id: w.id, slot: w.slot, variant } : { id: w.id, slot: w.slot })
+  }
+  return out
+}
+
+function wornFromServerStored(items: WornCosmetic[]): WornCosmetic[] {
+  return items.map((w) => {
+    // Каталог мог ещё не развернуть карточку с расцветкой: код «КОД~имя»
+    // собирается из baseId и имени расцветки, как это делает fromServer.
+    if (w.variant && !variantNames.get(w.id)) return { ...w, id: variantCode(w.id, w.variant), variant: w.variant }
+    return fromServer(w)
+  })
+}
+
+async function pullWornFromStore(key: string): Promise<{ found: boolean; items: WornCosmetic[] }> {
+  if (!key) return { found: false, items: [] }
+  const answer = await api<WornStoreAnswer>('/cosmetics/worn?key=' + encodeURIComponent(key))
+  if (!answer || !answer.updatedAt) return { found: false, items: [] }
+  return { found: true, items: wornFromServerStored(cleanServerItems(answer.items)) }
+}
+
+function refreshWornFromStore(owner: string, key: string): void {
+  const before = JSON.stringify(loadLocalWorn(owner))
+  void pullWornFromStore(key)
+    .then(({ found, items }) => {
+      if (!found || lookOwner() !== owner) return
+      if (JSON.stringify(loadLocalWorn(owner)) !== before) return
+      if (JSON.stringify(items) === before) return
+      saveLocalWorn(owner, items)
+      noteWorn(items, owner)
+      bumpLook()
+    })
+    .catch(() => {})
+}
+
+function pushWornToStore(key: string, nick: string, items: WornCosmetic[]): Promise<void> {
+  if (!key) return Promise.resolve()
+  const sent = items.map(toServer)
+  const p = api<WornStoreAnswer>('/cosmetics/worn', {
+    method: 'POST',
+    body: JSON.stringify({ key, nick, items: sent }),
+  }).then(() => undefined)
+  wornPushes.set(key, p)
+  const done = () => {
+    if (wornPushes.get(key) === p) wornPushes.delete(key)
+  }
+  p.then(done, done)
+  return p
+}
+
 export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
   const owner = who()
-  if (hasLocalWorn(owner)) return loadLocalWorn(owner)
+  if (hasLocalWorn(owner)) {
+    const local = loadLocalWorn(owner)
+    const key = wornKey()
+    if (key && !wornPushes.has(key)) refreshWornFromStore(owner, key)
+    return local
+  }
+  const key = wornKey()
+  if (key) {
+    try {
+      const pulled = await pullWornFromStore(key)
+      if (pulled.found) {
+        saveLocalWorn(owner, pulled.items)
+        noteWorn(pulled.items, owner)
+        bumpLook()
+        return pulled.items
+      }
+    } catch {}
+  }
   if (!hasMillidaAccount()) return loadLocalWorn(owner)
   try {
     const answer = await api<{ players: Record<string, WornCosmetic[]> }>('/cosmetics/equipped', {
@@ -546,24 +636,34 @@ export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
   }
 }
 
-/// Гардероб целиком: сохраняет локально для персонального клиента и синхронизирует при наличии аккаунта.
-export function applyCosmetics(items: WornCosmetic[]): Promise<{ ok: boolean; applied: number }> {
+/// Гардероб целиком: сохраняет локально, отправляет в Supabase по уникальной
+/// клавише игрока (для всех типов аккаунтов) и дублирует в Millida, если он есть.
+export async function applyCosmetics(items: WornCosmetic[]): Promise<{ ok: boolean; applied: number }> {
   const owner = who()
   saveLocalWorn(owner, items)
   noteWorn(items, owner)
   bumpLook()
+  const key = wornKey()
+  const nick = getAccount()?.nick || ''
+  const mirror = key ? pushWornToStore(key, nick, items).catch(() => {}) : Promise.resolve()
   if (!hasMillidaAccount()) {
-    return Promise.resolve({ ok: true, applied: items.length })
+    await mirror
+    return { ok: true, applied: items.length }
   }
-  return api<{ ok: boolean; applied: number }>('/cosmetics/wardrobe', {
-    method: 'POST',
-    body: JSON.stringify({ items: items.map(toServer) }),
-  })
-    .then((r) => {
-      noteWorn(items, owner)
-      return { ok: true, applied: Math.max(r.applied || 0, items.length) }
-    })
-    .catch(() => ({ ok: true, applied: items.length }))
+  try {
+    const [r] = await Promise.all([
+      api<{ ok: boolean; applied: number }>('/cosmetics/wardrobe', {
+        method: 'POST',
+        body: JSON.stringify({ items: items.map(toServer) }),
+      }),
+      mirror,
+    ])
+    noteWorn(items, owner)
+    return { ok: true, applied: Math.max(r.applied || 0, items.length) }
+  } catch {
+    await mirror
+    return { ok: true, applied: items.length }
+  }
 }
 
 /// Подписка PLUS: состояние, оформление и отмена.

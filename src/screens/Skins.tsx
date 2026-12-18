@@ -917,7 +917,8 @@ export function Skins({ on }: { on: boolean }) {
       return
     }
     if (!hasMillidaAccount()) {
-      const localWorn = loadLocalWorn(lookOwner()).filter((w) => !PROFILE_ONLY_SLOTS.has(w.slot))
+      const servedWorn = await loadWornCosmetics('')
+      const localWorn = servedWorn.filter((w) => !PROFILE_ONLY_SLOTS.has(w.slot))
       setWorn((now) => (sameWorn(now, localWorn) ? now : localWorn))
       if (!localWorn.length) setDressReady(true)
       wornKnown.current = true
