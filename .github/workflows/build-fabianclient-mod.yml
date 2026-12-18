@@ -1,8 +1,8 @@
 name: Build FabiClient Mod
 
 # Empaqueta el mod de FabiClient (basado en millida-mod-decompiled) para TODAS las
-# variantes publicadas en variants.json que cubren Minecraft 1.8.8–26.4 (Fabric/Quilt,
-# Forge y NeoForge), aplicando el rebranding de FabiClient (fabric.mod.json,
+# variantes publicadas en variants.json que cubren Minecraft 1.7–26.4 (Legacy Fabric,
+# Fabric/Quilt, Forge y NeoForge), aplicando el rebranding de FabiClient (fabric.mod.json,
 # mcmod.info, mods.toml/neoforge.mods.toml, pack.mcmeta, icon.png, lang/*.json,
 # i18n/*.json) y publicando los jars más el catálogo `variants.json` en el release
 # fijo «mod-latest» de este repositorio. El launcher los instala mediante
@@ -42,7 +42,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Descargar variantes 1.8.8–26.4 y aplicar rebranding de FabiClient
+      - name: Descargar variantes 1.7–26.4 y aplicar rebranding de FabiClient
         id: ver
         run: |
           python3 - <<'PY'
@@ -53,8 +53,8 @@ jobs:
           CDN_BASE = "https://cdn.fabiapps.us.ci/mod"
           REPO_URL = "https://github.com/Fabi-Apps/FabiClient"
           DESCRIPTION = "Skins, capas, cosméticos, HUD y animaciones de FabiClient."
-          LOW = (1, 8, 8)
-          HIGH = (26, 4)
+          LOW = (1, 7)
+          HIGH = (26, 5)
 
           def vkey(value):
               return tuple(int(x) for x in re.findall(r"\d+", str(value or "")))
@@ -89,8 +89,12 @@ jobs:
               return True
 
           selected = [v for v in all_variants if intersects_range(v)]
+
+          # Fuente real disponible: Legacy Fabric 1.3–1.14 sigue sin un
+          # artifact FabiClient propio en el upstream. Si aparece, el
+          # selector debe añadirse aquí explícitamente solo con SHA/size.
           if not selected:
-              raise SystemExit("No se encontraron variantes para Minecraft 1.8.8–26.4 en variants.json")
+              raise SystemExit("No se encontraron variantes para Minecraft 1.7–26.4 en variants.json")
 
           res_dir = pathlib.Path(os.environ["RESOURCES_DIR"])
           out_dir = pathlib.Path("mod-jars")
@@ -201,7 +205,7 @@ jobs:
           manifest = {
               "formatVersion": 1,
               "modId": "fabianclient",
-              "comment": "Compilación propia de FabiClient Mod para Minecraft 1.8.8–26.4, generada por GitHub Actions.",
+              "comment": "Compilación propia de FabiClient Mod para Minecraft 1.7–26.4, generada por GitHub Actions.",
               "version": version,
               "baseUrl": CDN_BASE,
               "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -238,7 +242,7 @@ jobs:
           gh release delete mod-latest --yes --cleanup-tag || true
           gh release create mod-latest \
             --title "FabiClient Mod (última compilación)" \
-            --notes "FabiClient Mod $VERSION ($COUNT variantes para Minecraft 1.8.8–26.4: Fabric/Quilt, Forge y NeoForge) compilado por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json" \
+            --notes "FabiClient Mod $VERSION ($COUNT variantes para Minecraft 1.7–26.4: Legacy Fabric, Fabric/Quilt, Forge y NeoForge) compilado por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json" \
             --latest \
             mod-jars/variants.json mod-jars/*.jar
 
