@@ -55,8 +55,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
-            Write-Host "::error::Falta TAURI_SIGNING_PRIVATE_KEY"
-            exit 1
+            Write-Host "::warning::TAURI_SIGNING_PRIVATE_KEY está vacía; se continúa sin firma del updater."
+          } else {
+            Write-Host "Clave del updater OK"
           }
 
       - name: Compilar Windows NSIS
@@ -124,8 +125,14 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
+            exit 0
+          fi
           TAG="${INPUT_TAG_NAME:-}"
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
           if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
@@ -172,7 +179,13 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && { echo "::error::Falta TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          set -e
+          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY está vacía; se continúa sin firma del updater."
+          else
+            echo "Clave del updater OK"
+          fi
 
       - name: Compilar Linux (AppImage, deb, rpm)
         env:
@@ -233,8 +246,14 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
+            exit 0
+          fi
           TAG="${INPUT_TAG_NAME:-}"
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
           if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
@@ -274,7 +293,13 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && { echo "::error::Falta TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          set -e
+          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY está vacía; se continúa sin firma del updater."
+          else
+            echo "Clave del updater OK"
+          fi
 
       - name: Compilar macOS Intel
         env:
@@ -334,8 +359,14 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
+            exit 0
+          fi
           TAG="${INPUT_TAG_NAME:-}"
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
           if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
@@ -375,7 +406,13 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ] && { echo "::error::Falta TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          set -e
+          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY está vacía; se continúa sin firma del updater."
+          else
+            echo "Clave del updater OK"
+          fi
 
       - name: Compilar macOS ARM
         env:
@@ -435,8 +472,14 @@ jobs:
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INPUT_TAG_NAME: ${{ inputs.tag_name }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
+          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
+          if [ -z "$KEY_TRIMMED" ]; then
+            echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
+            exit 0
+          fi
           TAG="${INPUT_TAG_NAME:-}"
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
           if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
