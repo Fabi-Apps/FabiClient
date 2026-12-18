@@ -28,9 +28,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 // Public application id from the Discord Developer Portal. Discord needs it to show the name and pictures. It is not a secret.
 const DEFAULT_APP_ID: &str = "1582527964053250270";
 const RETRY_AFTER: Duration = Duration::from_secs(30);
-const SITE_URL: &str = "https://github.com/Fabi-Apps/FabiClient";
+const SITE_URL: &str = "https://fabiapps.us.ci/";
 const DISCORD_URL: &str = "https://github.com/Fabi-Apps/FabiClient";
-const PROFILE_BASE: &str = "https://millida.net/u/";
+const PROFILE_BASE: &str = "https://fabiapps.us.ci/u/";
 
 /// Longest a caller waits for the socket before it is told what is known so
 /// far. The frontend gives presence two seconds before it beats without the
@@ -226,6 +226,29 @@ pub async fn clear() {
     submit(Work::Clear).await;
 }
 
+static GAME_WATCH_STARTED: AtomicBool = AtomicBool::new(false);
+static GAME_WAS_RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Clears stale playing activity when no Minecraft process remains in the core.
+/// This also covers games closed outside the normal frontend exit event.
+pub fn watch_game_lifecycle() {
+    if GAME_WATCH_STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::Builder::new()
+        .name("discord-game-watch".into())
+        .spawn(move || loop {
+            let running = !crate::engine::running_games().is_empty();
+            if running {
+                GAME_WAS_RUNNING.store(true, Ordering::SeqCst);
+            } else if GAME_WAS_RUNNING.swap(false, Ordering::SeqCst) {
+                tauri::async_runtime::spawn(async { clear().await });
+            }
+            std::thread::sleep(Duration::from_secs(5));
+        })
+        .ok();
+}
+
 fn worker(generation: u64, rx: Receiver<Job>) {
     let mut client: Option<DiscordIpcClient> = None;
     let mut since: Option<i64> = None;
@@ -253,6 +276,8 @@ fn worker(generation: u64, rx: Receiver<Job>) {
                 }
                 since = None;
                 VISIBLE.store(false, Ordering::SeqCst);
+                *lock(&LAST_OK) = String::new();
+                lock(&LAST_ERROR).clear();
             }
         }
         // A retired generation must publish nothing: its replacement owns the
@@ -329,7 +354,7 @@ fn handshake(c: &mut DiscordIpcClient, id: &str) -> Result<String, Box<dyn std::
     Ok(val["data"]["user"]["id"].as_str().unwrap_or_default().to_string())
 }
 
-const JOIN_PREFIX: &str = "https://millida.net/join?";
+const JOIN_PREFIX: &str = "https://fabiapps.us.ci/join?";
 
 fn build_buttons(p: &Presence) -> Vec<activity::Button<'_>> {
     let join_ok = p.playing && p.join_url.starts_with(JOIN_PREFIX) && p.join_url.len() <= 512;
@@ -443,9 +468,9 @@ mod tests {
     #[test]
     fn profile_button_points_only_at_our_profile_page() {
         let cases: [(&str, Option<&str>); 7] = [
-            ("steve", Some("https://millida.net/u/steve")),
-            ("Steve", Some("https://millida.net/u/steve")),
-            ("some_nick-2", Some("https://millida.net/u/some_nick-2")),
+            ("steve", Some("https://fabiapps.us.ci/u/steve")),
+            ("Steve", Some("https://fabiapps.us.ci/u/steve")),
+            ("some_nick-2", Some("https://fabiapps.us.ci/u/some_nick-2")),
             ("", None),
             ("../admin", None),
             ("a b", None),

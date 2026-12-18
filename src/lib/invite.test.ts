@@ -23,7 +23,7 @@ describe('joinPageUrl', () => {
         expect(url).toBe('')
         return
       }
-      expect(url.startsWith('https://millida.net/join?')).toBe(true)
+      expect(url.startsWith('https://fabiapps.us.ci/join?')).toBe(true)
       expect(new URL(url).searchParams.get('addr')).toBe(addr)
     })
   }
@@ -38,7 +38,7 @@ describe('joinPageUrl', () => {
 
   test('имя, равное адресу, не дублируется в ссылке', () => {
     expect(joinPageUrl('play.millida.net', 'play.millida.net')).toBe(
-      'https://millida.net/join?addr=play.millida.net',
+      'https://fabiapps.us.ci/join?addr=play.millida.net',
     )
   })
 })

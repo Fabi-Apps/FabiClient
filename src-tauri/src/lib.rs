@@ -346,6 +346,7 @@ pub fn run() {
     // Before the builder: Tauri creates the window from its config before our setup runs, and a
     // WebView2 that fails there panics with nobody listening (engine::install_panic_hook).
     engine::install_panic_hook(env!("MILLIDA_VERSION").to_string());
+    crate::discord::watch_game_lifecycle();
     webview_health::catch_open_errors();
     // A profile, and on that version the GPU switch, that an earlier rescue found working (webview_health.rs).
     webview_health::apply_saved_mode();

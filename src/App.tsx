@@ -63,7 +63,7 @@ import { Installs } from './components/Installs'
 import { PackDrop } from './components/PackDrop'
 import { initInstalls, useInstalls } from './state/installs'
 import { syncNativeTexts } from './lib/nativeTexts'
-import { loadProfileSettings } from './ipc/commands'
+import { discordClear, loadProfileSettings } from './ipc/commands'
 import { initDesktopToasts } from './lib/desktopToast'
 import { effectiveNick, getAccount, getMillidaAccount, hydrateAccountsFromCore, isGameAccountKind, restoreAccounts, useAccounts } from './state/accounts'
 import { startAccountsBridge } from './state/accountsBridge'
@@ -152,7 +152,7 @@ const installUpdateOnExit = () => (updater ? updater.installUpdateOnExit() : Pro
 import { BootUpdate } from './components/BootUpdate'
 import { Welcome } from './components/Welcome'
 import { useSlidingSegs } from './lib/slidingSegs'
-import { adoptRunningGame, gameWindowNever, gameWindowShown, launchInProgress, ramMbFor, reconcileGameSession, setGameSession, updateSessionServer } from './lib/launch'
+import { adoptRunningGame, discordPresence, heartbeat, gameWindowNever, gameWindowShown, launchInProgress, ramMbFor, reconcileGameSession, setGameSession, updateSessionServer } from './lib/launch'
 import { hideLauncherToTray, initTray, restoreLauncher, restoreOnGameExit, trayCloseEnabled } from './lib/window'
 import { SESSION_EXPIRED_EVENT, hasMillidaAccount } from './lib/api'
 import { hasTauri, tauri } from './ipc/tauri'
@@ -458,11 +458,13 @@ export function App() {
   useEffect(() => {
     void reconcileGameSession()
     void syncRunningGame().then(adoptRunningGame)
+    void heartbeat('lobby')
     let unlisten: (() => void) | null = null
     const onGameStarted = () => {
       gameStartedAt = Date.now()
       lastGameStartAt = gameStartedAt
       storeGameStart(gameStartedAt)
+      void discordPresence('playing')
     }
     window.addEventListener('millida-game-started', onGameStarted)
 
@@ -498,6 +500,10 @@ export function App() {
       gameStartedAt = 0
       storeGameStart(0)
       setGameSession(null)
+      void discordClear()
+        .then(() => void discordPresence('lobby'))
+        .catch(() => void discordPresence('lobby'))
+      void heartbeat('lobby')
       void refreshPlayStats()
       if (restoreOnGameExit()) restoreLauncher()
       void exitToastWithFps(profile)

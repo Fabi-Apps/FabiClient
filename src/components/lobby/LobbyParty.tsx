@@ -39,7 +39,7 @@ export function LobbyParty({ on, modeTitle }: { on: boolean; modeTitle: string |
   const invite = async () => {
     const slug = profileSlug()
     if (!slug) return setScreen('play')
-    const ok = await copyText('https://millida.net/u/' + encodeURIComponent(slug))
+    const ok = await copyText('https://fabiapps.us.ci/u/' + encodeURIComponent(slug))
     if (!ok) return showToast(t('Не удалось скопировать'), 'error')
     setCopied(true)
     showToast(t('Ссылка скопирована — отправь другу'))

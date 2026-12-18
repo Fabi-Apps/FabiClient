@@ -1,7 +1,7 @@
 import { t } from '../i18n'
 export const INVITE_PREFIX = '⟪mc-invite⟫'
 
-const JOIN_PAGE = 'https://millida.net/join'
+const JOIN_PAGE = 'https://fabiapps.us.ci/join'
 const ADDR_RE = /^[a-zA-Z0-9]([a-zA-Z0-9._-]{1,118})?(:\d{1,5})?$/
 
 /** An invite may point at any Minecraft server, so the address is the only gate. */
