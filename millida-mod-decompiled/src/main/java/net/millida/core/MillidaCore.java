@@ -643,7 +643,7 @@ public final class MillidaCore {
     }
 
     public boolean saveEquipped(String body) {
-        return this.transport.postJson(this.settings.apiRoot() + "/cosmetics/wardrobe", body, true) != null;
+        return this.transport.postJson(this.settings.apiRoot() + "/cosmetics/worn", body, true) != null;
     }
 
     public void submit(Runnable task) {

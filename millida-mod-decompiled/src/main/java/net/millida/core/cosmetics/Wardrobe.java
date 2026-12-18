@@ -486,7 +486,11 @@ public final class Wardrobe {
             }
             body.append('}');
         }
-        return body.append("]}").toString();
+        if (this.owner == null) {
+            return body.append("]}").toString();
+        }
+        body.append("],\"key\":\"uuid:").append(this.owner.toString().replace("-", "")).append("\"");
+        return body.append("}").toString();
     }
 
     /*
