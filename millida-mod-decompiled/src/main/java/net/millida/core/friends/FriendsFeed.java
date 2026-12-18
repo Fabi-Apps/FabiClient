@@ -466,12 +466,10 @@ public final class FriendsFeed {
 
             @Override
             public void run() {
-                String failure;
-                FriendsCodec.Uploaded stored;
                 String body = FriendsCodec.voiceNoteBody(Base64.getEncoder().encodeToString(take.ogg), take.peaks);
                 HttpTransport.Reply upload = FriendsFeed.this.transport.post(FriendsFeed.VOICE_NOTE_PATH, body);
-                FriendsCodec.Uploaded uploaded = stored = upload.success() ? FriendsCodec.uploaded(upload.body()) : null;
-                String string = stored != null ? null : (failure = upload.success() ? Lang.tr("friends.error.voice_not_sent") : FriendsFeed.failure(upload, Lang.tr("friends.error.voice_not_sent")));
+                FriendsCodec.Uploaded stored = upload.success() ? FriendsCodec.uploaded(upload.body()) : null;
+                String failure = stored != null ? null : (upload.success() ? Lang.tr("friends.error.voice_not_sent") : FriendsFeed.failure(upload, Lang.tr("friends.error.voice_not_sent")));
                 if (stored != null) {
                     HttpTransport.Reply sent = FriendsFeed.this.transport.post(FriendsFeed.threadPath(draft.id, draft.room), FriendsCodec.voiceSendBody(stored, draft.replyToId));
                     FriendsFeed.this.typingSentAt = 0L;
@@ -918,11 +916,10 @@ public final class FriendsFeed {
         boolean found = false;
         for (FriendsCodec.Friend friend : current) {
             if (friend.userId.equals(update.userId)) {
-                String place;
                 found = true;
                 boolean online = !"offline".equals(update.status);
                 boolean playing = "playing".equals(update.status);
-                String string = playing ? "game" : (online ? (friend.place == null ? "launcher" : friend.place) : (place = null));
+                String place = playing ? "game" : (online ? (friend.place == null ? "launcher" : friend.place) : null);
                 String status = playing ? (update.server == null ? Lang.tr("friends.status.playing") : Lang.tr("friends.status.playing_on", update.server)) : (online ? Lang.tr("menu.friends.online") : Lang.tr("menu.friends.offline"));
                 next.add(friend.withPresence(online, playing, place, status, playing ? update.server : null));
                 continue;
