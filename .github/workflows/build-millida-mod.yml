@@ -18,13 +18,6 @@ name: Build Millida Mod (decompiled)
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "millida-mod-decompiled/src/main/**"
-      - "millida-mod-decompiled/build-mod.sh"
-      - "millida-mod-decompiled/tools/**"
-      - "millida-mod-decompiled/stubs/**"
-      - ".github/workflows/build-millida-mod.yml"
 
 permissions:
   contents: read
