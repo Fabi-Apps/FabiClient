@@ -99,19 +99,24 @@ if [ ! -f "$MC_INTERMEDIARY" ]; then
   # states de Minecraft en runtime (mixin). Para compilar, parcheamos el jar
   # remapeado añadiendo la interfaz a class_10042 (EntityRenderState).
   fetch "$MAVEN_CENTRAL/org/ow2/asm/asm/$ASM_VERSION/asm-$ASM_VERSION.jar" "$CACHE_DIR/asm.jar"
+  WORK_JAR="$CACHE_DIR/minecraft-$MC_VERSION-intermediary.work.jar"
+  cp "$MC_INTERMEDIARY_RAW" "$WORK_JAR"
   echo ">> compilando herramienta AddInterface"
   "$JAVAC" -cp "$CACHE_DIR/asm.jar" -d "$CACHE_DIR/tools-classes" \
     "$SCRIPT_DIR/tools/AddInterface.java"
   for CLS in class_10042 class_10017; do
     "$JAVA" -cp "$CACHE_DIR/asm.jar:$CACHE_DIR/tools-classes" AddInterface \
-      "$MC_INTERMEDIARY_RAW" "$MC_INTERMEDIARY" \
+      "$WORK_JAR" "$WORK_JAR.tmp" \
       "net/minecraft/$CLS" software/bernie/geckolib/renderer/base/GeoRenderState
+    mv "$WORK_JAR.tmp" "$WORK_JAR"
   done
   echo ">> compilando herramienta MakePublic"
   "$JAVAC" -cp "$CACHE_DIR/asm.jar" -d "$CACHE_DIR/tools-classes" \
     "$SCRIPT_DIR/tools/MakePublic.java"
   "$JAVA" -cp "$CACHE_DIR/asm.jar:$CACHE_DIR/tools-classes" MakePublic \
-    "$MC_INTERMEDIARY" "$MC_INTERMEDIARY" 'net/minecraft/class_7172$class_7178'
+    "$WORK_JAR" "$WORK_JAR.tmp" 'net/minecraft/class_7172$class_7178'
+  mv "$WORK_JAR.tmp" "$MC_INTERMEDIARY"
+  rm -f "$WORK_JAR"
 fi
 
 # --- 4. Librerías de Mojang (del version json) ------------------------------
