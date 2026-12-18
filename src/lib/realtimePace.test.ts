@@ -71,16 +71,9 @@ test('адрес анонимного сокета входа проходит �
 const tokenPaths: Array<[string, Parameters<typeof realtimeTokenPath>[0], string]> = [
   ['старый сервер ничего не ждёт: без данных путь прежний', {}, '/realtime/token'],
   [
-    'все три поля уходят',
-    { installId: 'abcd-1234_EFGH', version: '2.0.0', os: 'windows' },
-    '/realtime/token?installId=abcd-1234_EFGH&v=2.0.0&os=windows',
-  ],
-  ['телеметрия выключена: без installId', { installId: null, version: '2.0.0', os: 'linux' }, '/realtime/token?v=2.0.0&os=linux'],
-  ['короткий installId не уходит', { installId: 'abc', version: '2.0.0', os: 'macos' }, '/realtime/token?v=2.0.0&os=macos'],
-  [
-    'installId с чужими символами не уходит',
-    { installId: 'abcd/../1234', os: 'macos' },
-    '/realtime/token?os=macos',
+    'версия и ОС уходят',
+    { version: '2.0.0', os: 'windows' },
+    '/realtime/token?v=2.0.0&os=windows',
   ],
   ['версия с пробелом не уходит', { version: '2.0 beta', os: 'linux' }, '/realtime/token?os=linux'],
   ['версия длиннее 32 не уходит', { version: '1'.repeat(33), os: 'linux' }, '/realtime/token?os=linux'],

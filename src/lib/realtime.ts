@@ -5,9 +5,9 @@
 import type { Centrifuge } from 'centrifuge'
 import { hasTauri } from '../ipc/tauri'
 import { getMillidaAccount, useAccounts } from '../state/accounts'
+import { appVersion, deviceSpecs } from '../ipc/commands'
 import { api, hasMillidaAccount } from './api'
 import { SECRETS_CHANGED_EVENT } from './secure'
-import { realtimeClientInfo } from './telemetry'
 import {
   REALTIME_CLIENT_NAME,
   REALTIME_ERROR_RETRY_MS,
@@ -182,8 +182,8 @@ function wantedOwner(): string {
 }
 
 async function fetchGrant(): Promise<RealtimeGrant> {
-  const info = await realtimeClientInfo().catch(() => ({}))
-  return readRealtimeGrant(await api(realtimeTokenPath(info)))
+  const [version, specs] = await Promise.all([appVersion().catch(() => null), deviceSpecs().catch(() => null)])
+  return readRealtimeGrant(await api(realtimeTokenPath({ version, os: specs?.os })))
 }
 
 function teardown() {

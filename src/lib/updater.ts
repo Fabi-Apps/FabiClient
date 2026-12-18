@@ -22,7 +22,7 @@ import { showToast } from '../state/ui'
 import { useUpdate } from '../state/update'
 import { openExt } from './api'
 import { reportError } from './crash'
-import { cancelAppExit, track, trackAppExit, trackFailure } from './telemetry'
+import { track, trackFailure } from './telemetry'
 import { classifyError } from './errorKind'
 import { CheckBackoff, FailureSeries, isCriticalRelease } from './updatePolicy'
 import { t, tx } from '../i18n'
@@ -114,7 +114,6 @@ function dropDelta(e: unknown) {
 /// не отвечает, проверка падает каждые полчаса) не шлётся: 66% всех сетевых
 /// ошибок за неделю 19–26.10.2026 были именно этим.
 function updateFailed(where: string, e: unknown) {
-  cancelAppExit()
   backoff.failed()
   if (!series.first()) return
   track('perf', { what: 'update_check', where: 'page', step: where, kind: classifyError(String(e)) }, { durationMs: lastCheckMs, ok: false })
@@ -289,7 +288,6 @@ function ensureDownloaded(): Promise<Update> {
 }
 
 async function quit(): Promise<void> {
-  trackAppExit()
   try {
     await exit(0)
   } catch {
@@ -633,8 +631,7 @@ export async function bootUpdate(): Promise<boolean> {
     }
     installing = true
     useUpdate.getState().set({ bootPhase: 'installing', bootPct: 100 })
-    trackAppExit()
-    noteBootTry(upd.version)
+      noteBootTry(upd.version)
     await upd.install()
     await relaunch()
     return true
@@ -823,8 +820,7 @@ export async function applyUpdate(): Promise<void> {
     const upd = await ensureDownloaded()
     await showAfterUpdate().catch((e) => void reportError('updater-show-after-update', e))
     installing = true
-    trackAppExit()
-    await upd.install()
+      await upd.install()
     await relaunch()
   } catch (e) {
     installing = false

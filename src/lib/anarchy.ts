@@ -30,7 +30,7 @@ export async function playAnarchy(): Promise<void> {
       return
     }
     useProfiles.getState().setSelected(build)
-    await quickJoin(an.addr, an.fullName, false, [an.version], undefined, wanted)
+    await quickJoin(an.addr, an.fullName, false, [an.version], wanted)
   })
 }
 

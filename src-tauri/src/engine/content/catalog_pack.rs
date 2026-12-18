@@ -304,7 +304,6 @@ async fn fetch_pack(app: &AppHandle, job: &Job, slug: &str, review: bool, reuse:
      */
     let idx_staging = tmp_dir.join(format!("pack-{}.idx", slug));
     let idx_marker = tmp_dir.join(format!("pack-{}.idx-id", slug));
-    let started = std::time::Instant::now();
     if reuse.is_none() && !review && ui_pref("m-pack-index").as_deref() != Some("0") {
         let archive_id = sha512.to_ascii_lowercase();
         let source = pack_install::IndexSource {
@@ -321,7 +320,6 @@ async fn fetch_pack(app: &AppHandle, job: &Job, slug: &str, review: bool, reuse:
                     "[pack] «{}» собрана по оглавлению: скачано {} из {} байт, {} файлов из общего склада ({} байт), {} осталось от прошлой попытки, {} скачано",
                     slug, r.net_bytes, r.archive_bytes, r.linked, r.linked_bytes, r.resumed, r.fetched
                 );
-                report_install(app, "index", started.elapsed(), r.net_bytes, r.linked_bytes, r.files);
                 temp.0.extend([idx_staging.clone(), idx_marker.clone()]);
                 let into = idx_staging.clone();
                 tokio::task::spawn_blocking(move || strip_pack_service_files(&into)).await.map_err(|e| e.to_string())??;
@@ -377,9 +375,6 @@ async fn fetch_pack(app: &AppHandle, job: &Job, slug: &str, review: bool, reuse:
         fetched = download_checked_progress(&url, &archive, Some(Sum::Sha512(&sha512)), expected, Some(job.cancel_flag()), &report).await;
         round += 1;
     }
-    if let Err(e) = &fetched {
-        report_failure(app, "archive", started.elapsed(), e, round);
-    }
     fetched
         .map_err(|e| if storage_refused(&e) { STORAGE_REFUSED_TEXT.to_string() } else { without_signature(&e) })
         .map_err(|e| {
@@ -419,50 +414,11 @@ async fn fetch_pack(app: &AppHandle, job: &Job, slug: &str, review: bool, reuse:
     };
     unpacked_ok.map_err(|e| e.to_string())??;
     job.check()?;
-    report_install(app, "archive", started.elapsed(), size, 0, 0);
 
     let meta = meta_from(&view, read_pack_manifest(&unpacked).as_ref())?;
     // a cut first try of the file-by-file road may have left its folder: it is of no use once the archive is here
     temp.0.extend([idx_staging, idx_marker]);
     Ok(Fetched { view, title, meta, unpacked, sha512: sha512.to_ascii_lowercase(), _temp: temp })
-}
-
-/// What an install cost, for the statistics when the player has them on: the road taken, network kilobytes, kilobytes
-/// that came from the shared store, files, time. Numbers only, no names or addresses.
-fn report_install(app: &AppHandle, via: &'static str, took: std::time::Duration, net_bytes: u64, linked_bytes: u64, files: usize) {
-    if !game_telemetry_enabled() {
-        return;
-    }
-    let event = serde_json::json!({
-        "data": { "what": "pack_install", "via": via, "kb": net_bytes / 1024, "linkedKb": linked_bytes / 1024, "files": files },
-        "durationMs": took.as_millis() as u64,
-        "ok": true,
-    });
-    crate::background::send_perf(app, vec![event]);
-}
-
-/// A failed archive download, for the same statistics: the HTTP status and how many renewed
-/// addresses the storage refused. On 27.11.2026 the storage refused archives for hours and
-/// no install ever said so, because only successes were reported.
-fn report_failure(app: &AppHandle, via: &'static str, took: std::time::Duration, err: &str, renewed: usize) {
-    if !game_telemetry_enabled() || err == CANCELLED {
-        return;
-    }
-    let event = serde_json::json!({
-        "data": { "what": "pack_install", "via": via, "status": failure_status(err), "renewed": renewed },
-        "durationMs": took.as_millis() as u64,
-        "ok": false,
-    });
-    crate::background::send_perf(app, vec![event]);
-}
-
-/// The HTTP status a download error carries («url → 403 Forbidden»), or "network" without one.
-fn failure_status(err: &str) -> String {
-    err.rsplit_once(" → ")
-        .and_then(|(_, rest)| rest.split_whitespace().next())
-        .filter(|code| code.len() == 3 && code.bytes().all(|b| b.is_ascii_digit()))
-        .unwrap_or("network")
-        .to_string()
 }
 
 /// Waits out a pause between refused rounds, but stops at once when the player cancels.
@@ -983,13 +939,6 @@ mod tests {
     use super::*;
 
     /// download error -> the status the failure statistics carry: a code, never an address.
-    #[test]
-    fn a_failed_download_reports_only_its_status() {
-        assert_eq!(failure_status("https://garage.millida.net/p/a.zip → 403 Forbidden"), "403");
-        assert_eq!(failure_status("https://garage.millida.net/p/a.zip → 503 Service Unavailable; Retry-After: 30"), "503");
-        assert_eq!(failure_status("error sending request for url (https://garage.millida.net/p/a.zip)"), "network");
-        assert_eq!(failure_status("a → b → 404 Not Found"), "404", "the last arrow is the status");
-    }
 
     /// url -> verdict. The address is signed by our API, but the core is about
     /// to download gigabytes from it and unpack them into a game folder.

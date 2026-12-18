@@ -3,7 +3,6 @@ import { hideToTray, mainWindowVisible, setRestoreOnExitNative, showFromTray, tr
 import { suspendMusic } from '../state/music'
 import { showToast, useUi } from '../state/ui'
 import { t } from '../i18n'
-import { flushTelemetry } from './telemetry'
 import { flushPrefs } from './prefs'
 import { currentHold, watchHolds } from './unloadHold'
 
@@ -77,9 +76,8 @@ async function unloadLauncher(reason: 'tray' | 'game') {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(UNLOAD_EVENT))
   const hold = currentHold()
   const hidden = await hideAtOnce()
-  // The queue survives in localStorage, but sending now saves a late batch.
   await Promise.race([
-    Promise.allSettled([flushTelemetry(), flushPrefs()]),
+    Promise.allSettled([flushPrefs()]),
     new Promise((resolve) => setTimeout(resolve, FLUSH_BUDGET_MS)),
   ])
   // The player came back through the tray while the queues were going out: the window is theirs again.

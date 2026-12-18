@@ -49,19 +49,16 @@ export function ownSocketUrl(value: string): string | null {
 }
 
 export interface RealtimeClientInfo {
-  installId?: string | null
   version?: string | null
   os?: string | null
 }
 
-const INSTALL_ID = /^[A-Za-z0-9_-]{8,64}$/
 const VERSION = /^[0-9A-Za-z.+-]{1,32}$/
 const OSES: readonly unknown[] = ['windows', 'macos', 'linux']
 
 /** The server drops a malformed parameter silently, so a bad one is not sent at all. */
 export function realtimeTokenPath(info: RealtimeClientInfo): string {
   const q = new URLSearchParams()
-  if (info.installId && INSTALL_ID.test(info.installId)) q.set('installId', info.installId)
   if (info.version && VERSION.test(info.version)) q.set('v', info.version)
   if (OSES.includes(info.os)) q.set('os', info.os as string)
   const s = q.toString()

@@ -14,7 +14,7 @@ import type { CrashEntry, DeviceSpecs, JavaRuntime, Profile, SkinDiag } from '..
 import { hasTauri } from '../ipc/tauri'
 import { detectGpu } from './gpu'
 import { recentIssues } from './crash'
-import { installId, telemetryEnabled } from './telemetry'
+import { installId } from './deviceId'
 import { soundMode, soundVolume } from './sound'
 import { skinSource } from './gameProfile'
 import { hasTray, launchWindowMode, restoreOnGameExit, trayCloseEnabled } from './window'
@@ -159,7 +159,7 @@ export async function buildDiagnostics(): Promise<string> {
     'Звук: ' + soundMode() + ' · громкость ' + soundVolume() + '%',
     'При запуске игры: ' + windowModeLabel() + ' · возврат после игры: ' + yesNo(restoreOnGameExit()),
     'Трей: ' + (hasTray() ? 'доступен' : 'недоступен') + ' · закрывать в трей: ' + yesNo(trayCloseEnabled()),
-    'Телеметрия: ' + yesNo(telemetryEnabled()) + ' · статистика друзьям: ' + yesNo(statsShared()),
+    'Статистика друзьям: ' + yesNo(statsShared()),
     '',
     '--- Диагностика ---',
     'Сессия: ' + Math.round(performance.now() / 1000) + ' с',

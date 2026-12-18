@@ -5,11 +5,8 @@
  * ставит, только когда она падает у разных аккаунтов (один игрок его не поставит),
  * а доктор Милли потом предлагает её обновить всем, у кого она стоит.
  */
-import { listContent, listProfiles } from '../ipc/commands'
 import type { ModFile } from '../ipc/commands'
 import type { CrashInfo } from '../ipc/events'
-import { api, hasMillidaAccount } from './api'
-import { telemetryEnabled } from './telemetry'
 
 /** Классы вылета, в которых виноват набор модов, а не компьютер игрока. */
 const MOD_KINDS = new Set(['missing_deps', 'api_mismatch', 'mixin', 'conflict', 'wrong_mc', 'old_loader', 'wrong_loader'])
@@ -64,15 +61,5 @@ function okSentToday(profile: string, now: number): boolean {
   return false
 }
 
-/** Вылет из-за модов или спокойная игра → голос в граф. Тихо: ошибки не важны игроку. */
-export async function sendCompatSignal(name: string, crash: CrashInfo | null, now = Date.now()): Promise<void> {
-  if (!name || !hasMillidaAccount() || !telemetryEnabled()) return
-  if (!crash && okSentToday(name, now)) return
-  try {
-    const profile = (await listProfiles()).find((p) => p.name === name)
-    if (!profile) return
-    const body = signalBody(profile, await listContent(name, 'mod'), crash)
-    if (!body) return
-    await api('/catalog/milli/compat/signal', { method: 'POST', body: JSON.stringify(body) })
-  } catch {}
-}
+/** Compatibility signals were usage analytics and are no longer sent. */
+export async function sendCompatSignal(_name: string, _crash: CrashInfo | null, _now = Date.now()): Promise<void> {}

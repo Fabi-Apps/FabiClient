@@ -7,8 +7,10 @@ Cómo está integrado FabiClient Mod en el launcher: catálogo de variantes en
 
 ## 1. Qué es FabiClient Mod
 
-Mod propio del launcher (paquete y mod id heredados de `millida`, rebranding de
-FabiClient: nombre, autores, descripción, contacto, iconos, idiomas). El
+Mod distribuido por FabiClient y reconstruido a partir del mod original de
+Millida. Conserva el paquete y el mod id heredados `millida` por compatibilidad;
+la identidad visible (nombre, autores, descripción, contacto, iconos e idiomas)
+se rebrandeó como FabiClient. El
 catálogo publica variantes para **Fabric/Quilt, Forge y NeoForge** con sus
 rangos de Minecraft; el launcher elige la que encaja con la instancia y coloca
 el jar en `mods/` sin tocar el flujo de arranque. Cobertura publicada:
@@ -59,8 +61,9 @@ de descarga.
   de la web) solo reenvía `variants.json` y `fabianclient-mod-*.jar` del release
   `mod-latest` de GitHub, con soporte de `Range`; `proxy.ts` permite el prefijo
   `/mod/` en los hosts de API/CDN.
-- La integridad se garantiza con sha256 + tamaño exacto sobre HTTPS y hosts
-  fijados; no se usa la firma minisign del CDN de Millida porque los jars se
-  reconstruyen con el rebranding.
+- La integridad de los jars reconstruidos de FabiClient se garantiza mediante
+  sha256 y tamaño exacto sobre HTTPS y hosts fijados. No se usa la firma minisign
+  del CDN de origen de Millida: corresponde a los artefactos originales, no a los
+  jars reconstruidos con el rebranding.
 - Si el catálogo no responde, la tarjeta muestra el estado instalado y el motivo
   en el tooltip, sin ofrecer instalación.

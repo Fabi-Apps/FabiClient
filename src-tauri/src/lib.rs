@@ -468,7 +468,6 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::content::core_version,
             commands::system::app_version,
-            commands::system::remember_install_id,
             commands::system::autostart_state,
             commands::system::autostart_set,
             commands::system::ui_text_keys,
@@ -493,7 +492,6 @@ pub fn run() {
             commands::content::lift_millida_mod_quarantine,
             commands::content::millida_mod_enabled,
             commands::content::set_millida_mod_enabled,
-            commands::content::set_game_telemetry,
             commands::content::pvp_hud_default,
             commands::content::set_pvp_hud_default,
             commands::content::list_versions,
@@ -793,7 +791,6 @@ pub fn run() {
             commands::system::unload_main_window,
             commands::system::take_window_resume,
             commands::system::remember_beat,
-            commands::system::realtime_beat,
             commands::system::set_tray_last_build,
             commands::system::ui_prefs,
             commands::system::set_ui_pref,

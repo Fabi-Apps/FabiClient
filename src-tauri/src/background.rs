@@ -44,16 +44,9 @@ pub const MAIN: &str = "main";
 
 /// The server keeps a friend online for 60 s after the last beat.
 const BEAT_EVERY: Duration = Duration::from_secs(50);
-/// The online counter keeps a launcher for 3 minutes: one lost beat must not take it off the counter.
-const LIVE_BEAT_EVERY: Duration = Duration::from_secs(90);
 /// The longest wait between beats while the server keeps failing.
 const BEAT_FAIL_CAP: Duration = Duration::from_secs(600);
-const LIVE_BEAT_PATH: &str = "/launcher/heartbeat";
 const PRESENCE_BEAT_PATH: &str = "/friends/presence/heartbeat";
-const SAMPLE_EVERY: Duration = Duration::from_secs(30 * 60);
-/// WebView2 processes take a moment to exit after the window is gone.
-const SAMPLE_AFTER_UNLOAD: Duration = Duration::from_secs(20);
-const SAMPLE_AFTER_OPEN: Duration = Duration::from_secs(15);
 const UPDATE_FIRST: Duration = Duration::from_secs(10 * 60);
 const UPDATE_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// Local only: how often a parked window looks whether the core's installs are done.
@@ -66,7 +59,7 @@ const REPLAY_PAUSE: Duration = Duration::from_millis(20);
 const MAX_LINKS: usize = 8;
 const MAX_SCREEN: usize = 64;
 pub const MAX_BEAT_BYTES: usize = 4096;
-const BEAT_PATHS: &[&str] = &["/friends/presence/heartbeat", "/launcher/heartbeat"];
+const BEAT_PATHS: &[&str] = &["/friends/presence/heartbeat"];
 
 static UNLOADED: AtomicBool = AtomicBool::new(false);
 static PARKED: AtomicBool = AtomicBool::new(false);
@@ -92,7 +85,6 @@ static QUEUE: Mutex<Queue> = Mutex::new(Queue::new());
 /// The window the app started with is always considered listening, as before.
 static PAGE_UP: AtomicBool = AtomicBool::new(true);
 static BEAT: Mutex<Option<(String, serde_json::Value)>> = Mutex::new(None);
-static LIVE_BEAT: Mutex<Option<serde_json::Value>> = Mutex::new(None);
 static NOTIFIED_UPDATE: Mutex<Option<String>> = Mutex::new(None);
 
 /// A result nobody can act on is still written to the log with its reason, never dropped silently.
@@ -151,14 +143,6 @@ pub enum Reason {
 }
 
 impl Reason {
-    fn as_str(self) -> &'static str {
-        match self {
-            Reason::Tray => "tray",
-            Reason::Game => "game",
-            Reason::Autostart => "autostart",
-        }
-    }
-
     pub fn parse(s: &str) -> Reason {
         match s {
             "game" => Reason::Game,
@@ -258,7 +242,7 @@ fn clean_screen(screen: Option<String>) -> Option<String> {
 
 /// Destroys the main window (or parks it while something still lives in it).
 /// Returns "unloaded", "held" or "skipped" (for logs and tests of the callers).
-pub fn unload(app: &AppHandle, reason: Reason, page_hold: Option<Hold>, screen: Option<String>) -> &'static str {
+pub fn unload(app: &AppHandle, _reason: Reason, page_hold: Option<Hold>, screen: Option<String>) -> &'static str {
     if crate::exiting() {
         return "skipped";
     }
@@ -270,10 +254,6 @@ pub fn unload(app: &AppHandle, reason: Reason, page_hold: Option<Hold>, screen: 
         park(app, &window, keeper);
         return "held";
     }
-    // The «before» number: the whole tree right before it goes away.
-    if crate::engine::game_telemetry_enabled() {
-        send_sample(app, "lobby", reason.as_str(), Some(proc_stats()));
-    }
     PARKED.store(false, Ordering::SeqCst);
     ASLEEP.store(false, Ordering::SeqCst);
     UNLOADED.store(true, Ordering::SeqCst);
@@ -284,7 +264,7 @@ pub fn unload(app: &AppHandle, reason: Reason, page_hold: Option<Hold>, screen: 
         crate::tray::hide_main(app);
         return "skipped";
     }
-    run_background(app.clone(), reason);
+    run_background(app.clone());
     "unloaded"
 }
 
@@ -407,7 +387,6 @@ pub fn first_window_ready(app: &AppHandle) {
         return;
     }
     crate::tray::show_main(app);
-    send_perf(app, vec![serde_json::json!({ "data": { "what": "window_early_show" }, "ok": true })]);
 }
 
 fn build_main(app: &AppHandle) -> bool {
@@ -429,13 +408,6 @@ fn build_main(app: &AppHandle) -> bool {
     crate::cli::page_reset();
     UNLOADED.store(false, Ordering::SeqCst);
     crate::attach_main(app, &window);
-    let h = app.clone();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(SAMPLE_AFTER_OPEN).await;
-        if !unloaded() {
-            sample(&h, "open", "open");
-        }
-    });
     true
 }
 
@@ -463,6 +435,13 @@ enum Repeat {
     SkipLast,
     /// Same as any queued one: skipped (one question per refused server).
     SkipAny,
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 const HOUR_MS: u64 = 60 * 60 * 1000;
@@ -674,11 +653,7 @@ pub fn remember_beat(path: String, body: serde_json::Value) -> Result<(), String
     if body.to_string().len() > MAX_BEAT_BYTES {
         return Err("beat too large".into());
     }
-    if path == LIVE_BEAT_PATH {
-        *lock(&LIVE_BEAT) = Some(body);
-    } else {
-        *lock(&BEAT) = Some((path, body));
-    }
+    *lock(&BEAT) = Some((path, body));
     Ok(())
 }
 
@@ -761,31 +736,6 @@ async fn send_beat() -> Result<(), String> {
     crate::engine::millida_api_auth_in(path, "POST".into(), Some(body), None, None, None).await.map(drop)
 }
 
-/// A launcher in the tray is online and idle: what the game was doing does not outlive the game.
-fn live_beat_body(mut body: serde_json::Value, playing: bool) -> serde_json::Value {
-    if let Some(obj) = body.as_object_mut() {
-        obj.insert("status".into(), serde_json::json!(if playing { "playing" } else { "idle" }));
-        if !playing {
-            for key in ["build", "mc", "server"] {
-                obj.remove(key);
-            }
-        }
-    }
-    body
-}
-
-async fn send_live_beat(playing: bool) -> Result<(), String> {
-    if !crate::engine::game_telemetry_enabled() {
-        return Ok(());
-    }
-    let Some(body) = lock(&LIVE_BEAT).clone() else { return Ok(()) };
-    let body = live_beat_body(body, playing);
-    if crate::realtime_core::beat(crate::realtime_core::BEAT_METHOD, &body).await != crate::realtime_core::Outcome::Http {
-        return Ok(());
-    }
-    crate::engine::millida_api_auth_in(LIVE_BEAT_PATH.into(), "POST".into(), Some(body), None, None, None).await.map(drop)
-}
-
 static ASLEEP_BEATS: AtomicBool = AtomicBool::new(false);
 
 /// A parked window whose page sleeps (an install of the core still runs) sent no beats at all: the
@@ -813,17 +763,14 @@ fn beat_while_asleep() {
 /// Wakes the tray loop when the core has finished staging an update: the quiet-install clock starts from there.
 static STAGED: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
-fn run_background(app: AppHandle, reason: Reason) {
+fn run_background(app: AppHandle) {
     let epoch = EPOCH.fetch_add(1, Ordering::SeqCst) + 1;
     tauri::async_runtime::spawn(async move {
         let live = || EPOCH.load(Ordering::SeqCst) == epoch && unloaded() && !crate::exiting();
         let start = Instant::now();
         let mut next_beat = start;
-        let mut next_live_beat = start;
-        let (mut beat_fails, mut live_fails) = (BeatFails::default(), BeatFails::default());
-        let mut next_sample = start + SAMPLE_AFTER_UNLOAD;
+        let mut beat_fails = BeatFails::default();
         let mut next_update = start + UPDATE_FIRST;
-        let mut first_sample = true;
         // An update on disk that nobody has quit for: the tray looks once a minute, only while there is one.
         let mut watch = crate::engine::tray_should_watch(&app);
         let mut next_look = start + crate::engine::TRAY_LOOK;
@@ -838,16 +785,6 @@ fn run_background(app: AppHandle, reason: Reason) {
                 beat_fails.after(send_beat().await);
                 next_beat = now + beat_fails.pause(BEAT_EVERY);
             }
-            if now >= next_live_beat {
-                live_fails.after(send_live_beat(playing).await);
-                next_live_beat = now + live_fails.pause(LIVE_BEAT_EVERY);
-            }
-            if now >= next_sample {
-                let why = if first_sample { reason.as_str() } else { "timer" };
-                first_sample = false;
-                sample(&app, if playing { "game" } else { "tray" }, why);
-                next_sample = now + SAMPLE_EVERY;
-            }
             if now >= next_update {
                 check_update(&app).await;
                 next_update = now + UPDATE_EVERY;
@@ -857,7 +794,7 @@ fn run_background(app: AppHandle, reason: Reason) {
                 next_look = now + crate::engine::TRAY_LOOK;
                 let idle = quiet.look(now, crate::engine::busy_now(STAGING.load(Ordering::SeqCst)));
                 if crate::engine::tray_install_due(idle, 0) && live() {
-                    if install_when_quiet(&app, idle).await {
+                    if install_when_quiet(&app).await {
                         return;
                     }
                     // It did not go in: another ten quiet minutes before the next try, if tries are left.
@@ -865,7 +802,7 @@ fn run_background(app: AppHandle, reason: Reason) {
                     watch = crate::engine::tray_should_watch(&app);
                 }
             }
-            let mut wake = next_sample.min(next_update).min(next_live_beat);
+            let mut wake = next_update;
             if playing {
                 wake = wake.min(next_beat);
             }
@@ -886,18 +823,9 @@ fn run_background(app: AppHandle, reason: Reason) {
     });
 }
 
-/// The core's own record of a quiet install, for the usage statistics: no text, no addresses.
-pub(crate) fn install_event(how: &str, idle_s: u64) -> serde_json::Value {
-    serde_json::json!({
-        "data": { "what": "update_install", "where": "core", "how": how },
-        "durationMs": idle_s * 1000,
-        "ok": true,
-    })
-}
-
 /// The update on disk goes in while nobody looks, and the launcher comes back to the tray. `true`: the installer is
 /// under way and this process is leaving.
-async fn install_when_quiet(app: &AppHandle, idle: Duration) -> bool {
+async fn install_when_quiet(app: &AppHandle) -> bool {
     crate::engine::refresh_staged(app).await;
     let probe = app.clone();
     // Checking the file's signature reads the whole installer: not on the event thread.
@@ -908,74 +836,16 @@ async fn install_when_quiet(app: &AppHandle, idle: Duration) -> bool {
         }
         return false;
     }
-    send_perf(app, vec![install_event("tray_idle", idle.as_secs())]);
     crate::mark_exiting();
-    // The statistics batch leaves from its own task: give it a moment before the process ends.
-    tokio::time::sleep(Duration::from_millis(600)).await;
     app.exit(0);
     true
 }
-
-/// Whether the failure of an update check should be reported: the first one of a series.
-/// A check that works ends the series. A phone-home that fails every 6 hours for a player
-/// behind a blocked network is one fact, not 4 events a day.
-fn first_of_series(failing: &AtomicBool, ok: bool) -> bool {
-    if ok {
-        failing.store(false, Ordering::Relaxed);
-        return true;
-    }
-    !failing.swap(true, Ordering::Relaxed)
-}
-
-/// The class of a failure for statistics: no text, no addresses.
-fn failure_class(err: &str) -> &'static str {
-    let low = err.to_lowercase();
-    if low.contains("dns") || low.contains("lookup") || low.contains("resolve") || low.contains("не удается разрешить") {
-        "dns"
-    } else if low.contains("timed out") || low.contains("timeout") || low.contains("время ожидания") {
-        "timeout"
-    } else if low.contains("reset") || low.contains("обрыв") || low.contains("разорв") {
-        "reset"
-    } else if low.contains("http") || low.contains("→") {
-        "http"
-    } else if low.contains("нет связи") || low.contains("connect") {
-        "network"
-    } else {
-        "other"
-    }
-}
-
-fn update_check_event(ms: u64, result: &Result<Option<crate::engine::FallbackUpdate>, String>) -> serde_json::Value {
-    match result {
-        Ok(found) => serde_json::json!({
-            "data": {
-                "what": "update_check",
-                "where": "core",
-                "found": found.is_some(),
-                "critical": found.as_ref().is_some_and(|u| u.critical),
-            },
-            "durationMs": ms,
-            "ok": true,
-        }),
-        Err(e) => serde_json::json!({
-            "data": { "what": "update_check", "where": "core", "kind": failure_class(e) },
-            "durationMs": ms,
-            "ok": false,
-        }),
-    }
-}
-
-static UPDATE_CHECK_FAILING: AtomicBool = AtomicBool::new(false);
 
 async fn check_update(app: &AppHandle) {
     if crate::engine::is_flatpak() {
         return;
     }
-    let started = Instant::now();
     let checked = crate::engine::fallback_check(app).await;
-    if first_of_series(&UPDATE_CHECK_FAILING, checked.is_ok()) {
-        send_perf(app, vec![update_check_event(started.elapsed().as_millis() as u64, &checked)]);
-    }
     let Ok(Some(update)) = checked else { return };
     stage_in_background(app, update.clone());
     {
@@ -1019,183 +889,6 @@ fn stage_in_background(app: &AppHandle, update: crate::engine::FallbackUpdate) {
     });
 }
 
-/// Memory of the launcher's own process tree, in MB.
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct ProcStats {
-    pub self_mb: u64,
-    pub webview_count: u32,
-    pub webview_mb: u64,
-}
-
-fn is_webview_process(name: &str) -> bool {
-    let n = name.to_ascii_lowercase();
-    n.starts_with("msedgewebview2") || n.starts_with("webkitwebprocess") || n.starts_with("webkitnetworkprocess")
-}
-
-/// (pid, parent, name, bytes) -> stats for `root` and its descendants. Game
-/// processes are children too; only WebView processes are counted besides the root.
-fn tree_stats(root: u32, procs: &[(u32, Option<u32>, String, u64)]) -> ProcStats {
-    let mut inside = std::collections::HashSet::from([root]);
-    // Parents can be listed after their children: repeat until nothing is added.
-    loop {
-        let before = inside.len();
-        for (pid, parent, _, _) in procs {
-            if parent.is_some_and(|p| inside.contains(&p)) {
-                inside.insert(*pid);
-            }
-        }
-        if inside.len() == before {
-            break;
-        }
-    }
-    let mut out = ProcStats::default();
-    for (pid, _, name, bytes) in procs {
-        if *pid == root {
-            out.self_mb = bytes / 1024 / 1024;
-        } else if inside.contains(pid) && is_webview_process(name) {
-            out.webview_count += 1;
-            out.webview_mb += bytes / 1024 / 1024;
-        }
-    }
-    out
-}
-
-pub fn proc_stats() -> ProcStats {
-    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
-    let mut sys = System::new();
-    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_memory());
-    let procs: Vec<(u32, Option<u32>, String, u64)> = sys
-        .processes()
-        .iter()
-        .map(|(pid, p)| (pid.as_u32(), p.parent().map(|x| x.as_u32()), p.name().to_string_lossy().into_owned(), p.memory()))
-        .collect();
-    tree_stats(std::process::id(), &procs)
-}
-
-fn os_name() -> &'static str {
-    match std::env::consts::OS {
-        "windows" => "windows",
-        "macos" => "macos",
-        _ => "linux",
-    }
-}
-
-/// A v4-shaped id for this run of the core, so its samples group as one session.
-fn session_id() -> &'static str {
-    use sha2::{Digest, Sha256};
-    static ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    ID.get_or_init(|| {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
-        let mut h = Sha256::new();
-        h.update(nanos.to_le_bytes());
-        h.update(std::process::id().to_le_bytes());
-        let mut b: [u8; 16] = h.finalize()[..16].try_into().unwrap_or([0; 16]);
-        b[6] = (b[6] & 0x0f) | 0x40;
-        b[8] = (b[8] & 0x3f) | 0x80;
-        let hex: String = b.iter().map(|x| format!("{x:02x}")).collect();
-        format!("{}-{}-{}-{}-{}", &hex[0..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..32])
-    })
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
-}
-
-/// The device block of a collector batch: the least that ties events to an install and a run.
-fn device_block(app_version: &str, install_id: &str) -> serde_json::Value {
-    serde_json::json!({
-        "installId": install_id,
-        "sessionId": session_id(),
-        "os": os_name(),
-        "appVersion": app_version,
-        "themePack": "",
-        "themeMode": "dark",
-    })
-}
-
-/// A batch of `perf` events from the core. Each item brings `data` and may bring `durationMs`
-/// and `ok`; the type, the time and the version are added here.
-pub fn perf_body(app_version: &str, install_id: &str, items: Vec<serde_json::Value>, at: u64) -> serde_json::Value {
-    let events: Vec<serde_json::Value> = items
-        .into_iter()
-        .map(|mut item| {
-            if let Some(o) = item.as_object_mut() {
-                o.insert("type".into(), "perf".into());
-                o.insert("at".into(), at.into());
-                o.insert("appVersion".into(), app_version.into());
-            }
-            item
-        })
-        .collect();
-    serde_json::json!({ "device": device_block(app_version, install_id), "events": events })
-}
-
-/// Sends timings the core measured itself (launch stages, game window, updater checks).
-/// Usage statistics off, or no install id yet: nothing is built and nothing is sent.
-pub fn send_perf(app: &AppHandle, items: Vec<serde_json::Value>) {
-    if items.is_empty() || !crate::engine::game_telemetry_enabled() {
-        return;
-    }
-    let Some(install_id) = crate::engine::stored_install_id_value() else { return };
-    let version = app.package_info().version.to_string();
-    tauri::async_runtime::spawn(async move {
-        let body = perf_body(&version, &install_id, items, now_ms());
-        // Telemetry endpoint of our own API; the batch holds numbers and stage names only.
-        let _ = crate::engine::millida_api_auth_in("/launcher/telemetry".into(), "POST".into(), Some(body), None, None, None).await;
-    });
-}
-
-fn sample_event(app_version: &str, install_id: &str, state: &str, why: &str, stats: &ProcStats, up_min: u64) -> serde_json::Value {
-    serde_json::json!({
-        "device": device_block(app_version, install_id),
-        "events": [{
-            "type": "perf",
-            "data": {
-                "what": "proc",
-                "state": state,
-                "why": why,
-                "selfMb": stats.self_mb,
-                "webviewCount": stats.webview_count,
-                "webviewMb": stats.webview_mb,
-                "totalMb": stats.self_mb + stats.webview_mb,
-                "upMin": up_min,
-            },
-            "at": now_ms(),
-            "appVersion": app_version,
-        }],
-    })
-}
-
-/// One sample of the process tree to telemetry. Usage statistics off (the same
-/// switch the game mod reads) or no install id yet: nothing is measured or sent.
-pub fn sample(app: &AppHandle, state: &'static str, why: &'static str) {
-    send_sample(app, state, why, None);
-}
-
-/// `measured`: stats taken by the caller at the exact moment that matters.
-fn send_sample(app: &AppHandle, state: &'static str, why: &'static str, measured: Option<ProcStats>) {
-    if !crate::engine::game_telemetry_enabled() {
-        return;
-    }
-    let Some(install_id) = crate::engine::stored_install_id_value() else { return };
-    let version = app.package_info().version.to_string();
-    tauri::async_runtime::spawn(async move {
-        let stats = match measured {
-            Some(s) => s,
-            None => tauri::async_runtime::spawn_blocking(proc_stats).await.unwrap_or_default(),
-        };
-        let body = sample_event(&version, &install_id, state, why, &stats, up_minutes());
-        let _ = crate::engine::millida_api_auth_in("/launcher/telemetry".into(), "POST".into(), Some(body), None, None, None).await;
-    });
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1216,28 +909,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn only_webview_processes_of_our_tree_are_counted() {
-        let mb = 1024 * 1024;
-        let procs = vec![
-            (10, Some(1), "millida-launcher.exe".to_string(), 30 * mb),
-            (11, Some(10), "msedgewebview2.exe".to_string(), 90 * mb),
-            (12, Some(11), "msedgewebview2.exe".to_string(), 120 * mb),
-            (13, Some(10), "javaw.exe".to_string(), 2000 * mb),
-            (14, Some(1), "msedgewebview2.exe".to_string(), 500 * mb),
-            // A child listed before its parent is still part of the tree.
-            (9, Some(15), "msedgewebview2.exe".to_string(), 10 * mb),
-            (15, Some(11), "msedgewebview2.exe".to_string(), 10 * mb),
-        ];
-        let s = tree_stats(10, &procs);
-        assert_eq!(s.self_mb, 30, "свой процесс — это корень дерева");
-        assert_eq!(
-            s.webview_count, 4,
-            "WebView2 Edge-браузера и чужих программ (pid 14) не наш, а игра (java) — не вебвью: \
-             иначе замер «до/после» врёт",
-        );
-        assert_eq!(s.webview_mb, 230);
-    }
 
     #[test]
     fn page_work_or_core_installs_hold_the_window() {
@@ -1354,37 +1025,8 @@ mod tests {
         assert!(body.get("telemetry").is_none());
     }
 
-    #[test]
-    fn sample_has_the_collector_shape() {
-        let s = ProcStats { self_mb: 30, webview_count: 0, webview_mb: 0 };
-        let v = sample_event("2.0.300", "abc-1", "game", "timer", &s, 61);
-        assert_eq!(v["events"][0]["type"], "perf");
-        assert_eq!(v["events"][0]["data"]["what"], "proc");
-        assert_eq!(v["events"][0]["data"]["totalMb"], 30);
-        assert_eq!(v["device"]["installId"], "abc-1");
-        assert_eq!(session_id().len(), 36);
-    }
 
-    #[test]
-    fn a_failing_update_check_is_reported_once_per_series() {
-        let failing = AtomicBool::new(false);
-        assert!(first_of_series(&failing, true), "a working check is always a fact");
-        assert!(first_of_series(&failing, false), "the first failure of a series is reported");
-        assert!(!first_of_series(&failing, false), "the second one is the same story");
-        assert!(!first_of_series(&failing, false));
-        assert!(first_of_series(&failing, true), "recovery is reported and ends the series");
-        assert!(first_of_series(&failing, false), "and a new failure starts a new one");
-    }
 
-    #[test]
-    fn a_quiet_install_is_reported_without_text() {
-        let e = install_event("tray_idle", 612);
-        assert_eq!(e["data"]["what"], "update_install");
-        assert_eq!(e["data"]["how"], "tray_idle");
-        assert_eq!(e["durationMs"], 612_000);
-        assert_eq!(e["ok"], true);
-        assert_eq!(e["data"].as_object().unwrap().len(), 3, "type, place, way — no version text, no path");
-    }
 
     /// Finding Н5: a hop to another server inside the game reaches the beat the core repeats without a window.
     #[test]
@@ -1398,70 +1040,15 @@ mod tests {
         assert!(menu["server"].is_null() && menu["serverIp"].is_null(), "back in the menu: no server");
         assert_eq!(with_server(serde_json::json!("not an object"), "a"), serde_json::json!("not an object"));
 
-        // through the stored beat: only the presence route names a server
-        let mut beat = Some(("/launcher/heartbeat".to_string(), serde_json::json!({"server": "x"})));
-        follow_server_in(&mut beat, "other.example");
-        assert_eq!(beat.as_ref().unwrap().1["server"], "x", "the launcher heartbeat is left as the page wrote it");
+        // The stored friend-presence beat follows server changes while the page is absent.
         let mut beat = Some(("/friends/presence/heartbeat".to_string(), serde_json::json!({"status": "playing", "server": "x"})));
         follow_server_in(&mut beat, "other.example");
         assert_eq!(beat.as_ref().unwrap().1["server"], "other.example");
         follow_server_in(&mut None, "nobody.example");
     }
 
-    #[test]
-    fn live_beat_keeps_a_windowless_launcher_on_the_online_counter() {
-        let presence = serde_json::json!({"status": "playing", "server": "friends.example"});
-        remember_beat("/friends/presence/heartbeat".into(), presence).unwrap();
-        let page = serde_json::json!({"installId": "abc", "status": "idle", "build": "b", "mc": "1.21.1", "server": "s"});
-        remember_beat(LIVE_BEAT_PATH.into(), page.clone()).unwrap();
-        assert_eq!(
-            lock(&BEAT).as_ref().map(|(path, _)| path.clone()).as_deref(),
-            Some("/friends/presence/heartbeat"),
-            "the online beat must not replace the presence beat: friends would stop seeing the game",
-        );
-        assert_eq!(lock(&LIVE_BEAT).as_ref(), Some(&page), "a signed-in launcher has no other online signal without a window");
 
-        let in_game = live_beat_body(page.clone(), true);
-        assert_eq!(in_game["status"], "playing");
-        assert_eq!(in_game["installId"], "abc", "the counter is keyed by the install id");
-        assert_eq!(in_game["build"], "b", "the admin panel's builds in play come from this beat");
 
-        let tray = live_beat_body(page, false);
-        assert_eq!(tray["status"], "idle", "a tray launcher with no game counts as online, not as playing");
-        assert!(tray.get("build").is_none() && tray.get("mc").is_none() && tray.get("server").is_none());
-        assert!(
-            LIVE_BEAT_EVERY * 2 <= Duration::from_secs(180),
-            "the counter's window is 3 minutes: one lost beat must not take the launcher off",
-        );
-    }
-
-    #[test]
-    fn update_check_events_carry_a_class_and_no_text() {
-        let failed = update_check_event(5200, &Err("https://launcher-storage.millida.net/v2/latest.json: нет связи (dns error)".into()));
-        assert_eq!(failed["data"]["kind"], "dns");
-        assert_eq!(failed["ok"], false);
-        assert!(!failed.to_string().contains("launcher-storage"), "no address in statistics");
-        assert_eq!(update_check_event(90, &Ok(None))["data"]["found"], false);
-        assert_eq!(failure_class("operation timed out"), "timeout");
-        assert_eq!(failure_class("что-то странное"), "other");
-    }
-
-    #[test]
-    fn core_perf_batches_carry_type_time_and_version() {
-        let body = perf_body(
-            "2.0.300",
-            "abc-1",
-            vec![serde_json::json!({"data": {"what": "launch_stages"}, "durationMs": 1200, "ok": true})],
-            1_700_000_000_000,
-        );
-        let ev = &body["events"][0];
-        assert_eq!(ev["type"], "perf");
-        assert_eq!(ev["at"], 1_700_000_000_000u64);
-        assert_eq!(ev["appVersion"], "2.0.300");
-        assert_eq!(ev["data"]["what"], "launch_stages");
-        assert_eq!(ev["durationMs"], 1200);
-        assert_eq!(body["device"]["installId"], "abc-1");
-    }
 
     #[test]
     fn events_the_page_needs_wait_for_it_and_the_rest_do_not() {

@@ -25,7 +25,6 @@ import { dropInviteCode, loadInvites, lookupInviter, onboardingInvite, peekInvit
 import { INVITEE_GIFTS } from '../lib/inviteGifts'
 import { t, useT } from '../i18n'
 import { isPickCancelled } from '../lib/coreErrors'
-import { OnboardingSurvey } from '../components/OnboardingSurvey'
 import { PcStep } from '../components/GfxPresets'
 import { globalChoice, setGlobalChoice, type GfxChoice } from '../lib/gfxPresets'
 import { GRAPHICS_PRESETS_PUBLIC } from '../lib/graphicsRelease'
@@ -442,7 +441,7 @@ function ReadyStep() {
   )
 }
 
-type Guide = 'hi' | 'friend' | 'import' | 'gfx' | 'look' | 'survey' | 'ready'
+type Guide = 'hi' | 'friend' | 'import' | 'gfx' | 'look' | 'ready'
 
 function guideOf(step: number): Guide {
   if (step === 0) return 'hi'
@@ -450,7 +449,6 @@ function guideOf(step: number): Guide {
   if (step === 2) return 'import'
   if (step === GFX_STEP) return 'gfx'
   if (step === LOOK_STEP) return 'look'
-  if (step === LOOK_STEP + 1) return 'survey'
   return 'ready'
 }
 
@@ -461,7 +459,6 @@ const GUIDE_POSE: Record<Guide, OgonekState> = {
   import: 'work',
   gfx: 'cool',
   look: 'joy',
-  survey: 'sit',
   ready: 'jump',
 }
 
@@ -478,8 +475,6 @@ function guideLine(step: number, nick: string): string {
       return t('Какой у тебя компьютер?')
     case 'look':
       return t('Включим музыку?')
-    case 'survey':
-      return t('Ответишь на два вопроса?')
     default:
       return t('Показать, где что?')
   }
@@ -559,8 +554,7 @@ export function OnboardingModal() {
         {step === 2 ? <ImportStep /> : null}
         {step === GFX_STEP ? <GraphicsStep /> : null}
         {step === LOOK_STEP ? <LookStep /> : null}
-        {step === LOOK_STEP + 1 ? <OnboardingSurvey /> : null}
-        {step === LOOK_STEP + 2 ? <ReadyStep /> : null}
+        {step === LOOK_STEP + 1 ? <ReadyStep /> : null}
 
         {/* Первый шаг ведут кнопки облачка; на «Звук» и последнем шаге внизу только «Назад». */}
         {step === 0 ? null : (

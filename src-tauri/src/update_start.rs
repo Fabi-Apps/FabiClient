@@ -33,9 +33,7 @@ pub fn run(app: &AppHandle, just_updated: bool) {
         // The signature check reads the whole installer: not on the event thread.
         let started = tauri::async_runtime::spawn_blocking(move || crate::engine::install_staged_quietly(&probe, restart)).await;
         if started.as_ref().is_ok_and(|s| *s) {
-            crate::background::send_perf(&app, vec![crate::background::install_event("start", 0)]);
             crate::mark_exiting();
-            tokio::time::sleep(std::time::Duration::from_millis(600)).await;
             app.exit(0);
             return;
         }

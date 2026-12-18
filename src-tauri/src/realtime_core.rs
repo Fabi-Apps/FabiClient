@@ -23,16 +23,12 @@ use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Role, WebSocketConfig
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::WebSocketStream;
 
-pub const BEAT_METHOD: &str = "launcher:beat";
 pub const PRESENCE_METHOD: &str = "launcher:presence";
 const SOCKET_URL: &str = "https://api.fabiapps.us.ci/v2/realtime/connection/websocket";
 const SOCKET_HOST: &str = "api.fabiapps.us.ci";
 const CLIENT_NAME: &str = "launcher";
-const GUEST_CHANNEL: &str = "ll:";
 const ACCOUNT_CHANNEL: &str = "lp:";
 const PERSONAL_CHANNEL: &str = "personal:#";
-/// Malformed connect data: the server will refuse it again, so the guest socket stays off for this run.
-const BAD_DATA: [u64; 2] = [1400, 4400];
 const TOKEN_EXPIRED: u64 = 109;
 const RPC_BUDGET: Duration = Duration::from_secs(5);
 const OPEN_BUDGET: Duration = Duration::from_secs(20);
@@ -57,7 +53,6 @@ const MAX_FRAME: usize = 64 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
-    Guest,
     Account,
 }
 
@@ -161,10 +156,6 @@ impl Link {
             if !Self::covered(&s, Instant::now()) {
                 return Outcome::Http;
             }
-            // A signed-in socket is counted online by the account's presence sweep, launcher beat included.
-            if s.mode == Some(Mode::Account) && method == BEAT_METHOD {
-                return Outcome::Same;
-            }
             if s.sent.iter().any(|(m, c, k)| *m == method && *c == s.conn && *k == key) {
                 return Outcome::Same;
             }
@@ -196,45 +187,19 @@ pub async fn beat(method: &'static str, body: &Value) -> Outcome {
     LINK.beat(method, body).await
 }
 
-/// Which connection the core should hold now. A signed-in page holds its own socket while it lives.
-fn want_for(signed_in: bool, window_gone: bool, telemetry: bool, install: bool, guest_off: bool) -> Option<Mode> {
-    if signed_in {
-        return window_gone.then_some(Mode::Account);
-    }
-    (telemetry && install && !guest_off).then_some(Mode::Guest)
+fn want_account(signed_in: bool, window_gone: bool) -> Option<Mode> {
+    (signed_in && window_gone).then_some(Mode::Account)
 }
 
-fn wanted(guest_off: bool) -> Option<Mode> {
+/// Keep the signed-in socket alive only while the page is absent; it carries account presence and calls.
+fn wanted() -> Option<Mode> {
     if crate::exiting() {
         return None;
     }
-    want_for(
+    want_account(
         crate::engine::millida_token().is_some(),
         crate::background::unloaded() || crate::background::page_asleep(),
-        crate::engine::game_telemetry_enabled(),
-        install_id().is_some(),
-        guest_off,
     )
-}
-
-fn install_id() -> Option<String> {
-    crate::engine::stored_install_id_value().filter(|i| install_ok(i))
-}
-
-fn install_ok(id: &str) -> bool {
-    (8..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-}
-
-fn os_name() -> &'static str {
-    match std::env::consts::OS {
-        "windows" => "windows",
-        "macos" => "macos",
-        _ => "linux",
-    }
-}
-
-fn guest_hello(install: &str, version: &str, os: &str) -> Value {
-    json!({ "id": 1, "connect": { "data": { "k": "launcher", "i": install, "v": version, "o": os }, "name": CLIENT_NAME, "version": version } })
 }
 
 fn account_hello(token: &str, version: &str) -> Value {
@@ -324,7 +289,7 @@ async fn exchange<S>(session: &Session<'_>, conn: u64, ws: &mut WebSocketStream<
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
-    let channel = if session.mode == Mode::Guest { GUEST_CHANNEL } else { ACCOUNT_CHANNEL };
+    let channel = ACCOUNT_CHANNEL;
     let mut pending: Vec<(u64, oneshot::Sender<Result<Value, u64>>)> = Vec::new();
     let mut next_id: u64 = 2;
     let mut refresh_id: Option<u64> = None;
@@ -395,8 +360,7 @@ where
                         silence = Duration::from_secs(ping) + PING_SLACK;
                         deadline = tokio::time::Instant::now() + silence;
                         renew_at = renew_time(&result);
-                        let allowed = session.mode == Mode::Guest || session.presence;
-                        session.link.track(conn, allowed && subscribed_to(&result, channel));
+                        session.link.track(conn, session.presence && subscribed_to(&result, channel));
                         if session.mode == Mode::Account {
                             crate::call_ring::catch_up();
                         }
@@ -457,7 +421,7 @@ fn push(session: &Session<'_>, conn: u64, channel: &str, push: &Value) -> Option
     if push.get("unsubscribe").is_some() {
         session.link.track(conn, false);
     } else if push.get("subscribe").is_some() {
-        session.link.track(conn, session.mode == Mode::Guest || session.presence);
+        session.link.track(conn, session.presence);
     } else if let Some(data) = push.get("pub").and_then(|p| p.get("data")) {
         if presence_rollback(on, data) {
             session.link.track(conn, false);
@@ -511,13 +475,7 @@ struct Grant {
 
 /// The page asks the same endpoint for its socket; the core does so only while the page is gone.
 async fn account_grant() -> Option<Grant> {
-    let mut path = format!("/realtime/token?v={}&os={}", env!("MILLIDA_VERSION"), os_name());
-    if crate::engine::game_telemetry_enabled() {
-        if let Some(id) = install_id() {
-            path.push_str("&installId=");
-            path.push_str(&id);
-        }
-    }
+    let path = format!("/realtime/token?v={}", env!("MILLIDA_VERSION"));
     let answer = crate::engine::millida_api_auth_in(path, "GET".into(), None, None, None, None).await.ok()?;
     read_grant(&answer)
 }
@@ -537,32 +495,23 @@ fn renewer() -> Renew {
     Box::new(|| Box::pin(async { account_grant().await.map(|g| g.token) }))
 }
 
-async fn session(link: &Link, mode: Mode, guest_off: bool) -> End {
+async fn session(link: &Link) -> End {
     let version = env!("MILLIDA_VERSION");
-    let (hello, presence, renew) = match mode {
-        Mode::Guest => {
-            let Some(id) = install_id() else { return End::Stopped };
-            (guest_hello(&id, version, os_name()), false, None)
-        }
-        Mode::Account => {
-            // Without socket presence the connection is still held: incoming calls ring through it (call_ring.rs).
-            let Some(grant) = account_grant().await else { return End::Refused(0) };
-            (account_hello(&grant.token, version), grant.presence, Some(renewer()))
-        }
-    };
+    // Without socket presence the connection is still held: incoming calls ring through it (call_ring.rs).
+    let Some(grant) = account_grant().await else { return End::Refused(0) };
+    let (hello, presence, renew) = (account_hello(&grant.token, version), grant.presence, Some(renewer()));
     let ws = match open_socket().await {
         Opened::Socket(ws) => ws,
         Opened::Refused(code) => return End::Refused(code),
         Opened::Unreachable => return End::Dropped,
     };
-    let still = move || wanted(guest_off) == Some(mode);
-    drive(Session { link, mode, presence, hello, renew, still: &still }, *ws).await
+    let still = || wanted().is_some();
+    drive(Session { link, mode: Mode::Account, presence, hello, renew, still: &still }, *ws).await
 }
 
 /// Started once with the app: opens, keeps and closes the core's connection as the wanted mode changes.
 pub fn start() {
     tauri::async_runtime::spawn(async {
-        let mut guest_off = false;
         let (mut drops, mut refusals) = (0u32, 0u32);
         let mut next_try = Instant::now() + START_SPREAD.mul_f64(crate::engine::jitter_unit());
         loop {
@@ -570,13 +519,13 @@ pub fn start() {
                 return;
             }
             let now = Instant::now();
-            let Some(mode) = wanted(guest_off).filter(|_| now >= next_try) else {
+            let Some(_) = wanted().filter(|_| now >= next_try) else {
                 let wait = next_try.saturating_duration_since(now).clamp(Duration::from_millis(500), LOOK_EVERY);
                 tokio::time::sleep(wait).await;
                 continue;
             };
             let began = Instant::now();
-            let end = session(&LINK, mode, guest_off).await;
+            let end = session(&LINK).await;
             if began.elapsed() >= STEADY {
                 drops = 0;
                 refusals = 0;
@@ -590,10 +539,7 @@ pub fn start() {
                         drops = drops.saturating_add(1);
                         drop_pause(drops - 1, unit)
                     }
-                    End::Refused(code) => {
-                        if mode == Mode::Guest && BAD_DATA.contains(&code) {
-                            guest_off = true;
-                        }
+                    End::Refused(_code) => {
                         refusals = refusals.saturating_add(1);
                         refused_pause(refusals - 1, unit)
                     }
@@ -629,26 +575,11 @@ mod tests {
         true
     }
 
-    fn guest(link: &'static Link) -> Session<'static> {
-        Session { link, mode: Mode::Guest, presence: false, hello: guest_hello("inst-0001", "2.0.0", "windows"), renew: None, still: &always }
-    }
-
     #[test]
-    fn the_core_holds_a_connection_only_where_the_page_cannot() {
-        assert_eq!(want_for(false, false, true, true, false), Some(Mode::Guest), "a guest launcher is online by its socket");
-        assert_eq!(want_for(false, true, true, true, false), Some(Mode::Guest), "with or without a window");
-        assert_eq!(want_for(false, false, false, true, false), None, "telemetry off: no install id leaves the PC");
-        assert_eq!(want_for(false, false, true, true, true), None, "connect data refused once: HTTP for the rest of the run");
-        assert_eq!(want_for(true, false, true, true, false), None, "a signed-in page holds its own socket");
-        assert_eq!(want_for(true, true, false, false, false), Some(Mode::Account), "the core takes over while the window is gone");
-    }
-
-    #[test]
-    fn the_guest_connect_carries_the_install_in_the_data_and_no_token() {
-        let hello = guest_hello("inst-0001", "2.0.0", "windows");
-        assert_eq!(hello["connect"]["data"], json!({ "k": "launcher", "i": "inst-0001", "v": "2.0.0", "o": "windows" }));
-        assert!(hello["connect"].get("token").is_none());
-        assert!(install_ok("abcDEF_-12") && !install_ok("short") && !install_ok("has space1"));
+    fn the_core_keeps_only_the_signed_in_socket_while_the_page_is_gone() {
+        assert_eq!(want_account(false, true), None, "guest launchers no longer get counted by a socket");
+        assert_eq!(want_account(true, false), None, "the page owns its socket while it lives");
+        assert_eq!(want_account(true, true), Some(Mode::Account), "the core takes over presence and calls while the page is absent");
     }
 
     #[test]
@@ -676,68 +607,7 @@ mod tests {
     #[tokio::test]
     async fn without_a_socket_every_beat_goes_over_http_as_before() {
         static LINK: Link = Link::new();
-        assert_eq!(LINK.beat(BEAT_METHOD, &json!({ "status": "idle" })).await, Outcome::Http);
-    }
-
-    #[tokio::test]
-    async fn a_server_that_does_not_know_guests_leaves_the_http_beat_in_place() {
-        static LINK: Link = Link::new();
-        let (client, mut server) = pair().await;
-        let task = tokio::spawn(drive(guest(&LINK), client));
-        let hello = read(&mut server).await;
-        assert!(hello["connect"]["data"]["i"] == "inst-0001");
-        say(&mut server, json!({ "id": 1, "error": { "code": 3500, "message": "invalid token" } })).await;
-        assert_eq!(task.await.unwrap(), End::Refused(3500));
-        assert!(!LINK.tracked());
-        assert_eq!(LINK.beat(BEAT_METHOD, &json!({ "status": "idle" })).await, Outcome::Http);
-    }
-
-    #[tokio::test]
-    async fn a_connect_without_the_presence_channel_is_not_counted_online() {
-        static LINK: Link = Link::new();
-        let (client, mut server) = pair().await;
-        let task = tokio::spawn(drive(guest(&LINK), client));
-        read(&mut server).await;
-        say(&mut server, json!({ "id": 1, "connect": { "client": "c1", "ping": 25, "pong": true } })).await;
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        assert!(!LINK.tracked(), "an anonymous connection the server did not put into ll: is not online");
-        assert_eq!(LINK.beat(BEAT_METHOD, &json!({ "status": "idle" })).await, Outcome::Http);
-        drop(server);
-        assert_eq!(task.await.unwrap(), End::Dropped);
-    }
-
-    #[tokio::test]
-    async fn a_tracked_guest_beats_by_rpc_once_per_state_and_falls_back_on_refusal() {
-        static LINK: Link = Link::new();
-        let (client, mut server) = pair().await;
-        let task = tokio::spawn(drive(guest(&LINK), client));
-        read(&mut server).await;
-        say(&mut server, json!({ "id": 1, "connect": { "client": "c1", "ping": 25, "pong": true, "subs": { "ll:3": {} } } })).await;
-        say(&mut server, json!({})).await;
-        assert_eq!(read(&mut server).await, json!({}), "a ping is answered or the server drops us");
-        assert!(LINK.tracked());
-
-        let playing = json!({ "installId": "inst-0001", "status": "playing" });
-        let beat = tokio::spawn(async move { LINK.beat(BEAT_METHOD, &playing).await });
-        let rpc = read(&mut server).await;
-        assert_eq!(rpc["rpc"]["method"], BEAT_METHOD);
-        assert_eq!(rpc["rpc"]["data"]["status"], "playing");
-        say(&mut server, json!({ "id": rpc["id"], "rpc": { "data": {} } })).await;
-        assert_eq!(beat.await.unwrap(), Outcome::Sent);
-        let again = json!({ "installId": "inst-0001", "status": "playing" });
-        assert_eq!(LINK.beat(BEAT_METHOD, &again).await, Outcome::Same, "an unchanged state is silence");
-
-        let idle = json!({ "installId": "inst-0001", "status": "idle" });
-        let beat = tokio::spawn(async move { LINK.beat(BEAT_METHOD, &idle).await });
-        let rpc = read(&mut server).await;
-        say(&mut server, json!({ "id": rpc["id"], "error": { "code": 1503, "message": "off" } })).await;
-        assert_eq!(beat.await.unwrap(), Outcome::Http, "any refusal of the RPC sends the beat over HTTP");
-
-        say(&mut server, json!({ "push": { "channel": "ll:3", "unsubscribe": { "code": 2000 } } })).await;
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        assert!(LINK.tracked(), "a short loss is covered while the socket comes back");
-        say(&mut server, json!({ "push": { "disconnect": { "code": 3501, "reason": "bad request" } } })).await;
-        assert_eq!(task.await.unwrap(), End::Refused(3501));
+        assert_eq!(LINK.beat(PRESENCE_METHOD, &json!({ "status": "idle" })).await, Outcome::Http);
     }
 
     #[tokio::test]
@@ -757,7 +627,6 @@ mod tests {
         assert_eq!(hello["connect"]["token"], "tok");
         say(&mut server, json!({ "id": 1, "connect": { "client": "c1", "subs": { "lp:7": {}, "personal:#u1": {} } } })).await;
         tokio::time::sleep(Duration::from_millis(50)).await;
-        assert_eq!(LINK.beat(BEAT_METHOD, &json!({ "status": "idle" })).await, Outcome::Same, "the account sweep counts the launcher online");
         say(&mut server, json!({ "push": { "channel": "lp:7", "pub": { "data": { "t": "realtime", "presence": false } } } })).await;
         tokio::time::sleep(Duration::from_millis(50)).await;
         let (tracked, lost) = {

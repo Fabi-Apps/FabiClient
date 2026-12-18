@@ -1,5 +1,5 @@
 // General commands: game folder, music and sounds, autostart, tray, cache, duplicates, fallback update.
-// Two things use the network: downloading Minecraft music/sounds and the fallback launcher update. Hardware info is read locally and leaves only through telemetry (see TELEMETRY.md).
+// Network operations here are explicit product functions (downloads and update checks); hardware facts remain local.
 use crate::engine;
 
 #[tauri::command]
@@ -137,11 +137,6 @@ pub fn open_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
 #[tauri::command]
 pub fn app_version() -> String {
     env!("MILLIDA_VERSION").to_string()
-}
-
-#[tauri::command]
-pub fn remember_install_id(id: String) -> Result<(), String> {
-    engine::remember_install_id(&id)
 }
 
 /// Флаг, с которым система запускает лаунчер при входе пользователя.
@@ -304,15 +299,6 @@ pub fn take_window_resume() -> crate::background::WindowResume { crate::backgrou
 /// The last presence beat the page sent, for the core to repeat while the game runs without a window.
 #[tauri::command]
 pub fn remember_beat(path: String, body: serde_json::Value) -> Result<(), String> { crate::background::remember_beat(path, body) }
-
-/// A launcher beat over the core's socket: "sent" or "same" when the server has it, "http" to send it the old way.
-#[tauri::command]
-pub async fn realtime_beat(body: serde_json::Value) -> Result<&'static str, String> {
-    if !body.is_object() || body.to_string().len() > crate::background::MAX_BEAT_BYTES {
-        return Err("bad beat".into());
-    }
-    Ok(crate::realtime_core::beat(crate::realtime_core::BEAT_METHOD, &body).await.as_str())
-}
 
 #[tauri::command]
 pub async fn set_tray_last_build(build: String) -> Result<(), String> {

@@ -1345,7 +1345,6 @@ export interface CrashEntry {
 }
 
 export const appVersion = () => invoke<string>('app_version')
-export const rememberInstallId = (id: string) => invoke<void>('remember_install_id', { id })
 /** Запуск вместе с системой: включён ли и включить/выключить (ответ — итог). */
 export const autostartState = () => invoke<boolean>('autostart_state')
 /** Иконка окна/панели задач/Dock: default | spark | gold | diamond. */
@@ -1670,10 +1669,8 @@ export interface WindowResume {
 /** A rebuilt window asks once what to come back to. */
 export const takeWindowResume = () => invoke<WindowResume>('take_window_resume')
 /** The core repeats the last presence beat while the game runs without a window. */
-export const rememberBeat = (path: '/friends/presence/heartbeat' | '/launcher/heartbeat', body: unknown) =>
+export const rememberBeat = (path: '/friends/presence/heartbeat', body: unknown) =>
   invoke<void>('remember_beat', { path, body })
-/** The launcher beat over the core's own socket; "http" means it has to go the old way. */
-export const realtimeBeat = (body: unknown) => invoke<'sent' | 'same' | 'http'>('realtime_beat', { body })
 export const setTrayLastBuild = (build: string) => invoke<void>('set_tray_last_build', { build })
 
 export interface OverlayState { enabled: boolean; toasts: boolean; cardMs: number }
@@ -2034,7 +2031,6 @@ export const millidaModState = (profile: string) => invoke<MillidaModState>('mil
 export const millidaModInstall = (profile: string) => invoke<MillidaModState>('millida_mod_install', { profile })
 export const millidaModEnabled = () => invoke<boolean>('millida_mod_enabled')
 export const setMillidaModEnabled = (on: boolean) => invoke<void>('set_millida_mod_enabled', { on })
-export const setGameTelemetry = (on: boolean) => invoke<void>('set_game_telemetry', { on })
 export const pvpHudDefault = () => invoke<boolean>('pvp_hud_default')
 export const setPvpHudDefault = (on: boolean) => invoke<void>('set_pvp_hud_default', { on })
 

@@ -1,124 +1,78 @@
-# Сторонние компоненты
+# Componentes de terceros
 
 [English version: THIRD-PARTY.md](THIRD-PARTY.md)
 
-Millida Launcher распространяется под [GPL-3.0-only](LICENSE). Ниже — компоненты
-третьих лиц, которые попадают в сборку или используются при сборке, вместе с их
-лицензиями.
+FabiClient se distribuye bajo [GPL-3.0-only](LICENSE). Su código deriva del Millida Launcher upstream; esa licencia cubre el código, no los nombres, las marcas ni los recursos de marca originales de Millida. A continuación se enumeran los componentes de terceros incluidos en la compilación de FabiClient o utilizados para crearla, junto con sus licencias.
 
-Списки собраны автоматически:
+Las listas se generan automáticamente:
 
-- Rust — `cargo metadata --format-version 1` в `src-tauri`, поле `license` каждого
-  пакета (включая транзитивные зависимости и зависимости сборки).
-- JS — `package.json` проекта плюс поля `license` из `node_modules/*/package.json`.
+- Rust: `cargo metadata --format-version 1` en `src-tauri`, campo `license` de cada paquete (incluidas las dependencias transitivas y de compilación).
+- JS: `package.json` del proyecto y los campos `license` de `node_modules/*/package.json`.
 
-Данные актуальны на дату последнего обновления файла; при смене зависимостей
-списки нужно пересобрать.
+Los datos corresponden a la fecha de la última actualización del archivo; si cambian las dependencias, hay que volver a generar las listas.
 
-## Совместимость с GPL-3.0
+## Compatibilidad con GPL-3.0
 
-Проверка проведена по всем прямым и транзитивным зависимостям.
-**Несовместимых с GPL-3.0 лицензий не обнаружено.** Отдельно поясним неочевидные
-случаи:
+La comprobación abarcó todas las dependencias directas y transitivas. **No se detectaron licencias incompatibles con GPL-3.0.** Aclaramos por separado algunos casos menos evidentes:
 
-- `MPL-2.0` (Rust: `cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`,
-  `selectors`; npm: `lightningcss`, `lightningcss-win32-x64-msvc`) — MPL 2.0
-  явно объявляет GPL-3.0 совместимой вторичной лицензией (раздел 3.3), файлы под
-  MPL остаются под MPL.
-- `Unicode-3.0` (18 крейтов семейства ICU4X) — разрешительная лицензия Unicode,
-  признана FSF совместимой с GPL.
-- `CDLA-Permissive-2.0` (`webpki-roots`, `webpki-root-certs`) — разрешительная
-  лицензия на данные (корневые сертификаты), ограничений на распространение не
-  накладывает.
-- `BSL-1.0` (`clipboard-win`, `error-code`, опция у `ryu`) — Boost Software
-  License, совместима с GPL.
-- `CC0-1.0` (`tiny-keccak`; опция у `dunce`) — отказ от прав, совместим с GPL.
-- `CC-BY-4.0` (`caniuse-lite`) — база данных браузеров, используется только на
-  этапе сборки (Browserslist) и в поставляемый бинарник не попадает.
-- Двойные лицензии вида `MIT OR Apache-2.0` мы используем по варианту MIT либо
-  Apache-2.0 — оба совместимы с GPL-3.0 (Apache-2.0 совместима именно с
-  версией 3 GPL, не со второй).
+- `MPL-2.0` (Rust: `cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`; npm: `lightningcss`, `lightningcss-win32-x64-msvc`): MPL 2.0 declara expresamente GPL-3.0 una licencia secundaria compatible (sección 3.3); los archivos cubiertos por MPL siguen bajo MPL.
+- `Unicode-3.0` (18 crates de la familia ICU4X): licencia permisiva de Unicode, considerada compatible con GPL por la FSF.
+- `CDLA-Permissive-2.0` (`webpki-roots`, `webpki-root-certs`): licencia permisiva para datos (certificados raíz), sin restricciones de distribución.
+- `BSL-1.0` (`clipboard-win`, `error-code` y una opción de `ryu`): Boost Software License, compatible con GPL.
+- `CC0-1.0` (`tiny-keccak` y una opción de `dunce`): renuncia a derechos, compatible con GPL.
+- `CC-BY-4.0` (`caniuse-lite`): base de datos de navegadores que solo se utiliza durante la compilación (Browserslist) y no forma parte del binario distribuido.
+- En las licencias dobles como `MIT OR Apache-2.0` usamos la opción MIT o Apache-2.0; ambas son compatibles con GPL-3.0 (Apache-2.0 es compatible específicamente con la versión 3 de GPL, no con la 2).
 
-## Vendored-код в репозитории
+## Código incorporado en el repositorio
 
-- `src/vendor/mine3d` — исходники движка 3D-превью скинов
-  [mine3d-embedded](https://github.com/studioberry-hub/mine3d-embedded) (Undefined
-  Studio), лицензия **MIT**, текст лежит рядом в `src/vendor/mine3d/LICENSE`.
-  Код взят версии `0.2.0` и собирается вместе с фронтендом. Отличия от upstream:
+- `src/vendor/mine3d`: código fuente del motor de vista previa 3D de skins [mine3d-embedded](https://github.com/studioberry-hub/mine3d-embedded) (Undefined Studio), con licencia **MIT**; el texto está junto al código en `src/vendor/mine3d/LICENSE`. Se tomó de la versión `0.2.0` y se compila junto con el frontend. Diferencias respecto al upstream:
 
-  - удалён модуль загрузки скина по нику через сторонние CDN — текстуры берёт ядро;
-  - добавлены опция `preserveDrawingBuffer` и метод `setContactShadowVisible`;
-  - воксели outer-слоя строятся без граней, упирающихся в соседний воксель, и с
-    отступом UV от края текселя — иначе по второму слою идёт тёмная сетка;
-  - tone mapping ACES заменён на Neutral: ACES уводил цвета пиксель-арта;
-  - взгляд за курсором считается от направления на камеру, а не в локальных
-    координатах модели — иначе при развороте спиной голова смотрит не туда;
-  - взгляд догоняет цель с ограничением скорости и с плавным весом: ровно за
-    спиной цель перескакивает с плеча на плечо, а вход и выход из «толчка»
-    иначе рвут позу головы;
-  - повторный клик во время «толчка» не перезапускает его с нуля;
-  - shadow map 2048 вместо 4096, потолок devicePixelRatio 2 вместо 2.5 и
-    автоматическое снижение качества при просадке FPS.
+  - se eliminó el módulo para descargar skins por nombre de usuario desde CDN de terceros; las texturas las obtiene el núcleo;
+  - se añadieron la opción `preserveDrawingBuffer` y el método `setContactShadowVisible`;
+  - los voxels de la capa exterior se generan sin las caras que colindan con otro voxel y con un margen UV desde el borde del texel; de lo contrario, aparece una cuadrícula oscura en la segunda capa;
+  - el tone mapping ACES se sustituyó por Neutral: ACES alteraba los colores del pixel art;
+  - la mirada al cursor se calcula a partir de la dirección de la cámara, no de las coordenadas locales del modelo; de lo contrario, al girarse de espaldas, la cabeza miraría en la dirección equivocada;
+  - la mirada sigue al objetivo con un límite de velocidad y una transición de peso suave: justo detrás del personaje, el objetivo salta de un hombro al otro, y sin suavizado el comienzo y el fin del «empujón» interrumpen la pose de la cabeza;
+  - un segundo clic durante el «empujón» no lo reinicia desde el principio;
+  - mapa de sombras de 2048 en lugar de 4096, límite de devicePixelRatio de 2 en lugar de 2.5 y reducción automática de calidad cuando baja el FPS.
 
-  Движок опирается на npm-пакеты [three.js](https://github.com/mrdoob/three.js),
-  [skin3d](https://github.com/cosmic-fi/skin3d) и
-  [skinview-utils](https://github.com/bs-community/skinview-utils) — все под **MIT**.
+  El motor utiliza los paquetes npm [three.js](https://github.com/mrdoob/three.js), [skin3d](https://github.com/cosmic-fi/skin3d) y [skinview-utils](https://github.com/bs-community/skinview-utils), todos bajo **MIT**.
 
-- `src/lib/qrcodegen.ts` — TypeScript-версия
-  [QR-Code-generator](https://github.com/nayuki/QR-Code-generator) (Project Nayuki),
-  лицензия **MIT**, текст лицензии сохранён в шапке файла. Рисует QR-код оплаты СБП.
-  Отличия от upstream: пространства имён переделаны в ES-модуль (`QrCode.Ecc` и
-  `QrSegment.Mode` стали верхнеуровневыми `Ecc` и `Mode`), логика не менялась.
+- `src/lib/qrcodegen.ts`: versión TypeScript de [QR-Code-generator](https://github.com/nayuki/QR-Code-generator) (Project Nayuki), con licencia **MIT**; el texto de la licencia se conserva en el encabezado del archivo. Dibuja códigos QR para pagos SBP. Diferencias respecto al upstream: los espacios de nombres se adaptaron a un módulo ES (`QrCode.Ecc` y `QrSegment.Mode` pasaron a ser `Ecc` y `Mode` de nivel superior); la lógica no cambió.
 
-## Шрифты
+## Fuentes
 
-Все три шрифта в `public/fonts/` — под **SIL Open Font License 1.1**, полный текст
-в [`public/fonts/OFL.txt`](public/fonts/OFL.txt):
+Las tres fuentes de `public/fonts/` están bajo **SIL Open Font License 1.1**; el texto completo está en [`public/fonts/OFL.txt`](public/fonts/OFL.txt):
 
-| Шрифт | Файлы | Правообладатель |
+| Fuente | Archivos | Titular de los derechos |
 | --- | --- | --- |
 | Manrope | `Manrope-cyrillic.woff2`, `Manrope-latin.woff2` | The Manrope Project Authors, 2018 |
 | Geist | `Geist-Variable.woff2` | The Geist Project Authors, 2024 (Vercel) |
 | Unbounded | `Unbounded-latin.woff2` | The Unbounded Project Authors, 2022 |
 
-OFL 1.1 совместима с GPL: шрифты — самостоятельные произведения, распространяются
-под своей лицензией и не превращают программу в производную от них.
+OFL 1.1 es compatible con GPL: las fuentes son obras independientes, se distribuyen bajo su propia licencia y no convierten el programa en una obra derivada de ellas.
 
-## Музыка
+## Música
 
-Треки в `media/music/` — чужие произведения под свободными лицензиями,
-на них GPL не распространяется:
+Las pistas de `media/music/` son obras de terceros bajo licencias libres; GPL no se aplica a ellas:
 
-- «Chibi Ninja», «Jumpshot», «HHavok», «A Night Of Dizzy Spells» —
-  Music: Eric Skiff — Resistor Anthems — https://ericskiff.com/music/ —
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- «Secret Base» — PPEAK (Preston Peak), «FREE Action Chiptune Music Pack» —
-  https://opengameart.org/content/free-action-chiptune-music-pack —
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- «Starlight City» — Zane Little —
-  https://opengameart.org/content/starlight-city-loop-included —
-  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-- «Level 2» — Juhani Junkala (SubspaceAudio), «5 Chiptunes (Action)» —
-  https://opengameart.org/content/5-chiptunes-action —
-  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- «Chibi Ninja», «Jumpshot», «HHavok», «A Night Of Dizzy Spells» — Music: Eric Skiff — https://ericskiff.com/music/ — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- «Secret Base» — PPEAK (Preston Peak), «FREE Action Chiptune Music Pack» — https://opengameart.org/content/free-action-chiptune-music-pack — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- «Starlight City» — Zane Little — https://opengameart.org/content/starlight-city-loop-included — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- «Level 2» — Juhani Junkala (SubspaceAudio), «5 Chiptunes (Action)» — https://opengameart.org/content/5-chiptunes-action — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-Изменения: громкость выровнена (EBU R128, −18 LUFS), файлы перекодированы в MP3.
+Modificaciones: se normalizó el volumen (EBU R128, −18 LUFS) y se convirtieron los archivos a MP3.
 
-## Прочие ресурсы
+## Otros recursos
 
-- Фоновые изображения и видео (`public/bg/`, `media/bg/`), иконки
-  блоков (`public/block-icons/`), фирменные изображения — см. `TRADEMARK.md`;
-  бренд-ассеты Millida под GPL не подпадают.
-- Minecraft, ресурсы Mojang/Microsoft, а также контент CurseForge/Modrinth
-  лаунчером не распространяются — он только скачивает их с официальных источников
-  на машину пользователя.
+- Para las imágenes y vídeos de fondo (`public/bg/`, `media/bg/`), los iconos de bloques (`public/block-icons/`) y las imágenes de marca, consulta [TRADEMARK.es.md](TRADEMARK.es.md); los recursos de marca de Millida upstream no están cubiertos por GPL.
+- El launcher no distribuye Minecraft, recursos de Mojang/Microsoft ni contenido de CurseForge/Modrinth: solo los descarga a la máquina del usuario desde sus fuentes oficiales.
 
 </details>
 
-## Dependencies
+## Dependencias
 
 ### Rust (crates.io)
-
 | License | Packages |
 | --- | --- |
 | `MIT OR Apache-2.0` | 283 |
@@ -883,7 +837,7 @@ OFL 1.1 совместима с GPL: шрифты — самостоятельн
 
 </details>
 
-### JavaScript / TypeScript (npm, установлено через bun)
+### JavaScript / TypeScript (npm, instalado mediante bun)
 
 | License | Packages |
 | --- | --- |

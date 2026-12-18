@@ -1,8 +1,8 @@
 # How to contribute
 
-Russian version: [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md)
+Spanish version: [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 
-Millida Launcher is a desktop Minecraft launcher built with Tauri 2 (Rust) and React 19.
+FabiClient is a desktop Minecraft launcher built with Tauri 2 (Rust) and React 19. Its source is derived from the upstream Millida Launcher; FabiClient is a separate project.
 The core (`src-tauri`) installs and starts the game and works with files and
 secrets. The frontend (`src`) is the view on top of the core's IPC commands.
 
@@ -64,14 +64,16 @@ on its own:
 bun run dev      # http://127.0.0.1:5173, without the core
 ```
 
-In a browser without Tauri, the sections that need the core show "Available in the app"
-placeholders, and requests to `api.millida.net` fail on CORS. In the
-app they go through the Rust command `millida_api`. To check anything that
-touches installation, starting the game, paths or secrets, you need `bun run tauri dev`.
+In a browser without Tauri, sections that need the core show "Available in the app"
+placeholders. Requests to `api.fabiapps.us.ci` may be blocked by CORS; in the
+app they go through the Rust IPC command `millida_api` (a legacy code identifier).
+To check anything that touches installation, starting the game, paths or secrets,
+use `bun run tauri dev`.
 
 Signing in with a Microsoft license needs your own Azure app: the `client_id` is built in
-at compile time from the `MILLIDA_MS_CLIENT_ID` variable. Without it, the launcher
-builds and works, and the sign-in button says plainly that sign-in is not set up.
+at compile time from `MILLIDA_MS_CLIENT_ID` (a legacy variable name retained for
+compatibility). Without it, the launcher builds and works, and the sign-in button
+says plainly that sign-in is not set up.
 
 ## What to run before a pull request
 

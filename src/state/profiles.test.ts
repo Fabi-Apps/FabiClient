@@ -12,7 +12,6 @@ mock.module('../ipc/commands', () => ({
   protectedBuilds: async () => [],
   listContent: async () => [],
 }))
-mock.module('../lib/telemetry', () => ({ setInventory: () => {} }))
 mock.module('../lib/demo', () => ({ DEMO_USER: false }))
 
 const { useProfiles } = await import('./profiles')

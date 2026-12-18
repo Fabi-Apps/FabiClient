@@ -35,13 +35,15 @@ mock.module('../ipc/commands', () => ({
 }))
 mock.module('../state/music', () => ({ suspendMusic: () => {} }))
 mock.module('../state/ui', () => ({ showToast: () => {}, useUi: { getState: () => ({ screen: 'play' }) } }))
-mock.module('./telemetry', () => ({
-  flushTelemetry: async () => {
+mock.module('./prefs', () => ({
+  flushPrefs: async () => {
     order.push('flush')
     await flushGate
   },
+  readPref: (_k: string, d: string) => d,
+  writePref: () => {},
+  hydratePrefs: async () => {},
 }))
-mock.module('./prefs', () => ({ flushPrefs: async () => {}, readPref: (_k: string, d: string) => d, writePref: () => {}, hydratePrefs: async () => {} }))
 
 const { registerUnloadHold } = await import('./unloadHold')
 const W = await import('./window')

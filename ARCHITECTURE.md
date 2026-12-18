@@ -1,10 +1,8 @@
-# How Millida Launcher is built
+# FabiClient architecture
 
-Russian version: [ARCHITECTURE.ru.md](ARCHITECTURE.ru.md)
+Spanish version: [ARCHITECTURE.es.md](ARCHITECTURE.es.md)
 
-This document is for people who are going to change the code. It describes the actual
-state of the repository: the layers, the borders between them, the security rules, the way
-the game starts, and the steps to add a new IPC command.
+This document is for people who are going to change the code. FabiClient is an independent fork derived from the upstream Millida Launcher; this describes the current state of the FabiClient repository: its layers, boundaries, security rules, game-start path and steps for adding an IPC command.
 
 ## Three layers
 
@@ -114,10 +112,11 @@ only install path, both for the code and for the cloud.
 ### accounts: [src-tauri/src/engine/accounts](src-tauri/src/engine/accounts)
 
 `microsoft.rs`: the Microsoft device flow and the chain Xbox Live → XSTS → Minecraft
-Services → profile. The client_id comes from `option_env!("MILLIDA_MS_CLIENT_ID")`,
-otherwise a built-in fallback is used.
-`millida.rs`: a proxy to `api.millida.net/v2` (`millida_api`). The path and method
-are checked, and the core adds the token.
+Services → profile. The client_id comes from `option_env!("MILLIDA_MS_CLIENT_ID")`—a
+legacy build-variable name retained for compatibility—or a built-in fallback.
+`millida.rs`: a legacy-named module that proxies the FabiClient API at
+`api.fabiapps.us.ci/v2` (`millida_api` is also a legacy IPC command name). The path and
+method are checked, and the core adds the FabiClient account token.
 `session.rs`: binding a session to an account ID: storage keys
 `acc:<id>` (Minecraft token) and `msr:<id>` (refresh token), refresh and
 invalidation. `session_presence` is the only thing the frontend learns about secrets:
@@ -138,15 +137,12 @@ brought back. The switch is in the instance settings.
 A per-instance mode. It installs speed-up mods for its loader (Sodium/Embeddium and
 the like), turns on a GC profile for the JVM and lowers heavy graphics settings in
 `options.txt`. Everything it changed is written to `millida-settings.json`
-(`fpsBoostMods`, `fpsBoostVideo`), so turning it off removes exactly its own mods and
-restores exactly the previous setting values.
+(`fpsBoostMods`, `fpsBoostVideo`); this is a legacy filename retained for compatibility.
+Turning FPS Boost off removes exactly its own mods and restores the previous settings.
 
 ### cloud: [src-tauri/src/engine/cloud.rs](src-tauri/src/engine/cloud.rs)
 
-A cloud profile on a Millida account: a snapshot of instance descriptions (the same
-manifests as in sharing), interface settings, groups and the list of themes. Links and hashes
-go to the cloud, not files, so a hundred instances weigh hundreds of kilobytes.
-`cloud_pull` installs only missing instances unless you name them explicitly.
+The cloud-sync engine (`cloud.rs`) is inherited from the upstream Millida integration. This repository does not document or configure a FabiClient cloud-sync service, so cloud-profile upload/restore is unavailable as a supported FabiClient feature; do not rely on the upstream service. `cloud_pull` is a legacy engine command, not a promise of an active FabiClient endpoint.
 
 ### media: [src-tauri/src/engine/media](src-tauri/src/engine/media)
 
@@ -176,7 +172,7 @@ macOS does not play it), choosing a file by the user.
   `game-log`, `host-console`, `tray-exit` and others.
 - [src/lib](src/lib): helpers: `api.ts` (HTTP to the backend),
   `secure.ts` (knowing that sessions exist, without values), `launch.ts`, `install.ts`,
-  `updater.ts`, `telemetry.ts`, `markdown.tsx`, `mine3d.ts` (lazy loading of the
+  `updater.ts`, `markdown.tsx`, `mine3d.ts` (lazy loading of the
   3D skin preview engine from `src/vendor/mine3d`), `skinBody.ts` (offscreen rendering
   of cards).
 - `localStorage` holds only user settings with the prefix `m-`
@@ -288,8 +284,9 @@ Play skips the files. The command line of 20 reference builds is pinned by snaps
 
 1. **Profile.** The game version, the loader and its version come from `profiles.json`.
    The JVM arguments, window size and the
-   chosen Java come from `millida-settings.json` in the instance folder. Settings are read before the install, so that a custom Java path
-   cancels the JRE download, instead of cancelling it after the fact.
+   chosen Java come from `millida-settings.json` (a legacy filename) in the instance folder.
+   Settings are read before install so a custom Java path cancels the JRE download rather
+   than cancelling it after the fact.
 2. **Version and loader.** `prepare_version` (`install.rs`) downloads the manifest,
    the version json, the client, libraries and assets (in parallel, with hash checks),
    then installs the loader: Fabric and Quilt from their meta APIs, Forge and NeoForge
@@ -303,12 +300,7 @@ Play skips the files. The command line of 20 reference builds is pinned by snaps
    config), user JVM arguments, the GC profile of the "FPS Boost" mode
    (`fpsboost.rs`, placed before the user ones, so the player's own flag wins), window
    size, Quick Play.
-5. **Session.** For a license account, the token, uuid and xuid are filled in. For Millida
-   skins, the `-javaagent` of authlib-injector is added, and on modded instances
-   CustomSkinLoader is installed if needed, but only into an instance that has not yet
-   received it and has no skin mod of its own. If the agent could not be installed,
-   the launch honestly goes offline with a warning, and does not pretend to be
-   online.
+5. **Session.** For a licensed Microsoft account, the token, uuid and xuid are filled in. The FabiClient-rebranded in-game mod derives from the upstream Millida mod; its inherited skin-service integration is not a FabiClient-supported service unless a FabiClient endpoint is explicitly configured. On modded instances, CustomSkinLoader is installed if needed, but only into an instance that has not yet received it and has no skin mod of its own. If the agent could not be installed, launch continues offline with a warning rather than pretending to be online.
 6. **Process.** The JVM starts with the instance folder as the working directory, without a console window on
    Windows. stdout and stderr are read into `logs/launcher-latest.log` and streamed to
    the interface. An instant exit counts as a failed launch, not as a session.
@@ -358,9 +350,10 @@ Example: the command `list_backups`.
 6. **Check.** `bun run typecheck`, then `cargo clippy --all-targets -- -D warnings`
    and `cargo test` from `src-tauri`.
 
-Also: if the webview needs a command only to pass something
-on to our API, use the existing `millida_api` and not a new proxy.
-And never return the value of a token to the frontend: return a flag.
+Also: if the webview needs a command only to pass something to the FabiClient API
+(`api.fabiapps.us.ci`), use the existing `millida_api` IPC command (legacy identifier)
+instead of creating another proxy. Never return a token value to the frontend; return
+only whether one is present.
 
 ## Tests
 
@@ -387,10 +380,7 @@ And never return the value of a token to the frontend: return a flag.
 
 ## Data on disk
 
-- Launcher data is in `data_dir()/net.millida.launcher`: `profiles.json`,
-  `secrets.bin`, `device.key`, `game-root.txt`, downloaded JREs in `java/`.
-  On Windows this is `%APPDATA%`, on macOS `~/Library/Application Support`,
-  on Linux `~/.local/share`.
+- Launcher data remains in `data_dir()/net.millida.launcher`, a legacy application identifier retained for data compatibility: `profiles.json`, `secrets.bin`, `device.key`, `game-root.txt` and downloaded JREs in `java/`. On Windows this is `%APPDATA%`, on macOS `~/Library/Application Support`, and on Linux `~/.local/share`.
 - Game files are in `game_root()`, by default `<data>/minecraft`: `versions`,
   `libraries`, `assets`, `natives`, `runtime` and `profiles/<instance name>`.
   You can move the folder (`set_game_dir`), and the path is remembered in `game-root.txt`.

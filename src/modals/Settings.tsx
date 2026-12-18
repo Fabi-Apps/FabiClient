@@ -73,7 +73,7 @@ import { type MarketFeature, marketOffers, t, useMarket, useT } from '../i18n'
 import { LangPicker } from '../components/LangPicker'
 import { readPref, writePref } from '../lib/prefs'
 import { musicAutostartOn, setMusicAutostart } from '../state/music'
-import { setTelemetryEnabled, telemetryEnabled, track, trackFailure } from '../lib/telemetry'
+import { trackFailure } from '../lib/telemetry'
 import { getAccount, getMillidaAccount, useAccounts } from '../state/accounts'
 import { balanceText, openTopup, useMoney } from '../lib/useMoney'
 // Наличие аккаунта берём из стора, а не вызовом hasMillidaAccount(): вызов не
@@ -273,7 +273,6 @@ export function Settings({ on }: { on: boolean }) {
   const [winMode, setWinMode] = useState<LaunchWindowMode>(launchWindowMode)
   const [trayClose, setTrayCloseOn] = useState(trayCloseEnabled)
   const [logHideNick, setLogHideNick] = useState(() => readPref(LOG_HIDE_NICK_PREF, '0') === '1')
-  const [telemetryOn, setTelemetryOn] = useState(telemetryEnabled)
   const [backAfterGame, setBackAfterGame] = useState(restoreOnGameExit)
   const [tray, setTray] = useState(hasTray)
   const [autostart, setAutostartOn] = useState(false)
@@ -1270,18 +1269,6 @@ export function Settings({ on }: { on: boolean }) {
               localStorage.setItem('m-discord', next ? '1' : '0')
               if (next) void discordPresence('lobby')
               else discordClear().catch(() => {})
-            }}
-          />
-        </Row>
-        <Row title={t('Статистика использования')} hint={t('Версия, железо, вылеты, клики. Без паролей и файлов')} keys="телеметрия данные приватность анонимная статистика">
-          <Toggle
-            id="setTelemetry"
-            label={t('Статистика использования')}
-            on={telemetryOn}
-            onChange={() => {
-              const next = !telemetryOn
-              setTelemetryOn(next)
-              setTelemetryEnabled(next)
             }}
           />
         </Row>

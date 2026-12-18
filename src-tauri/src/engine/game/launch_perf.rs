@@ -1,7 +1,6 @@
-// Timings of the Play button: how long each step of a launch took in the core, how many bytes it downloaded,
-// and how long after the process start the game window showed up. Nothing leaves the machine unless usage
-// statistics are on: the events go to api.millida.net/v2/launcher/telemetry as `perf` events (what=launch_stages,
-// launch_bytes, game_window) with numbers and stage names only. No paths, build names or addresses.
+// Local timings of the Play button: how long each step of a launch took in the core, how many bytes it downloaded,
+// and how long after the process start the game window showed up. These diagnostics remain on this device and are
+// used only for local launch troubleshooting; they are not uploaded as usage analytics.
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -230,21 +229,9 @@ pub(crate) fn bytes_event(stages: &BTreeMap<&'static str, Stage>, total_ms: u64)
     Some(json!({ "data": Value::Object(data), "durationMs": total_ms }))
 }
 
-/// Sends what the launch measured. Statistics off: not even built.
+/// Sends what the launch measured. Telemetry is removed, so this is a no-op.
 pub(crate) fn report(app: &tauri::AppHandle, perf: &LaunchPerf, ok: bool) {
-    if !crate::engine::game_telemetry_enabled() {
-        return;
-    }
-    let stages = perf.snapshot();
-    if stages.is_empty() {
-        return;
-    }
-    let total = perf.core_ms();
-    let mut events = vec![stages_event(&stages, ok, total)];
-    events.extend(bytes_event(&stages, total));
-    events.extend(perf.graph_facts().map(|g| graph_event(&g, ok)));
-    events.extend(perf.graph_facts().and_then(|g| mods_steps_event(&g)));
-    crate::background::send_perf(app, events);
+    let _ = (app, perf, ok);
 }
 
 /// The `launch_graph` event: how the steps of the launch overlapped. Numbers and step names only.
@@ -457,10 +444,7 @@ fn still_running(pid: u32) -> bool {
 
 /// After the game process starts: waits for its window, by the OS or by the game's own log line, and
 /// tells the window when it is up. Without a window for STUCK_AFTER the launcher comes back and asks.
-/// The time it took goes to statistics only when they are on.
-pub(crate) fn watch_window(app: tauri::AppHandle, profile: String, pid: u32, probe: Arc<WindowProbe>, perf: &LaunchPerf) {
-    let telemetry = crate::engine::game_telemetry_enabled();
-    let (prep, core) = (perf.prep_ms(), perf.core_ms());
+pub(crate) fn watch_window(app: tauri::AppHandle, profile: String, pid: u32, probe: Arc<WindowProbe>, _perf: &LaunchPerf) {
     tauri::async_runtime::spawn(async move {
         use tauri::Emitter;
         let t0 = Instant::now();
@@ -468,18 +452,11 @@ pub(crate) fn watch_window(app: tauri::AppHandle, profile: String, pid: u32, pro
         loop {
             tokio::time::sleep(WINDOW_POLL).await;
             let os_ms = super::gamewin::has_window(pid).then(|| t0.elapsed().as_millis() as u64);
-            if let Some((ms, via)) = pick_window(os_ms, probe.log_ms()) {
+            if let Some((_ms, _via)) = pick_window(os_ms, probe.log_ms()) {
                 let _ = app.emit(GAME_WINDOW_EVENT, &profile);
-                if telemetry {
-                    crate::background::send_perf(&app, vec![window_event_with(prep, core, ms, via, probe.milestones(), probe.cds())]);
-                }
                 return;
             }
             if !still_running(pid) {
-                if telemetry {
-                    let ms = t0.elapsed().as_millis() as u64;
-                    crate::background::send_perf(&app, vec![window_event_with(prep, core, ms, Via::Exit, probe.milestones(), probe.cds())]);
-                }
                 return;
             }
             if !stuck && t0.elapsed() > STUCK_AFTER {

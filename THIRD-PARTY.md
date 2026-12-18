@@ -1,10 +1,8 @@
 # Third-party components
 
-Russian version: [THIRD-PARTY.ru.md](THIRD-PARTY.ru.md)
+Spanish version: [THIRD-PARTY.es.md](THIRD-PARTY.es.md)
 
-Millida Launcher is distributed under [GPL-3.0-only](LICENSE). Below are the components
-of third parties that end up in the build or are used to make it, together with their
-licenses.
+FabiClient is distributed under [GPL-3.0-only](LICENSE). Its source derives from the upstream Millida Launcher; that license covers the code, not Millida's names, marks or original brand assets. Below are the third-party components included in or used to build FabiClient, together with their licenses.
 
 The lists were collected automatically:
 

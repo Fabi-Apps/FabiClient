@@ -1,6 +1,8 @@
 # Millida trademarks and brand
 
-Russian version: [TRADEMARK.ru.md](TRADEMARK.ru.md)
+Spanish version: [TRADEMARK.es.md](TRADEMARK.es.md)
+
+**Upstream notice:** This inherited policy describes only Millida's names, marks and original brand assets. FabiClient is an independent fork; it does not own Millida's marks, speak for Millida, or imply Millida's endorsement. FabiClient's own name and services are separate.
 
 The source code of Millida Launcher is distributed under the **GPL-3.0-only** license (the file
 [LICENSE](LICENSE)). This license **does not cover the brand**. Copyright
@@ -48,7 +50,7 @@ the code under the terms of GPL-3.0. But you must also do this:
    - `MILLIDA_DISCORD_APP_ID`: use your own app in the Discord Developer Portal, or
      turn Rich Presence off.
    - `MILLIDA_API` and the related addresses of the API, CDN, CurseForge proxy, skins, capes,
-     statistics and updates: run your own services, or turn off the features
+     updates: run your own services, or turn off the features
      that call them.
 
    Requests to the Millida infrastructure from unofficial builds may be

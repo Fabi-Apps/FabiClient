@@ -3,7 +3,6 @@ import { screenReady } from '../lib/screenReady'
 import { create } from 'zustand'
 import { playSound } from '../lib/sound'
 import { TOAST_TEXT_MAX, clipText } from '../lib/format'
-import { screenClicked } from '../lib/screenOpen'
 import { tx } from '../i18n'
 import type { SoundEvent } from '../lib/sound'
 
@@ -135,7 +134,6 @@ export const useUi = create<UiState>((set, get) => ({
   // притушен — нажатие видно сразу). Кода ещё нет — переключаем сразу: вместо пустого ожидания
   // человек видит скелетон, пока чанк грузится.
   setScreen: (s) => {
-    screenClicked(s, get().screen)
     if (!screenReady(s)) return set({ screen: s, navPending: false })
     set({ navPending: true })
     startTransition(() => set({ screen: s, navPending: false }))

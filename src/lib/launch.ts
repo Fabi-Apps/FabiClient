@@ -1,18 +1,15 @@
 // The "Play" button: checks before launch, the core call, and what happens around the game. While the game runs, a presence pulse
 // (/friends/presence/heartbeat) is sent for friends, and the status goes to Discord. Launch statistics: telemetry.ts.
 import { hasTauri } from '../ipc/tauri'
-import { PACK_ACCESS_PREFIX, cancelLaunch, launchGame, launchProfile, loadProfileSettings, quickPlay, pinServerDat, raiseRunning, runningGames, rememberBeat, setTrayLastBuild, discordPresence as ipcDiscordPresence, openAntivirusSettings, openGameFolder } from '../ipc/commands'
+import { PACK_ACCESS_PREFIX, cancelLaunch, launchGame, launchProfile, loadProfileSettings, quickPlay, pinServerDat, raiseRunning, runningGames, setTrayLastBuild, discordPresence as ipcDiscordPresence, openAntivirusSettings, openGameFolder } from '../ipc/commands'
 import { usePackKey } from '../state/packKey'
-import { partySizeNow } from '../state/party'
 import { listenLaunchProgress } from '../ipc/events'
 import type { UnlistenFn } from '../ipc/tauri'
 import type { LaunchAuth } from '../ipc/commands'
 import { api } from './api'
 import { pinAutoAdd } from './autoadd'
 import { joinPageUrl } from './invite'
-import { beatKey, beatStatus, presenceBeatDue } from './presence'
-import { isPresenceTracked, realtimeRpc } from './realtime'
-import { PRESENCE_RPC } from './realtimePace'
+import { beatStatus } from './presence'
 import { effectiveNick, getAccount, profileSlug } from '../state/accounts'
 import { ensureMsAuth, startMsLogin } from '../state/msLogin'
 import { uiChoice, uiConfirm } from '../state/confirm'
@@ -22,19 +19,12 @@ import { showToast, useUi } from '../state/ui'
 import { stopRunningGame, useGame } from '../state/game'
 import { applyLaunchWindowMode } from './window'
 import { setLaunchBusy, surfaceLaunchFailure } from './launchHold'
-import { liveBeat, liveBeatPayload, rememberLiveBeat, trackFailure, trackTimed } from './telemetry'
-import { launchAttribution } from './uiTrack'
-import { failedHost } from './userEnvError'
-import { buildTag } from './telemetryPrivacy'
-import { launchFailure } from './launchFailure'
 import { packStepForLaunch, runPackUpdateForLaunch } from './packLaunch'
 import { afterRaise, notLaunched, notLaunchedNotice, prepareLaunch } from './launchPlan'
 import { afterPackUpdate } from './packUpdate'
 import { followFriendBuild } from './friendBuild'
 import { adoptLegacyRam, pendingLegacyRamMb } from './ramPref'
 import { rememberPlay } from './recentPlay'
-import { useServers } from '../state/servers'
-import { publicServerLabel } from './liveServer'
 import { isNativeGame } from './nativeGame'
 import { stopInstall } from '../state/installs'
 import { claimJoin } from './joinClaim'
@@ -152,9 +142,6 @@ export async function discordPresence(status?: string, server?: string | null): 
     .catch(() => '')
 }
 
-/** Дольше этого удар присутствия не ждёт ответа сокета Discord. */
-const PRESENCE_WAIT_MS = 2000
-
 /// Ник, под которым друга видно в самой игре: у лицензии Microsoft он свой, и
 /// без него список друзей называет человека именем, которого нет в игре.
 /// Без аккаунта не спрашивается: `effectiveNick` выдумал бы нового «Player1234»
@@ -163,9 +150,6 @@ function gameNick(): string {
   const acc = getAccount()
   return acc && acc.nick ? effectiveNick() : ''
 }
-
-let sentBeat: string | null = null
-let sendingBeat: string | null = null
 
 /** The tray's «Играть» starts the build launched last. */
 function rememberTrayBuild(profile: string) {
@@ -177,34 +161,11 @@ export function heartbeat(status?: string, server?: string | null) {
   const beat = beatStatus(status, !!session, hasTauri())
   if (beat === 'playing' && session && (!status || status === 'lobby'))
     server = session.serverName || session.server
-  const playing = beat === 'playing'
-  // Активность ставится до удара: сервер платит опыт за час, проведённый с
-  // видимой активностью, и id её аккаунта должен уехать этим же ударом. Ждать
-  // её дольше пары секунд нельзя: сокет Discord может висеть, а из-за него не
-  // должны пропадать игровые часы — они дороже одной дискорд-минуты.
-  const presence = Promise.race([
-    discordPresence(beat, server),
-    new Promise<string>((resolve) => setTimeout(() => resolve(''), PRESENCE_WAIT_MS)),
-  ])
-  const build = (playing && session && session.profile) || null
-  const pack = build ? useProfiles.getState().profiles.find((p) => p.name === build) : undefined
-  // Имя сборки придумал игрок — в телеметрию уходит слаг каталога или отпечаток.
-  const slug = build && hasTauri() ? loadProfileSettings(build).catch(() => null) : Promise.resolve(null)
-  const liveMeta = slug.then((st) => ({
-    build: buildTag(build, st?.catalogPackSlug || st?.modpackSlug),
-    mc: (pack && pack.version) || null,
-    // Телеметрия живого онлайна: только сервер рейтинга или наш. Друзьям (ниже) уходит то, что человек им показывает.
-    server: playing && session ? publicServerLabel(session.server, server || session.serverName, useServers.getState().list) : null,
-  }))
-  const catalogPack = slug.then((st) => (st?.catalogPackSlug || '').trim() || null)
-  const liveStatus = playing ? 'playing' : 'idle'
-  void liveMeta.then((meta) => liveBeat(liveStatus, meta))
-  return
+  void discordPresence(beat, server)
 }
 
 /** A fresh socket has to hear the current state once, even when nothing changed since the last beat. */
 export function beatAfterReconnect() {
-  sentBeat = null
   heartbeat('lobby')
 }
 
@@ -433,23 +394,6 @@ function doJoin(profile: string, world: string | null, server: string | null, se
       if (epoch !== cancelEpoch) throw e
       setGameSession(null)
       heartbeat('lobby')
-      if (String(e).includes(CANCELLED_TEXT)) throw e
-      // Быстрый вход (мир / сервер) раньше не оставлял в телеметрии ничего.
-      const fail = launchFailure(e, stage, [
-        [profile, '<build>'],
-        [world, '<world>'],
-        [serverName, '<server>'],
-        [server, '<addr>'],
-        [effectiveNick(), '<nick>'],
-      ])
-      const pr = useProfiles.getState().profiles.find((p) => p.name === profile)
-      trackFailure('join', fail.text, {
-        stage: fail.stage,
-        detail: fail.detail,
-        target: world ? 'world' : server ? 'server' : 'build',
-        mc: pr?.version,
-        loader: pr ? pr.loader || (pr.fabric ? 'fabric' : 'vanilla') : undefined,
-      })
       throw e
     })
     .finally(() => {
@@ -629,10 +573,7 @@ function doLaunch(name: string) {
     if (unlisten) unlisten()
     unlisten = null
   }
-  // Этап, на котором запуск сорвался, уходит в телеметрию вместе с ошибкой.
-  let lastStage = 'prepare'
   listenLaunchProgress((p) => {
-    if (p.stage) lastStage = String(p.stage).slice(0, 24)
     setPrelaunch({ stage: STAGE_IDX[p.stage] ?? 0, pct: p.pct, msg: p.msg, ...(p.stage ? { label: stageLabel(p.stage) } : {}) })
   }).then((u) => {
     if (!u) return
@@ -654,31 +595,6 @@ function doLaunch(name: string) {
       ? launchProfile(prof, a.nick, ramMbFor(prof), a.auth, prepMs)
       : launchGame('latest', a.nick, false, ramMbFor('default'), a.auth, prepMs)
   })
-  const launched = prof ? useProfiles.getState().profiles.find((p) => p.name === prof) : null
-  // Имя своей сборки — личное (аудит 24.09.2026): в событие идёт слаг каталога
-  // или отпечаток имени.
-  const launchInfo: Record<string, string> = {
-    build: prof ? buildTag(prof) || 'default' : 'default',
-    mc: (launched && launched.version) || 'latest',
-    loader: (launched && (launched.loader || (launched.fabric ? 'fabric' : 'vanilla'))) || 'vanilla',
-    ...launchAttribution('other'),
-    // Сколько человек в пати (0 — играем один): по этому полю меряем, кто и как пользуется пати.
-    party: String(partySizeNow()),
-  }
-  // Read when reported, not up front: the update before the launch changes the pack version.
-  const packInfo = (): Promise<Record<string, string>> => prof
-    ? loadProfileSettings(prof)
-        .then((s) => {
-          const pack = (s?.catalogPackSlug || '').trim()
-          const out: Record<string, string> = {}
-          if (pack) out.pack = pack
-          if (pack) out.build = buildTag(prof, pack) || 'default'
-          if (pack && s?.catalogPackVersion) out.packVersion = s.catalogPackVersion
-          if (s?.modpackSlug) out.modpack = s.modpackSlug
-          return out
-        })
-        .catch(() => ({}))
-    : Promise.resolve({})
   inv
     .then((res) => {
       // The build was already running (or already starting): its window came forward, nothing new
@@ -695,7 +611,6 @@ function doLaunch(name: string) {
         if (say) showToast(say)
         return
       }
-      void packInfo().then((pack) => trackTimed('game_launch', launchStartedAt, { ...launchInfo, ...pack }))
       useGame.getState().addRunning(prof || 'default')
       if (prof) rememberTrayBuild(prof)
       window.dispatchEvent(new Event('millida-game-started'))
@@ -712,32 +627,18 @@ function doLaunch(name: string) {
       setPrelaunch({ open: false })
       setGameSession(null)
       if (mentionsCancel(err)) return
-      const host = failedHost(err)
-      const fail = launchFailure(err, lastStage, [
-        [prof, '<build>'],
-        [effectiveNick(), '<nick>'],
-      ])
-      // Ключи провала — первыми: старый сервер оставляет только первые 12.
-      const failData = { code: fail.code, kind: fail.kind, stage: fail.stage }
-      void packInfo().then((pack) => {
-        trackTimed('game_launch', launchStartedAt, { ...failData, ...launchInfo, ...pack, ...(host ? { host } : {}) }, false)
-        trackFailure('launch', fail.text, {
-          stage: fail.stage,
-          detail: fail.detail,
-          mc: launchInfo.mc,
-          loader: launchInfo.loader,
-          pack: pack.pack,
-        })
-      })
       const text = String(err)
       const at = text.indexOf(PACK_ACCESS_PREFIX)
       if (at >= 0 && prof) {
         // The service refused a paid pack: the player gets the subscribe window, not a red error.
         const reason = text.slice(at + PACK_ACCESS_PREFIX.length)
-        void packInfo().then((pack) => {
-          if (pack.pack) usePackKey.getState().show(pack.pack, prof, reason, () => realLaunch(prof))
-          else showLaunchError(err)
-        })
+        void loadProfileSettings(prof)
+          .then((settings) => {
+            const pack = (settings?.catalogPackSlug || '').trim()
+            if (pack) usePackKey.getState().show(pack, prof, reason, () => realLaunch(prof))
+            else showLaunchError(err)
+          })
+          .catch(() => showLaunchError(err))
         return
       }
       const horizon = prof ? horizonReason(err) : null

@@ -55,7 +55,7 @@ export async function joinFromRating(srv: RemoteJoinServer): Promise<void> {
     lic: srv.licensed ? 'LICENSE' : '',
   }
   useLobby.getState().pick(serverMode(sv))
-  await quickJoin(joinAddr(sv), sv.name || t('Сервер'), !!srv.licensed, sv.versions, sv.slug || undefined).catch(() => {})
+  await quickJoin(joinAddr(sv), sv.name || t('Сервер'), !!srv.licensed, sv.versions).catch(() => {})
 }
 
 /** The server card opens the launcher's own card with «Играть»; if the rating does not answer, the site page opens. */

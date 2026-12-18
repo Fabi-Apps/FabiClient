@@ -1,4 +1,4 @@
-import { installId } from './telemetry'
+import { installId } from './deviceId'
 
 /**
  * Отпечаток для бесплатного тарифа хостинга: `fingerprint` в `POST /hosting/servers`, как у сайта (32 hex).

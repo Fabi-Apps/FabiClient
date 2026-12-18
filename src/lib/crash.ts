@@ -1,5 +1,5 @@
 // Error reports from the UI itself: POST to api.millida.net/v2/errors. Before sending, the text and stack are cleaned of tokens and paths
-// with the user name, at most 10 per launch. Turned off by the same statistics switch as telemetry.ts.
+// with the user name, at most 10 per launch. Crash reports are separate from launcher usage analytics.
 import { api } from './api'
 import { hasTauri } from '../ipc/tauri'
 import {
@@ -18,7 +18,6 @@ import {
 import type { DeviceSpecs, JavaRuntime, Profile, ProfileSettings } from '../ipc/commands'
 import type { CrashInfo } from '../ipc/events'
 import { isUserEnvironmentError } from './userEnvError'
-import { telemetryEnabled } from './telemetry'
 import { buildTag, shortHash } from './telemetryPrivacy'
 import {
   createReportGate,
@@ -72,11 +71,8 @@ export function recentIssues(): RecentIssue[] {
   return issues.slice()
 }
 
-// Единственная дверь наружу для отчётов об ошибках: отказ от телеметрии
-// выключает их все, а текст и стек уходят без путей с именем пользователя и
-// без токенов (аудит 24.09.2026, CORE-9).
+// Error reports remain redacted and rate-limited independently of usage analytics.
 async function send(body: ErrorReport) {
-  if (!telemetryEnabled()) return
   const clean: ErrorReport = {
     ...body,
     message: redactSecrets(body.message),
@@ -89,7 +85,7 @@ async function send(body: ErrorReport) {
 }
 
 async function post(body: ErrorReport) {
-  if (!telemetryEnabled() || sent >= 10) return
+  if (sent >= 10) return
   if (isUserEnvironmentError(`${body.name ?? ''} ${body.message} ${body.stack ?? ''}`)) return
   sent += 1
   await send(body)
@@ -103,7 +99,6 @@ async function releaseTag(): Promise<string> {
 }
 
 async function postScoped(channel: ReportChannel, body: ErrorReport) {
-  if (!telemetryEnabled()) return
   if (isUserEnvironmentError(`${body.name ?? ''} ${body.message} ${body.stack ?? ''}`)) return
   if (!gate.admit(channel, (body.name ?? '') + '\n' + body.message)) return
   const release = await releaseTag()
@@ -166,7 +161,7 @@ export interface CrashMeta {
 }
 
 export async function reportGameCrash(info: CrashInfo, meta: CrashMeta): Promise<void> {
-  if (!telemetryEnabled() || !hasTauri() || !info) return
+  if (!hasTauri() || !info) return
   const name = info.profile || ''
   const [settings, spec, tuning, release, autoGlobal] = await Promise.all([
     name ? loadProfileSettings(name).catch(() => null) : Promise.resolve(null),
@@ -228,7 +223,6 @@ function hashNames(cmd: string, args: Record<string, string | number>): Record<s
 }
 
 export async function reportCoreFailure(cmd: string, err: unknown, args?: Record<string, unknown>): Promise<void> {
-  if (!telemetryEnabled()) return
   const text = errorText(err)
   if (!text || expectedFailure(text, cmd)) return
   const raw = (key: string) => (args && typeof args[key] === 'string' ? (args[key] as string) : null)
@@ -261,7 +255,6 @@ export async function reportCoreFailure(cmd: string, err: unknown, args?: Record
 }
 
 export async function reportInstallFailure(key: string, title: string, err: unknown): Promise<void> {
-  if (!telemetryEnabled()) return
   const text = errorText(err)
   if (!text || expectedFailure(text)) return
   const target = installTarget(key)
@@ -285,7 +278,6 @@ export async function reportInstallFailure(key: string, title: string, err: unkn
 export async function reportError(where: string, err: unknown, fatal = false) {
   const e = err instanceof Error ? err : new Error(String(err))
   remember('error', (where ? where + ': ' : '') + (e.name && e.name !== 'Error' ? e.name + ' ' : '') + e.message)
-  if (!telemetryEnabled()) return
   if (!version && hasTauri()) version = await appVersion().catch(() => '')
   await post({
     source: 'LAUNCHER',
@@ -305,9 +297,8 @@ export async function flushNativeCrashes() {
     if (!crashes.length) return
     if (!version) version = await appVersion().catch(() => '')
     for (const c of crashes) remember('crash', c.file + ': ' + c.message)
-    // Без согласия на телеметрию паники только показываются в диагностике и
-    // стираются с диска — наружу не уходят.
-    for (const c of telemetryEnabled() ? crashes.slice(0, 5) : []) {
+    // Native crash reports remain separate from removed usage analytics.
+    for (const c of crashes.slice(0, 5)) {
       await post({
         source: 'LAUNCHER',
         level: 'FATAL',

@@ -131,7 +131,6 @@ const routes: Array<[string, string, boolean, string]> = [
   ['POST', '/cosmetics/equipped', true, 'the wardrobe of others is read by POST'],
   ['GET', '/friends/call/poll?after=3', true, 'the call mailbox, query ignored'],
   ['GET', '/cosmetics/duo/poll', true, 'the duo poll'],
-  ['POST', '/launcher/heartbeat', true, 'the online beat'],
   ['GET', '/launcher/plus', true, 'PLUS status, asked by several listeners after every reconnect'],
   ['GET', '/rubies/balance', true, 'the balance'],
   ['GET', '/party', true, 'the party poll'],
@@ -141,7 +140,6 @@ const routes: Array<[string, string, boolean, string]> = [
   ['GET', '/party/shared', true, 'the shared party state'],
   ['GET', '/friends/poll?wait=25&since=1', true, 'the friends poll'],
   ['GET', '/realtime/token?x=1', true, 'the socket token'],
-  ['POST', '/launcher/telemetry', true, 'telemetry'],
   ['GET', '/launcher/promo', true, 'the promo shelf'],
   ['POST', '/rubies/daily/active', true, 'the streak ping'],
   ['GET', '/friends', true, 'the friends list, every 30 s while the socket is down'],
@@ -176,8 +174,7 @@ test.each(routes)('isPolledRoute(%p %p) -> %p: %s', (method, path, want, why) =>
   expect(isPolledRoute(path, method), why).toBe(want)
 })
 
-test('без метода адрес узнаётся по пути: ядро и телеметрия зовут затвор с одним адресом', () => {
-  expect(isPolledRoute('/launcher/telemetry')).toBe(true)
+test('без метода адрес узнаётся по пути: ядро зовёт затвор с одним адресом', () => {
   expect(isPolledRoute('/friends/chat/abc')).toBe(true)
   expect(isPolledRoute('/rubies/buy')).toBe(false)
 })
@@ -204,7 +201,6 @@ test('затвор не открывает адрес раньше его обы
     ['/friends/presence/heartbeat', 45_000, 'a failed beat waits for its next slot'],
     ['/friends/poll', 20_000, 'a held poll returns no sooner than a healthy one would'],
     ['/friends/stats', 600_000, 'a play stats snapshot goes every ten minutes, a failure must not make it every minute'],
-    ['/launcher/telemetry', 300_000, 'telemetry keeps its flush period'],
   ]
   for (const [path, want, why] of cases) {
     g.fail(path, 'http 503', 0)

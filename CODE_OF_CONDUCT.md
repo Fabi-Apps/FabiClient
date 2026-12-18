@@ -1,6 +1,6 @@
 # Contributor Covenant Code of Conduct
 
-Russian version: [CODE_OF_CONDUCT.ru.md](CODE_OF_CONDUCT.ru.md)
+Spanish version: [CODE_OF_CONDUCT.es.md](CODE_OF_CONDUCT.es.md)
 
 ## Our Pledge
 
@@ -60,13 +60,9 @@ representative at an online or offline event.
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-**security@millida.net**. All complaints will be reviewed and investigated
-promptly and fairly.
+Report conduct in FabiClient's GitHub-hosted project spaces to the repository maintainers using GitHub's available moderation controls. FabiClient has not published a separate private conduct-reporting email or channel. Do not send FabiClient reports to an unrelated project.
 
-All community leaders are obligated to respect the privacy and security of the
-reporter of any incident.
+Community moderators must respect the privacy and security of anyone who reports an incident.
 
 ## Enforcement Guidelines
 

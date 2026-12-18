@@ -63,7 +63,7 @@ import { Installs } from './components/Installs'
 import { PackDrop } from './components/PackDrop'
 import { initInstalls, useInstalls } from './state/installs'
 import { syncNativeTexts } from './lib/nativeTexts'
-import { discordClear, loadProfileSettings } from './ipc/commands'
+import { discordClear } from './ipc/commands'
 import { initDesktopToasts } from './lib/desktopToast'
 import { effectiveNick, getAccount, getMillidaAccount, hydrateAccountsFromCore, isGameAccountKind, restoreAccounts, useAccounts } from './state/accounts'
 import { startAccountsBridge } from './state/accountsBridge'
@@ -83,7 +83,6 @@ import { loadLiveRating } from './state/servers'
 import { refreshPlayStats, rememberServerName, serverNameFor, watchPlaytimeWhileRunning } from './state/playStats'
 import { claimJoin, watchJoinClaims } from './lib/joinClaim'
 import { findProfile, refreshProfiles } from './state/profiles'
-import { gameCrashData } from './lib/crashEvent'
 import { initMusic, startMusicAfterLogin, stopMusicNow } from './state/music'
 import { initSounds } from './lib/sound'
 import { initUiTracking } from './lib/uiTrack'
@@ -97,19 +96,16 @@ import { useMods } from './state/mods'
 import { refreshMsAccounts } from './state/msLogin'
 import { enterApp, noAccountReason, showLogin } from './lib/session'
 import { initSecrets, refreshSessionState, type SessionCheck } from './lib/secure'
-import { listenEarlyWindow, listenGameCrash, listenGameExit, listenGameServer, listenGameStuck, listenGameWindow, listenLaunchWarning, listenOwnModOff, listenDepSteps, listenModProblems, listenPackAccessLost, listenTrayExit } from './ipc/events'
+import { listenEarlyWindow, listenGameCrash, listenGameExit, listenGameServer, listenGameStuck, listenGameWindow, listenLaunchWarning, listenOwnModOff, listenModProblems, listenPackAccessLost, listenTrayExit } from './ipc/events'
 import { useCrash } from './state/crash'
 import { fixMark, forgetCrash, rememberCrash } from './lib/repair'
 import { tryAutoHeal } from './lib/autoHeal'
 import { exitToastWithFps } from './lib/gfxFpsToast'
-import { sendCompatSignal } from './lib/compatSignal'
 import { syncRunningGame, useGame } from './state/game'
 import { watchArcania2 } from './lib/arcaniaRelease'
 import { startLiveLog } from './components/liveLogStore'
 import { hideBoot } from './lib/boot'
 import { frontendReady } from './ipc/commands'
-import { initTelemetry, track, trackAppExit } from './lib/telemetry'
-import { screenPainted } from './lib/screenOpen'
 import { reportWebviewFailure, setLauncherIdleMemory, watchHeap, watchWebviewContext } from './lib/webviewHealth'
 import { onRenderGate, renderLive } from './lib/renderGate'
 import { currentDeviceTier } from './lib/deviceTier'
@@ -160,21 +156,6 @@ import type { UnlistenFn } from './ipc/tauri'
 import { syncLocaleFromPrefs, t, useT } from './i18n'
 
 /** Пока грузится кусок экрана — серые строки, а не пустое окно под шапкой. */
-/// Sits inside the screens' Suspense boundary, so it mounts only once the new screen's code has
-/// loaded and its content is committed; the next frame after that is "the screen is open".
-function ScreenOpenProbe({ screen }: { screen: ScreenId }) {
-  useEffect(() => {
-    const frame = requestAnimationFrame(() =>
-      setTimeout(() => {
-        const opened = screenPainted(screen)
-        if (opened) track('perf', { what: 'screen_open', screen: opened.screen, from: opened.from, ms: opened.ms, visit: opened.visit })
-      }, 0),
-    )
-    return () => cancelAnimationFrame(frame)
-  }, [screen])
-  return null
-}
-
 function ScreenSkeleton() {
   return (
     <div aria-hidden="true" style={{ display: 'grid', gap: 12, padding: '24px 28px' }}>
@@ -333,9 +314,7 @@ export function App() {
       void refreshMsAccounts()
       void flushNativeCrashes()
       hideBoot()
-      void windowReopened()
-        .then((again) => initTelemetry(performance.now(), again))
-        .then(reportWebviewFailure)
+      void windowReopened().then(reportWebviewFailure)
       watchHeap()
     })
     return () => {
@@ -384,7 +363,6 @@ export function App() {
   useEffect(() => {
     let unlisten: UnlistenFn | null = null
     void listenTrayExit(() => {
-      trackAppExit()
       stopMusicNow()
       void flushPrefs()
       if (updateReady()) void installUpdateOnExit()
@@ -434,7 +412,6 @@ export function App() {
     let unlisten: UnlistenFn | null = null
     // The window lives in its own chunk: it is shown to a handful of builds, never at startup.
     let unlistenProblems: UnlistenFn | null = null
-    let unlistenDeps: UnlistenFn | null = null
     void listenEarlyWindow((n) => void import('./lib/earlyWindow').then((m) => m.explainEarlyWindow(n))).then((u) => {
       unlisten = u
     })
@@ -442,15 +419,8 @@ export function App() {
     void listenModProblems((n) => void import('./lib/modProblems').then((m) => m.explainModProblems(n))).then((u) => {
       unlistenProblems = u
     })
-    // Что этап deps сделал с каждой зависимостью: по этому видно, помогает ли он (content_install, stage=deps).
-    void listenDepSteps((steps) => {
-      for (const s of steps) track('content_install', { stage: 'deps', id: s.id, result: s.result, source: s.source }, { durationMs: s.ms, ok: s.result === 'installed' || s.result === 'refitted' })
-    }).then((u) => {
-      unlistenDeps = u
-    })
     return () => {
       if (unlisten) unlisten()
-      if (unlistenDeps) unlistenDeps()
       if (unlistenProblems) unlistenProblems()
     }
   }, [])
@@ -484,11 +454,9 @@ export function App() {
       // Отыграл спокойно 3+ минуты — план вылета, случившегося до этого запуска, больше не нужен,
       // а починка перед ним засчитывается.
       const calm = !!gameStartedAt && Date.now() - gameStartedAt > 180_000
-      const fixed = fixMark(profile, calm)
-      track('game_exit', fixed ? { fix: fixed } : {}, { durationMs: gameStartedAt ? Date.now() - gameStartedAt : undefined })
+      fixMark(profile, calm)
       if (calm) {
         forgetCrash(profile, gameStartedAt)
-        void sendCompatSignal(profile, null)
       }
       useGame.getState().removeRunning(profile)
       // A second copy may still be alive — only the last exit puts the launcher back into lobby.
@@ -527,22 +495,15 @@ export function App() {
       // загрузчик — чтобы не склеивать их с запусками задним числом.
       const crashed = info && info.profile ? info.profile : ''
       if (crashed) gameWindowNever(crashed)
-      const prof = crashed ? findProfile(crashed) : null
-      void (crashed ? loadProfileSettings(crashed).catch(() => null) : Promise.resolve(null)).then((s) => {
-        const fixed = crashed ? fixMark(crashed, true) : undefined
-        track('game_crash', { ...gameCrashData(info, prof, s, crashed ? [[crashed, '<build>'], [effectiveNick(), '<nick>']] : []), ...(fixed ? { fix: fixed } : {}) }, {
-          ok: false,
-        })
-      })
+      if (crashed) fixMark(crashed, true)
       // Отказ загрузчика на старте с точным планом чиним сами и запускаем снова; окно — для остального.
       // Вылет на проверке поиска виновника — ответ мастеру, а не окно вылета и не авто-починка.
       if (bisectTakesCrash(info?.profile ?? '')) return
-      // Игру закрыли снаружи (окно, диспетчер задач): ошибки нет, экран вылета не нужен; событие уже ушло в статистику.
+      // Игру закрыли снаружи (окно, диспетчер задач): ошибки нет, экран вылета не нужен.
       if (info?.kind === 'closed_outside') return
       if (!tryAutoHeal(info, lastGameStartAt)) useCrash.getState().show(info)
       if (info && info.profile) {
         rememberCrash(info)
-        void sendCompatSignal(info.profile, info)
       }
       if (info && info.profile) {
         void reportGameCrash(info, {
@@ -605,8 +566,6 @@ export function App() {
         <div className="app" id="scr-app" style={{ display: logged ? 'flex' : 'none' }}>
           {(() => {
             const onNav = (s: ScreenId) => {
-              if (s === 'hosting') track('hosting_open', {})
-              if (s === 'servers') track('rating_open', {})
               if (s === 'mods') useMods.getState().scopeTo(null)
               setScreen(s)
               const c = document.querySelector('.content')
@@ -633,7 +592,6 @@ export function App() {
             {/* Navigation runs in a transition, so the fallback only ever shows on
                 the very first render. */}
             <Suspense fallback={<ScreenSkeleton />}>
-              <ScreenOpenProbe screen={screen} />
               {screen === 'play' && (
                 <Guard what="Лобби">
                   {classic ? <ClassicHome on /> : <Play on />}
