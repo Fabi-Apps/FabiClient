@@ -303,8 +303,7 @@ public final class DuoService {
     }
 
     public void cancel() {
-        String id;
-        String string = this.active != null ? this.active.id : (id = this.outgoing != null ? this.outgoing.id : null);
+        final String id = this.active != null ? this.active.id : (this.outgoing != null ? this.outgoing.id : null);
         if (this.active != null) {
             UUID self;
             World at = this.world;
