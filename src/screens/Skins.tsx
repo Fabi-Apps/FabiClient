@@ -53,6 +53,7 @@ import {
   loadWornCosmetics,
   removeWardrobeItem,
   saveLocalLook,
+  syncLookToStore,
   setSkinSource,
   skinSource,
   skinTarget,
@@ -917,7 +918,13 @@ export function Skins({ on }: { on: boolean }) {
       return
     }
     if (!hasMillidaAccount()) {
+      const owner = lookOwner()
       const servedWorn = await loadWornCosmetics('')
+      const restored = loadLocalLook(owner)
+      if (!userPicked.current && restored?.skinUrl) {
+        setSkinSrc(restored.skinUrl)
+        setVariant(restored.model === 'slim' ? 'slim' : 'classic')
+      }
       const localWorn = servedWorn.filter((w) => !PROFILE_ONLY_SLOTS.has(w.slot))
       setWorn((now) => (sameWorn(now, localWorn) ? now : localWorn))
       if (!localWorn.length) setDressReady(true)
@@ -925,10 +932,16 @@ export function Skins({ on }: { on: boolean }) {
       setCosReady((n) => n + 1)
       return
     }
+    const owner = lookOwner()
     const [served] = await Promise.allSettled([
-      playerUuid().then((uuid) => (uuid ? loadWornCosmetics(uuid) : loadLocalWorn(lookOwner()))),
+      playerUuid().then((uuid) => (uuid ? loadWornCosmetics(uuid) : loadLocalWorn(owner))),
     ])
     if (served.status === 'fulfilled') {
+      const restored = loadLocalLook(owner)
+      if (!userPicked.current && !wardrobeIn.current && restored?.skinUrl) {
+        setSkinSrc(restored.skinUrl)
+        setVariant(restored.model === 'slim' ? 'slim' : 'classic')
+      }
       const list = served.value.filter((w) => !PROFILE_ONLY_SLOTS.has(w.slot))
       setWorn((now) => (sameWorn(now, list) ? now : list))
       if (!list.length) setDressReady(true)
@@ -1500,6 +1513,7 @@ export function Skins({ on }: { on: boolean }) {
     const patch = saveLocalLook(owner, { capeUrl: c.url, model })
     noteTexture({ skinUrl: patch.skinUrl ?? null, capeUrl: c.url, model: patch.model ?? model }, owner)
     bumpLook(true)
+    void syncLookToStore(patch)
     if (hasTauri()) {
       void toPngBase64(c.url)
         .then((capePng) => setLocalSkin(null, capePng, variant === 'slim'))
@@ -1535,6 +1549,7 @@ export function Skins({ on }: { on: boolean }) {
     const patch = saveLocalLook(owner, { capeUrl: null, model })
     noteTexture({ skinUrl: patch.skinUrl ?? null, capeUrl: null, model: patch.model ?? model }, owner)
     bumpLook(true)
+    void syncLookToStore(patch)
     const acc = getAccount()
     const license = acc && acc.kind === 'microsoft' ? switchLicensedCape(acc.id, '') : Promise.resolve(false)
     if (hasTauri()) void setLocalSkin(null, '', variant === 'slim').catch(() => {})
@@ -2503,9 +2518,10 @@ export function Skins({ on }: { on: boolean }) {
         const curLook = loadLocalLook(owner)
         const model = slimArms ? 'slim' : 'classic'
         const capeVal = currentCape?.url ?? curLook?.capeUrl ?? null
-        saveLocalLook(owner, { skinUrl: texture, capeUrl: capeVal, model })
+        const saved = saveLocalLook(owner, { skinUrl: texture, capeUrl: capeVal, model })
         noteTexture({ skinUrl: texture, capeUrl: capeVal, model }, owner)
         bumpLook(true)
+        await syncLookToStore(saved)
         await refreshHead(texture)
         appliedRef.current = texture
         showToast(

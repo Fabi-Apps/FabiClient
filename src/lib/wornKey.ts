@@ -1,10 +1,11 @@
 /**
- * Clave única y estable del jugador para guardar sus cosméticos en Supabase.
+ * Clave única y estable del jugador para guardar sus cosméticos y su skin
+ * (skinUrl, capeUrl y modelo de brazos) en Supabase.
  *
  * Un jugador offline se identifica por su nick (el UUID offline se deriva de él),
  * así que al cerrar sesión y volver a entrar con el mismo nick recupera lo que
- * tenía puesto aunque cambie el id local de la cuenta. Las cuentas con UUID
- * (Microsoft/Millida) usan ese UUID. El resultado solo contiene [a-z0-9:_-].
+ * tenía puesto y su skin aunque cambie el id local de la cuenta. Las cuentas
+ * con UUID (Microsoft/Millida) usan ese UUID. El resultado solo contiene [a-z0-9:_-].
  */
 export interface WornAccount {
   kind?: string | null

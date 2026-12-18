@@ -40,45 +40,109 @@ import net.minecraft.class_339;
 
 final class GuiBatch {
     private static final java.lang.reflect.Field FIELD_59826;
+    private static final java.lang.reflect.Field FIELD_44659;
+    private static volatile java.lang.reflect.Method METHOD_70919;
+    private static volatile java.lang.reflect.Method METHOD_70863;
+    private static volatile boolean guiStateBroken;
+    private static volatile boolean guiLayerBroken;
 
     static {
-        java.lang.reflect.Field f = null;
+        java.lang.reflect.Field stateField = null;
         try {
-            f = class_332.class.getDeclaredField("field_59826");
-            f.setAccessible(true);
+            stateField = class_332.class.getDeclaredField("field_59826");
+            stateField.setAccessible(true);
         }
-        catch (ReflectiveOperationException reflectiveOperationException) {
-            // ignorado
+        catch (ReflectiveOperationException ignored) {
         }
-        FIELD_59826 = f;
+        FIELD_59826 = stateField;
+
+        java.lang.reflect.Field layerField = null;
+        try {
+            layerField = class_332.class.getDeclaredField("field_44659");
+            layerField.setAccessible(true);
+        }
+        catch (ReflectiveOperationException ignored) {
+        }
+        FIELD_44659 = layerField;
     }
 
     private static Object guiState(class_332 graphics) {
+        if (FIELD_59826 == null || guiStateBroken) {
+            return null;
+        }
         try {
             return FIELD_59826.get(graphics);
         }
-        catch (IllegalAccessException reflectiveOperationException) {
+        catch (IllegalAccessException ignored) {
+            guiStateBroken = true;
             return null;
         }
     }
 
-    private static void guiRender(Object state, Object task) {
+    private static java.lang.reflect.Method findGuiRenderMethod(Class<?> stateClass) {
         try {
-            state.getClass().getMethod("method_70919", task.getClass()).invoke(state, task);
+            java.lang.reflect.Method m = stateClass.getMethod("method_70919", class_11244.class);
+            m.setAccessible(true);
+            return m;
         }
-        catch (ReflectiveOperationException reflectiveOperationException) {
-            // ignorado
+        catch (ReflectiveOperationException ignored) {
+        }
+        try {
+            java.lang.reflect.Method m = stateClass.getDeclaredMethod("method_70919", class_11244.class);
+            m.setAccessible(true);
+            return m;
+        }
+        catch (ReflectiveOperationException ignored) {
+        }
+        for (java.lang.reflect.Method m : stateClass.getMethods()) {
+            if ("method_70919".equals(m.getName()) && m.getParameterCount() == 1 && m.getParameterTypes()[0].isAssignableFrom(class_11244.class)) {
+                m.setAccessible(true);
+                return m;
+            }
+        }
+        return null;
+    }
+
+    private static void guiRender(Object state, class_11244 task) {
+        if (guiStateBroken) {
+            return;
+        }
+        try {
+            java.lang.reflect.Method m = METHOD_70919;
+            if (m == null) {
+                m = findGuiRenderMethod(state.getClass());
+                if (m == null) {
+                    guiStateBroken = true;
+                    return;
+                }
+                METHOD_70919 = m;
+            }
+            m.invoke(state, task);
+        }
+        catch (ReflectiveOperationException ignored) {
+            guiStateBroken = true;
         }
     }
 
     private static Object guiLayer(class_332 graphics) {
-        try {
-            java.lang.reflect.Field f = class_332.class.getDeclaredField("field_44659");
-            f.setAccessible(true);
-            Object layer = f.get(graphics);
-            return layer == null ? null : layer.getClass().getMethod("method_70863").invoke(layer);
+        if (FIELD_44659 == null || guiLayerBroken) {
+            return null;
         }
-        catch (ReflectiveOperationException reflectiveOperationException) {
+        try {
+            Object layer = FIELD_44659.get(graphics);
+            if (layer == null) {
+                return null;
+            }
+            java.lang.reflect.Method m = METHOD_70863;
+            if (m == null) {
+                m = layer.getClass().getMethod("method_70863");
+                m.setAccessible(true);
+                METHOD_70863 = m;
+            }
+            return m.invoke(layer);
+        }
+        catch (ReflectiveOperationException ignored) {
+            guiLayerBroken = true;
             return null;
         }
     }
