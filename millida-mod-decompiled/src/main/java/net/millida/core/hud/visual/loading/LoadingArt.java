@@ -52,35 +52,15 @@ final class LoadingArt {
     }
 
     private static BufferedImage image(InputStream stream) {
-        BufferedImage bufferedImage;
-        block9: {
-            if (stream == null) {
-                return null;
-            }
-            InputStream in = stream;
-            try {
-                bufferedImage = ImageIO.read(in);
-                if (in == null) break block9;
-            }
-            catch (Throwable throwable) {
-                try {
-                    if (in != null) {
-                        try {
-                            in.close();
-                        }
-                        catch (Throwable throwable2) {
-                            throwable.addSuppressed(throwable2);
-                        }
-                    }
-                    throw throwable;
-                }
-                catch (Exception | LinkageError unreadable) {
-                    return null;
-                }
-            }
-            in.close();
+        if (stream == null) {
+            return null;
         }
-        return bufferedImage;
+        try (InputStream in = stream;){
+            return ImageIO.read(in);
+        }
+        catch (Exception | LinkageError unreadable) {
+            return null;
+        }
     }
 }
 

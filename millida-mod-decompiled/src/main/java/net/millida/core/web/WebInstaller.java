@@ -349,33 +349,18 @@ implements WebEngine {
     }
 
     private static String sha512(File file) {
-        String string;
-        FileInputStream in = new FileInputStream(file);
-        try {
+        try (FileInputStream in = new FileInputStream(file);){
             int n;
             MessageDigest digest = MessageDigest.getInstance("SHA-512");
             byte[] buffer = new byte[65536];
             while ((n = ((InputStream)in).read(buffer)) != -1) {
                 digest.update(buffer, 0, n);
             }
-            string = WebInstaller.hex(digest.digest());
+            return WebInstaller.hex(digest.digest());
         }
-        catch (Throwable throwable) {
-            try {
-                try {
-                    ((InputStream)in).close();
-                }
-                catch (Throwable throwable2) {
-                    throwable.addSuppressed(throwable2);
-                }
-                throw throwable;
-            }
-            catch (Exception unreadable) {
-                return "";
-            }
+        catch (Exception unreadable) {
+            return "";
         }
-        ((InputStream)in).close();
-        return string;
     }
 
     static String hex(byte[] bytes) {

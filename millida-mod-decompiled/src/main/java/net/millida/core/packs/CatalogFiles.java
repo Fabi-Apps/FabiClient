@@ -165,33 +165,18 @@ public final class CatalogFiles {
     }
 
     public static String sha1Of(File file) {
-        String string;
-        FileInputStream in = new FileInputStream(file);
-        try {
+        try (FileInputStream in = new FileInputStream(file);){
             int n;
             MessageDigest sha1 = MessageDigest.getInstance("SHA-1");
             byte[] buffer = new byte[65536];
             while ((n = ((InputStream)in).read(buffer)) != -1) {
                 sha1.update(buffer, 0, n);
             }
-            string = CatalogFiles.hex(sha1.digest());
+            return CatalogFiles.hex(sha1.digest());
         }
-        catch (Throwable throwable) {
-            try {
-                try {
-                    ((InputStream)in).close();
-                }
-                catch (Throwable throwable2) {
-                    throwable.addSuppressed(throwable2);
-                }
-                throw throwable;
-            }
-            catch (Exception unreadable) {
-                return "";
-            }
+        catch (Exception unreadable) {
+            return "";
         }
-        ((InputStream)in).close();
-        return string;
     }
 
     public static String hex(byte[] bytes) {

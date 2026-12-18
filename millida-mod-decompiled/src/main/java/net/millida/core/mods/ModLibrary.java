@@ -253,9 +253,7 @@ public final class ModLibrary {
     }
 
     static String sha512Of(File file) {
-        String string;
-        FileInputStream in = new FileInputStream(file);
-        try {
+        try (FileInputStream in = new FileInputStream(file);){
             int n;
             MessageDigest digest = MessageDigest.getInstance("SHA-512");
             byte[] buffer = new byte[65536];
@@ -266,24 +264,11 @@ public final class ModLibrary {
             for (byte b : digest.digest()) {
                 hex.append(Character.forDigit(b >> 4 & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
             }
-            string = hex.toString();
+            return hex.toString();
         }
-        catch (Throwable throwable) {
-            try {
-                try {
-                    ((InputStream)in).close();
-                }
-                catch (Throwable throwable2) {
-                    throwable.addSuppressed(throwable2);
-                }
-                throw throwable;
-            }
-            catch (Exception unreadable) {
-                return "";
-            }
+        catch (Exception unreadable) {
+            return "";
         }
-        ((InputStream)in).close();
-        return string;
     }
 
     private static boolean put(Map<String, Draft> found, String key, Draft draft) {
@@ -315,38 +300,18 @@ public final class ModLibrary {
     }
 
     private static String manifestVersion(ZipFile zip) {
-        String string;
-        block9: {
-            ZipEntry entry = zip.getEntry("META-INF/MANIFEST.MF");
-            if (entry == null) {
-                return null;
-            }
-            InputStream in = zip.getInputStream(entry);
-            try {
-                Attributes main = new Manifest(in).getMainAttributes();
-                String version = main.getValue("Implementation-Version");
-                String string2 = string = version == null ? null : version.trim();
-                if (in == null) break block9;
-            }
-            catch (Throwable throwable) {
-                try {
-                    if (in != null) {
-                        try {
-                            in.close();
-                        }
-                        catch (Throwable throwable2) {
-                            throwable.addSuppressed(throwable2);
-                        }
-                    }
-                    throw throwable;
-                }
-                catch (IOException | RuntimeException unreadable) {
-                    return null;
-                }
-            }
-            in.close();
+        ZipEntry entry = zip.getEntry("META-INF/MANIFEST.MF");
+        if (entry == null) {
+            return null;
         }
-        return string;
+        try (InputStream in = zip.getInputStream(entry);){
+            Attributes main = new Manifest(in).getMainAttributes();
+            String version = main.getValue("Implementation-Version");
+            return version == null ? null : version.trim();
+        }
+        catch (IOException | RuntimeException unreadable) {
+            return null;
+        }
     }
 
     private static String text(ZipFile zip, String name) throws IOException {
@@ -383,33 +348,17 @@ public final class ModLibrary {
     }
 
     static byte[] readIcon(File jar, String path) {
-        byte[] byArray;
-        String clean;
-        String string = clean = path.startsWith("/") ? path.substring(1) : path;
+        String clean = path.startsWith("/") ? path.substring(1) : path;
         if (clean.isEmpty() || clean.contains("..")) {
             return null;
         }
-        ZipFile zip = new ZipFile(jar);
-        try {
+        try (ZipFile zip = new ZipFile(jar);){
             ZipEntry entry = zip.getEntry(clean);
-            byArray = entry == null || entry.isDirectory() ? null : ModLibrary.bytes(zip, entry, 262144);
+            return entry == null || entry.isDirectory() ? null : ModLibrary.bytes(zip, entry, 262144);
         }
-        catch (Throwable throwable) {
-            try {
-                try {
-                    zip.close();
-                }
-                catch (Throwable throwable2) {
-                    throwable.addSuppressed(throwable2);
-                }
-                throw throwable;
-            }
-            catch (IOException | RuntimeException unreadable) {
-                return null;
-            }
+        catch (IOException | RuntimeException unreadable) {
+            return null;
         }
-        zip.close();
-        return byArray;
     }
 
     static Draft fabric(JsonValue root) {

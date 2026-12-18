@@ -232,7 +232,6 @@ public final class MilliHooks {
     }
 
     static String crash() {
-        String string;
         File[] reports;
         Path game = gameDir;
         File folder = game == null ? null : game.resolve("crash-reports").toFile();
@@ -248,8 +247,7 @@ public final class MilliHooks {
         if (newest == null || System.currentTimeMillis() - newest.lastModified() > 604800000L) {
             return null;
         }
-        RandomAccessFile file = new RandomAccessFile(newest, "r");
-        try {
+        try (RandomAccessFile file = new RandomAccessFile(newest, "r");){
             long length = file.length();
             int take = (int)Math.min(length, 16384L);
             byte[] bytes = new byte[take];
@@ -259,25 +257,12 @@ public final class MilliHooks {
             while (text.getBytes(StandardCharsets.UTF_8).length > 16384) {
                 text = text.substring(1);
             }
-            string = text;
+            return text;
         }
-        catch (Throwable throwable) {
-            try {
-                try {
-                    file.close();
-                }
-                catch (Throwable throwable2) {
-                    throwable.addSuppressed(throwable2);
-                }
-                throw throwable;
-            }
-            catch (IOException unreadable) {
-                MilliHooks.warn("crash report unreadable: " + unreadable);
-                return null;
-            }
+        catch (IOException unreadable) {
+            MilliHooks.warn("crash report unreadable: " + unreadable);
+            return null;
         }
-        file.close();
-        return string;
     }
 
     static void warn(String message) {

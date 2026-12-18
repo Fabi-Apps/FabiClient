@@ -85,36 +85,16 @@ public final class Compat {
     }
 
     public static String readResource(class_2960 id) {
-        String string;
-        block9: {
-            Optional resource = class_310.method_1551().method_1478().method_14486(id);
-            if (!resource.isPresent()) {
-                return null;
-            }
-            InputStream stream = ((class_3298)resource.get()).method_14482();
-            try {
-                string = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-                if (stream == null) break block9;
-            }
-            catch (Throwable throwable) {
-                try {
-                    if (stream != null) {
-                        try {
-                            stream.close();
-                        }
-                        catch (Throwable throwable2) {
-                            throwable.addSuppressed(throwable2);
-                        }
-                    }
-                    throw throwable;
-                }
-                catch (Exception e) {
-                    return null;
-                }
-            }
-            stream.close();
+        Optional resource = class_310.method_1551().method_1478().method_14486(id);
+        if (!resource.isPresent()) {
+            return null;
         }
-        return string;
+        try (InputStream stream = ((class_3298)resource.get()).method_14482();){
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        catch (Exception e) {
+            return null;
+        }
     }
 
     public static void drawMesh(float[] vertices, int quadCount, class_4587.class_4665 matrices, class_4588 consumer, int light, int overlay) {

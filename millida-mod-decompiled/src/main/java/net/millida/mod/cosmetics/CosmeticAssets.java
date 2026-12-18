@@ -187,37 +187,17 @@ public final class CosmeticAssets {
     }
 
     static Optional<String> read(String path) {
-        Optional<String> optional;
-        block9: {
-            class_2960 id = class_2960.method_60655((String)"millida", (String)path);
-            Optional resource = class_310.method_1551().method_1478().method_14486(id);
-            if (resource.isEmpty()) {
-                return Optional.empty();
-            }
-            InputStream stream = ((class_3298)resource.get()).method_14482();
-            try {
-                optional = Optional.of(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
-                if (stream == null) break block9;
-            }
-            catch (Throwable throwable) {
-                try {
-                    if (stream != null) {
-                        try {
-                            stream.close();
-                        }
-                        catch (Throwable throwable2) {
-                            throwable.addSuppressed(throwable2);
-                        }
-                    }
-                    throw throwable;
-                }
-                catch (Exception e) {
-                    return Optional.empty();
-                }
-            }
-            stream.close();
+        class_2960 id = class_2960.method_60655((String)"millida", (String)path);
+        Optional resource = class_310.method_1551().method_1478().method_14486(id);
+        if (resource.isEmpty()) {
+            return Optional.empty();
         }
-        return optional;
+        try (InputStream stream = ((class_3298)resource.get()).method_14482();){
+            return Optional.of(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+        }
+        catch (Exception e) {
+            return Optional.empty();
+        }
     }
 
     static String shippedParticles(String modelId) {

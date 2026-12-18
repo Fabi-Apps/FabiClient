@@ -231,48 +231,20 @@ public final class ChatPictures {
             return null;
         }
         ImageReader reader = readers.next();
-        try {
-            int height;
-            int width;
-            MemoryCacheImageInputStream input;
-            block16: {
-                Picture picture;
-                input = new MemoryCacheImageInputStream(new ByteArrayInputStream(png));
-                try {
-                    reader.setInput(input, true, true);
-                    width = reader.getWidth(0);
-                    height = reader.getHeight(0);
-                    if (width > 0 && height > 0 && width <= 512 && height <= 512) break block16;
-                    picture = null;
-                }
-                catch (Throwable throwable) {
-                    try {
-                        try {
-                            input.close();
-                        }
-                        catch (Throwable throwable2) {
-                            throwable.addSuppressed(throwable2);
-                        }
-                        throw throwable;
-                    }
-                    catch (IOException unreadable) {
-                        Picture picture2 = null;
-                        return picture2;
-                    }
-                    catch (RuntimeException unreadable) {
-                        Picture picture3 = null;
-                        return picture3;
-                    }
-                }
-                input.close();
-                return picture;
+        try (MemoryCacheImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(png));){
+            reader.setInput(input, true, true);
+            int width = reader.getWidth(0);
+            int height = reader.getHeight(0);
+            if (width <= 0 || height <= 0 || width > 512 || height > 512) {
+                return null;
             }
             BufferedImage image = reader.read(0);
             int[] argb = new int[width * height];
             image.getRGB(0, 0, width, height, argb, 0, width);
-            Picture picture = ChatPictures.fit(width, height, argb);
-            input.close();
-            return picture;
+            return ChatPictures.fit(width, height, argb);
+        }
+        catch (IOException | RuntimeException unreadable) {
+            return null;
         }
         finally {
             reader.dispose();
