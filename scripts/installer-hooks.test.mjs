@@ -313,7 +313,7 @@ test.skipIf(!READY)('exe упакован один раз: подготовле�
 test.skipIf(!READY)('второй установщик обновления не трогает exe, пока файл готовит первый', async () => {
   const { installer, target } = buildAtomic('two')
   writeFileSync(target, OLD)
-  const staged = `${target}.millida-setup`
+  const staged = `${target}.fabiclient-setup`
   writeFileSync(staged, 'first installer')
   const release = await holdOpenLikeRunningExe(staged)
   try {

@@ -7,7 +7,7 @@
 !endif
 
 !define MILLIDA_ASIDE ".millida-old"
-!define MILLIDA_STAGED ".millida-setup"
+!define MILLIDA_STAGED ".fabiclient-setup"
 
 Var MillidaAttempt
 Var MillidaProbe
