@@ -1,7 +1,10 @@
 /* Огонёк (components/ogonek): персонаж и облачко реплики. Рамка облачка — слой ступенек
-   12-pixel.css (.ogk-bubble в списке), без inset-тени: по срезу угла не рвётся. */
+   12-pixel.css (.ogk-bubble в списке), без inset-тени: по срезу угла не рвётся.
+   Примечание по брендингу: часть старых классов (.ogk-milli, .login-milli) сохранена
+   для совместимости с прежним компаньоном Милли / Millida в FabiClient Launcher. */
 .ogk { position: relative; display: inline-flex; align-items: flex-end; gap: 8px; line-height: 0; vertical-align: bottom; }
 .ogk-art { display: block; flex: none; image-rendering: pixelated; }
+.ogk-chest-logo { image-rendering: auto; }
 .ogk-say-top { flex-direction: column-reverse; align-items: center; }
 .ogk-say { display: inline-flex; align-items: center; margin-bottom: 22px; }
 .ogk-say-top .ogk-say { margin-bottom: 0; flex-direction: column-reverse; }
@@ -17,6 +20,7 @@
   color: #1a1a1f;
   background-color: #fff;
   white-space: normal;
+  overflow-wrap: break-word;
 }
 /* Невидимый хвост держит размер облачка с первой буквы: текст не прыгает при печати. */
 .ogk-bubble-rest { visibility: hidden; }
@@ -41,7 +45,7 @@
 .ogk-skate .ogk { pointer-events: none; }
 
 /* ── Милли говорит (MilliSays): один вид на все пустые состояния ──────────────────────────
-   Милли крупно (клетка 5), под ним белое облачко, хвостик вверх, тёмный текст 18 px,
+   Огонёк крупно (клетка 5), под ним белое облачко, хвостик вверх, тёмный текст 18 px,
    кнопки — внутри облачка. Рамку облачка рисует слой ступенек (.ms-bubble в 12-pixel.css). */
 .ms { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ms-art { cursor: pointer; }
@@ -55,6 +59,7 @@
   padding: 14px 22px 18px;
   color: #1a1a1f;
   background-color: #fff;
+  overflow-wrap: break-word;
 }
 :root:root .ms-bubble {
   clip-path: var(--px-10);
@@ -70,21 +75,21 @@
 .ms-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
 @keyframes ms-pop { from { transform: translateY(-8px) scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ms-say { animation: none; } }
-/* Тесное место (звонок): Милли меньше, облачко тоже. */
+/* Тесное место (звонок): Огонёк меньше, облачко тоже. */
 .ms-c3 .ms-bubble, .ms-c2 .ms-bubble { min-width: 0; padding: 10px 14px 12px; }
 .ms-c3 .ms-text, .ms-c2 .ms-text { font-size: 15px; }
 .ms-c3 .ms-tail, .ms-c2 .ms-tail { width: 14px !important; height: 12px !important; margin-bottom: -2px; }
-/* Хозяева пустых состояний: блок Милли по центру своей области. */
+/* Хозяева пустых состояний: блок по центру своей области. */
 :is(.bx-empty, .fr-blank, .cat-empty, .msgs-empty, .sh-wempty, .bx-mini-empty, .call-room-empty):has(> .ms) {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 28px 16px; text-align: center;
 }
 .bx-empty:has(> .ms) { min-height: calc(100vh - 230px); }
 .msgs-empty:has(> .ms) { height: 100%; }
 
-/* ── Первый вход: Милли ведёт по шагам, по центру окна ─────────────────────────────────── */
+/* ── Первый вход: Огонёк ведёт по шагам, по центру окна ─────────────────────────────────── */
 .onb-guide { display: flex; justify-content: center; margin: 4px 0 18px; }
 .onb-guide .ms-bubble { min-width: 260px; }
-/* Заголовок шага теперь говорит Милли — свой заголовок шага не дублируем. */
+/* Заголовок шага теперь говорит персонаж — свой заголовок шага не дублируем. */
 .onb-modal.has-guide > h3:first-of-type, .onb-modal.has-guide .onb-step-h { display: none; }
 .onb-point { align-items: center; }
 .onb-point b { font-size: 16px; }
@@ -101,16 +106,16 @@
 /* Облачко «Наденем сразу?» под названием награды. */
 .rw-say { margin-top: 4px; }
 
-/* ── Запуск: Милли идёт по полоске загрузки над «Играть» ─────────────────────────────── */
+/* ── Запуск: Огонёк идёт по полоске загрузки над «Играть» ─────────────────────────────── */
 .ogk-run { position: fixed; z-index: 40; pointer-events: none; line-height: 0; }
 .ogk-run.is-trip .ogk { animation: run-trip 0.5s steps(5) both; }
 @keyframes run-trip { 0% { transform: none; } 30% { transform: translate(8px, 6px); } 60% { transform: translate(4px, 2px); } 100% { transform: none; } }
 
-/* Вход: Милли машет вместо логотипа (худи с логотипом Millida на нём же). */
+/* Вход: Огонёк машет вместо логотипа (чёрное худи с логотипом FabiClient на груди). */
 .login-logo.login-milli { width: auto; height: auto; background: none; clip-path: none; box-shadow: none; }
 /* Подсказка внутри облачка мельче реплики. */
 .ms-hint { font: 600 14px/1.4 var(--m-font); color: #4a4a55; }
-/* Окно вылета: шапка — 3D-значок, Милли только на кнопке «Починить с Милли». Значки по высоте строки:
+/* Окно вылета: шапка — 3D-значок, Огонёк только на кнопке «Починить». Значки по высоте строки:
    текст 16 px → значок 26 px (клетка 2), в мелких кнопках 22 px. */
 .crash-btn-ogk { margin: -10px 0 -10px; }
 .crash-acts .btn svg.icon, .crash-fixes .btn.lg svg.icon, .crash-acts-min .btn svg.icon { width: 26px; height: 26px; }
@@ -120,7 +125,7 @@
 .crash-fixes .btn svg.icon { flex: none; }
 :root:root .crash-ic { width: 52px; height: 52px; background: none; clip-path: none; }
 :root:root .crash-ic svg { width: 40px; height: 40px; }
-/* Пустой чат Милли (ИИ-сборщик): Милли клетка 5, облачко — общее (MilliBubble), подсказки внутри. */
+/* Пустой чат ИИ-сборщика: Огонёк клетка 5, облачко — общее (MilliBubble), подсказки внутри. */
 .ml-hello .mls { height: 250px; }
 .ml-hello .mls-float, .ml-hello .mls-hero { width: 210px; height: 210px; }
 .ml-hello .mls-float { top: 24px; margin-left: -105px; }
@@ -135,7 +140,7 @@
 :root:root .ms-text span { font: inherit; letter-spacing: inherit; }
 .ms-caption { margin: 14px 0 0; font: 600 15px/1.4 var(--m-font); color: var(--m-fg-muted); }
 .ms-hint-row { flex-basis: 100%; }
-/* Экран входа: большой Милли (клетка 7) вместо персонажа с копьём; машет, прыгает, проезжает на скейте. */
+/* Экран входа: большой Огонёк (клетка 7) вместо персонажа с копьём; машет, прыгает, проезжает на скейте. */
 .login-milli-big { display: block; line-height: 0; filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.28)); }
 .login-milli-big.is-run { animation: lm-run 1.3s steps(26) both; }
 @keyframes lm-run { from { transform: translateX(-34vw); } to { transform: none; } }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "FabiClient Launcher",
-  "version": "2.24.1",
+  "version": "2.24.2",
   "identifier": "com.fabiclient.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -21,7 +21,7 @@
         "minHeight": 640,
         "decorations": false,
         "transparent": false,
-        "backgroundColor": "#16171800",
+        "backgroundColor": "#161718",
         "center": true,
         "acceptFirstMouse": true
       }
@@ -214,6 +214,11 @@
         ]
       },
       "rpm": {
+        "depends": [
+          "gstreamer1-plugins-base",
+          "gstreamer1-plugins-good",
+          "gstreamer1-plugin-libav"
+        ],
         "compression": {
           "type": "zstd",
           "level": 9
@@ -226,16 +231,19 @@
     },
     "windows": {
       "digestAlgorithm": "sha256",
-      "timestampUrl": "http://timestamp.digicert.com",
-      "allowDowngrades": true,
+      "timestampUrl": "https://timestamp.digicert.com",
+      "allowDowngrades": false,
       "webviewInstallMode": {
-        "type": "skip"
+        "type": "downloadBootstrapper"
       },
       "nsis": {
         "installerIcon": "icons/icon.ico",
         "installMode": "currentUser",
         "installerHooks": "installer-hooks.nsh",
-        "languages": ["Spanish", "English"]
+        "languages": [
+          "Spanish",
+          "English"
+        ]
       }
     },
     "createUpdaterArtifacts": true
