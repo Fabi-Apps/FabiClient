@@ -43,7 +43,7 @@ futures = "0.3"
 # the core's realtime socket: framing only, the upgrade itself goes through reqwest
 tokio-tungstenite = { version = "0.28", default-features = false }
 # Minecraft clients find a server through its _minecraft._tcp SRV record; std resolves only A/AAAA.
-hickory-resolver = "0.25"
+hickory-resolver = "0.26"
 dirs = "6"
 md-5 = "0.10"
 rfd = "0.15"

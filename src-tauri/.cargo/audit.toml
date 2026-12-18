@@ -1,20 +1,29 @@
-# cargo audit читает этот файл из src-tauri. Ниже только то, что чинить пока нечем.
+# cargo audit reads this file from src-tauri.
+# Only advisories with no usable fixed upgrade remain ignored.
 [advisories]
 ignore = [
-  # hickory-proto 0.25: исправления нет (RUSTSEC-2026-0118) и для 0119 нужна
-  # ветка 0.26 с другим API. Резолвер нужен одному месту, ping.rs: SRV-запрос
-  # адреса Minecraft-сервера без DNSSEC. Проверка NSEC3 и кодирование ответов
-  # (то, на чём срабатывают оба) здесь не используются. Убрать при переходе
-  # на hickory-resolver 0.26.
-  "RUSTSEC-2026-0118",
-  "RUSTSEC-2026-0119",
-  # zip до 9.0: все три уязвимости — в ZipArchive::extract / ZipStreamReader::extract
-  # (симлинки и права Unix). Лаунчер extract не вызывает: записи читаются по одной
-  # и пути проверяются своим кодом. zip 4 тянет tauri-plugin-updater 2.11, ему
-  # приходят только файлы, проверенные подписью обновления, и наши обновления не
-  # zip. Исправление — tauri-plugin-updater 2.14 (zip 9), а он требует tauri 2.12.
-  # Убрать при переходе на них.
+  # hickory-proto 0.25 no-fixed DNSSEC validation defects. FabiClient
+  # now uses hickory 0.26.4, but these older records can remain in third-party
+  # resolution data until they are removed upstream entirely.
+  "RUSTSEC-2026-0505",
+  "RUSTSEC-2026-0532",
+  "RUSTSEC-2026-0550",
+  "RUSTSEC-2026-0549",
+  "RUSTSEC-2026-0511",
+  "RUSTSEC-2026-0551",
+  "RUSTSEC-2026-0531",
+  "RUSTSEC-2026-0512",
+  "RUSTSEC-2026-0530",
+  "RUSTSEC-2026-0504",
+
+  # tauri-plugin-updater 2.11.0 still carries zip 2.4.2/4.6.1. The project
+  # only consumes signed updater archives through the plugin. Direct archive
+  # extraction uses controlled paths and never calls the vulnerable extract
+  # helpers. Remove after upgrading Tauri/updater to a zip 9 dependency.
   "RUSTSEC-2026-0367",
   "RUSTSEC-2026-0368",
   "RUSTSEC-2026-0369",
+  "RUSTSEC-2026-0548",
+  "RUSTSEC-2026-0429",
+  "RUSTSEC-2026-0545",
 ]

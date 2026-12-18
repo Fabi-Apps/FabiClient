@@ -107,18 +107,22 @@ pub async fn resolve_srv(addr: &str) -> String {
     use hickory_resolver::TokioResolver;
     static RESOLVER: std::sync::OnceLock<Option<TokioResolver>> = std::sync::OnceLock::new();
     let Some(name) = srv_name(addr) else { return addr.to_string() };
-    let resolver = RESOLVER.get_or_init(|| TokioResolver::builder_tokio().map(|b| b.build()).ok());
+    let resolver = RESOLVER.get_or_init(|| TokioResolver::builder_tokio().ok().and_then(|b| b.build().ok()));
     let Some(resolver) = resolver else { return addr.to_string() };
     let found = match tokio::time::timeout(SRV_WAIT, resolver.srv_lookup(name)).await {
         Ok(Ok(found)) => found,
         _ => return addr.to_string(),
     };
     found
+        .answers()
         .iter()
-        .min_by_key(|r| r.priority())
-        .map(|r| (r.target().to_utf8().trim_end_matches('.').to_string(), r.port()))
-        .filter(|(target, port)| !target.is_empty() && *port != 0)
-        .map(|(target, port)| format!("{target}:{port}"))
+        .filter_map(|record| match &record.data {
+            hickory_resolver::proto::rr::RData::SRV(srv) => Some((srv.priority, srv.port, srv.target.to_utf8().trim_end_matches('.').to_string(),)),
+            _ => None,
+        })
+        .min_by_key(|(priority, _, _)| *priority)
+        .filter(|(_, port, target)| *port != 0 && !target.is_empty())
+        .map(|(_, port, target)| format!("{target}:{port}"))
         .unwrap_or_else(|| addr.to_string())
 }
 
