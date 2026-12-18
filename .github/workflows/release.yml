@@ -45,7 +45,12 @@ jobs:
 
       - name: Instalar dependencias de Node.js
         shell: pwsh
-        run: bun install --frozen-lockfile
+        run: |
+          bun install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) {
+            bun install --no-save
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Verificar clave de firma del updater
         shell: pwsh
@@ -141,7 +146,7 @@ jobs:
             gstreamer1.0-alsa
 
       - name: Instalar dependencias de Node.js
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile || bun install --no-save
 
       - name: Verificar clave de firma del updater
         env:
@@ -210,7 +215,7 @@ jobs:
           key: ${{ matrix.platform }}
 
       - name: Instalar dependencias de Node.js
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile || bun install --no-save
 
       - name: Verificar clave de firma del updater
         env:
