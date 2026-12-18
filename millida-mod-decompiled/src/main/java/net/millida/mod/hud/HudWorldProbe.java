@@ -253,11 +253,10 @@ implements WorldProbe {
         int room = Math.min(out.length / 6, owners.length);
         int count = 0;
         for (int i = 0; i < near.size() && count < room; ++i) {
-            int kind;
             class_1297 entity = (class_1297)near.get(i);
             if (!entity.method_5805() || entity.method_5756((class_1657)player)) continue;
             String id = entity.method_5864().method_5882();
-            int n = id.endsWith("spectral_arrow") ? 1 : (id.endsWith("trident") ? 2 : (kind = id.endsWith(".arrow") ? 0 : -1));
+            int kind = id.endsWith("spectral_arrow") ? 1 : (id.endsWith("trident") ? 2 : (id.endsWith(".arrow") ? 0 : -1));
             if (kind < 0) continue;
             int offset = count * 6;
             out[offset] = entity.method_5628();
