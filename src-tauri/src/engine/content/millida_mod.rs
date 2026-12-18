@@ -109,9 +109,9 @@ struct Channel {
     copy: &'static str,
 }
 
-const STABLE: Channel = Channel { url: MANIFEST_URL, copy: "millida-mod-variants.json" };
+const STABLE: Channel = Channel { url: MANIFEST_URL, copy: "fabiclient-mod-variants.json" };
 // Same folder and signing key as the stable list: the testing setting picks a file, never a host.
-const BETA: Channel = Channel { url: BETA_MANIFEST_URL, copy: "millida-mod-variants-beta.json" };
+const BETA: Channel = Channel { url: BETA_MANIFEST_URL, copy: "fabiclient-mod-variants-beta.json" };
 
 /// Read before every launch of a modded build. Without a copy on disk, a launch
 /// with no network lost the mod the build already had.
@@ -147,7 +147,20 @@ fn pick_channel(stable: Result<Value, String>, beta: Option<Value>) -> Result<Va
 }
 
 async fn channel_manifest(channel: &Channel, source: ManifestSource) -> Result<Value, String> {
-    let copy = data_dir().join(channel.copy);
+    let root = data_dir();
+    let copy = root.join(channel.copy);
+    if !copy.exists() {
+        let legacy_copy = if channel.copy == "fabiclient-mod-variants.json" {
+            root.join("millida-mod-variants.json")
+        } else if channel.copy == "fabiclient-mod-variants-beta.json" {
+            root.join("millida-mod-variants-beta.json")
+        } else {
+            PathBuf::new()
+        };
+        if legacy_copy.is_file() {
+            let _ = std::fs::copy(&legacy_copy, &copy);
+        }
+    }
     let m = match source {
         ManifestSource::Fresh => get_json_revalidated(channel.url, &copy).await,
         // A launch takes the copy it has and lets the newer list land for the next one: a new
@@ -155,7 +168,11 @@ async fn channel_manifest(channel: &Channel, source: ManifestSource) -> Result<V
         ManifestSource::Launch => get_json_swr(channel.url, &copy, MANIFEST_LAUNCH_TTL).await,
     }
     .map_err(|e| format!("Каталог версий мода недоступен: {}", e))?;
-    let seen = data_dir().join("millida-mod-signed");
+    let root = data_dir();
+    let seen = root.join("fabiclient-mod-signed");
+    if !seen.exists() && root.join("millida-mod-signed").exists() {
+        let _ = std::fs::copy(root.join("millida-mod-signed"), &seen);
+    }
     match manifest_signature(&m, MOD_MANIFEST_PUBKEY) {
         ManifestSignature::Valid => {
             if !seen.exists() {
@@ -366,17 +383,32 @@ struct JarSource {
 /// One copy per launcher, not per build: a player with five builds cost five
 /// downloads of the same jar per release.
 fn jar_cache(artifact: &str) -> Result<PathBuf, String> {
-    let dir = data_dir().join("millida-mod-cache");
-    std::fs::create_dir_all(&dir).map_err(|e| format!("Папка загрузок мода не создалась: {} — проверь место на диске и права", e))?;
-    safe_child(&dir, artifact)
+    let root = data_dir();
+    let old_dir = root.join("millida-mod-cache");
+    let dir = root.join("fabiclient-mod-cache");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Папка загрузок mода no se creó: {} — verifica espacio y permisos", e))?;
+
+    // Migración segura: reutilizar un jar ya descargado sin sobrescribir la
+    // caché nueva ni borrar el directorio Millida legado.
+    let new_artifact = artifact.replace("millida-mod-", "fabiclient-mod-");
+    let dest = dir.join(&new_artifact);
+    if !dest.exists() {
+        let old_dest = old_dir.join(artifact);
+        if old_dest.is_file() {
+            if let Err(e) = std::fs::copy(&old_dest, &dest) {
+                let _ = e;
+            }
+        }
+    }
+    safe_child(&dir, &new_artifact)
 }
 
 /// Jars of older releases are never asked for again once a newer one landed.
 fn prune_jar_cache(current_version: &str) {
-    let Ok(entries) = std::fs::read_dir(data_dir().join("millida-mod-cache")) else { return };
+    let Ok(entries) = std::fs::read_dir(data_dir().join("fabiclient-mod-cache")) else { return };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if is_millida_mod_file(&name) && jar_version(&name) != current_version {
+        if (is_millida_mod_file(&name) || name.starts_with("fabiclient-mod-")) && jar_version(&name) != current_version {
             let _ = std::fs::remove_file(entry.path());
         }
     }
@@ -1363,7 +1395,15 @@ const KILL_SWITCH_GRACE: Duration = Duration::from_millis(400);
 const KILL_SWITCH_LIVE: Duration = Duration::from_secs(6);
 
 fn blocked_copy_path() -> PathBuf {
-    data_dir().join("millida-mod-blocked.json")
+    let root = data_dir();
+    let new_path = root.join("fabiclient-mod-blocked.json");
+    if !new_path.exists() {
+        let old_path = root.join("millida-mod-blocked.json");
+        if old_path.is_file() {
+            let _ = std::fs::copy(&old_path, &new_path);
+        }
+    }
+    new_path
 }
 
 fn file_age(path: &Path) -> Option<Duration> {

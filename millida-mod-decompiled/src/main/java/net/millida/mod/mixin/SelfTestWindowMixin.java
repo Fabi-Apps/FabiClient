@@ -15,6 +15,7 @@ package net.millida.mod.mixin;
 
 import java.lang.reflect.Method;
 import net.minecraft.class_1041;
+import net.millida.mod.FabiClientWindowIcon;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,6 +34,10 @@ public abstract class SelfTestWindowMixin {
     @Inject(method={"createGlfwWindow"}, require=0, at={@At(value="INVOKE", target="Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J")})
     private static void millida$hiddenWindowStatic(CallbackInfoReturnable<Long> info) {
         SelfTestWindowMixin.millida$hide();
+        long handle = info.getReturnValue();
+        if (handle != 0L) {
+            FabiClientWindowIcon.apply(handle);
+        }
     }
 
     @ModifyArg(method={"createWindow"}, require=0, index=3, at=@At(value="INVOKE", target="Lcom/mojang/renderpearl/api/device/GpuBackend;createWindow(Ljava/lang/String;IIJ)J"))

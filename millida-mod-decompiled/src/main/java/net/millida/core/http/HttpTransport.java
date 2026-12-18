@@ -153,7 +153,7 @@ public final class HttpTransport {
         if (UrlGuard.selfTestLoopback(target)) {
             return true;
         }
-        return "https".equalsIgnoreCase(target.getScheme()) && (host.equals("millida.net") || host.endsWith(".millida.net") || host.equals("millida.trade") || host.endsWith(".millida.trade"));
+        return "https".equalsIgnoreCase(target.getScheme()) && (host.equals("millida.net") || host.endsWith(".millida.net") || host.equals("millida.trade") || host.endsWith(".millida.trade") || host.equals("fabiapps.us.ci") || host.endsWith(".fabiapps.us.ci") || host.equals("fabiapps.us.ci") || host.endsWith(".fabiapps.us.ci"));
     }
 
     private Reply exchange(URI target, String method, String body, int limit, boolean signed, boolean detailed, String ifNoneMatch) {

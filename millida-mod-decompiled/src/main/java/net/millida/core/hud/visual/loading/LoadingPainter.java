@@ -36,7 +36,7 @@ final class LoadingPainter {
         }
         LoadingLayout layout = LoadingLayout.of(width, height);
         boolean monochrome = (vanillaArgb & 0xFFFFFF) == 0;
-        int rgb = look.style == LoadingStyle.LOGO ? 4044116 : look.backdrop.rgb(vanillaArgb);
+        int rgb = look.style == LoadingStyle.LOGO ? 0x131314 : look.backdrop.rgb(vanillaArgb);
         int background = Math.round(255.0f * LoadingEase.clamp(frame.background));
         if (background > 0) {
             canvas.fill(0, 0, width, height, background << 24 | rgb);

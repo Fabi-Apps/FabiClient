@@ -8,7 +8,7 @@ import net.millida.core.hud.setting.Labeled;
 
 public enum LoadingStyle implements Labeled
 {
-    LOGO("Millida"),
+    LOGO("FabiClient"),
     BLOCKS("\u0411\u043b\u043e\u043a\u0438"),
     PICKAXE("\u041a\u0438\u0440\u043a\u0430"),
     MOJANG("Mojang");

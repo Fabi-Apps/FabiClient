@@ -2,7 +2,7 @@
   "app": {
     "windows": [
       {
-        "title": "Millida Launcher",
+        "title": "FabiClient",
         "width": 1200,
         "height": 760,
         "minWidth": 980,

@@ -9,7 +9,7 @@ import net.millida.core.hud.setting.Labeled;
 public enum LoadingBackdrop implements Labeled
 {
     VANILLA("\u041a\u0430\u043a \u0432 \u0438\u0433\u0440\u0435"),
-    DARK("\u0422\u0451\u043c\u043d\u044b\u0439");
+    DARK("Negro");
 
     static final int DARK_RGB = 0x131314;
     private final String label;

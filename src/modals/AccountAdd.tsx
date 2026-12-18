@@ -29,7 +29,7 @@ const MC_ICON = <PxIcon name="mc-grass" size={24} />
 function kindMeta(kind: Kind, t: (key: string, vars?: Vars) => string): KindMeta {
   if (kind === 'microsoft') return { id: kind, icon: MC_ICON, title: t('Лицензия Minecraft'), sub: t('Вход через Microsoft') }
   if (kind === 'offline') return { id: kind, icon: <Icon id="i-mo-user" />, title: t('Офлайн-аккаунт'), sub: t('нет Realms и нет лицензионных серверов') }
-  return { id: kind, icon: <Icon id="i-mo-key" />, title: t('Аккаунт Millida'), sub: t('Друзья, ник и баланс') }
+  return { id: kind, icon: <Icon id="i-mo-key" />, title: t('Аккаунт FabiClient'), sub: t('Joueur, pseudo et récompenses') }
 }
 
 /** Выход из шага входа: оборвать начатый вход, чтобы код не висел. */
@@ -119,7 +119,7 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
               }}
             />
           </div>
-          {carriesMillida ? <p className="faint-note">{t('Ник аккаунта Millida: пускает на серверы с входом Millida')}</p> : null}
+          {carriesMillida ? <p className="faint-note">{t('Nick de la cuenta FabiClient: permite entrar en servidores compatibles')}</p> : null}
           <button className="btn md primary" style={{ width: '100%', marginTop: '12px' }} onClick={createOffline}>
             {t('Создать')}
           </button>
@@ -160,7 +160,7 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
               onClick={() => void (millida ? startWebLogin() : startMsLogin())}
             >
               {millida ? <Icon id="i-mo-key" /> : <Icon id="i-mo-shield" />}
-              {busy ? t('Ждём подтверждения…') : millida ? t('Войти через Millida') : t('Войти через Microsoft')}
+              {busy ? t('Esperando confirmación…') : millida ? t('Iniciar sesión con FabiClient') : t('Iniciar sesión con Microsoft')}
             </button>
           )}
           {kind === 'microsoft' ? (
