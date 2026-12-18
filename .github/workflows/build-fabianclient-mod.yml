@@ -1,134 +1,69 @@
 name: Build FabiClient Mod
 
-# Empaqueta el mod de FabiClient (basado en millida-mod-decompiled) para TODAS las
-# variantes publicadas en variants.json que cubren Minecraft 1.7–26.4 (Legacy Fabric,
-# Fabric/Quilt, Forge y NeoForge), aplicando el rebranding de FabiClient (fabric.mod.json,
-# mcmod.info, mods.toml/neoforge.mods.toml, pack.mcmeta, icon.png, lang/*.json,
-# i18n/*.json) y publicando los jars más el catálogo `variants.json` en el release
-# fijo «mod-latest» de este repositorio. El launcher los instala mediante
-# engine/content/velo.rs a través de:
-#   https://cdn.fabiapps.us.ci/mod/variants.json
-#   https://cdn.fabiapps.us.ci/mod/fabianclient-mod-<variante>-<versión>.jar
-# (el CDN de la web reenvía estos nombres al release mod-latest).
-#
-# - En cada ejecución actualiza el release fijo «mod-latest» con todos los jars y
-#   variants.json:
-#   https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest/variants.json
-# - Con el tag fmod-v* crea además un release de versión con los mismos archivos.
-
 on:
-  push:
-    tags: ["fmod-v*"]
-    paths:
-      - "millida-mod-decompiled/src/main/resources/**"
-      - ".github/workflows/build-fabianclient-mod.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
-
-env:
-  RESOURCES_DIR: "millida-mod-decompiled/src/main/resources"
+  contents: read
 
 jobs:
-  build:
+  validate-local-source:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Compilar FabiClient desde las fuentes locales
-        id: ver
-        working-directory: millida-mod-decompiled
+      - name: Bloquear builds que descarguen JARs Millida
         run: |
-          gradle build
-          cd build/libs
-          ls -lh
-          sha256sum *.jar
-          mkdir -p ../../../mod-jars
-          JAR_FILE=$(find . -maxdepth 1 -name '*.jar' ! -name '*sources*' ! -name '*dev*' | sort | head -n1)
-          JAR_NAME=$(basename "$JAR_FILE")
-          cp "$JAR_FILE" "../../../mod-jars/$JAR_NAME"
-          JAR_NAME="$JAR_NAME"
-          SHA256=$(sha256sum "$JAR_FILE" | awk '{print $1}')
-          SIZE=$(stat -c%s "$JAR_FILE")
-          cat > ../../../mod-jars/variants.json <<'JSON'
-          {
-            "formatVersion": 1,
-            "modId": "fabianclient",
-            "comment": "FabiClient Mod compilado desde las fuentes locales del repositorio.",
-            "version": "0.3.35",
-            "baseUrl": "https://cdn.fabiapps.us.ci/mod",
-            "variants": [{
-              "id": "fabric-1.21.11",
-              "loaders": ["fabric", "quilt"],
-              "minecraft": {"from": "1.21.11", "to": "26.1"},
-              "artifact": "JAR_NAME_PLACEHOLDER",
-              "sha256": "SHA256_PLACEHOLDER",
-              "size": SIZE_PLACEHOLDER,
-              "javaMajor": 21
-            }]
-          }
-          JSON
-          python3 - <<PY
-          import json, pathlib
-          base = pathlib.Path("../../../mod-jars")
-          p = base / "variants.json"
-          data = json.loads(p.read_text())
-          v = data["variants"][0]
-          v["artifact"] = "${JAR_NAME}"
-          v["sha256"] = "${SHA256}"
-          v["size"] = int("${SIZE}")
-          p.write_text(json.dumps(data, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+          python3 - <<'PY'
+          import pathlib, sys
+
+          forbidden = (
+              "cdn.millida.net/mod",
+              "millida-mod-fabric-",
+              "millida-mod-forge-",
+              "millida-mod-neoforge-",
+          )
+          paths = [pathlib.Path(".github/workflows/build-fabianclient-mod.yml")]
+          for path in pathlib.Path(".").rglob("*"):
+              if path.is_file() and path.suffix.lower() in {".yml", ".yaml", ".py", ".mjs", ".rs", ".java"}:
+                  if "build-fabianclient-mod.yml" not in str(path):
+                      paths.append(path)
+
+          hits = []
+          for path in paths:
+              try:
+                  text = path.read_text(encoding="utf-8", errors="ignore")
+              except OSError:
+                  continue
+              for needle in forbidden:
+                  if needle in text:
+                      hits.append(f"{path}: {needle}")
+
+          invalid_source = []
+          source_root = pathlib.Path("millida-mod-decompiled/src/main/java")
+          if source_root.is_dir():
+              for path in source_root.rglob("*.java"):
+                  text = path.read_text(encoding="utf-8", errors="ignore")
+                  if "** GOTO lbl-" in text or "invalid duplicate definition" in text or "void var" in text:
+                      invalid_source.append(str(path))
+
+          if hits:
+              print("Se detectaron referencias que descargarían JARs Millida:")
+              print("\n".join(hits))
+          if invalid_source:
+              print("El directorio de fuentes contiene código decompilado inválido:")
+              print("\n".join(invalid_source))
+
+          if hits or invalid_source:
+              raise SystemExit(
+                  "No se publica el mod hasta disponer de un proyecto fuente válido compilable y sin JARs Millida"
+              )
+
+          print("Validación local: no se encontraron JARs Millida ni marcadores de decompilación")
           PY
-          echo "version=0.3.35" >> "$GITHUB_OUTPUT"
-          echo "count=1" >> "$GITHUB_OUTPUT"
 
-      - name: Verificar salida
+      - name: Bloqueador seguro
         run: |
-          cat mod-jars/variants.json
-          ls -lh mod-jars/
-          sha256sum mod-jars/*.jar
-
-      - name: Subir artefacto a Actions
-        uses: actions/upload-artifact@v4
-        with:
-          name: fabianclient-mod
-          path: mod-jars/
-
-      # Release fijo «mod-latest»: se borra y se vuelve a crear en cada build.
-      # El launcher (velo.rs) lee variants.json y descarga el jar de la variante
-      # que encaja con el cargador y la versión de Minecraft de la instancia.
-      - name: Actualizar release mod-latest
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COUNT: ${{ steps.ver.outputs.count }}
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          gh release delete mod-latest --yes --cleanup-tag || true
-          gh release create mod-latest \
-            --title "FabiClient Mod (última compilación)" \
-            --notes "FabiClient Mod $VERSION ($COUNT variante compilada desde las fuentes locales de FabiClient para Minecraft 1.21.11) publicada por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json" \
-            --latest \
-            mod-jars/variants.json mod-jars/*.jar
-
-      # Con tag fmod-v* se publica además un release de versión.
-      - name: Adjuntar al release de versión (solo con tag)
-        if: startsWith(github.ref, 'refs/tags/fmod-v')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.ref_name }}" mod-jars/variants.json mod-jars/*.jar --clobber
+          echo "Este workflow no publica artefactos hasta que exista una build Gradle real y validada."
+          exit 1
