@@ -3,8 +3,8 @@
  */
 package net.millida.core.hud.view;
 
-import net.millida.core.friends.ChatContent;
 import net.millida.core.hud.HudCanvas;
+import net.millida.core.chat.ChatContent;
 import net.millida.core.hud.gfx.PxArt;
 import net.millida.core.hud.gfx.Type;
 

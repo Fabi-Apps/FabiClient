@@ -7,7 +7,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
 import net.millida.core.http.HttpTransport;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.core.wardrobe.AccountWardrobe;
 
 public final class AccountWardrobeService {
@@ -84,7 +83,6 @@ public final class AccountWardrobeService {
                     AccountWardrobeService.this.loaded = true;
                 }
                 catch (RuntimeException broken) {
-                    ModTelemetry.error("wardrobe", broken);
                     AccountWardrobeService.this.failed = true;
                 }
                 finally {
@@ -130,7 +128,6 @@ public final class AccountWardrobeService {
                     }
                 }
                 catch (RuntimeException broken) {
-                    ModTelemetry.error("wardrobe", broken);
                     ok = false;
                 }
                 finally {

@@ -97,9 +97,9 @@ public final class FxLeaves {
             int cx = FxSites.floor(sx);
             int source = FxSites.leafSource(probe, cx, cz = FxSites.floor(sz), by + 10, by - 2);
             if (source == -2147483647) continue;
-            ++this.live;
-            this.place(i, sx, (double)source - 0.08, sz, this.biomeColor ? probe.foliage(cx, source, cz) : 0);
-            this.lookDown(probe, i);
+            int at = this.live++;
+            this.place(at, sx, (double)source - 0.08, sz, this.biomeColor ? probe.foliage(cx, source, cz) : 0);
+            this.lookDown(probe, at);
         }
     }
 

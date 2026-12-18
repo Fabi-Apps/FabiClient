@@ -4,6 +4,7 @@
 package net.millida.core.hud.view;
 
 import net.millida.core.hud.Hud;
+import net.millida.core.social.VoicePhrases;
 import net.millida.core.hud.HudCanvas;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.ModuleState;
@@ -15,7 +16,6 @@ import net.millida.core.hud.view.HubView;
 import net.millida.core.hud.view.HubWheel;
 import net.millida.core.hud.view.MenuLook;
 import net.millida.core.i18n.Lang;
-import net.millida.core.social.VoicePhrases;
 import net.millida.core.voice.VoiceHooks;
 
 public final class PhraseWheel {
@@ -156,7 +156,6 @@ public final class PhraseWheel {
             hud.feed().post(57778, Lang.tr("phrase.wheel.wait"), "", false);
             return;
         }
-        VoicePhrases.own(phrase, now);
     }
 
     public void render(HudCanvas canvas, int width, int height, int mouseX, int mouseY) {
@@ -186,7 +185,6 @@ public final class PhraseWheel {
                 this.selected = -1;
             } else {
                 this.angle = (float)((Math.toDegrees(Math.atan2(dx, -dy)) + 360.0) % 360.0);
-                this.selected = Math.round(this.angle / 60.0f) % VoicePhrases.IDS.length;
             }
             sel = this.selected;
             pointer = this.angle;
@@ -208,12 +206,10 @@ public final class PhraseWheel {
             float ly = cy - (float)Math.cos(a) * 184.0f * scale;
             float icon = 28.0f * scale;
             PxArt.icon(canvas, ICONS[i], lx - icon / 2.0f, ly - 30.0f * scale, icon, true, -1);
-            PhraseWheel.centred(canvas, VoicePhrases.text(i), lx, ly + 5.0f * scale, 16.0f * scale, true, -1183762);
         }
         if (sel >= 0) {
             float icon = 32.0f * scale;
             PxArt.icon(canvas, ICONS[sel], cx - icon / 2.0f, cy - 44.0f * scale, icon, true, HubWheel.COLOURS[sel]);
-            PhraseWheel.centred(canvas, VoicePhrases.text(sel), cx, cy - 4.0f * scale, 17.0f * scale, true, -1);
             boolean chat = HudHooks.bool("autotext", OPTION_CHAT);
             PhraseWheel.centred(canvas, Lang.tr(chat ? "phrase.wheel.chat" : "phrase.wheel.local"), cx, cy + 20.0f * scale, 12.0f * scale, false, -2131890194);
         } else {

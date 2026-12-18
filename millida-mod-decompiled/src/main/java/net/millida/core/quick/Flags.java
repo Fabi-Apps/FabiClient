@@ -1393,12 +1393,12 @@ public final class Flags {
             double half = thick / 2.0;
             for (int y = 0; y < 32; ++y) {
                 for (int x = 0; x < 48; ++x) {
-                    double dy;
-                    double my;
+                    double my = (double)y + 0.5 - y0;
                     double mx = (double)x + 0.5 - x0;
                     double t = len2 == 0.0 ? 0.0 : Math.max(0.0, Math.min(1.0, (mx * vx + my * vy) / len2));
                     double dx = mx - vx * t;
-                    if (!(dx * dx + (dy = (my = (double)y + 0.5 - y0) - vy * t) * dy <= half * half)) continue;
+                    double dy = my - vy * t;
+                    if (!(dx * dx + dy * dy <= half * half)) continue;
                     this.set(x, y, c);
                 }
             }

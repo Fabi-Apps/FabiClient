@@ -19,7 +19,6 @@ import net.millida.core.platform.Scheduler;
 import net.millida.core.skin.PlayerIdentity;
 import net.millida.core.skin.SkinProfile;
 import net.millida.core.skin.SkinSource;
-import net.millida.core.telemetry.ModTelemetry;
 
 public final class SkinResolver {
     static final long BATCH_WINDOW_MILLIS = 300L;
@@ -148,7 +147,6 @@ public final class SkinResolver {
                 answers.put(source, answer);
             }
             catch (RuntimeException e) {
-                ModTelemetry.error("skin", e);
                 answers.put(source, Collections.emptyMap());
             }
         }
@@ -192,7 +190,6 @@ public final class SkinResolver {
                 answer = batched != null ? batched.get(identity.uuid()) : source.fetch(identity);
             }
             catch (RuntimeException e) {
-                ModTelemetry.error("skin", e);
                 answer = null;
             }
             if (answer == null || (merged = merged.isEmpty() ? answer : merged.merge(answer)).skin() == null || merged.cape() == null) continue;

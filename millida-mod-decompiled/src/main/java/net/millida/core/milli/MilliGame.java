@@ -7,8 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
-import net.millida.core.friends.FriendsCodec;
-import net.millida.core.friends.FriendsFeed;
 import net.millida.core.hud.GameKeys;
 import net.millida.core.hud.Hud;
 import net.millida.core.hud.HudHooks;
@@ -22,7 +20,6 @@ import net.millida.core.i18n.Lang;
 import net.millida.core.milli.MilliApply;
 import net.millida.core.milli.MilliBook;
 import net.millida.core.milli.MilliChange;
-import net.millida.core.party.PartyFeed;
 import net.millida.core.waypoints.Waypoint;
 import net.millida.core.waypoints.WaypointHooks;
 import net.millida.core.waypoints.WaypointService;
@@ -125,29 +122,14 @@ MilliApply.Target {
 
     @Override
     public boolean inParty() {
-        PartyFeed party = MilliGame.party();
-        return party != null && party.party() != null;
+        return false;
     }
 
     @Override
     public String friend(String nick) {
-        FriendsFeed friends;
-        HudHooks.Sources sources = HudHooks.sources();
-        FriendsFeed friendsFeed = friends = sources == null ? null : sources.friends();
-        if (friends == null) {
-            return null;
-        }
-        for (FriendsCodec.Friend friend : friends.friends()) {
-            if (!nick.equalsIgnoreCase(friend.nickname) && !nick.equalsIgnoreCase(friend.gameNick)) continue;
-            return friend.userId;
-        }
         return null;
     }
 
-    private static PartyFeed party() {
-        HudHooks.Sources sources = HudHooks.sources();
-        return sources == null ? null : sources.party();
-    }
 
     @Override
     public Object read(MilliChange change) {
@@ -197,7 +179,6 @@ MilliApply.Target {
             return null;
         }
         if ("party".equals(change.kind)) {
-            this.party(change);
             return null;
         }
         throw new IllegalStateException("unknown action " + change.kind);
@@ -254,26 +235,6 @@ MilliApply.Target {
         }
     }
 
-    private void party(MilliChange change) {
-        PartyFeed party = MilliGame.party();
-        if (party == null) {
-            throw new IllegalStateException("no party service");
-        }
-        PartyFeed.Done done = new PartyFeed.Done(){
-
-            @Override
-            public void done(String error) {
-                if (error != null) {
-                    MilliGame.this.hud.feed().post(57764, Lang.tr("milli.name"), error, false);
-                }
-            }
-        };
-        if ("invite".equals(change.arg("action"))) {
-            party.invite((String)change.arg("user"), done);
-        } else {
-            party.leave(done);
-        }
-    }
 
     @Override
     public void saved() {

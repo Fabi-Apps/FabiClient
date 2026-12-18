@@ -12,7 +12,6 @@ import net.millida.core.menu.Kit;
 import net.millida.core.menu.MenuApp;
 import net.millida.core.menu.MenuHost;
 import net.millida.core.menu.MenuLang;
-import net.millida.core.menu.RoomRows;
 import net.millida.core.menu.ServerRow;
 import net.millida.core.menu.ServerRows;
 import net.millida.core.menu.StatusPing;
@@ -32,7 +31,6 @@ final class NetView {
     static final int KEY_DELETE = 261;
     private final MenuApp app;
     final ServerRows servers;
-    final RoomRows rooms;
     private Tab tab = Tab.ALL;
     private List<ServerRow> saved = new ArrayList<ServerRow>();
     private String selected;
@@ -51,7 +49,6 @@ final class NetView {
     NetView(MenuApp app) {
         this.app = app;
         this.servers = new ServerRows(app);
-        this.rooms = new RoomRows(app);
     }
 
     void opened() {
@@ -96,13 +93,10 @@ final class NetView {
     }
 
     boolean escape() {
-        return this.tab == Tab.ROOMS && this.rooms.escape();
+        return false;
     }
 
     boolean scroll(float amount) {
-        if (this.tab == Tab.ROOMS && this.rooms.codeOpen) {
-            return true;
-        }
         this.scrollTo = Math.max(0.0f, Math.min(this.maxScroll, this.scrollTo - amount * 60.0f));
         return true;
     }
@@ -119,16 +113,7 @@ final class NetView {
     }
 
     boolean press(float x, float y) {
-        if (this.tab != Tab.ROOMS || !this.barShown || this.rooms.drop != 0 || this.rooms.codeOpen || x < this.bar[0] - 4.0f || x > this.bar[0] + this.bar[2] + 4.0f || y < this.bar[1] || y > this.bar[1] + this.bar[3]) {
-            return false;
-        }
-        if (y >= this.bar[4] && y <= this.bar[4] + this.bar[5]) {
-            this.grab = y - this.bar[4];
-        } else {
-            this.grab = this.bar[5] / 2.0f;
-            this.drag(y);
-        }
-        return true;
+        return false;
     }
 
     boolean drag(float y) {
@@ -169,13 +154,10 @@ final class NetView {
     }
 
     boolean type(char character) {
-        return this.tab == Tab.ROOMS && this.rooms.type(character);
+        return false;
     }
 
     boolean key(int code, boolean control) {
-        if (this.tab == Tab.ROOMS) {
-            return this.rooms.key(code, control);
-        }
         if (code == 261) {
             ServerRow row;
             ServerRow serverRow = row = this.selected == null ? null : this.selectedRow(this.rows());
@@ -240,7 +222,7 @@ final class NetView {
         }
         d.textMid(title, titleX, 64.0f, Ds.BOLD, 28.0f, -527894);
         this.boxes.add(new float[]{titleX, 48.0f, titleWidth, 32.0f});
-        float lineY = this.tab == Tab.ROOMS ? h - 133.0f : h - 48.0f - 52.0f - 12.0f - 52.0f - 35.0f;
+        float lineY = h - 48.0f - 52.0f - 12.0f - 52.0f - 35.0f;
         d.rect(0.0f, this.listTop - 2.0f, w, 2.0f, 570418376);
         d.rect(0.0f, this.listTop, w, lineY - this.listTop, 0x6B000000);
         d.rect(0.0f, lineY, w, 2.0f, 570418376);
@@ -248,9 +230,9 @@ final class NetView {
         float viewHeight = lineY - viewTop;
         d.clip(0.0f, viewTop, w, viewHeight);
         hits.clip(0.0f, viewTop, w, viewHeight);
-        List<ServerRow> shown = this.tab == Tab.ROOMS ? null : this.rows();
+        List<ServerRow> shown = this.rows();
         this.ease();
-        this.maxScroll = this.tab == Tab.ROOMS ? this.rooms.render(d, left, column, viewTop, viewHeight, this.scroll) : this.servers.render(d, shown, this.selected, left, column, viewTop, viewHeight, this.scroll, this.tab == Tab.TOP ? false : false, new ServerRows.Pick(){
+        this.maxScroll = this.servers.render(d, shown, this.selected, left, column, viewTop, viewHeight, this.scroll, this.tab == Tab.TOP ? false : false, new ServerRows.Pick(){
 
             @Override
             public void pick(ServerRow row) {
@@ -266,15 +248,8 @@ final class NetView {
         this.scrollTo = Math.min(this.scrollTo, this.maxScroll);
         hits.unclip();
         d.unclip();
-        if (this.tab == Tab.ROOMS) {
-            this.scrollBar(d, Math.min(w - 16.0f, left + column + 6.0f), viewTop, viewHeight);
-        } else {
-            this.barShown = false;
-        }
+        this.barShown = false;
         this.bottom(d, left, column, h, shown);
-        if (this.tab == Tab.ROOMS) {
-            this.rooms.codePopup(d);
-        }
     }
 
     private boolean hasTop() {
@@ -284,9 +259,6 @@ final class NetView {
     private void tabs(Ds d, float w, float walletWidth) {
         Tab[] tabArray;
         if (!(this.hasTop() || this.tab != Tab.TOP && this.tab != Tab.MINE)) {
-            this.tab = Tab.ALL;
-        }
-        if (this.tab == Tab.ROOMS) {
             this.tab = Tab.ALL;
         }
         this.boxes.clear();
@@ -351,9 +323,6 @@ final class NetView {
             Tab target;
             final boolean own = i == order.length;
             Tab tab = target = own ? null : order[i];
-            if (top && target == Tab.ROOMS) {
-                d.rect((x += separator) - separator / 2.0f - gap / 2.0f - 1.0f, this.tabY + 4.0f, 2.0f, 34.0f, -2131234326);
-            }
             float tabW = widths[i];
             Kit.tab(d, hits, x, this.tabY, tabW, 42.0f, compact ? null : names[i], icons[i], !own && this.tab == target, new Runnable(){
 
@@ -388,9 +357,6 @@ final class NetView {
         this.grab = -1.0f;
         if (next == Tab.TOP) {
             this.app.feeds.loadAutoAdd();
-        }
-        if (next == Tab.ROOMS) {
-            this.rooms.opened();
         }
     }
 
@@ -429,19 +395,6 @@ final class NetView {
                 NetView.this.app.back();
             }
         };
-        if (this.tab == Tab.ROOMS) {
-            float bw = 222.0f;
-            float bx = (d.width - bw * 2.0f - 12.0f) / 2.0f;
-            Kit.button(d, hits, bx, row2, bw, 52.0f, this.rooms.joinLabel(), "play", Kit.Look.ACCENT, this.rooms.canJoin(), new Runnable(){
-
-                @Override
-                public void run() {
-                    NetView.this.rooms.joinSelected();
-                }
-            });
-            Kit.button(d, hits, bx + bw + 12.0f, row2, bw, 52.0f, MenuLang.text("menu23.btn.back"), "arrow-l", Kit.Look.DARK, true, back);
-            return;
-        }
         float three = (wide - 24.0f) / 3.0f;
         Kit.button(d, hits, x, row1, three, 52.0f, MenuLang.text("menu23.btn.join"), "play", Kit.Look.ACCENT, row != null, new Runnable(){
 
@@ -498,8 +451,7 @@ final class NetView {
     static enum Tab {
         ALL,
         MINE,
-        TOP,
-        ROOMS;
+        TOP;
 
     }
 }

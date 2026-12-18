@@ -6,7 +6,6 @@ package net.millida.core.menu;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import net.millida.core.hosting.HostingPanel;
 import net.millida.core.menu.OptRow;
 import net.millida.core.menu.ServerRow;
 
@@ -42,9 +41,6 @@ public interface MenuHost {
         return Collections.emptySet();
     }
 
-    default public HostingPanel hostingPanel() {
-        return null;
-    }
 
     public void openSingleplayer();
 

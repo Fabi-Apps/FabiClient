@@ -17,7 +17,6 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipException;
 import net.millida.core.http.FallbackTls;
 import net.millida.core.http.UrlGuard;
-import net.millida.core.telemetry.ModTelemetry;
 import net.minecraft.class_1299;
 import net.minecraft.class_1792;
 import net.minecraft.class_2248;
@@ -244,7 +243,6 @@ public final class HttpTransport {
             }
             catch (IOException e) {
                 if (attempt + 1 >= tries) {
-                    ModTelemetry.error("network", e);
                     Reply reply = new Reply(0, null);
                     return reply;
                 }
@@ -257,7 +255,6 @@ public final class HttpTransport {
             if (attempt + 1 >= tries) continue;
             this.sleepBackoff(attempt);
         }
-        ModTelemetry.count("network");
         return last;
     }
 

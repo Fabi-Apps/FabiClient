@@ -19,9 +19,6 @@ import net.millida.core.menu.MenuApp;
 import net.millida.core.menu.MenuLang;
 import net.millida.core.menu.Motd;
 import net.millida.core.menu.NetView;
-import net.millida.core.menu.Room;
-import net.millida.core.menu.RoomLogic;
-import net.millida.core.menu.RoomModeIcons;
 import net.millida.core.menu.ServerRow;
 import net.minecraft.class_1299;
 import net.minecraft.class_1792;
@@ -76,7 +73,6 @@ final class ServerRows {
     private void row(Ds d, final ServerRow row, float left, float y, float column, boolean selected, final Pick pick) {
         String tag;
         String text;
-        boolean manage;
         int fill;
         Hits hits = this.app.hits;
         boolean hover = hits.over(left, y, column, 80.0f);
@@ -88,43 +84,20 @@ final class ServerRows {
             }
         });
         fill = selected ? -619570672 : hover ? -870443245 : -1290531059;
-        int ring = selected ? (row.room != null ? -1 : -10566067) : (row.source == ServerRow.Source.MILLIDA || row.source == ServerRow.Source.SPONSORED ? -1285634483 : 570418376);
+        int ring = selected ? -10566067 : (row.source == ServerRow.Source.MILLIDA || row.source == ServerRow.Source.SPONSORED ? -1285634483 : 570418376);
         d.plate(left, y, column, 80.0f, 5.0f, fill, ring, 2.0f, 0xFFFFFFF, 2.0f, 0x4D000000, 4.0f);
         this.tile(d, row, left + 8.0f, y + 8.0f);
         float x = left + 88.0f;
         float nameWidth = column - 88.0f - 230.0f;
-        final Room room = row.room;
-        String title = room == null ? row.title() : row.name;
+        String title = row.title();
         String name = d.fit(title, Ds.BOLD, 18.0f, nameWidth - this.badgeWidth(d, row));
-        boolean roomFull = room != null && room.full();
-        float width = d.textMid(name, x, y + 22.0f, Ds.BOLD, 18.0f, roomFull ? -1711803926 : -527894);
-        if (room != null && room.risky()) {
-            d.icon("alert", x + width + 10.0f, y + 14.0f, 16.0f, -38050);
-        } else {
-            this.badge(d, row, x + width + 10.0f, y + 22.0f);
-        }
-        if (room != null && room.locked) {
-            d.icon("lock", x + width + (room.risky() ? 32.0f : 10.0f), y + 14.0f, 16.0f, -14029);
-        }
-        if (room == null) {
-            ServerRows.address(d, row, title, x + width + (this.badgeWidth(d, row) > 0.0f ? this.badgeWidth(d, row) + 10.0f : 0.0f) + 12.0f, x + nameWidth, y + 22.0f);
-            ServerRows.status(d, row, x, y + 42.0f, nameWidth, row.tags.isEmpty() ? 2 : 1);
-        } else {
-            String line = d.fit(ServerRows.motd(room), Ds.TEXT, 14.0f, nameWidth);
-            float lineWidth = d.textMid(line, x, y + 42.0f, Ds.TEXT, 14.0f, -1711803926);
-            float cx = x + lineWidth + 12.0f;
-            if (RoomLogic.needsLicense(room, this.app.host.licensed())) {
-                d.icon("lock", cx, y + 42.0f - 8.0f, 16.0f, -38050);
-                cx += 20.0f + Kit.tag(d, cx + 20.0f, y + 42.0f, MenuLang.text("menu23.rooms.needlicense"), -38050, 872377182) + 8.0f;
-            }
-            if (RoomLogic.wrongVersion(room, this.app.host.gameVersion())) {
-                Kit.tag(d, cx, y + 42.0f, MenuLang.text("menu23.rooms.needver").replace("{v}", room.version), -38050, 872377182);
-            }
-        }
-        boolean bl = manage = room != null && room.manageable();
-        float shift = room != null ? (manage ? -74.0f : -122.0f) : 0.0f;
+        float width = d.textMid(name, x, y + 22.0f, Ds.BOLD, 18.0f, -527894);
+        this.badge(d, row, x + width + 10.0f, y + 22.0f);
+        ServerRows.address(d, row, title, x + width + (this.badgeWidth(d, row) > 0.0f ? this.badgeWidth(d, row) + 10.0f : 0.0f) + 12.0f, x + nameWidth, y + 22.0f);
+        ServerRows.status(d, row, x, y + 42.0f, nameWidth, row.tags.isEmpty() ? 2 : 1);
+        float shift = 0.0f;
         float tx = x;
-        Iterator iterator = (room != null ? Collections.emptyList() : row.tags).iterator();
+        Iterator iterator = row.tags.iterator();
         while (iterator.hasNext() && !(tx + d.measure(text = ServerRows.tagName(tag = (String)iterator.next()), Ds.BOLD, 12.0f) + 16.0f > left + column - 232.0f - shift)) {
             tx += Kit.tag(d, tx, y + 62.0f, text, -856165910, 0x1FFFFFFF) + 8.0f;
         }
@@ -132,31 +105,18 @@ final class ServerRows {
         if (row.online >= 0) {
             String online = row.max > 0 ? row.online + "/" + row.max : Kit.count(row.online);
             float ow = d.measure(online, Ds.BOLD, 15.0f);
-            d.textMid(online, right - 8.0f - 112.0f - 14.0f - 26.0f - 6.0f - ow - shift, y + 24.0f, Ds.BOLD, 15.0f, roomFull ? -38050 : -1711803926);
+            d.textMid(online, right - 8.0f - 112.0f - 14.0f - 26.0f - 6.0f - ow - shift, y + 24.0f, Ds.BOLD, 15.0f, -1711803926);
         }
         if (row.bars() > 0) {
             Kit.bars(d, right - 8.0f - 112.0f - 14.0f - 22.0f - shift, y + 31.0f, row.bars());
         }
-        if (room == null) {
-            Kit.button(d, hits, right - 8.0f - 112.0f, y + 20.0f, 112.0f, 40.0f, MenuLang.text("menu23.btn.play"), "play", Kit.Look.GREEN, true, new Runnable(){
+        Kit.button(d, hits, right - 8.0f - 112.0f, y + 20.0f, 112.0f, 40.0f, MenuLang.text("menu23.btn.play"), "play", Kit.Look.GREEN, true, new Runnable(){
 
-                @Override
-                public void run() {
-                    pick.play(row);
-                }
-            });
-            return;
-        }
-        if (manage) {
-            Kit.button(d, hits, right - 8.0f - 40.0f, y + 20.0f, 40.0f, 40.0f, null, "settings", Kit.Look.DARK, true, new Runnable(){
-
-                @Override
-                public void run() {
-                    ((ServerRows)ServerRows.this).app.roomManage.show(room);
-                    ServerRows.this.app.open(MenuApp.Page.ROOM_MANAGE);
-                }
-            });
-        }
+            @Override
+            public void run() {
+                pick.play(row);
+            }
+        });
     }
 
     private static void address(Ds d, ServerRow row, String title, float from, float limit, float middle) {
@@ -233,11 +193,6 @@ final class ServerRows {
         return out.toString();
     }
 
-    private static String motd(Room room) {
-        String mode = MenuLang.text(RoomLogic.modeKey(room));
-        return room.version.isEmpty() ? mode : mode + " \u00b7 " + room.version;
-    }
-
     private void tile(Ds d, ServerRow row, float x, float y) {
         if (row.source == ServerRow.Source.MILLIDA) {
             d.plate(x, y, 64.0f, 64.0f, 4.0f, -10566067, 0x4D000000, 2.0f, 0x26FFFFFF, 3.0f, 0x33000000, 3.0f);
@@ -245,13 +200,6 @@ final class ServerRows {
             return;
         }
         int[] icon = row.favicon;
-        if (icon == null && row.room != null) {
-            d.plate(x, y, 64.0f, 64.0f, 4.0f, -15065829, 570418376, 2.0f, 0, 0.0f, 0, 0.0f);
-            if (!d.modeIcon(RoomModeIcons.code(row.name, row.room.mode.toLowerCase(Locale.ROOT).contains("minigame") ? "mini" : ""), x + 8.0f, y + 8.0f, 48.0f)) {
-                d.icon("server", x + 16.0f, y + 16.0f, 32.0f, -1711803926);
-            }
-            return;
-        }
         if (icon != null) {
             d.plate(x, y, 64.0f, 64.0f, 4.0f, -15065829, 570418376, 2.0f, 0, 0.0f, 0, 0.0f);
             this.pixels(d, icon, x, y);

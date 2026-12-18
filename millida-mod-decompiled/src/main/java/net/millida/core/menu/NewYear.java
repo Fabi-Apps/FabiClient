@@ -4,7 +4,6 @@
 package net.millida.core.menu;
 
 import net.millida.core.menu.Ds;
-import net.millida.core.pass.SeasonPass;
 
 final class NewYear {
     private static final int CORD = -14730457;
@@ -23,17 +22,7 @@ final class NewYear {
         if (forced != null) {
             return Boolean.parseBoolean(forced);
         }
-        try {
-            SeasonPass pass = SeasonPass.get();
-            if (pass == null) {
-                return false;
-            }
-            pass.refresh(System.currentTimeMillis(), false);
-            return pass.newYear();
-        }
-        catch (RuntimeException broken) {
-            return false;
-        }
+        return false;
     }
 
     static void paint(Ds d, long millis) {

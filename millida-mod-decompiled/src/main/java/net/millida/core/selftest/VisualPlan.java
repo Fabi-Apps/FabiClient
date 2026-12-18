@@ -22,8 +22,6 @@ import net.millida.core.cosmetics.CosmeticItem;
 import net.millida.core.cosmetics.CosmeticSet;
 import net.millida.core.cosmetics.CosmeticSlot;
 import net.millida.core.cosmetics.EquippedCosmetic;
-import net.millida.core.duo.DuoHooks;
-import net.millida.core.duo.DuoService;
 import net.millida.core.hud.Hud;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.HudModule;
@@ -31,7 +29,6 @@ import net.millida.core.hud.HudOption;
 import net.millida.core.hud.ModuleState;
 import net.millida.core.hud.view.HubAutomation;
 import net.millida.core.hud.view.MilliAutomation;
-import net.millida.core.hud.view.PartyPlates;
 import net.millida.core.hud.view.PhraseWheel;
 import net.millida.core.hud.visual.VisualEffects;
 import net.millida.core.hud.visual.budget.EffectBudget;
@@ -41,14 +38,11 @@ import net.millida.core.hud.visual.hand.HandMotion;
 import net.millida.core.hud.visual.scan.WorldProbe;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
-import net.millida.core.party.PartyDemo;
 import net.millida.core.selftest.BareVisuals;
 import net.millida.core.selftest.SelfTest;
 import net.millida.core.selftest.SelfTestDriver;
 import net.millida.core.selftest.SelfTestRun;
 import net.millida.core.selftest.VisualDriver;
-import net.millida.core.social.VoicePhrases;
-import net.millida.core.social.graffiti.SprayActions;
 import net.minecraft.class_1299;
 import net.minecraft.class_1792;
 import net.minecraft.class_2248;
@@ -530,9 +524,6 @@ final class VisualPlan {
         if (scenario.fly && !scenario.title()) {
             game.fly(true);
         }
-        if (PARTY_GROUP.equals(scenario.group)) {
-            VisualPlan.startParty();
-        }
         return issues.length() == 0 ? null : issues.toString().trim();
     }
 
@@ -588,10 +579,7 @@ final class VisualPlan {
 
     private void restore(MillidaCore core, SelfTestDriver driver, Scenario scenario) {
         ModuleState state;
-        if (PARTY_GROUP.equals(scenario.group)) {
-            PartyDemo.stop();
-            PartyPlates.selfToo(false);
-        }
+
         for (Runnable each : this.undo) {
             each.run();
         }
@@ -622,16 +610,6 @@ final class VisualPlan {
         return "attack".equals(scenario.action) || "break".equals(scenario.action) || "use".equals(scenario.action);
     }
 
-    private static void startParty() {
-        double[] at;
-        DuoService service = DuoHooks.service();
-        DuoService.World world = service == null ? null : service.world();
-        double[] dArray = at = world == null || world.self() == null ? null : world.locate(world.self());
-        if (at != null) {
-            PartyDemo.start(world.name(world.self()), at[0], at[1], at[2]);
-            PartyPlates.selfToo(true);
-        }
-    }
 
     private static String party(VisualDriver game, String step) {
         if ("pause".equals(step)) {
@@ -641,10 +619,9 @@ final class VisualPlan {
                 return "wheel=" + PhraseWheel.shared().show();
             }
             if (step.startsWith("say:")) {
-                VoicePhrases.own(Integer.parseInt(step.substring(4)), System.currentTimeMillis());
             }
         }
-        return PartyDemo.feed() == null ? "party=none" : "party=demo";
+        return "party=none";
     }
 
     private String act(final VisualDriver game, SelfTestDriver driver, Scenario scenario) {
@@ -689,7 +666,6 @@ final class VisualPlan {
         }
         if ("spray".equals(action)) {
             String art = scenario.options.containsKey("art") ? scenario.options.get("art").asString("millida") : "millida";
-            return "spray=" + SprayActions.spray(art, false).name();
         }
         if (action.startsWith("chat:")) {
             game.chat(action.substring(5));

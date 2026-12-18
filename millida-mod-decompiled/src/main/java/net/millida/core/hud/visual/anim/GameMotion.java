@@ -79,8 +79,8 @@ public final class GameMotion {
     }
 
     public static void cameraView(int view) {
-        Animations module;
-        if (!GameMotion.on(module, (module = GameMotion.module()) == null ? null : module.perspective)) {
+        Animations module = GameMotion.module();
+        if (!GameMotion.on(module, module == null ? null : module.perspective)) {
             PERSPECTIVE.reset();
             return;
         }
@@ -182,8 +182,8 @@ public final class GameMotion {
     }
 
     public static void chatLines(int added, float lineHeight) {
-        Animations module;
-        if (!GameMotion.on(module, (module = GameMotion.module()) == null ? null : module.chat) || added <= 0) {
+        Animations module = GameMotion.module();
+        if (!GameMotion.on(module, module == null ? null : module.chat) || added <= 0) {
             return;
         }
         long now = GameMotion.now();
@@ -248,8 +248,8 @@ public final class GameMotion {
     }
 
     public static float scoreboardOffset(Object current) {
-        Animations module;
-        if (!GameMotion.on(module, (module = GameMotion.module()) == null ? null : module.scoreboard)) {
+        Animations module = GameMotion.module();
+        if (!GameMotion.on(module, module == null ? null : module.scoreboard)) {
             objective = new WeakReference<Object>(current);
             return 0.0f;
         }

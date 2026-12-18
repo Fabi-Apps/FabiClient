@@ -12,16 +12,12 @@ import net.millida.core.chat.ChatLine;
 import net.millida.core.chat.ChatSource;
 import net.millida.core.chat.ChatTabs;
 import net.millida.core.chat.EmojiCodes;
-import net.millida.core.chat.FriendRelay;
 import net.millida.core.combat.CombatFeed;
-import net.millida.core.friends.FriendsCodec;
-import net.millida.core.friends.FriendsFeed;
 import net.millida.core.hud.HudCanvas;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.ModuleState;
 import net.millida.core.hud.view.ChatTabsView;
 import net.millida.core.i18n.Lang;
-import net.millida.core.social.ChatBubbles;
 import net.millida.core.text.SafeText;
 
 public final class ChatTabsGlue {
@@ -39,7 +35,6 @@ public final class ChatTabsGlue {
     private final ChatTabsView view;
     private final Map<Object, ChatLine> lines = new IdentityHashMap<Object, ChatLine>();
     private final ArrayDeque<Object> order = new ArrayDeque();
-    private final FriendRelay relay = new FriendRelay();
     private volatile boolean active;
     private volatile long closeAskedAt = -1L;
     private ChatSource tag;
@@ -94,7 +89,6 @@ public final class ChatTabsGlue {
             this.model.requestRefresh();
         }
         if (on && this.model.options().tabs && this.model.options().friends) {
-            this.relay(game);
         }
         this.flush(game, now);
     }
@@ -113,21 +107,6 @@ public final class ChatTabsGlue {
         }
     }
 
-    private void relay(final Game game) {
-        FriendsFeed feed;
-        MillidaCore core = game.core();
-        FriendsFeed friendsFeed = feed = core == null ? null : core.friends();
-        if (feed == null) {
-            return;
-        }
-        this.relay.tick(feed, new FriendRelay.Out(){
-
-            @Override
-            public void message(String userId, String nick, String text) {
-                ChatTabsGlue.this.print(game, ChatSource.friend(userId, nick), ChatTabsGlue.DM_COLOR + Lang.tr("chat_tabs.dm") + " " + nick + "\u00a77: \u00a7f" + text);
-            }
-        }, Lang.tr("chat_tabs.dm_attachment"));
-    }
 
     /*
      * WARNING - Removed try catching itself - possible behaviour change.
@@ -151,7 +130,6 @@ public final class ChatTabsGlue {
         ChatSource source;
         if (this.tag == null && text != null) {
             CombatFeed.chat(text, System.currentTimeMillis());
-            ChatBubbles.heard(text, System.currentTimeMillis());
         }
         ChatSource chatSource = source = tagged ? this.tag : null;
         if (tagged) {
@@ -241,12 +219,11 @@ public final class ChatTabsGlue {
 
     private void add(Game game, Input input, String typed) {
         MillidaCore core = game.core();
-        final FriendsFeed feed = core == null ? null : core.friends();
         ChatTabs.Plus outcome = this.model.plus(typed, new ChatTabs.Friends(){
 
             @Override
             public ChatSource find(String nick) {
-                return feed == null ? null : ChatTabsGlue.friend(feed, nick);
+                return null;
             }
         });
         if (outcome == ChatTabs.Plus.FRIEND) {
@@ -280,18 +257,7 @@ public final class ChatTabsGlue {
         return true;
     }
 
-    static ChatSource friend(FriendsFeed feed, String nick) {
-        for (FriendsCodec.Friend each : feed.friends()) {
-            if (!nick.equalsIgnoreCase(each.nickname) && !nick.equalsIgnoreCase(each.displayName) && !nick.equalsIgnoreCase(each.gameNick)) continue;
-            return ChatSource.friend(each.userId, each.nickname);
-        }
-        return null;
-    }
 
-    private static String nickOf(FriendsFeed feed, String userId) {
-        FriendsCodec.Friend known = feed.friend(userId);
-        return known == null || known.nickname == null ? userId : known.nickname;
-    }
 
     public boolean key(Game game, Input input, int key) {
         if (!this.active || input == null || key == 0) {
@@ -336,8 +302,6 @@ public final class ChatTabsGlue {
                 return true;
             }
             case MILLIDA: {
-                if (core == null) break;
-                core.irc().say(text);
                 break;
             }
             default: {
@@ -350,24 +314,6 @@ public final class ChatTabsGlue {
     }
 
     private void sendFriend(final Game game, MillidaCore core, String userId, final String text) {
-        FriendsFeed feed;
-        FriendsFeed friendsFeed = feed = core == null ? null : core.friends();
-        if (feed == null) {
-            return;
-        }
-        final String nick = SafeText.clean(ChatTabsGlue.nickOf(feed, userId), 32);
-        final ChatSource source = ChatSource.friend(userId, nick);
-        feed.send(userId, text, new FriendsFeed.Done(){
-
-            @Override
-            public void done(String error) {
-                if (error == null) {
-                    ChatTabsGlue.this.print(game, source, ChatTabsGlue.DM_COLOR + Lang.tr("chat_tabs.dm") + " " + Lang.tr("chat_tabs.dm_to", nick) + "\u00a77: \u00a7f" + SafeText.clean(text, 256));
-                } else {
-                    ChatTabsGlue.this.print(game, source, "\u00a7c" + SafeText.clean(error, 256));
-                }
-            }
-        });
     }
 
     public void render(HudCanvas canvas, float chatTop, float chatWidth, int mouseX, int mouseY) {

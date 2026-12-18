@@ -12,7 +12,6 @@ package net.millida.mod.hud;
 import java.util.HashMap;
 import java.util.Map;
 import net.millida.core.hud.HudSnapshot;
-import net.millida.core.party.PartyCodec;
 import net.minecraft.class_1792;
 import net.minecraft.class_1799;
 import net.minecraft.class_1802;
@@ -33,7 +32,7 @@ public final class HudItemKinds {
         if (cached != null) {
             return cached;
         }
-        class_1792 item = HudItemKinds.kinds().get(PartyCodec.gameIdOf(resource));
+        class_1792 item = kinds().get(resource);
         if (item == null) {
             return null;
         }

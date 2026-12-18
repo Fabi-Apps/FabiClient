@@ -28,7 +28,6 @@ import net.millida.core.hud.visual.fx.FxWeather;
 import net.millida.core.hud.visual.fx.FxWorld;
 import net.millida.core.hud.visual.fx.totem.TotemScenes;
 import net.millida.core.hud.visual.scan.WorldProbe;
-import net.millida.core.social.graffiti.SprayBoard;
 
 public final class FxScene {
     public static final int POOL = 1024;
@@ -136,7 +135,6 @@ public final class FxScene {
         this.impacts.reset();
         FxShots.client().reset();
         FxGround.client().clear();
-        SprayBoard.client().clear();
         this.trailOn = false;
         this.markerOn = false;
         this.worldOn = false;

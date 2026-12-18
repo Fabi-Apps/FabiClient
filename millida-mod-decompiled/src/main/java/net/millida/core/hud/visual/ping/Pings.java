@@ -6,7 +6,6 @@ package net.millida.core.hud.visual.ping;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import net.millida.core.party.PartyCodec;
 import net.millida.core.waypoints.Waypoint;
 import net.millida.core.waypoints.WaypointService;
 
@@ -73,18 +72,6 @@ public final class Pings {
         return out;
     }
 
-    public synchronized List<PartyCodec.Mark> shared(String place, String name, long now) {
-        if (!this.sharing || place == null) {
-            return Collections.emptyList();
-        }
-        this.expire(now);
-        ArrayList<PartyCodec.Mark> out = new ArrayList<PartyCodec.Mark>();
-        for (Ping ping : this.pings) {
-            if (!place.equals(WaypointService.place(ping.scope))) continue;
-            out.add(new PartyCodec.Mark(ping.id, name, ping.x, ping.y, ping.z, ping.color, WaypointService.dimension(ping.scope)));
-        }
-        return out;
-    }
 
     public synchronized void clear() {
         this.pings.clear();

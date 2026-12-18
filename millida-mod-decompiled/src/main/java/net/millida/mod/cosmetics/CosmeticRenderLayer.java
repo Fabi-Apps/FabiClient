@@ -42,7 +42,6 @@ import net.millida.core.particle.EmitterSpace;
 import net.millida.core.particle.ParticleSystem;
 import net.millida.core.selftest.SelfTest;
 import net.millida.core.skin.ArmWidth;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.core.voice.VoiceMarker;
 import net.millida.mod.Millida;
 import net.millida.mod.compat.Compat;
@@ -112,7 +111,6 @@ extends class_3887<class_10055, class_591> {
             this.renderEmote(matrices, queue, light, player);
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
         CosmeticSet equipped = Millida.core().cosmetics().peek(player);
         if (equipped == null) {
@@ -133,7 +131,6 @@ extends class_3887<class_10055, class_591> {
             if (this.skipBroken(worn.itemId()) || WeaponSkins.valid(worn.itemId()) || HudBodyView.hides(state, worn.slot())) continue;
             try {
                 this.renderPiece(matrices, queue, light, state, worn, equipped, player, seconds, step);
-                ModTelemetry.worn(worn.itemId());
             }
             catch (RuntimeException broken) {
                 this.noteBroken(worn.itemId(), broken);
@@ -147,8 +144,6 @@ extends class_3887<class_10055, class_591> {
     }
 
     private void noteBroken(String itemId, RuntimeException error) {
-        ModTelemetry.error("render", error);
-        ModTelemetry.failed(itemId);
         if (itemId != null) {
             Integer times = this.broken.get(itemId);
             int now = times == null ? 1 : times + 1;
@@ -182,7 +177,6 @@ extends class_3887<class_10055, class_591> {
         if (asset == null || texture == null) {
             return;
         }
-        ModTelemetry.worn(item.id());
         CosmeticModel model = asset.model(ArmWidth.slim(Millida.core().skins(), player));
         model.resetPose();
         model.textureFrame(CosmeticMotion.textureFrame(seconds), Millida.core().frames(item, variant, model.pose().mesh()));
@@ -363,7 +357,6 @@ extends class_3887<class_10055, class_591> {
             queue.method_73483(new class_4587(), class_12249.method_76000((class_2960)this.voiceIcon(icon)), (pose, consumer) -> Compat.drawParticles(quad, 1, pose, consumer, 0xF000F0));
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
     }
 
@@ -386,7 +379,6 @@ extends class_3887<class_10055, class_591> {
             SaluteAura.tick(player, this.saluteFeet[0], this.saluteFeet[1] - 1.501, this.saluteFeet[2], CosmeticRenderLayer.isSelf(player));
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
     }
     @Override

@@ -3,8 +3,8 @@
  */
 package net.millida.core.hud.view;
 
-import net.millida.core.friends.ChatDraft;
 import net.millida.core.hud.EntryList;
+import net.millida.core.chat.ChatDraft;
 import net.millida.core.hud.HudOption;
 import net.millida.core.hud.ModuleState;
 

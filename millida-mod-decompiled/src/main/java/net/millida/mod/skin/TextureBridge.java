@@ -26,7 +26,6 @@ import net.millida.core.MillidaCore;
 import net.millida.core.cache.TextureStore;
 import net.millida.core.skin.SkinTexture;
 import net.millida.core.skin.TextureLimits;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.Millida;
 import net.minecraft.class_1011;
 import net.minecraft.class_1043;
@@ -204,7 +203,6 @@ public final class TextureBridge {
             }
             this.noteFailure(key);
             Millida.platform().logger().debug("Texture rejected: " + String.valueOf(e));
-            ModTelemetry.error("texture", e);
         }
     }
 

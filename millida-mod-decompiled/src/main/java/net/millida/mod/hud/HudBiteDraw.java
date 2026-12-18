@@ -23,7 +23,6 @@ import java.util.Optional;
 import net.millida.core.hud.visual.hand.BittenItems;
 import net.millida.core.hud.visual.hand.HandFeel;
 import net.millida.core.model.TotemMesh;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.compat.Compat;
 import net.millida.mod.hud.HudTextures;
 import net.minecraft.class_11659;
@@ -89,7 +88,6 @@ public final class HudBiteDraw {
             return made;
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
             HandFeel.textured(false);
             return null;
         }
@@ -105,7 +103,6 @@ public final class HudBiteDraw {
             queue.method_73483(matrices, drawn.type, (at, consumer) -> Compat.drawMesh(vertices, quads, at, consumer, light, overlay));
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
     }
 

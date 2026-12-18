@@ -9,7 +9,6 @@ import net.millida.core.hud.visual.Glow;
 import net.millida.core.hud.visual.Palette;
 import net.millida.core.hud.visual.fx.FxScene;
 import net.millida.core.hud.visual.sky.SkyDome;
-import net.millida.core.hud.visual.sky.SkyFriends;
 import net.millida.core.hud.visual.sky.SkyLook;
 import net.millida.core.hud.visual.sky.SkyPresets;
 import net.millida.core.hud.visual.sky.SkyTone;
@@ -24,7 +23,6 @@ public final class SkyEffects {
     static final float CLOUD_FADE = 0.55f;
     private static final SkyDome DOME = new SkyDome();
     private static final SkyLook LOOK = new SkyLook();
-    private static final SkyFriends FRIENDS = new SkyFriends();
     private static final float[] OUT = new float[165888];
     private static volatile float vanillaLight = -1.0f;
 
@@ -76,11 +74,10 @@ public final class SkyEffects {
         ModuleState state = SkyEffects.state();
         if (state == null || SeasonAir.client().hidesSky()) {
             DOME.reset();
-            FRIENDS.reset();
             return 0;
         }
         SkyEffects.read(LOOK, state, SkyEffects.night());
-        SkyEffects.LOOK.figures = FRIENDS.update(state.text("constellations"), SkyEffects.LOOK.friendStars, DOME, wall);
+        SkyEffects.LOOK.figures = null;
         int quads = DOME.build(LOOK, wall, FxScene.lowQuality());
         Glow.translucent(DOME.vertices(), quads, OUT);
         return quads;

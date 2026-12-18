@@ -31,7 +31,6 @@ import net.millida.core.hud.HudSnapshot;
 import net.millida.core.hud.play.GuiZoom;
 import net.millida.core.hud.play.PlayTweaks;
 import net.millida.core.hud.visual.pose.BodyView;
-import net.millida.core.party.PartyFollow;
 import net.millida.mod.hud.HudClientTweaks;
 import net.millida.mod.hud.HudConnect;
 import net.millida.mod.hud.HudLeaveGuard;
@@ -59,6 +58,7 @@ import net.minecraft.class_642;
 import net.minecraft.class_746;
 
 public final class HudAssist {
+    private static String address;
     static final int HOTBAR_FIRST_SLOT = 36;
     static final int HOTBAR = 9;
     static final long SETTLED_MILLIS = 10000L;
@@ -184,7 +184,6 @@ public final class HudAssist {
 
     private static void follow(class_310 client) {
         class_642 server;
-        String address = PartyFollow.client().takeConnect();
         if (address == null) {
             return;
         }

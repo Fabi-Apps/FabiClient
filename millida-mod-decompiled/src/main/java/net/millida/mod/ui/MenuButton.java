@@ -23,9 +23,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.millida.core.hud.view.PartyPause;
 import net.millida.mod.Millida;
-import net.millida.mod.ui.HostHint;
 import net.millida.mod.ui.HudScreen;
 import net.millida.mod.ui.MenuPanel;
 import net.millida.mod.ui.MenuStyleDraw;
@@ -89,7 +87,6 @@ public final class MenuButton {
             class_339 widget = (class_339)child;
             taken.add(new int[]{widget.method_46426(), widget.method_46427(), widget.method_25368(), widget.method_25364()});
         }
-        PartyPause.draw(PAINT.bind(graphics, class_310.method_1551().field_1772), screen.field_22789, screen.field_22790, taken, mouseX, mouseY);
         PAINT.flush();
     }
 

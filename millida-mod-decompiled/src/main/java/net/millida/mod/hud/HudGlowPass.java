@@ -90,7 +90,8 @@ public final class HudGlowPass {
             return;
         }
         class_1657 player = (class_1657)entity;
-        if (BodyGlowLook.wanted(player == client.field_1724, HudVersion.thirdPerson(client = class_310.method_1551()), player.method_5820())) {
+        client = class_310.method_1551();
+        if (BodyGlowLook.wanted(player == client.field_1724, HudVersion.thirdPerson(client), player.method_5820())) {
             state.field_61821 = 0x1FFFFFF;
             marked = true;
         }

@@ -11,7 +11,6 @@ import net.millida.core.cosmetics.CosmeticItem;
 import net.millida.core.cosmetics.CosmeticSlot;
 import net.millida.core.cosmetics.CosmeticVisibility;
 import net.millida.core.cosmetics.Wardrobe;
-import net.millida.core.duo.DuoEmotes;
 
 public final class PhotoPoses {
     private static volatile Player player;
@@ -41,7 +40,7 @@ public final class PhotoPoses {
             return out;
         }
         for (CosmeticItem item : source.catalog().inSlot(CosmeticSlot.EMOTE)) {
-            if (DuoEmotes.isDuo(item.id()) || dresser.locked(item)) continue;
+            if (dresser.locked(item)) continue;
             out.add(item);
         }
         return out;

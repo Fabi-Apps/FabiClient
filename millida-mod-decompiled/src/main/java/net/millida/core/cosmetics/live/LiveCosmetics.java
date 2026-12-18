@@ -23,7 +23,6 @@ import net.millida.core.hud.fight.HitFeed;
 import net.millida.core.hud.visual.CapeCloth;
 import net.millida.core.model.MeshPose;
 import net.millida.core.model.PlayerAnchor;
-import net.millida.core.telemetry.ModTelemetry;
 
 public final class LiveCosmetics {
     public static final String PET_NEAR = "near";
@@ -101,7 +100,6 @@ public final class LiveCosmetics {
         }
         catch (RuntimeException failure) {
             broken = true;
-            ModTelemetry.error("render", failure);
         }
     }
 

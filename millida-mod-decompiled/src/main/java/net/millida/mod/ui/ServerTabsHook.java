@@ -33,14 +33,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
-import net.millida.core.friends.FriendsFeed;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.ui.FeaturedEvents;
 import net.millida.core.ui.ServerTabs;
 import net.millida.core.ui.ServerTabsLayout;
 import net.millida.mod.compat.Compat;
 import net.millida.mod.ui.GuiBlit;
-import net.millida.mod.ui.HostingScreens;
 import net.minecraft.class_11908;
 import net.minecraft.class_11909;
 import net.minecraft.class_124;
@@ -77,7 +75,6 @@ public final class ServerTabsHook {
     }
 
     public static void add(class_437 screen, Iterable<?> listeners, Consumer<class_339> add) {
-        HostingScreens.register();
         try {
             if (!(screen instanceof class_500)) {
                 return;
@@ -107,10 +104,6 @@ public final class ServerTabsHook {
         }
     }
 
-    private static FriendsFeed feed() {
-        HudHooks.Sources sources = HudHooks.sources();
-        return sources == null ? null : sources.friends();
-    }
 
     private static final class Keeper
     extends class_339 {
@@ -143,7 +136,7 @@ public final class ServerTabsHook {
             this.list = list;
             this.field_22763 = false;
             Integer was = TAB.get(screen);
-            this.tab = was == null ? 0 : was;
+            this.tab = was == null || was >= ServerTabs.TABS ? 0 : was;
             for (i = 0; i < this.icons.length; ++i) {
                 this.icons[i] = Compat.id("millida", ServerTabs.TAB_ICONS[i]);
             }
@@ -151,14 +144,9 @@ public final class ServerTabsHook {
                 int target = i;
                 this.tabs[i] = class_4185.method_46430((class_2561)class_2561.method_43471((String)ServerTabs.TAB_KEYS[i]), pressed -> this.choose(target)).method_46434(0, 0, 80, 20).method_46431();
             }
-            this.ownServer = class_4185.method_46430((class_2561)class_2561.method_43471((String)"millida.servers.own_server"), pressed -> HostingScreens.open((class_437)screen)).method_46434(0, 0, 74, 20).method_46431();
+            this.ownServer = class_4185.method_46430((class_2561)class_2561.method_43471((String)"millida.servers.mine"), pressed -> this.choose(3)).method_46434(0, 0, 80, 20).method_46431();
             this.ownServer.field_22764 = false;
             this.findButtons(listeners);
-            FriendsFeed feed = ServerTabsHook.feed();
-            if (feed != null && feed.signedIn()) {
-                feed.refresh();
-            }
-            ServerTabs.refresh(System.currentTimeMillis(), feed);
             FeaturedEvents.client().opened();
         }
 
@@ -242,12 +230,10 @@ public final class ServerTabsHook {
                 this.choose(0);
                 return;
             }
-            List<ServerTabs.Server> friends = ServerTabs.friendServers(ServerTabsHook.feed());
-            int playing = ServerTabs.friendsPlaying(friends);
             class_2561[] labels = new class_2561[this.tabs.length];
             int[] widths = new int[this.tabs.length];
             for (int i = 0; i < this.tabs.length; ++i) {
-                labels[i] = i == 2 && playing > 0 ? class_2561.method_43469((String)"millida.servers.friends_count", (Object[])new Object[]{playing}) : class_2561.method_43471((String)ServerTabs.TAB_KEYS[i]);
+                labels[i] = class_2561.method_43471((String)ServerTabs.TAB_KEYS[i]);
                 widths[i] = on[i] ? font.method_27525((class_5348)labels[i]) : -1;
             }
             int n = this.screen.field_22789;
@@ -292,7 +278,6 @@ public final class ServerTabsHook {
             int state;
             boolean refilled;
             long now = System.currentTimeMillis();
-            FriendsFeed feed = ServerTabsHook.feed();
             if (this.tab == 3) {
                 if (this.ours != null) {
                     this.drop();
@@ -305,13 +290,11 @@ public final class ServerTabsHook {
                 return;
             }
             this.checked = now;
-            ServerTabs.refresh(now, feed);
-            int n = state = feed == null ? 0 : ServerTabs.friendsState(feed.signedIn(), feed.loaded(), feed.error());
+            int n = state = 0;
             if (state == 2 && now >= this.retryAt) {
                 this.retryAt = now + 15000L;
-                feed.refresh();
             }
-            List<ServerTabs.Row> rows = ServerTabs.rows(this.tab, ServerTabs.featured(), ServerTabs.friendServers(feed), state);
+            List<ServerTabs.Row> rows = ServerTabs.rows(this.tab, ServerTabs.featured(), java.util.Collections.emptyList(), state);
             class_641 servers = this.screen.method_2529();
             String signature = this.signature(rows, servers);
             if (!refilled && signature.equals(this.shown)) {

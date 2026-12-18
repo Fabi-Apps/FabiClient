@@ -93,9 +93,6 @@ public final class SlotNames {
             case PET: {
                 return "\u041f\u0438\u0442\u043e\u043c\u0435\u0446";
             }
-            case SPRAY: {
-                return "\u0421\u043f\u0440\u0435\u0439";
-            }
         }
         return slot.key();
     }

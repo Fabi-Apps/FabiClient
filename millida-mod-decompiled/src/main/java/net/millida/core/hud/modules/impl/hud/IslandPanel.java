@@ -18,8 +18,6 @@ import net.millida.core.hud.media.MediaState;
 import net.millida.core.hud.modules.impl.Plates;
 import net.millida.core.hud.modules.impl.hud.Island;
 import net.millida.core.i18n.Lang;
-import net.millida.core.party.PartyCodec;
-import net.millida.core.party.PartyFeed;
 import net.millida.core.voice.VoiceHooks;
 
 final class IslandPanel {
@@ -89,9 +87,6 @@ final class IslandPanel {
         if (((Boolean)this.island.tabNotices.get(context)).booleanValue()) {
             out.add(Tab.NOTICES);
         }
-        if (((Boolean)this.island.tabParty.get(context)).booleanValue() && Island.partyFeed() != null) {
-            out.add(Tab.PARTY);
-        }
         if (((Boolean)this.island.tabEvents.get(context)).booleanValue() && !ServerEvents.list().isEmpty()) {
             out.add(Tab.EVENTS);
         }
@@ -140,7 +135,7 @@ final class IslandPanel {
     }
 
     private int badge(Tab tab) {
-        return tab == Tab.NOTICES ? this.island.pendingInvites().size() : 0;
+        return 0;
     }
 
     private static float badgeWidth(HudContext context, int count) {
@@ -182,7 +177,6 @@ final class IslandPanel {
                 break;
             }
             case 2: {
-                this.party(context, width);
                 break;
             }
             case 3: {
@@ -371,32 +365,14 @@ final class IslandPanel {
     }
 
     private void notices(HudContext context, int width) {
-        List<PartyCodec.Invite> invites = this.island.pendingInvites();
         List<HudFeed.Notice> history = context.hud.feed().history();
-        if (invites.isEmpty() && history.isEmpty()) {
+        if (history.isEmpty()) {
             this.centred(context, width, Lang.tr("hud.island.no_notices"), 94.0f);
             return;
         }
         float y = 26.0f;
         int row = 0;
         float textX = 34.0f;
-        for (PartyCodec.Invite each : invites) {
-            if (row >= 5) {
-                return;
-            }
-            this.rowBack(context, width, y);
-            this.island.head(context, Island.nick(each), 12.0f, y + 3.0f, 16.0f);
-            String decline = Lang.tr("hud.island.decline");
-            String accept = Lang.tr("hud.island.accept");
-            float chipY = y + 4.5f;
-            float declineX = (float)width - 8.0f - 4.0f - this.island.chipWidth(context, decline);
-            float acceptX = declineX - 4.0f - this.island.chipWidth(context, accept);
-            this.island.chip(context, accept, acceptX, chipY, true, (px, py) -> this.island.answer(each, true));
-            this.island.chip(context, decline, declineX, chipY, false, (px, py) -> this.island.answer(each, false));
-            this.rowText(context, Island.nick(each), Lang.tr("hud.island.invite_sub"), textX, y, acceptX - textX - 6.0f);
-            y += 25.0f;
-            ++row;
-        }
         for (HudFeed.Notice notice : history) {
             if (row >= 5) {
                 return;
@@ -426,64 +402,6 @@ final class IslandPanel {
         return Lang.tr("hud.island.ago_hours", minutes / 60L);
     }
 
-    private void party(HudContext context, int width) {
-        PartyFeed feed = Island.partyFeed();
-        if (feed == null) {
-            return;
-        }
-        PartyCodec.Party party = feed.party();
-        if (party == null) {
-            float y = 84.0f;
-            this.centred(context, width, Lang.tr("hud.island.no_party"), y);
-            String create = Lang.tr("hud.island.party_create");
-            this.island.chip(context, create, ((float)width - this.island.chipWidth(context, create)) / 2.0f, y + 14.0f, true, (px, py) -> feed.create(null, Island.failures()));
-            return;
-        }
-        String me = feed.me();
-        List<String> speakers = VoiceHooks.partySpeakers();
-        float y = 26.0f;
-        int row = 0;
-        float micX = (float)width - 8.0f - 4.0f - 14.0f;
-        float barX = micX - 6.0f - 40.0f;
-        float textX = 34.0f;
-        for (PartyCodec.Member member : party.members) {
-            boolean speaking;
-            float maxHealth;
-            float health;
-            String detail;
-            PartyCodec.Share share;
-            if (row >= 5) break;
-            boolean self = member.userId.equals(me);
-            this.rowBack(context, width, y);
-            this.island.head(context, member.nickname, 12.0f, y + 3.0f, 16.0f);
-            String name = Plates.fit(context, member.nickname, 7.0f, true, barX - textX - 18.0f);
-            this.island.label(context, name, textX, y + 4.0f, 7.0f, true, context.style.textColor);
-            if (member.leader) {
-                this.island.icon(context, 57814, textX + Plates.labelWidth(context, name, 7.0f, true) + 3.0f, y + 4.5f, 7.0f, context.theme.accentColor() | 0xFF000000);
-            }
-            PartyCodec.Share share2 = share = self ? null : feed.share(member.userId);
-            detail = self ? Lang.tr("hud.island.you") : share != null && share.server != null ? share.server : "";
-            if (!detail.isEmpty()) {
-                this.island.label(context, Plates.fit(context, detail, 6.5f, false, barX - textX - 6.0f), textX, y + 13.0f, 6.5f, false, Plates.muted(context));
-            }
-            health = self ? context.game.health : share != null ? share.health : -1.0f;
-            maxHealth = self ? context.game.maxHealth : share != null ? share.maxHealth : -1.0f;
-            if (health >= 0.0f && maxHealth > 0.0f) {
-                this.health(context, barX, y + 9.5f, health / maxHealth);
-            }
-            boolean bl = speaking = self ? VoiceHooks.isTalking() : IslandPanel.contains(speakers, member.nickname);
-            if (speaking) {
-                this.island.bars(context, micX, y + 11.0f, 8.0f);
-            } else {
-                boolean muted = self && VoiceHooks.isMicMuted();
-                this.island.icon(context, 57628, micX + 3.0f, y + 7.0f, 8.0f, muted ? Plates.alpha(context.theme.mutedColor(), 0.35f) : Plates.muted(context));
-            }
-            y += 25.0f;
-            ++row;
-        }
-        String leave = Lang.tr("hud.island.party_leave");
-        this.island.chip(context, leave, (float)width - 8.0f - this.island.chipWidth(context, leave), 157.0f, false, (px, py) -> feed.leave(Island.failures()));
-    }
 
     private void health(HudContext context, float x, float y, float fraction) {
         float f = Island.clamp(fraction);

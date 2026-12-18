@@ -12,7 +12,6 @@ import net.millida.core.hud.HudOption;
 import net.millida.core.hud.HudSettings;
 import net.millida.core.hud.ModuleState;
 import net.millida.core.hud.ModuleText;
-import net.millida.core.hud.cloud.CloudConfigs;
 import net.millida.core.hud.gfx.Gfx;
 import net.millida.core.hud.gfx.PlusMark;
 import net.millida.core.hud.gfx.Px;
@@ -45,7 +44,6 @@ extends MenuPage {
     static final float ROW_GAP = 16.0f;
     static final float CONFIG_ROW = 68.0f;
     private boolean capturingKey;
-    private boolean cloudAsked;
     private final KeyMap keyMap = new KeyMap();
     private final ScrollPane lookPane = this.pane();
     private final ScrollPane menuPane = this.pane();
@@ -135,11 +133,6 @@ extends MenuPage {
 
     private void profiles(HudCanvas canvas, Theme theme, MenuLook look, int x, int top, int width, int bottom, int mouseX, int mouseY, long now) {
         final HudSettings settings = this.hud.settings();
-        final CloudConfigs clouds = HudMenu.clouds();
-        if (!(clouds == null || clouds.known() || clouds.busy() || this.cloudAsked)) {
-            this.cloudAsked = true;
-            clouds.refresh(this.report(null));
-        }
         if (this.renaming != null) {
             this.hits.add(-100000, -100000, 200000, 200000, new Runnable(){
 
@@ -211,17 +204,6 @@ extends MenuPage {
                 SettingsPage.this.startRename(active);
             }
         });
-        if (clouds != null) {
-            this.heroButton(canvas, look, bx - look.u(8.0f), by, bh, Lang.tr("menu.profiles.to_cloud"), "upload", MenuLook.Kind.DARK, "pf:up", mx, my, now, new Runnable(){
-
-                @Override
-                public void run() {
-                    if (!clouds.busy()) {
-                        clouds.upload(SettingsPage.this.report(Lang.tr("menu.configs.saved")));
-                    }
-                }
-            });
-        }
         look.caption(canvas, Lang.tr("menu.profiles.all"), x, y += heroH + look.u(20.0f));
         y += look.u(26.0f);
         List<String> names = settings.profileNames();
@@ -235,7 +217,6 @@ extends MenuPage {
             this.profileCard(canvas, look, settings, names.get(i), names.size() > 1, cx, cy, cardW, cardH, mx, my, now);
         }
         y += (float)((names.size() + columns - 1) / columns) * (cardH + gap) + look.u(14.0f);
-        y = this.cloudRows(canvas, look, clouds, x, y, (float)width - look.u(10.0f), mx, my, now) + look.u(10.0f);
         canvas.unclip();
         int content = Math.round(y + (float)this.scroll - (float)top);
         this.scrollMax = Math.max(0, content - (bottom - top));
@@ -996,63 +977,6 @@ extends MenuPage {
         return y + rowH;
     }
 
-    private float cloudRows(HudCanvas canvas, MenuLook look, final CloudConfigs clouds, float x, float y, float width, int mouseX, int mouseY, long now) {
-        look.caption(canvas, Lang.tr("menu.configs.cloud_title"), x, y);
-        y += look.u(15.0f) + look.u(8.0f);
-        String note = null;
-        if (clouds == null) {
-            String label = Lang.tr("hub.signin");
-            float bh = look.u(38.0f);
-            float bw = Type.width(canvas, label, Type.Face.BOLD, look.u(13.0f)) + look.u(40.0f);
-            boolean over = Hits.over(mouseX, mouseY, Math.round(x), Math.round(y), Math.round(bw), Math.round(bh));
-            look.button(canvas, x, y, bw, bh, label, MenuLook.Kind.GREEN, this.menu.hover("cfg:signin", over, now), false, look.u(13.0f));
-            this.hits.add(Math.round(x), Math.round(y), Math.round(bw), Math.round(bh), HubFrame.SIGN_IN);
-            return y + bh + look.u(8.0f);
-        }
-        if (!clouds.known()) {
-            note = clouds.busy() ? Lang.tr("menu.configs.cloud_loading") : Lang.tr("menu.configs.cloud_not_loaded");
-        } else if (clouds.names().isEmpty()) {
-            note = Lang.tr("menu.configs.cloud_empty_hint");
-        }
-        if (note != null) {
-            float size = look.u(12.0f);
-            List<String> lines = HudMenu.wrapFace(canvas, note, width, size, Type.Face.REGULAR);
-            for (String line : lines) {
-                Type.draw(canvas, line, x, y, Type.Face.REGULAR, size, -1930563602);
-                y += look.u(16.8f);
-            }
-            return y;
-        }
-        List<String> names = clouds.names();
-        float rowH = look.u(68.0f);
-        for (int i = 0; i < names.size(); ++i) {
-            final String name = names.get(i);
-            float by = y + look.u(15.0f);
-            float bw = look.u(48.0f);
-            float bh = look.u(38.0f);
-            float trashX = x + width - bw;
-            this.iconAction(canvas, look, trashX, by, bw, bh, "trash", "cfg:cdel:" + name, mouseX, mouseY, now, new Runnable(){
-
-                @Override
-                public void run() {
-                    clouds.remove(name, SettingsPage.this.report(Lang.tr("menu.configs.removed")));
-                }
-            });
-            float left = this.rowButton(canvas, look, Lang.tr("menu.configs.enable"), trashX - look.u(8.0f), by, bh, "cfg:capply:" + name, mouseX, mouseY, now, new Runnable(){
-
-                @Override
-                public void run() {
-                    clouds.apply(name, SettingsPage.this.report(Lang.tr("menu.configs.applied")));
-                }
-            });
-            Type.draw(canvas, HudMenu.fitBold(canvas, HudSettings.shown(name), left - x - look.u(12.0f), look.u(15.0f)), x, y + (rowH - look.u(15.0f) * 1.2f) / 2.0f, Type.Face.BOLD, look.u(15.0f), -1183762);
-            if (i < names.size() - 1) {
-                Gfx.rect(canvas, x, y + rowH - look.u(1.0f), width, look.u(1.0f), 0xFFFFFFF);
-            }
-            y += rowH;
-        }
-        return y;
-    }
 
     private float rowButton(HudCanvas canvas, MenuLook look, String text, float right, float y, float h, String key, int mouseX, int mouseY, long now, Runnable action) {
         float size = look.u(12.0f);
@@ -1082,22 +1006,10 @@ extends MenuPage {
         return Lang.tr(ones == 1 ? "menu.configs.modules_one" : "menu.configs.modules_few", count);
     }
 
-    private CloudConfigs.Done report(final String success) {
-        return new CloudConfigs.Done(){
-
-            @Override
-            public void done(String error) {
-                if (error != null || success != null) {
-                    SettingsPage.this.say(error != null ? error : success, System.currentTimeMillis());
-                }
-            }
-        };
-    }
 
     @Override
     void entered() {
         super.entered();
-        this.cloudAsked = false;
     }
 
     @Override

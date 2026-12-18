@@ -5,7 +5,6 @@ package net.millida.core.cosmetics;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.millida.core.duo.DuoEmotes;
 
 public final class EmoteWheelSlots {
     public static final int PLACES = 8;
@@ -16,7 +15,7 @@ public final class EmoteWheelSlots {
     public static List<String> normalise(List<String> codes) {
         ArrayList<String> out = new ArrayList<String>(codes == null ? new ArrayList() : codes);
         for (int at = 0; at < out.size(); ++at) {
-            if (out.get(at) != null && !DuoEmotes.isDuo((String)out.get(at))) continue;
+            if (out.get(at) != null) continue;
             out.set(at, "");
         }
         while (out.size() < 8) {
@@ -68,7 +67,7 @@ public final class EmoteWheelSlots {
     }
 
     public static boolean fits(String code) {
-        return code != null && !code.trim().isEmpty() && !DuoEmotes.isDuo(code);
+        return code != null && !code.trim().isEmpty();
     }
 
     public static int placeOf(List<String> codes, String code) {

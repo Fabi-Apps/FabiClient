@@ -17,7 +17,6 @@ import net.millida.core.animation.ForeignAnimations;
 import net.millida.core.cosmetics.CosmeticCatalog;
 import net.millida.core.cosmetics.CosmeticItem;
 import net.millida.core.cosmetics.Wardrobe;
-import net.millida.core.duo.DuoHooks;
 import net.millida.core.platform.ClientBridge;
 import net.millida.core.platform.Platform;
 import net.millida.core.selftest.SelfTest;
@@ -128,7 +127,6 @@ public final class Millida {
         if (runtime != null) {
             runtime.tick();
             Millida.startPendingEmote();
-            DuoHooks.tick();
             CombatGlue.tick();
             if (SelfTest.active()) {
                 runtime.selfTest(GameDriver.get());
@@ -145,7 +143,6 @@ public final class Millida {
     public static void leftServer() {
         if (runtime != null) {
             runtime.leftServer();
-            DuoHooks.reset();
         }
     }
 

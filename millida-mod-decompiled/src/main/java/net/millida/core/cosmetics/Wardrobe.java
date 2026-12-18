@@ -19,7 +19,6 @@ import net.millida.core.cosmetics.CosmeticSlot;
 import net.millida.core.cosmetics.EffectLoadout;
 import net.millida.core.cosmetics.EquippedCosmetic;
 import net.millida.core.cosmetics.PlusStatus;
-import net.millida.core.duo.DuoEmotes;
 import net.millida.core.json.Json;
 import net.millida.core.wardrobe.OutfitSwitch;
 import net.millida.core.wardrobe.Outfits;
@@ -97,7 +96,7 @@ public final class Wardrobe {
         String code;
         EquippedCosmetic emote = this.worn.get((Object)CosmeticSlot.EMOTE);
         String string = code = emote == null ? null : emote.itemId();
-        if (code == null || code.equals(this.core.settings().adoptedEmote()) || DuoEmotes.isDuo(code)) {
+        if (code == null || code.equals(this.core.settings().adoptedEmote())) {
             return null;
         }
         CosmeticItem item = this.core.catalog().byId(code);
@@ -191,9 +190,6 @@ public final class Wardrobe {
 
     public void toggle(CosmeticItem item) {
         if (item == null || this.owner == null || this.locked(item) || !this.ready()) {
-            return;
-        }
-        if (item.slot() == CosmeticSlot.EMOTE && DuoEmotes.isDuo(item.id())) {
             return;
         }
         if (item.slot() == CosmeticSlot.EMOTE) {

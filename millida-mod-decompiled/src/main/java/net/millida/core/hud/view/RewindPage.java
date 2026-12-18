@@ -42,7 +42,6 @@ import net.millida.core.i18n.Lang;
 import net.millida.core.packs.PackCatalog;
 import net.millida.core.rewind.ClipEdit;
 import net.millida.core.rewind.ClipRecorder;
-import net.millida.core.rewind.MomentPublisher;
 import net.millida.core.rewind.MontageInbox;
 import net.millida.core.rewind.Mov;
 import net.millida.core.rewind.Project;
@@ -926,18 +925,7 @@ extends MenuPage {
     }
 
     private void publishMoment(File file, Rewind.Clip clip, int from, int to, float pace, long millis) {
-        if (file == null || !MomentPublisher.ready()) {
-            return;
-        }
-        String server = HudHooks.sources() == null ? null : HudHooks.sources().serverAddress();
-        this.say(Lang.tr("moment.publishing"), System.currentTimeMillis());
-        MomentPublisher.publish(file, from, to, pace, (int)Math.max(1L, (millis + 999L) / 1000L), MomentPublisher.modeOf(server), MomentPublisher.kindOf(clip == null ? file.getName() : clip.name), new MomentPublisher.Done(){
-
-            @Override
-            public void done(MomentPublisher.Result result) {
-                RewindPage.this.say(Lang.tr("moment.result." + result.name().toLowerCase(Locale.ROOT)), System.currentTimeMillis());
-            }
-        });
+        // compartir momentos en línea era parte del servicio social: eliminado
     }
 
     private void open(Item item) {

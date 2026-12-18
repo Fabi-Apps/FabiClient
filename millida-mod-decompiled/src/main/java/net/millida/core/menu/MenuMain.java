@@ -13,7 +13,6 @@ import net.millida.core.menu.MenuFeeds;
 import net.millida.core.menu.MenuHost;
 import net.millida.core.menu.MenuLang;
 import net.millida.core.menu.MenuPrefs;
-import net.millida.core.menu.RoomInvites;
 
 public final class MenuMain {
     private static Mod mod;
@@ -63,7 +62,6 @@ public final class MenuMain {
         if (app == null) {
             MenuFeeds feeds = new MenuFeeds(MenuMain.api());
             app = new MenuApp(host, feeds, MenuMain.prefs());
-            RoomInvites.bind(feeds, host);
         }
         return app;
     }

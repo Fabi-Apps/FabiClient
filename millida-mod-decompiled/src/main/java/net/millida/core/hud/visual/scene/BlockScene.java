@@ -118,7 +118,7 @@ public final class BlockScene {
     }
 
     public int swayKey(int index, int x, int y, int z) {
-        int stack;
+        int stack = 0;
         int amount = Math.round(Math.max(0.0f, Math.min(1.0f, this.sways[index])) * 100.0f);
         if (amount == 0) {
             return 0;

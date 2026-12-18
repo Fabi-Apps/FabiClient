@@ -28,7 +28,6 @@ import net.millida.core.model.MeshPose;
 import net.millida.core.model.PlayerAnchor;
 import net.millida.core.model.SkinShell;
 import net.millida.core.skin.SkinPart;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.compat.Compat;
 import net.millida.mod.hud.HudBaby;
 import net.millida.mod.hud.HudBodyView;
@@ -103,7 +102,6 @@ public final class HudSkinLayers {
             queue.method_73483(matrices, class_12249.method_76000((class_2960)texture), (at, consumer) -> Compat.drawMesh(vertices, quads, at, consumer, light, overlay));
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
     }
 

@@ -13,20 +13,14 @@ import java.util.concurrent.Executor;
 import net.millida.core.MillidaCore;
 import net.millida.core.MillidaSettings;
 import net.millida.core.SettingsFile;
-import net.millida.core.friends.FriendsFeed;
-import net.millida.core.hosting.HostingPanel;
 import net.millida.core.http.HttpTransport;
 import net.millida.core.hud.Hud;
 import net.millida.core.hud.HudHooks;
-import net.millida.core.hud.cloud.CloudConfigs;
 import net.millida.core.i18n.Lang;
-import net.millida.core.identity.PlayedProfileReporter;
 import net.millida.core.identity.SessionProof;
 import net.millida.core.integrity.ForeignPatches;
 import net.millida.core.milli.MilliApi;
 import net.millida.core.milli.MilliHooks;
-import net.millida.core.party.PartyDemo;
-import net.millida.core.party.PartyFeed;
 import net.millida.core.platform.ClientBridge;
 import net.millida.core.platform.Platform;
 import net.millida.core.selftest.SelfTest;
@@ -34,16 +28,12 @@ import net.millida.core.selftest.SelfTestDriver;
 import net.millida.core.selftest.SelfTestRun;
 import net.millida.core.skin.PlayerIdentity;
 import net.millida.core.skin.SkinResolver;
-import net.millida.core.telemetry.BridgeInfo;
-import net.millida.core.telemetry.LoaderInfo;
-import net.millida.core.telemetry.ModTelemetry;
-import net.millida.core.telemetry.TelemetrySender;
+import net.millida.core.platform.LoaderInfo;
 import net.millida.core.ui.FeaturedEvents;
 import net.millida.core.voice.VoiceHooks;
 import net.millida.core.voice.VoiceWorld;
 import net.millida.core.waypoints.Waypoint;
 import net.millida.core.waypoints.WaypointHooks;
-import net.millida.core.web.WebHandoff;
 
 public final class MillidaRuntime {
     public static final String MOD_ID = "millida";
@@ -51,7 +41,6 @@ public final class MillidaRuntime {
     private final MillidaSettings settings;
     private final MillidaCore core;
     private final ClientBridge bridge;
-    private final TelemetrySender telemetry;
     private SelfTestRun selfTest;
 
     public MillidaRuntime(final Platform platform, final MillidaSettings settings, final ClientBridge bridge) {
@@ -61,11 +50,8 @@ public final class MillidaRuntime {
         List<String> foreign = ForeignPatches.settle();
         if (!foreign.isEmpty()) {
             platform.logger().warn("Millida: cosmetics and PLUS are off for this session, another mod patches " + String.join((CharSequence)", ", foreign));
-            ModTelemetry.fact("foreign_patch", String.join((CharSequence)",", foreign));
         }
         this.core = new MillidaCore(platform, settings);
-        this.telemetry = new TelemetrySender(platform, settings);
-        BridgeInfo.reportFacts();
         Lang.source(new Lang.Source(){
 
             @Override
@@ -99,20 +85,6 @@ public final class MillidaRuntime {
             });
         }
         final HttpTransport handoffTransport = started.transport();
-        WebHandoff.use(new WebHandoff.Issuer(){
-
-            @Override
-            public String issue() {
-                HttpTransport.Reply reply = handoffTransport.postJsonReply(settings.apiRoot() + "/auth/web-handoff", "{}", true);
-                return reply.success() ? reply.body() : null;
-            }
-        }, new Executor(){
-
-            @Override
-            public void execute(Runnable task) {
-                platform.scheduler().runOffThread(task);
-            }
-        }, platform.modVersion());
         Path configFolder = platform.configFile() == null ? null : platform.configFile().getParent();
         final HttpTransport milliTransport = new HttpTransport(handoffTransport.guard(), "MillidaMod/" + platform.modVersion() + " (" + platform.loaderName() + "; MC " + platform.gameVersion() + ")", 45000, 1);
         milliTransport.tokens(new HttpTransport.Tokens(){
@@ -142,21 +114,8 @@ public final class MillidaRuntime {
         }, platform.logger(), platform.gameVersion(), platform.loaderName(), platform.modVersion(), configFolder == null ? null : configFolder.getParent());
         HudHooks.sources(new HudHooks.Sources(){
 
-            @Override
-            public FriendsFeed friends() {
-                return started.friends();
-            }
 
-            @Override
-            public CloudConfigs clouds() {
-                return started.cloudConfigs();
-            }
 
-            @Override
-            public PartyFeed party() {
-                PartyFeed demo = PartyDemo.feed();
-                return demo != null ? demo : started.party();
-            }
 
             @Override
             public String serverAddress() {
@@ -168,10 +127,6 @@ public final class MillidaRuntime {
                 return platform.gameVersion();
             }
 
-            @Override
-            public HostingPanel hosting() {
-                return started.hosting();
-            }
 
             @Override
             public String loaderName() {
@@ -211,13 +166,6 @@ public final class MillidaRuntime {
                 started.walletWanted();
             }
         });
-        WaypointHooks.layer(new WaypointHooks.Layer(){
-
-            @Override
-            public List<Waypoint> marks(String scope) {
-                return started.party().layer(scope);
-            }
-        });
         WaypointHooks.start(platform.configFile().getParent(), new Executor(){
 
             @Override
@@ -225,18 +173,6 @@ public final class MillidaRuntime {
                 platform.scheduler().runOffThread(task);
             }
         });
-        this.telemetry.closeOnShutdown();
-        if (SelfTest.active()) {
-            final TelemetrySender sender = this.telemetry;
-            SelfTest.beforeQuit(new Runnable(){
-
-                @Override
-                public void run() {
-                    sender.close();
-                }
-            });
-        }
-        final PlayedProfileReporter played = this.core.playedProfiles();
         final SessionProof proof = this.core.sessionProof();
         VoiceHooks.onJoined(new VoiceHooks.Joined(){
 
@@ -244,13 +180,6 @@ public final class MillidaRuntime {
             public void joined(final VoiceWorld world) {
                 proof.connected(world.serverAddress() + "|" + world.localPlayerUuid());
                 FeaturedEvents.client().connected(world.serverAddress(), System.currentTimeMillis());
-                played.joined(world.localPlayerUuid(), world.localPlayerName(), new SessionProof.Session(){
-
-                    @Override
-                    public boolean join(String serverId) {
-                        return world.joinSession(serverId);
-                    }
-                });
             }
         });
         this.core.skins().onResolved(new SkinResolver.Listener(){
@@ -263,7 +192,7 @@ public final class MillidaRuntime {
     }
 
     public void announce() {
-        this.platform.logger().info("Millida " + this.platform.modVersion() + " on " + this.platform.loaderName() + " for " + this.platform.gameVersion() + ": skins " + (this.settings.skinsEnabled() ? "on" : "off") + ", cosmetics " + (this.settings.cosmeticsEnabled() ? "on" : "off") + ", session stats " + (TelemetrySender.enabled(this.settings) ? "on" : "off"));
+        this.platform.logger().info("Millida " + this.platform.modVersion() + " on " + this.platform.loaderName() + " for " + this.platform.gameVersion() + ": skins " + (this.settings.skinsEnabled() ? "on" : "off") + ", cosmetics " + (this.settings.cosmeticsEnabled() ? "on" : "off"));
     }
 
     public Platform platform() {
@@ -291,7 +220,6 @@ public final class MillidaRuntime {
         }
         HudHooks.featureControlTick(now);
         VoiceHooks.tick();
-        this.telemetry.tick(now);
     }
 
     public void selfTest(SelfTestDriver driver) {
@@ -304,10 +232,8 @@ public final class MillidaRuntime {
             version.put("mc", this.platform.gameVersion());
             version.put("loader", this.platform.loaderName());
             version.put("loaderVersion", LoaderInfo.version(this.platform.loaderName()));
-            version.put("bridge", BridgeInfo.id(this.platform.loaderName(), this.platform.gameVersion()));
             version.put("java", System.getProperty("java.version"));
             version.put("os", LoaderInfo.os());
-            version.put("telemetry", TelemetrySender.enabled(this.settings));
             version.put("apiRoot", this.settings.apiRoot());
             this.selfTest = new SelfTestRun(this.core, driver, version);
         }

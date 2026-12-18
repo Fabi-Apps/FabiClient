@@ -46,7 +46,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import net.millida.core.hosting.HostingPanel;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.menu.MenuApp;
 import net.millida.core.menu.MenuHost;
@@ -55,7 +54,6 @@ import net.millida.core.menu.ServerRow;
 import net.millida.core.platform.LoaderMods;
 import net.millida.mod.Millida;
 import net.millida.mod.ui.GameOptions;
-import net.millida.mod.ui.HostingScreens;
 import net.millida.mod.ui.HudScreen;
 import net.millida.mod.ui.MenuScreen;
 import net.millida.mod.ui.MenuV23;
@@ -163,11 +161,6 @@ implements MenuHost {
         return LoaderMods.ids();
     }
 
-    @Override
-    public HostingPanel hostingPanel() {
-        HudHooks.Sources sources = HudHooks.sources();
-        return sources == null ? null : sources.hosting();
-    }
 
     @Override
     public void openMillida() {
@@ -188,11 +181,7 @@ implements MenuHost {
 
             @Override
             public void run() {
-                if (HostingScreens.available()) {
-                    HostingScreens.open(game.field_1755);
-                } else {
-                    MenuGame.this.openLink("https://millida.net/hosting");
-                }
+                MenuGame.this.openLink("https://millida.net/hosting");
             }
         });
     }
@@ -379,7 +368,7 @@ implements MenuHost {
     @Override
     public int friendsOnline() {
         try {
-            return Millida.started() ? Millida.core().friends().onlineCount() : -1;
+            return -1;
         }
         catch (RuntimeException unavailable) {
             return -1;

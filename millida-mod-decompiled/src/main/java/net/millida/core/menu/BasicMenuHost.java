@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.millida.core.hosting.HostingPanel;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.menu.MenuHost;
 import net.millida.core.menu.MenuLinks;
@@ -101,11 +100,6 @@ implements MenuHost {
         return LoaderMods.ids();
     }
 
-    @Override
-    public HostingPanel hostingPanel() {
-        HudHooks.Sources sources = HudHooks.sources();
-        return sources == null ? null : sources.hosting();
-    }
 
     @Override
     public void openSingleplayer() {

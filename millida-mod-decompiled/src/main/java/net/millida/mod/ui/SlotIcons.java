@@ -71,9 +71,6 @@ final class SlotIcons {
             case PET: {
                 return "paw";
             }
-            case SPRAY: {
-                return "sticker";
-            }
         }
         return "box";
     }

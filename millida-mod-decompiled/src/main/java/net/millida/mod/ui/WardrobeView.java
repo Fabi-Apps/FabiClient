@@ -360,8 +360,9 @@ public final class WardrobeView {
         float cursor = x;
         Iterator<WardrobeSections.Chip> iterator = chips.iterator();
         while (iterator.hasNext() && !(cursor + (w = ui.units(Math.round(look.chipWidth(ui.paint, name = WardrobeView.t("millida.wardrobe.chip." + (chip = iterator.next()).key(), chip.name(), new Object[0]), count = String.valueOf(WardrobeSections.count(this.frameCatalog, chip, this.mineOnly, this::owned))) * (float)ui.paint.guiScale()))) > x + room)) {
+            WardrobeSections.Chip chosen = chip;
             cursor += this.embeddedChip(ui, look, cursor, y, name, count, chip == active, () -> {
-                this.chipBy.put(current.key(), chip.key());
+                this.chipBy.put(current.key(), chosen.key());
                 this.scroll = 0.0f;
             }) + 6.0f;
         }
@@ -601,8 +602,9 @@ public final class WardrobeView {
         float cursor = x;
         for (int i = 0; i < chips.size() && !(cursor + (w = ui.segWidth(name = WardrobeView.t("millida.wardrobe.chip." + (chip = chips.get(i)).key(), chip.name(), new Object[0]), null, count = counts ? chipCounts[i] : null)) > x + room); ++i) {
             ui.seg(cursor, y, name, null, count, chip == active);
+            WardrobeSections.Chip chosen = chip;
             this.hits.add(new Hit(cursor, y, w, 36.0f, () -> {
-                this.chipBy.put(current.key(), chip.key());
+                this.chipBy.put(current.key(), chosen.key());
                 this.scroll = 0.0f;
             }));
             cursor += w + 6.0f;

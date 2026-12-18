@@ -202,6 +202,20 @@ if [ -d "$SCRIPT_DIR/stubs/java" ]; then
   CLASSPATH="$CLASSPATH:$STUBS_CLASSES"
 fi
 
+# --- 6c. Jar original filtrado (clases nunca decompiladas, sin sociales) ------
+# El decompile no incluye todas las clases del mod original (WorldProbe, Sight,
+# VoicePhrases, etc.). Se usan las del jar original, EXCLUYENDO los paquetes
+# sociales (duo/friends/hosting/irc/party/pass/social y UI de salas): el mismo
+# filtro sirve para compilar y para el jar final.
+ORIGIN_JAR="$SCRIPT_DIR/origin/millida-mod-fabric-$MC_VERSION-0.3.35.jar"
+if [ -f "$ORIGIN_JAR" ]; then
+  echo ">> generando jar del original sin clases sociales"
+  python3 "$SCRIPT_DIR/make_social_free_jar.py"
+  CLASSPATH="$CLASSPATH:$SCRIPT_DIR/build/origin-social-free.jar"
+else
+  echo "AVISO: no hay jar original en origin/; solo compilarán las fuentes locales" >&2
+fi
+
 # --- 7. Compilar --------------------------------------------------------------
 CLASSES_DIR="$OUT_DIR/classes"
 rm -rf "$CLASSES_DIR" "$OUT_DIR/jars"
@@ -215,13 +229,19 @@ find "$SRC_DIR/java" -name '*.java' > "$OUT_DIR/sources.txt"
   @$OUT_DIR/sources.txt
 
 # --- 8. Empaquetar -------------------------------------------------------------
-echo ">> copiando recursos y empaquetando jar"
-cp -r "$SRC_DIR/resources/." "$CLASSES_DIR/"
+# Fusiona: clases compiladas (purgadas) + recursos del repo + clases no-sociales
+# del jar original. Las clases compiladas tienen prioridad sobre las del original.
 mkdir -p "$OUT_DIR/jars"
-JAR_NAME="fabiclient-$MC_VERSION-$(python3 -c "
+JAR_NAME="fabiclient-$MC_VERSION-sin-social-$(python3 -c "
 import json
 print(json.load(open('$SRC_DIR/resources/fabric.mod.json'))['version'])
 ").jar"
-"$JAR" --create --file "$OUT_DIR/jars/$JAR_NAME" --manifest /dev/null -C "$CLASSES_DIR" .
+echo ">> empaquetando jar fusionado sin clases sociales"
+if [ -f "$ORIGIN_JAR" ]; then
+  python3 "$SCRIPT_DIR/make_social_free_jar.py" --final "$OUT_DIR/jars/$JAR_NAME"
+else
+  cp -r "$SRC_DIR/resources/." "$CLASSES_DIR/"
+  "$JAR" --create --file "$OUT_DIR/jars/$JAR_NAME" --manifest /dev/null -C "$CLASSES_DIR" .
+fi
 
 echo ">> OK: $OUT_DIR/jars/$JAR_NAME"

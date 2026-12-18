@@ -4,6 +4,7 @@
 package net.millida.core.hud.modules.impl.visuals;
 
 import java.util.HashMap;
+import net.millida.core.social.Sight;
 import java.util.Iterator;
 import java.util.Map;
 import net.millida.core.hud.HudCategory;
@@ -21,7 +22,6 @@ import net.millida.core.hud.setting.IntSetting;
 import net.millida.core.hud.visual.VisualEffects;
 import net.millida.core.hud.visual.scan.WorldProbe;
 import net.millida.core.i18n.Lang;
-import net.millida.core.social.Sight;
 import net.millida.core.waypoints.WaypointCamera;
 import net.millida.core.waypoints.WaypointHooks;
 import net.millida.core.waypoints.WaypointProjection;

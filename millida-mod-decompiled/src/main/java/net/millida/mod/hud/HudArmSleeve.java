@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.Optional;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.visual.hand.HandMotion;
-import net.millida.core.telemetry.ModTelemetry;
 import net.minecraft.class_10186;
 import net.minecraft.class_10192;
 import net.minecraft.class_10201;
@@ -89,7 +88,6 @@ public final class HudArmSleeve {
             }
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
     }
 

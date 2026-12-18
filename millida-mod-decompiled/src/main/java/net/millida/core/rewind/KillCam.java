@@ -91,7 +91,7 @@ public final class KillCam {
     }
 
     public void tick(long now) {
-        long window;
+        long window = KillCam.windowMillis(this.before, this.after, this.first, now, this.recorder.bufferSeconds());
         if (this.due == Long.MIN_VALUE || now < this.due) {
             return;
         }

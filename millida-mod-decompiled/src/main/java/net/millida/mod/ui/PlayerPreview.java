@@ -24,7 +24,6 @@ package net.millida.mod.ui;
 import com.mojang.authlib.GameProfile;
 import java.util.function.Supplier;
 import net.millida.core.hud.HeadFrame;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.core.wardrobe.HeadFollow;
 import net.millida.mod.Millida;
 import net.millida.mod.compat.Compat;
@@ -133,7 +132,6 @@ public final class PlayerPreview {
 
     private static void submit(class_332 graphics, class_10017 state, int left, int top, int right, int bottom, float pitch, float zoom) {
         float scale = Math.min((float)(bottom - top) / 2.6f, (float)(right - left) / 2.2f) * zoom;
-        ModTelemetry.figure("wardrobe_state", 1.875f * scale / (float)Math.max(1, bottom - top), ownScale);
         ownScale = Float.NaN;
         Quaternionf turn = new Quaternionf().rotateZ((float)Math.PI);
         Quaternionf tilt = new Quaternionf().rotateX(pitch * ((float)Math.PI / 180));

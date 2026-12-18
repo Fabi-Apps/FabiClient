@@ -10,8 +10,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.millida.core.friends.FriendsCodec;
-import net.millida.core.friends.FriendsFeed;
 import net.millida.core.hud.Hud;
 import net.millida.core.hud.HudCanvas;
 import net.millida.core.hud.HudModule;
@@ -21,7 +19,6 @@ import net.millida.core.hud.gfx.Px;
 import net.millida.core.hud.gfx.PxArt;
 import net.millida.core.hud.gfx.Type;
 import net.millida.core.hud.theme.Theme;
-import net.millida.core.hud.view.FriendsPage;
 import net.millida.core.hud.view.Hits;
 import net.millida.core.hud.view.HudMenu;
 import net.millida.core.hud.view.MenuLook;
@@ -408,8 +405,7 @@ extends MenuPage {
         boolean edit = mark.id.equals(this.editing);
         float tx = bx + box + look.u(14.0f);
         final String shareText = WaypointShare.text(scope, mark);
-        FriendsFeed friends = HudMenu.feed();
-        boolean sendable = shareText != null && friends != null && friends.signedIn() && !friends.friends().isEmpty();
+        boolean sendable = false;
         float actions = look.u(sendable ? 208.0f : 170.0f);
         if (edit) {
             look.field(canvas, tx, y + look.u(6.0f), Math.min(look.u(300.0f), w - (tx - x) - actions - look.u(20.0f)), look.u(28.0f), this.draft.toString(), mark.name, true, now);
@@ -493,47 +489,8 @@ extends MenuPage {
     }
 
     private void sendToFriend(final String text, int x, int y) {
-        List<FriendsCodec.Friend> targets;
-        final FriendsFeed feed = HudMenu.feed();
-        List<FriendsCodec.Friend> list = targets = feed == null ? Collections.emptyList() : WaypointsPage.shareTargets(feed.friends());
-        if (targets.isEmpty()) {
-            this.menu.say(Lang.tr("menu.waypoints.send_no_friends"), System.currentTimeMillis());
-            return;
-        }
-        ArrayList<String> labels = new ArrayList<String>(targets.size());
-        for (FriendsCodec.Friend friend : targets) {
-            labels.add(FriendsPage.nameOf(friend));
-        }
-        this.menu.menuList(x, y, labels, new HudMenu.Pick(){
-
-            @Override
-            public void pick(int index) {
-                final String name = FriendsPage.nameOf((FriendsCodec.Friend)targets.get(index));
-                feed.send(((FriendsCodec.Friend)targets.get((int)index)).userId, text, new FriendsFeed.Done(){
-
-                    @Override
-                    public void done(String error) {
-                        WaypointsPage.this.menu.say(error != null ? error : Lang.tr("menu.waypoints.sent_to", name), System.currentTimeMillis());
-                    }
-                });
-            }
-        });
     }
 
-    static List<FriendsCodec.Friend> shareTargets(List<FriendsCodec.Friend> all) {
-        ArrayList sorted = new ArrayList(all);
-        Collections.sort(sorted, new Comparator<FriendsCodec.Friend>(){
-
-            @Override
-            public int compare(FriendsCodec.Friend a, FriendsCodec.Friend b) {
-                if (a.online != b.online) {
-                    return a.online ? -1 : 1;
-                }
-                return Long.compare(b.lastMessageAt, a.lastMessageAt);
-            }
-        });
-        return sorted.size() > 8 ? new ArrayList(sorted.subList(0, 8)) : sorted;
-    }
 
     private void action(HudCanvas canvas, MenuLook look, float x, float y, float b, String icon, String key, int mouseX, int mouseY, long now, Runnable run) {
         boolean over = Hits.over(mouseX, mouseY, Math.round(x), Math.round(y), Math.round(b), Math.round(b));

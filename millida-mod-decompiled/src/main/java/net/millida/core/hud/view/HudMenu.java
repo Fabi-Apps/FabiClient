@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import net.millida.core.friends.FriendsFeed;
 import net.millida.core.hud.Clipboard;
 import net.millida.core.hud.EntryList;
 import net.millida.core.hud.GameKeys;
@@ -32,7 +31,6 @@ import net.millida.core.hud.KeyBinding;
 import net.millida.core.hud.ModuleState;
 import net.millida.core.hud.ModuleText;
 import net.millida.core.hud.SdlKeys;
-import net.millida.core.hud.cloud.CloudConfigs;
 import net.millida.core.hud.gfx.Brand;
 import net.millida.core.hud.gfx.Gfx;
 import net.millida.core.hud.gfx.PlusMark;
@@ -44,7 +42,6 @@ import net.millida.core.hud.theme.Theme;
 import net.millida.core.hud.view.CosmeticsPage;
 import net.millida.core.hud.view.DragScroll;
 import net.millida.core.hud.view.EffectCards;
-import net.millida.core.hud.view.FriendsPage;
 import net.millida.core.hud.view.Hits;
 import net.millida.core.hud.view.HudInterface;
 import net.millida.core.hud.view.MenuFigure;
@@ -269,7 +266,6 @@ final class HudMenu {
         this.pageObjects.put(Page.VOICE, new VoicePage(this));
         this.pageObjects.put(Page.WAYPOINTS, new WaypointsPage(this));
         this.pageObjects.put(Page.REWIND, new RewindPage(this));
-        this.pageObjects.put(Page.FRIENDS, new FriendsPage(this));
         this.pageObjects.put(Page.SETTINGS, new SettingsPage(this));
         this.recall();
     }
@@ -445,10 +441,6 @@ final class HudMenu {
         this.searchBar.frame();
         this.screenWidth = width;
         this.screenHeight = height;
-        FriendsFeed feed = HudMenu.feed();
-        if (feed != null) {
-            feed.visible(this.page == Page.FRIENDS);
-        }
         Theme theme = this.hud.theme();
         MenuLook.paint(theme);
         boolean lite = this.lite();
@@ -2507,8 +2499,8 @@ final class HudMenu {
                     int room = Math.max(1, (int)((width - HudMenu.this.look.u(28.0f)) / step) - 1);
                     List<Integer> presets = color.presets;
                     for (int i = 0; i < Math.min(room, presets.size()); ++i) {
-                        int value;
-                        HudMenu.this.swatch(canvas, sx, sy, size, value, (value = presets.get(i).intValue()) == current);
+                        int value = presets.get(i).intValue();
+                        HudMenu.this.swatch(canvas, sx, sy, size, value, value == current);
                         HudMenu.this.hits.add(Math.round(sx), Math.round(sy), Math.round(size), Math.round(size), new Runnable(){
 
                             @Override
@@ -3359,15 +3351,7 @@ final class HudMenu {
         return y + height + 2;
     }
 
-    static FriendsFeed feed() {
-        HudHooks.Sources sources = HudHooks.sources();
-        return sources == null ? null : sources.friends();
-    }
 
-    static CloudConfigs clouds() {
-        HudHooks.Sources sources = HudHooks.sources();
-        return sources == null ? null : sources.clouds();
-    }
 
     void closed() {
         for (MenuPage each : this.pageObjects.values()) {

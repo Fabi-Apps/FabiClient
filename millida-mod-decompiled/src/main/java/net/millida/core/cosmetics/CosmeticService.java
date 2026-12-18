@@ -20,7 +20,6 @@ import net.millida.core.cosmetics.CosmeticSource;
 import net.millida.core.cosmetics.PlayerBadge;
 import net.millida.core.cosmetics.PlayerFlair;
 import net.millida.core.platform.Scheduler;
-import net.millida.core.telemetry.ModTelemetry;
 
 public final class CosmeticService {
     public static final long WATCH_MILLIS = 120000L;
@@ -357,7 +356,6 @@ public final class CosmeticService {
                 answer = source.fetch(new ArrayList<UUID>(missing));
             }
             catch (RuntimeException e) {
-                ModTelemetry.error("network", e);
                 failed[0] = true;
                 continue;
             }

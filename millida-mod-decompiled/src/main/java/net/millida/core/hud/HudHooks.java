@@ -8,19 +8,15 @@ import java.util.concurrent.Callable;
 import java.util.function.IntSupplier;
 import net.millida.core.MillidaSettings;
 import net.millida.core.combat.CombatFeed;
-import net.millida.core.friends.FriendsFeed;
-import net.millida.core.hosting.HostingPanel;
 import net.millida.core.hud.FeatureControl;
 import net.millida.core.hud.Hud;
 import net.millida.core.hud.HudModule;
 import net.millida.core.hud.HudRegistry;
 import net.millida.core.hud.ModuleState;
 import net.millida.core.hud.ServerPolicy;
-import net.millida.core.hud.cloud.CloudConfigs;
 import net.millida.core.hud.visual.scene.WorldMemory;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
-import net.millida.core.party.PartyFeed;
 import net.millida.core.platform.ModLogger;
 import net.millida.core.zoom.Zoom;
 
@@ -244,17 +240,9 @@ public final class HudHooks {
     }
 
     public static interface Sources {
-        public FriendsFeed friends();
 
-        public CloudConfigs clouds();
 
-        default public PartyFeed party() {
-            return null;
-        }
 
-        default public HostingPanel hosting() {
-            return null;
-        }
 
         default public String loaderName() {
             return null;

@@ -17,7 +17,6 @@ package net.millida.mod.hud;
 
 import net.millida.core.hud.visual.TotemSkin;
 import net.millida.core.model.TotemMesh;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.compat.Compat;
 import net.millida.mod.hud.HudSkinLayers;
 import net.millida.mod.hud.HudSkinTotem;
@@ -81,7 +80,6 @@ public final class HudSkinTotemDraw {
             return picture;
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
             return null;
         }
     }
@@ -96,7 +94,6 @@ public final class HudSkinTotemDraw {
             queue.method_73483(matrices, drawn.type, (at, consumer) -> Compat.drawMesh(vertices, quads, at, consumer, light, overlay));
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
     }
 

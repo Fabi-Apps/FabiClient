@@ -15,8 +15,6 @@ import net.millida.core.http.HttpTransport;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
 import net.millida.core.menu.MenuApi;
-import net.millida.core.menu.Room;
-import net.millida.core.menu.RoomLogic;
 import net.millida.core.menu.ServerRow;
 import net.millida.core.menu.StatusPing;
 import net.minecraft.class_1299;
@@ -27,7 +25,6 @@ import net.minecraft.class_339;
 public final class MenuFeeds {
     static final String CLIENT_TOP_PATH = "/rating/client-top";
     static final int TOP_MAX = 3;
-    static final String ROOMS_PATH = "/rooms";
     static final String WALLET_PATH = "/rubies/balance";
     static final String SHARDS_PATH = "/rubies/shards";
     static final String HOSTING_MINE_PATH = "/hosting/servers/me";
@@ -47,10 +44,6 @@ public final class MenuFeeds {
     });
     private volatile List<ServerRow> autoAdd = Collections.emptyList();
     private volatile boolean autoAddBusy;
-    private volatile List<Room> rooms = Collections.emptyList();
-    private volatile boolean roomsLoaded;
-    private volatile boolean roomsBusy;
-    private volatile String roomsError;
     private volatile int discordReward = 300;
     private volatile int[] wallet = NONE;
     private volatile boolean walletBusy;
@@ -135,18 +128,6 @@ public final class MenuFeeds {
         }
         Collections.shuffle(out);
         return out;
-    }
-
-    public List<Room> rooms() {
-        return this.rooms;
-    }
-
-    public boolean roomsLoaded() {
-        return this.roomsLoaded;
-    }
-
-    public String roomsError() {
-        return this.roomsError;
     }
 
     void testTop() {
@@ -282,60 +263,10 @@ public final class MenuFeeds {
         this.pool.execute(task);
     }
 
-    static boolean mock() {
-        return System.getProperty("millida.menu.testtop") != null || System.getProperty("millida.menu.rooms") != null;
-    }
-
-    static boolean mockNoHost() {
-        return "nohost".equals(System.getProperty("millida.menu.rooms"));
-    }
-
-    public boolean signedInOrMock() {
-        return MenuFeeds.mock() || this.signedIn();
-    }
-
-    public void loadRooms() {
-        if (MenuFeeds.mock()) {
-            this.rooms = MenuFeeds.parseRooms("empty".equals(System.getProperty("millida.menu.rooms")) ? "{\"rooms\":[]}" : RoomLogic.MOCK);
-            this.roomsError = null;
-            this.roomsLoaded = true;
-            return;
-        }
-        if (this.api == null || this.roomsBusy) {
-            return;
-        }
-        this.roomsBusy = true;
-        this.pool.execute(new Runnable(){
-
-            @Override
-            public void run() {
-                try {
-                    HttpTransport.Reply reply = MenuFeeds.this.api.get(MenuFeeds.ROOMS_PATH);
-                    if (reply != null && reply.success()) {
-                        MenuFeeds.this.rooms = MenuFeeds.parseRooms(reply.body());
-                        MenuFeeds.this.roomsError = null;
-                    } else {
-                        MenuFeeds.this.roomsError = "failed";
-                    }
-                }
-                catch (RuntimeException failed) {
-                    MenuFeeds.this.roomsError = "failed";
-                }
-                finally {
-                    MenuFeeds.this.roomsLoaded = true;
-                    MenuFeeds.this.roomsBusy = false;
-                }
-            }
-        });
-    }
-
     public void accountChanged() {
         this.walletAt = 0L;
         this.planAsked = false;
-        this.roomsLoaded = false;
-        this.roomsError = null;
         this.loadWallet();
-        this.loadRooms();
     }
 
     public String plan() {
@@ -465,38 +396,6 @@ public final class MenuFeeds {
                 done.accept(url);
             }
         });
-    }
-
-    static List<Room> parseRooms(String body) {
-        JsonValue root = Json.parse(body);
-        JsonValue list = root.isArray() ? root : root.get("rooms");
-        ArrayList<Room> out = new ArrayList<Room>();
-        for (JsonValue item : list.items()) {
-            JsonValue target = item.get("target");
-            String id = item.get("id").asString(item.get("address").asString(""));
-            if (id.isEmpty() || id.length() > 253) continue;
-            String title = item.get("name").asString(target.get("title").asString(item.get("title").asString("")));
-            String mode = item.get("mode").asString(target.get("game").asString(target.get("kind").asString("")));
-            String map = item.get("map").asString("");
-            if (!map.isEmpty()) {
-                mode = mode.isEmpty() ? map : mode + " \u00b7 " + map;
-            }
-            String address = item.get("address").asString("server".equals(target.get("kind").asString("")) ? target.get("ref").asString("") : "");
-            ArrayList<String[]> mods = new ArrayList<String[]>();
-            for (JsonValue mod : item.get("mods").items()) {
-                String modId = mod.isString() ? mod.asString("") : mod.get("id").asString("");
-                if (modId.isEmpty()) continue;
-                mods.add(new String[]{modId, mod.isString() ? modId : mod.get("name").asString(modId)});
-            }
-            int size = Math.max(0, item.has("online") ? item.get("online").asInt(0) : (item.has("players") ? item.get("players").asInt(0) : item.get("size").asInt(0)));
-            int capacity = Math.max(0, item.has("max") ? item.get("max").asInt(0) : (item.has("maxPlayers") ? item.get("maxPlayers").asInt(0) : item.get("capacity").asInt(0)));
-            String modpack = item.get("modpack").isString() ? item.get("modpack").asString("") : item.get("modpack").get("name").asString("");
-            String loader = item.get("loader").asString("");
-            Room room = new Room(id, title, item.get("host").get("nickname").asString(item.get("owner").asString("")), mode, item.get("lang").asString(item.get("language").asString("")).toLowerCase(Locale.ROOT), address, size, capacity, item.get("version").asString(""), item.get("modded").asBoolean(!mods.isEmpty() || !modpack.isEmpty() || !loader.isEmpty()), item.get("private").asBoolean(item.get("locked").asBoolean(!item.get("open").asBoolean(true))), mods, modpack, loader);
-            RoomLogic.extras(room, item);
-            out.add(room);
-        }
-        return out;
     }
 
     static int parseRubies(String body) {

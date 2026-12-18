@@ -4,11 +4,10 @@
 package net.millida.core.hud.modules.impl.chat;
 
 import java.util.HashMap;
+import net.millida.core.chat.ChatBubbles;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.millida.core.duo.DuoHooks;
-import net.millida.core.duo.DuoService;
 import net.millida.core.hud.HudCategory;
 import net.millida.core.hud.HudContext;
 import net.millida.core.hud.HudGroup;
@@ -18,8 +17,6 @@ import net.millida.core.hud.ModuleInfo;
 import net.millida.core.hud.setting.BoolSetting;
 import net.millida.core.hud.setting.ChoiceSetting;
 import net.millida.core.hud.setting.IntSetting;
-import net.millida.core.social.ChatBubbles;
-import net.millida.core.social.SightCache;
 import net.millida.core.waypoints.WaypointCamera;
 import net.millida.core.waypoints.WaypointHooks;
 import net.millida.core.waypoints.WaypointProjection;
@@ -46,7 +43,6 @@ extends HudModule {
     private final IntSetting range = this.slider("range", "\u0414\u0430\u043b\u044c\u043d\u043e\u0441\u0442\u044c", 8, 32, 2, 16, " \u0431\u043b.");
     private final IntSetting size = this.slider("size", "\u0420\u0430\u0437\u043c\u0435\u0440", 50, 150, 10, 100, "%");
     private final Map<UUID, double[]> smoothed = new HashMap<UUID, double[]>();
-    private final SightCache sight = new SightCache();
 
     @Override
     public void draw(HudContext context, int screenWidth, int screenHeight) {
@@ -54,47 +50,7 @@ extends HudModule {
     }
 
     public void render(HudContext context, int screenWidth, int screenHeight, String look, long show, int blocks, float shown, boolean ownToo) {
-        DuoService.World world;
-        HudSnapshot game = context.game;
-        if (game.hideGui || context.preview || !ChatBubbles.any(context.now, show)) {
-            this.smoothed.clear();
-            this.sight.clear();
-            return;
-        }
-        DuoService service = DuoHooks.service();
-        DuoService.World world2 = world = service == null ? null : service.world();
-        if (world == null) {
-            return;
-        }
-        WaypointCamera camera = WaypointHooks.frame();
-        double eyeX = camera != null ? camera.x : game.x;
-        double eyeY = camera != null ? camera.y : game.y + 1.62;
-        double eyeZ = camera != null ? camera.z : game.z;
-        float yaw = camera != null ? camera.yaw : game.yaw;
-        float pitch = camera != null ? camera.pitch : game.pitch;
-        UUID self = world.self();
-        HashMap<UUID, double[]> kept = new HashMap<UUID, double[]>();
-        for (UUID player : world.around(blocks)) {
-            ChatBubbles.Bubble bubble;
-            double[] at;
-            if (player == null || player.equals(self) && (!ownToo || !game.thirdPerson) || (at = (bubble = ChatBubbles.of(world.name(player), context.now, show)) == null ? null : world.locate(player)) == null || at.length < 3) continue;
-            double[] place = this.follow(player, at);
-            kept.put(player, place);
-            if (!player.equals(self) && !this.sight.seen(player, eyeX, eyeY, eyeZ, at, context.now)) continue;
-            double headY = place[1] + 2.45;
-            double[] screen = WaypointProjection.project(eyeX, eyeY, eyeZ, yaw, pitch, WaypointHooks.fov(), screenWidth, screenHeight, place[0], headY, place[2]);
-            if (screen == null) continue;
-            double dx = place[0] - eyeX;
-            double dy = headY - eyeY;
-            double dz = place[2] - eyeZ;
-            double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            float near = (float)Math.max(0.55, Math.min(1.1, 1.25 - distance / 24.0));
-            float alpha = SpeechBubbles.alpha(context.now - bubble.at, show);
-            if (alpha <= 0.0f) continue;
-            this.drawBubble(context, (float)screen[0], (float)screen[1], ChatBubbles.wrap(bubble.text, 26, 3), look, alpha, shown * near);
-        }
-        this.smoothed.keySet().retainAll(kept.keySet());
-        this.sight.keep(kept.keySet());
+        this.smoothed.clear();
     }
 
     private double[] follow(UUID player, double[] at) {

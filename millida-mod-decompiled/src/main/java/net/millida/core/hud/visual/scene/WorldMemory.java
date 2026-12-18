@@ -257,30 +257,20 @@ public final class WorldMemory {
      * WARNING - Removed try catching itself - possible behaviour change.
      */
     private static WorldSnapshot load(Path file, String key) {
-        WorldSnapshot worldSnapshot;
-        if (Files.size(file) > 0x200000L) {
-            return null;
-        }
-        InputStream in = Files.newInputStream(file, new OpenOption[0]);
-        try {
-            WorldSnapshot snapshot = WorldSnapshot.read(in);
-            worldSnapshot = key == null || key.equals(snapshot.key) ? snapshot : null;
-        }
-        catch (Throwable throwable) {
-            try {
-                in.close();
-                throw throwable;
-            }
-            catch (IOException | RuntimeException broken) {
-                ModLogger log = HudHooks.logger();
-                if (log != null) {
-                    log.debug("Millida: skipped a broken world snapshot " + file.getFileName() + ": " + broken);
-                }
+        try (InputStream in = Files.newInputStream(file, new OpenOption[0])) {
+            if (Files.size(file) > 0x200000L) {
                 return null;
             }
+            WorldSnapshot snapshot = WorldSnapshot.read(in);
+            return key == null || key.equals(snapshot.key) ? snapshot : null;
         }
-        in.close();
-        return worldSnapshot;
+        catch (IOException | RuntimeException broken) {
+            ModLogger log = HudHooks.logger();
+            if (log != null) {
+                log.debug("Millida: skipped a broken world snapshot " + file.getFileName() + ": " + broken);
+            }
+            return null;
+        }
     }
 
     /*

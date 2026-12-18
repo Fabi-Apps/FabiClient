@@ -142,13 +142,13 @@ public final class WardrobeKey {
     }
 
     private static int voicePresses(class_310 client, class_304 mapping, VoiceKey press, boolean svcPaused, boolean blocked) {
-        boolean polled;
         int clicks = 0;
         while (mapping.method_1436()) {
             ++clicks;
         }
         class_3675.class_306 key = class_3675.method_15981((String)mapping.method_1428());
-        return press.presses(clicks, polled, (polled = VoiceKey.polled(svcPaused, key.method_1442().name(), key.method_1444())) && HudVersion.keyDown(client, key.method_1444()), blocked);
+        boolean polled = VoiceKey.polled(svcPaused, key.method_1442().name(), key.method_1444());
+        return press.presses(clicks, polled, polled && HudVersion.keyDown(client, key.method_1444()), blocked);
     }
 
     private static int boundKey(class_304 mapping) {

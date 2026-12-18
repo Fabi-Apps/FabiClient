@@ -44,7 +44,6 @@ import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.HudSnapshot;
 import net.millida.core.hud.KeyBinding;
 import net.millida.core.hud.WorldLook;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.compat.Compat;
 import net.millida.mod.hud.HudAcoustics;
 import net.millida.mod.hud.HudAssist;
@@ -430,7 +429,6 @@ public final class HudGame {
         int fps = HudVersion.fps(client);
         long now = System.currentTimeMillis();
         hud.gameFps(fps);
-        ModTelemetry.fps(fps, inGame, now);
         hud.frame(System.nanoTime(), now, inGame && client.field_1690.field_1886.method_1434(), inGame && client.field_1690.field_1904.method_1434());
     }
 }

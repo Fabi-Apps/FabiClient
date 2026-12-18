@@ -10,8 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.millida.core.friends.FriendsCodec;
-import net.millida.core.friends.FriendsFeed;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.HudSnapshot;
 
@@ -79,17 +77,6 @@ public final class SessionLog {
     }
 
     private void countFriends(String server, long share) {
-        FriendsFeed feed;
-        HudHooks.Sources sources = HudHooks.sources();
-        FriendsFeed friendsFeed = feed = sources == null ? null : sources.friends();
-        if (feed == null || share <= 0L) {
-            return;
-        }
-        for (FriendsCodec.Friend friend : feed.friends()) {
-            String name;
-            if (!friend.playing || !SessionLog.sameServer(friend.serverName, server) || (name = friend.displayName != null && !friend.displayName.trim().isEmpty() ? friend.displayName : friend.nickname) == null || name.trim().isEmpty()) continue;
-            SessionLog.add(this.friends, name.trim(), share);
-        }
     }
 
     static boolean sameServer(String friendServer, String server) {

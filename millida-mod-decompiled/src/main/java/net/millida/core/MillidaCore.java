@@ -46,42 +46,28 @@ import net.millida.core.cosmetics.DevPlus;
 import net.millida.core.cosmetics.Entitlements;
 import net.millida.core.cosmetics.PlusStatus;
 import net.millida.core.cosmetics.RemoteCosmeticSource;
-import net.millida.core.duo.DuoCodec;
-import net.millida.core.duo.DuoService;
-import net.millida.core.friends.FriendsFeed;
-import net.millida.core.hosting.HostingPanel;
 import net.millida.core.http.HttpTransport;
 import net.millida.core.http.UrlGuard;
 import net.millida.core.hud.Hud;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.HudSettings;
-import net.millida.core.hud.cloud.CloudConfigs;
 import net.millida.core.hud.gfx.Brand;
 import net.millida.core.hud.map.diorama.DioramaStore;
 import net.millida.core.hud.media.LauncherMedia;
 import net.millida.core.hud.media.Media;
 import net.millida.core.hud.view.HubStore;
 import net.millida.core.hud.visual.scene.WorldMemory;
-import net.millida.core.identity.PlayedProfileClient;
-import net.millida.core.identity.PlayedProfileReporter;
 import net.millida.core.identity.SessionProof;
 import net.millida.core.integrity.ForeignPatches;
-import net.millida.core.irc.IrcService;
 import net.millida.core.json.JsonValue;
 import net.millida.core.model.GeometryMesh;
 import net.millida.core.model.TextureFrames;
-import net.millida.core.party.PartyFeed;
-import net.millida.core.party.PartyFollow;
-import net.millida.core.party.PartyGame;
-import net.millida.core.party.PartyMarks;
-import net.millida.core.pass.SeasonPass;
 import net.millida.core.platform.ExitHooks;
 import net.millida.core.platform.Platform;
 import net.millida.core.realtime.CentrifugoClient;
 import net.millida.core.realtime.ModTokenGrants;
 import net.millida.core.realtime.RealtimeLink;
 import net.millida.core.realtime.WebSocketClient;
-import net.millida.core.rewind.MomentPublisher;
 import net.millida.core.skin.LocalSkinSource;
 import net.millida.core.skin.PlayerIdentity;
 import net.millida.core.skin.RemoteSkinSource;
@@ -122,19 +108,12 @@ public final class MillidaCore {
     private final String userAgent;
     private final boolean devPlus;
     private final RealtimeLink realtime;
-    private volatile DuoService duo;
     private VoiceService voice;
     private final TicketClient tickets;
     private final SessionProof sessionProof;
-    private final PlayedProfileReporter playedProfiles;
     private boolean realtimeStarted;
-    private final IrcService irc;
-    private final FriendsFeed friends;
-    private final PartyFeed party;
     private static final int HOSTING_TIMEOUT_MILLIS = 6000;
     private static final int HOSTING_ATTEMPTS = 2;
-    private final HostingPanel hosting;
-    private final CloudConfigs cloudConfigs;
     private volatile String lastWalletLine;
 
     public MillidaCore(final Platform platform, final MillidaSettings settings) {
@@ -227,31 +206,6 @@ public final class MillidaCore {
                 return System.currentTimeMillis();
             }
         });
-        this.playedProfiles = new PlayedProfileReporter(new PlayedProfileClient(this.transport, settings.apiRoot()), this.sessionProof, new Executor(){
-
-            @Override
-            public void execute(Runnable task) {
-                MillidaCore.this.submit(task);
-            }
-        }, new PlayedProfileReporter.TokenCheck(){
-
-            @Override
-            public boolean hasToken() {
-                return settings.hasToken();
-            }
-        }, new PlayedProfileReporter.Reported(){
-
-            @Override
-            public void reported(UUID player) {
-                MillidaCore.this.cosmetics.enqueue(player);
-            }
-        }, new PlayedProfileReporter.Clock(){
-
-            @Override
-            public long millis() {
-                return System.currentTimeMillis();
-            }
-        });
         Executor background = new Executor(){
 
             @Override
@@ -259,93 +213,6 @@ public final class MillidaCore {
                 MillidaCore.this.submit(task);
             }
         };
-        MomentPublisher.install(new MomentPublisher.Api(){
-
-            @Override
-            public HttpTransport.Reply post(String path, String body) {
-                return MillidaCore.this.transport.postJsonReply(settings.apiRoot() + path, body, true);
-            }
-
-            @Override
-            public boolean signedIn() {
-                return settings.hasToken();
-            }
-        }, background);
-        this.irc = new IrcService(new IrcService.Transport(){
-
-            @Override
-            public HttpTransport.Reply get(String path) {
-                return MillidaCore.this.transport.getTextSignedReply(settings.apiRoot() + path);
-            }
-
-            @Override
-            public HttpTransport.Reply post(String path, String body) {
-                return MillidaCore.this.transport.postJsonReply(settings.apiRoot() + path, body, true);
-            }
-        }, background, new IrcService.Gate(){
-
-            @Override
-            public boolean active() {
-                return HudHooks.active("millida_chat");
-            }
-
-            @Override
-            public boolean signedIn() {
-                return settings.hasToken();
-            }
-        });
-        this.friends = new FriendsFeed(new FriendsFeed.Transport(){
-
-            @Override
-            public HttpTransport.Reply get(String path) {
-                return MillidaCore.this.transport.getTextSignedReply(settings.apiRoot() + path);
-            }
-
-            @Override
-            public HttpTransport.Reply post(String path, String body) {
-                return MillidaCore.this.transport.postJsonReply(settings.apiRoot() + path, body, true);
-            }
-        }, background, new FriendsFeed.SignedIn(){
-
-            @Override
-            public boolean signedIn() {
-                return false;
-            }
-        });
-        final HttpTransport hostingTransport = new HttpTransport(new UrlGuard(settings.textureHosts()), this.userAgent, 6000, 2);
-        hostingTransport.tokens(new HttpTransport.Tokens(){
-
-            @Override
-            public String token() {
-                return settings.token();
-            }
-        });
-        this.hosting = new HostingPanel(new HostingPanel.Transport(){
-
-            @Override
-            public HttpTransport.Reply get(String path) {
-                return hostingTransport.getTextSignedReply(settings.apiRoot() + path);
-            }
-
-            @Override
-            public HttpTransport.Reply post(String path, String body) {
-                return hostingTransport.postJsonReply(settings.apiRoot() + path, body, true);
-            }
-        }, Executors.newFixedThreadPool(2, new ThreadFactory(){
-
-            @Override
-            public Thread newThread(Runnable task) {
-                Thread thread = new Thread(task, "millida-hosting");
-                thread.setDaemon(true);
-                return thread;
-            }
-        }), new HostingPanel.SignedIn(){
-
-            @Override
-            public boolean signedIn() {
-                return false;
-            }
-        });
         Path configFile = platform.configFile();
         final Path sodiumConfig = configDir = configFile == null ? null : configFile.getParent();
         background.execute(new Runnable(){
@@ -355,74 +222,7 @@ public final class MillidaCore {
                 SodiumDonation.hide(sodiumConfig, SodiumDonation.present());
             }
         });
-        this.party = new PartyFeed(new PartyFeed.Transport(){
-
-            @Override
-            public HttpTransport.Reply get(String path) {
-                return MillidaCore.this.transport.getTextSignedReply(settings.apiRoot() + path);
-            }
-
-            @Override
-            public HttpTransport.Reply post(String path, String body) {
-                return MillidaCore.this.transport.postJsonReply(settings.apiRoot() + path, body, true);
-            }
-        }, background, new PartyFeed.SignedIn(){
-
-            @Override
-            public boolean signedIn() {
-                return false;
-            }
-        }, new PartyGame.HudGate(), PartyMarks.load(configDir == null ? null : configDir.resolve("millida-party-marks.json"), background));
         HubStore.start(configDir, background);
-        SeasonPass.start(new SeasonPass.Transport(){
-
-            @Override
-            public HttpTransport.Reply get(String path) {
-                return MillidaCore.this.transport.getTextSignedReply(settings.apiRoot() + path);
-            }
-
-            @Override
-            public HttpTransport.Reply post(String path, String body) {
-                return MillidaCore.this.transport.postJsonReply(settings.apiRoot() + path, body, true);
-            }
-        }, background, new SeasonPass.SignedIn(){
-
-            @Override
-            public boolean signedIn() {
-                return settings.hasToken();
-            }
-        });
-        this.cloudConfigs = new CloudConfigs(new CloudConfigs.Transport(){
-
-            @Override
-            public CloudConfigs.Answer get(String path) {
-                HttpTransport.Reply reply = MillidaCore.this.transport.getTextSignedReply(settings.apiRoot() + path);
-                return new CloudConfigs.Answer(reply.status(), reply.body());
-            }
-
-            @Override
-            public CloudConfigs.Answer put(String path, String body, String ifMatch) {
-                HttpTransport.Reply reply = MillidaCore.this.transport.sendJsonReply("PUT", settings.apiRoot() + path, body, ifMatch);
-                return new CloudConfigs.Answer(reply.status(), reply.body());
-            }
-        }, background, new CloudConfigs.Settings(){
-
-            @Override
-            public HudSettings hud() {
-                return settings.hud();
-            }
-
-            @Override
-            public void save() {
-                MillidaCore.this.submit(new Runnable(){
-
-                    @Override
-                    public void run() {
-                        SettingsFile.save(platform.configFile(), settings);
-                    }
-                });
-            }
-        });
         LauncherMedia media = LauncherMedia.fromEnvironment(this.userAgent);
         if (media != null) {
             Media.use(media);
@@ -440,43 +240,12 @@ public final class MillidaCore {
         }
     }
 
-    public IrcService irc() {
-        return this.irc;
-    }
-
-    public FriendsFeed friends() {
-        return this.friends;
-    }
-
-    public HostingPanel hosting() {
-        return this.hosting;
-    }
-
-    public PartyFeed party() {
-        return this.party;
-    }
-
-    public CloudConfigs cloudConfigs() {
-        return this.cloudConfigs;
-    }
-
     public void tickSocial(long now) {
-        boolean live = this.realtime.live(now);
-        this.irc.tick(now, live);
-        this.friends.tick(now, live);
-        Hud hud = HudHooks.hud();
-        this.party.tick(now, live, hud == null ? null : new PartyGame(hud.game(), WaypointHooks.service(), this.party.marks()));
-        PartyFollow.client().tick(now, this.party, this.friends, hud == null ? null : hud.game());
-        this.cloudConfigs.tick();
         SodiumDonation.live();
     }
 
     public SessionProof sessionProof() {
         return this.sessionProof;
-    }
-
-    public PlayedProfileReporter playedProfiles() {
-        return this.playedProfiles;
     }
 
     public AccountWardrobeService account() {
@@ -649,37 +418,6 @@ public final class MillidaCore {
         this.platform.scheduler().runOffThread(task);
     }
 
-    public DuoService duoService(DuoService.Stage stage, DuoService.Notices notices) {
-        DuoService service = new DuoService(new DuoService.Transport(){
-
-            @Override
-            public String post(String path, String body) {
-                return MillidaCore.this.transport.postJson(MillidaCore.this.settings.apiRoot() + path, body, true);
-            }
-        }, new Executor(){
-
-            @Override
-            public void execute(Runnable task) {
-                MillidaCore.this.submit(task);
-            }
-        }, stage, notices);
-        service.live(new DuoService.Live(){
-
-            @Override
-            public boolean live(long now) {
-                return MillidaCore.this.realtime.live(now);
-            }
-        });
-        service.signedIn(new DuoService.SignedIn(){
-
-            @Override
-            public boolean signedIn() {
-                return false;
-            }
-        });
-        this.duo = service;
-        return service;
-    }
 
     public synchronized VoiceService voiceService() {
         if (this.voice == null) {
@@ -955,30 +693,16 @@ public final class MillidaCore {
 
         @Override
         public void duo(JsonValue data, long receivedAt) {
-            DuoService service = MillidaCore.this.duo;
-            if (service != null) {
-                service.published(DuoCodec.parsePublication(data), receivedAt);
-            }
         }
 
         @Override
         public void equip(UUID player, JsonValue data) {
-            CosmeticSet set = CosmeticCodec.parsePublished(player, data);
-            if (set == null) {
-                MillidaCore.this.cosmetics.enqueue(player);
-            } else {
-                MillidaCore.this.cosmetics.published(player, set);
-            }
         }
 
         @Override
         public void caughtUp() {
             MillidaCore.this.refreshEntitlements();
             MillidaCore.this.cosmetics.refreshWatched();
-            DuoService service = MillidaCore.this.duo;
-            if (service != null) {
-                service.resync();
-            }
         }
 
         @Override
@@ -994,27 +718,19 @@ public final class MillidaCore {
 
         @Override
         public Set<String> channels(long now) {
-            return MillidaCore.this.irc.channels();
+            return new java.util.HashSet<String>();
         }
 
         @Override
         public void publication(String channel, JsonValue data) {
-            if ("irc:global".equals(channel)) {
-                MillidaCore.this.irc.published(data);
-            }
         }
 
         @Override
         public void personal(String type, JsonValue data) {
-            MillidaCore.this.friends.personal(type, data);
-            MillidaCore.this.party.personal(type, data);
         }
 
         @Override
         public void caughtUp() {
-            MillidaCore.this.irc.caughtUp();
-            MillidaCore.this.friends.caughtUp();
-            MillidaCore.this.party.caughtUp();
         }
     }
 

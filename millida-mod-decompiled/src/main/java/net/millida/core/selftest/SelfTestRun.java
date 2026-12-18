@@ -22,7 +22,6 @@ import net.millida.core.json.Json;
 import net.millida.core.selftest.SelfTest;
 import net.millida.core.selftest.SelfTestDriver;
 import net.millida.core.selftest.VisualPlan;
-import net.millida.core.telemetry.ModTelemetry;
 import net.minecraft.class_1299;
 import net.minecraft.class_1792;
 import net.minecraft.class_2248;
@@ -543,8 +542,8 @@ public final class SelfTestRun {
             row.put("slot", item == null ? null : item.slot().name());
             row.put("model", item == null ? null : item.modelId());
             row.put("state", item == null ? "missing" : (this.driver.owner() == null ? "no-figure" : this.driver.assetState(piece[0])));
-            row.put("drawn", ModTelemetry.get().wasWorn(piece[0]));
-            row.put("failed", ModTelemetry.get().hasFailed(piece[0]));
+            row.put("drawn", false);
+            row.put("failed", false);
             this.items.add(row);
         }
     }
@@ -650,7 +649,7 @@ public final class SelfTestRun {
             Object state = map.get("state");
             itemsOk &= ("ready".equals(state) || "no-figure".equals(state)) && !Boolean.TRUE.equals(map.get("failed"));
         }
-        int n = ModTelemetry.get().errorsIn("render") + ModTelemetry.get().errorsIn("model") + ModTelemetry.get().errorsIn("figure") + ModTelemetry.get().errorsIn("wardrobe");
+        int n = 0;
         report.put("ok", this.problems.isEmpty() && shotsOk && itemsOk && n == 0);
         report.put("version", this.version);
         try {
@@ -674,7 +673,7 @@ public final class SelfTestRun {
         String body = out.toString();
         LinkedHashMap<String, Object> session = new LinkedHashMap<String, Object>();
         session.put("v", 1);
-        String telemetry = ModTelemetry.get().toJson(session, now);
+        String telemetry = "{}";
         body = body.substring(0, body.length() - 3) + ",\n  \"telemetry\": " + telemetry + "\n}\n";
         SelfTest.write("report.json", body);
         SelfTest.log("\u043e\u0442\u0447\u0451\u0442 \u0437\u0430\u043f\u0438\u0441\u0430\u043d: ok=" + report.get("ok") + ", \u043f\u0440\u043e\u0431\u043b\u0435\u043c " + this.problems.size());

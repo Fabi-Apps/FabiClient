@@ -21,7 +21,6 @@ import net.millida.core.hud.visual.fx.FxScene;
 import net.millida.core.hud.visual.fx.kill.KillModel;
 import net.millida.core.hud.visual.fx.kill.KillModels;
 import net.millida.core.hud.visual.fx.kill.KillProps;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.compat.Compat;
 import net.millida.mod.hud.HudTextures;
 import net.minecraft.class_11659;
@@ -61,7 +60,6 @@ public final class HudKillPropDraw {
         }
         catch (RuntimeException broken) {
             props.clear();
-            ModTelemetry.error("render", broken);
         }
     }
 

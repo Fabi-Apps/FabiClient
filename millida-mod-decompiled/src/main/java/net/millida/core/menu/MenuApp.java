@@ -12,8 +12,6 @@ import net.millida.core.hud.visual.scene.SceneShot;
 import net.millida.core.menu.AccountsView;
 import net.millida.core.menu.Ds;
 import net.millida.core.menu.Hits;
-import net.millida.core.menu.HostView;
-import net.millida.core.menu.InviteView;
 import net.millida.core.menu.Kit;
 import net.millida.core.menu.LoginView;
 import net.millida.core.menu.MainView;
@@ -26,11 +24,6 @@ import net.millida.core.menu.MenuPrefs;
 import net.millida.core.menu.MusicView;
 import net.millida.core.menu.NetView;
 import net.millida.core.menu.ProfileView;
-import net.millida.core.menu.RoomCheck;
-import net.millida.core.menu.RoomInvites;
-import net.millida.core.menu.RoomManage;
-import net.millida.core.menu.RoomWizard;
-import net.millida.core.menu.RoomsNet;
 import net.millida.core.menu.SettingsView;
 import net.millida.core.menu.WardrobeSource;
 import net.millida.core.menu.WdView;
@@ -54,15 +47,9 @@ public final class MenuApp {
     final MenuLogin login;
     private final LoginView loginView = new LoginView(this);
     final MusicView music;
-    final HostView hostView = new HostView(this);
-    final RoomCheck roomCheck = new RoomCheck(this);
-    final RoomManage roomManage = new RoomManage(this);
-    final RoomWizard roomWizard = new RoomWizard(this);
-    private RoomsNet roomsNet;
     private WdView wardrobe;
     private ProfileView profile;
     final AccountsView accounts = new AccountsView(this);
-    final InviteView invite = new InviteView(this);
     private WardrobeSource source;
     private Page page = Page.MAIN;
     private float u = 1.0f;
@@ -175,12 +162,6 @@ public final class MenuApp {
         if (this.page == Page.WARDROBE && next != Page.WARDROBE && this.wardrobe != null) {
             this.wardrobe.closed();
         }
-        if (this.page == Page.HOSTING && next != Page.HOSTING) {
-            this.hostView.closed();
-        }
-        if (next == Page.HOSTING && this.page != Page.HOSTING) {
-            this.hostView.opened();
-        }
         if (next == Page.MAIN && this.page != Page.MAIN) {
             this.main.entered();
         }
@@ -219,36 +200,10 @@ public final class MenuApp {
         }
     }
 
-    RoomsNet roomsNet() {
-        if (this.roomsNet == null) {
-            this.roomsNet = new RoomsNet(this.feeds);
-        }
-        return this.roomsNet;
-    }
 
     public void showTab(String name) {
         this.open(Page.NET);
         this.net.show(name);
-    }
-
-    public void previewRooms(String what) {
-        if ("drop".equals(what)) {
-            this.net.rooms.drop = 1;
-        } else if ("main".equals(what)) {
-            this.open(Page.MAIN);
-        } else if ("plan".equals(what)) {
-            this.roomWizard.show();
-            this.roomWizard.go(5);
-            this.open(Page.ROOM_WIZARD);
-        } else if (what.startsWith("wiz")) {
-            int step = what.charAt(3) - 48;
-            this.roomWizard.show();
-            this.roomWizard.preview(step);
-            this.open(Page.ROOM_WIZARD);
-        } else {
-            this.net.rooms.drop = 0;
-            this.showTab("rooms");
-        }
     }
 
     public void showSettingsTab(boolean minecraft) {
@@ -329,11 +284,7 @@ public final class MenuApp {
             Gfx.popAlpha();
         }
         this.drawToast(d);
-        RoomInvites.tick(true);
-        boolean bl = busy = this.page == Page.ROOM_WIZARD || this.page == Page.WARDROBE || this.page == Page.PROFILE || this.page == Page.MAIN && this.main.invitePlaced;
-        if (!busy) {
-            RoomInvites.render(d, this.hits);
-        }
+        boolean bl = busy = this.page == Page.WARDROBE || this.page == Page.PROFILE || this.page == Page.MAIN && this.main.invitePlaced;
     }
 
     public void settle() {
@@ -363,22 +314,6 @@ public final class MenuApp {
                 this.music.render(d);
                 break;
             }
-            case 7: {
-                this.hostView.render(d);
-                break;
-            }
-            case 8: {
-                this.roomCheck.render(d);
-                break;
-            }
-            case 9: {
-                this.roomManage.render(d);
-                break;
-            }
-            case 10: {
-                this.roomWizard.render(d);
-                break;
-            }
             case 5: {
                 if (this.wardrobe == null) {
                     this.main.render(d);
@@ -389,10 +324,6 @@ public final class MenuApp {
             }
             case 11: {
                 this.accounts.render(d);
-                break;
-            }
-            case 12: {
-                this.invite.render(d);
                 break;
             }
             case 6: {
@@ -495,17 +426,8 @@ public final class MenuApp {
         if (this.page == Page.WARDROBE) {
             return this.wardrobe.scroll((float)amount);
         }
-        if (this.page == Page.ROOM_WIZARD) {
-            return this.roomWizard.scroll((float)amount);
-        }
-        if (this.page == Page.ROOM_MANAGE) {
-            return this.roomManage.scroll((float)amount);
-        }
         if (this.page == Page.ACCOUNTS) {
             return this.accounts.scroll((float)amount);
-        }
-        if (this.page == Page.HOSTING) {
-            return this.hostView.scroll((float)amount);
         }
         return this.page == Page.SETTINGS && this.settings.scroll((float)amount);
     }
@@ -517,12 +439,6 @@ public final class MenuApp {
         if (this.page == Page.WARDROBE) {
             return this.wardrobe.type(character);
         }
-        if (this.page == Page.HOSTING) {
-            return this.hostView.type(character);
-        }
-        if (this.page == Page.ROOM_WIZARD) {
-            return this.roomWizard.type(character);
-        }
         return this.page == Page.NET && this.net.type(character);
     }
 
@@ -531,12 +447,6 @@ public final class MenuApp {
             return this.escape();
         }
         if (this.page == Page.SETTINGS && this.settings.key(code, control)) {
-            return true;
-        }
-        if (this.page == Page.HOSTING && this.hostView.key(code)) {
-            return true;
-        }
-        if (this.page == Page.ROOM_WIZARD && this.roomWizard.key(code)) {
             return true;
         }
         if (this.page == Page.WARDROBE && code == 259) {
@@ -551,16 +461,6 @@ public final class MenuApp {
         }
         this.host.click();
         if (this.page == Page.NET && this.net.escape()) {
-            return true;
-        }
-        if (this.page == Page.HOSTING && this.hostView.escape()) {
-            return true;
-        }
-        if (this.page == Page.ROOM_WIZARD) {
-            return this.roomWizard.escape();
-        }
-        if (this.page == Page.ROOM || this.page == Page.ROOM_MANAGE) {
-            this.open(Page.NET);
             return true;
         }
         if (this.page == Page.SETTINGS && this.settings.escape()) {

@@ -6,7 +6,6 @@ package net.millida.core.ui;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.core.ui.ServerTabs;
 
 public final class FeaturedEvents {
@@ -18,7 +17,7 @@ public final class FeaturedEvents {
 
         @Override
         public void event(String event, int slot, String serverId) {
-            ModTelemetry.featured(event, slot, serverId);
+            // telemetría eliminada del mod
         }
     };
     private static final FeaturedEvents CLIENT = new FeaturedEvents(TELEMETRY);

@@ -29,20 +29,12 @@ public final class GeometryBone {
         this.name = name;
         this.parent = parent;
         if (pivot == null) {
-            float[] fArray3 = new float[3];
-            fArray3[0] = 0.0f;
-            fArray3[1] = 0.0f;
-            fArray2 = fArray3;
-            fArray3[2] = 0.0f;
+            fArray2 = this.pivot = new float[]{0.0f, 0.0f, 0.0f};
         } else {
             fArray2 = this.pivot = (float[])pivot.clone();
         }
         if (rotation == null) {
-            float[] fArray4 = new float[3];
-            fArray4[0] = 0.0f;
-            fArray4[1] = 0.0f;
-            fArray = fArray4;
-            fArray4[2] = 0.0f;
+            fArray = new float[]{0.0f, 0.0f, 0.0f};
         } else {
             fArray = (float[])rotation.clone();
         }

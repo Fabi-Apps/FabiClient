@@ -16,7 +16,6 @@ import net.millida.core.menu.MenuFeeds;
 import net.millida.core.menu.MenuHost;
 import net.millida.core.menu.MenuLang;
 import net.millida.core.menu.MiniPlayer;
-import net.millida.core.menu.RoomInvites;
 import net.millida.core.music.MusicText;
 import net.millida.core.sound.UiSounds;
 
@@ -227,11 +226,6 @@ final class MainView {
             this.shadow(d, centre, feet + 2.0f);
         }
         this.invitePlaced = false;
-        if (showInvite && RoomInvites.shown() != null) {
-            RoomInvites.render(d, this.app.hits, left, rowY + 44.0f + inviteGap + Math.max(0.0f, (inviteH - 60.0f) / 2.0f), this.column);
-            this.invitePlaced = true;
-            this.boxes.add(new float[]{left, rowY + 44.0f + inviteGap, this.column, inviteH});
-        }
         float[] note = null;
         if (this.app.feeds.invite() != null && !noteClosed) {
             note = new float[]{w - 48.0f - 380.0f, h - 48.0f - 136.0f, 380.0f, 136.0f};

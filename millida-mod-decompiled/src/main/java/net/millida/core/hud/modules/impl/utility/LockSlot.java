@@ -38,7 +38,8 @@ extends HudModule {
         if (slot < 0 || slot >= this.slots.length || state == null) {
             return;
         }
-        state.set(option, !state.bool(option = PlayTweaks.slotOption(slot)));
+        option = PlayTweaks.slotOption(slot);
+        state.set(option, !state.bool(option));
         hud.save();
     }
 }

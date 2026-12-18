@@ -25,7 +25,6 @@ import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.visual.hand.HandMotion;
 import net.millida.core.hud.visual.hand.WeaponMesh;
 import net.millida.core.hud.visual.hand.WeaponSkins;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.Millida;
 import net.millida.mod.compat.Compat;
 import net.millida.mod.hud.HudSwords;
@@ -59,7 +58,6 @@ public final class HudWeaponDraw {
             return model == null ? null : HudWeaponDraw.picture(model, context.method_29998());
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
             return null;
         }
     }
@@ -103,7 +101,6 @@ public final class HudWeaponDraw {
             queue.method_73483(matrices, drawn.type, (at, consumer) -> Compat.drawMesh(vertices, quads, at, consumer, lit, overlay));
         }
         catch (RuntimeException broken) {
-            ModTelemetry.error("render", broken);
         }
     }
 

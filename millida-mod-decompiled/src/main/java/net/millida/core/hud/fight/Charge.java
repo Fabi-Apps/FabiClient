@@ -19,7 +19,6 @@ public final class Charge {
     }
 
     public static Charge read(HudSnapshot game, boolean withUse) {
-        float clamped;
         float use;
         if (withUse && (use = Charge.use(game.useKind, game.useTicks, game.useDuration)) >= 0.0f) {
             return new Charge(use, Charge.food(game.useKind) ? Tone.FOOD : Tone.BOW);
@@ -28,7 +27,8 @@ public final class Charge {
         if (strength < 0.0f) {
             return null;
         }
-        return new Charge(clamped, (clamped = Math.min(1.0f, strength)) >= 1.0f ? Tone.READY : Tone.ATTACK);
+        float clamped = Math.min(1.0f, strength);
+        return new Charge(clamped, clamped >= 1.0f ? Tone.READY : Tone.ATTACK);
     }
 
     public static float use(String kind, int ticks, int duration) {

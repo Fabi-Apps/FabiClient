@@ -16,7 +16,6 @@ package net.millida.mod.hud;
 
 import net.millida.core.hud.visual.fx.FxScene;
 import net.millida.core.hud.visual.fx.kill.Ragdolls;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.compat.Compat;
 import net.minecraft.class_11659;
 import net.minecraft.class_12249;
@@ -63,7 +62,6 @@ public final class HudRagdollDraw {
             }
             catch (RuntimeException broken) {
                 dolls.drop(slot);
-                ModTelemetry.error("render", broken);
             }
         }
     }

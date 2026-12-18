@@ -4,8 +4,6 @@
 package net.millida.core.hud.visual;
 
 import java.util.List;
-import net.millida.core.friends.FriendsCodec;
-import net.millida.core.friends.FriendsFeed;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.ModuleState;
 import net.millida.core.hud.visual.Palette;
@@ -72,17 +70,6 @@ public final class BodyGlowLook {
     }
 
     public static boolean friend(String nick) {
-        FriendsFeed feed;
-        HudHooks.Sources sources = HudHooks.sources();
-        FriendsFeed friendsFeed = feed = sources == null || nick == null ? null : sources.friends();
-        if (feed == null) {
-            return false;
-        }
-        List<FriendsCodec.Friend> friends = feed.friends();
-        for (FriendsCodec.Friend friend : friends) {
-            if (!nick.equalsIgnoreCase(friend.gameNick)) continue;
-            return true;
-        }
         return false;
     }
 

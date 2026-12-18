@@ -24,7 +24,6 @@ import net.millida.core.model.CosmeticAssetCodec;
 import net.millida.core.model.GeometryModel;
 import net.millida.core.particle.ParticleEffect;
 import net.millida.core.skin.SkinTexture;
-import net.millida.core.telemetry.ModTelemetry;
 import net.millida.mod.Millida;
 import net.millida.mod.render.CosmeticModel;
 import net.millida.mod.skin.TextureBridge;
@@ -152,8 +151,6 @@ public final class CosmeticAssets {
         catch (RuntimeException e) {
             this.fail(modelId);
             Millida.platform().logger().warn("Cosmetic model " + modelId + " rejected: " + String.valueOf(e));
-            ModTelemetry.error("model", e);
-            ModTelemetry.failed(modelId);
             return null;
         }
     }

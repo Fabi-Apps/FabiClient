@@ -217,9 +217,6 @@ public final class FramePresenter {
                             }
                             return;
                         }
-                        catch (Throwable throwable2) {
-                            throw throwable2;
-                        }
                     }
                 }
                 FramePresenter.restoreState();

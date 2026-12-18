@@ -9,15 +9,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.millida.core.hud.view.HubApp;
-import net.millida.core.hud.view.HubChatApp;
-import net.millida.core.hud.view.HubFriendsApp;
 import net.millida.core.hud.view.HubMediaApp;
 import net.millida.core.hud.view.HubModsApp;
 import net.millida.core.hud.view.HubMusicApp;
 import net.millida.core.hud.view.HubNotesApp;
 import net.millida.core.hud.view.HubPageApp;
-import net.millida.core.hud.view.HubPartyApp;
-import net.millida.core.hud.view.HubPassApp;
 import net.millida.core.hud.view.HubPerfApp;
 import net.millida.core.hud.view.HubSettingsApp;
 import net.millida.core.hud.view.HubWebApp;
@@ -44,15 +40,11 @@ final class HubApps {
 
     static HubApps defaults() {
         HubApps out = new HubApps();
-        out.add(new HubFriendsApp());
-        out.add(new HubChatApp());
-        out.add(new HubPartyApp());
         out.add(new HubMusicApp());
         out.group();
         out.add(new HubWebApp());
         out.add(new HubMediaApp());
         out.add(new HubNotesApp());
-        out.add(new HubPassApp());
         out.group();
         out.add(new HubPerfApp());
         out.add(new HubPageApp(VOICE, "hub.app.voice", "h-voice", -11563521, 760, 560, HudMenu.Page.VOICE));

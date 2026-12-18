@@ -47,8 +47,6 @@ import net.millida.core.hud.setting.ModeSetting;
 import net.millida.core.hud.theme.Theme;
 import net.millida.core.hud.visual.flight.GlideFlight;
 import net.millida.core.i18n.Lang;
-import net.millida.core.party.PartyCodec;
-import net.millida.core.party.PartyFeed;
 import net.millida.core.voice.VoiceHooks;
 
 @ModuleInfo(id="dynamic_island", name="\u0414\u0438\u043d\u0430\u043c\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043e\u0441\u0442\u0440\u043e\u0432", description="\u0412\u0440\u0435\u043c\u044f, FPS \u0438 \u043f\u0438\u043d\u0433 \u0432\u0432\u0435\u0440\u0445\u0443 \u044d\u043a\u0440\u0430\u043d\u0430; \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0434\u043b\u044f \u0441\u043e\u0431\u044b\u0442\u0438\u0439 \u0438 \u043c\u0443\u0437\u044b\u043a\u0438", category=HudCategory.INFO, group=HudGroup.HUD, enabled=false, at={Anchor.TOP_CENTER}, x=0, y=4)
@@ -164,11 +162,7 @@ extends HudModule {
     private Object tapPlacement;
     private long tapAt;
     private final Map<String, Long> inviteSeen = new HashMap<String, Long>();
-    private final Set<String> answered = ConcurrentHashMap.newKeySet();
-    private List<PartyCodec.Invite> knownInvites;
-    private volatile PartyCodec.Invite activeInvite;
     private volatile ServerEvents.Event activeEvent;
-    private PartyCodec.Invite invite;
     private ServerEvents.Event event;
     private CombatTag.State combat;
     private String speaker;
@@ -209,10 +203,6 @@ extends HudModule {
             Media.next();
         } else if (this.previousKey.id().equals(optionId)) {
             Media.previous();
-        } else if (this.acceptKey.id().equals(optionId)) {
-            this.answer(this.activeInvite, true);
-        } else if (this.declineKey.id().equals(optionId)) {
-            this.answer(this.activeInvite, false);
         } else if (this.joinKey.id().equals(optionId)) {
             ServerEvents.Event shownEvent = this.activeEvent;
             if (shownEvent != null) {
@@ -269,15 +259,10 @@ extends HudModule {
         signals.hovered = !signals.panel && this.open(context);
         signals.music = this.music(context) != null;
         signals.line = this.musicView.get(context) == Music.LINE;
-        PartyCodec.Invite nextInvite = this.shownInvite(context);
         ServerEvents.Event nextEvent = this.shownEvent(context);
         CombatTag.State nextCombat = this.shownCombat(context);
         String nextSpeaker = this.shownSpeaker(context);
-        this.activeInvite = nextInvite;
         this.activeEvent = nextEvent;
-        if (nextInvite != null) {
-            this.invite = nextInvite;
-        }
         if (nextEvent != null) {
             this.event = nextEvent;
         }
@@ -287,7 +272,6 @@ extends HudModule {
         if (nextSpeaker != null) {
             this.speaker = nextSpeaker;
         }
-        signals.invite = nextInvite != null;
         signals.event = nextEvent != null;
         signals.combat = nextCombat != null;
         signals.voice = nextSpeaker != null;
@@ -385,9 +369,6 @@ extends HudModule {
             }
             case 1: {
                 return new int[]{this.lineWidth(context, Media.state()), 16};
-            }
-            case 6: {
-                return this.inviteSize(context, this.invite);
             }
             case 7: {
                 return this.eventSize(context, this.event);
@@ -533,10 +514,6 @@ extends HudModule {
                     break;
                 }
                 this.drawLine(context, Media.state());
-                break;
-            }
-            case 6: {
-                this.drawInvite(context, target[0], this.invite);
                 break;
             }
             case 7: {
@@ -1069,87 +1046,11 @@ extends HudModule {
         }
     }
 
-    static PartyFeed partyFeed() {
-        HudHooks.Sources sources = HudHooks.sources();
-        return sources == null ? null : sources.party();
-    }
 
-    PartyCodec.Invite shownInvite(HudContext context) {
-        if (context.preview || !((Boolean)this.showInvites.get(context)).booleanValue()) {
-            return null;
-        }
-        PartyFeed feed = Island.partyFeed();
-        if (feed == null) {
-            return null;
-        }
-        List<PartyCodec.Invite> invites = feed.invites();
-        if (invites != this.knownInvites) {
-            this.knownInvites = invites;
-            HashSet<String> ids = new HashSet<String>();
-            for (PartyCodec.Invite each : invites) {
-                ids.add(each.id);
-            }
-            this.inviteSeen.keySet().retainAll(ids);
-            this.answered.retainAll(ids);
-        }
-        for (PartyCodec.Invite each : invites) {
-            if (each.id == null || this.answered.contains(each.id)) continue;
-            Long seen = this.inviteSeen.get(each.id);
-            if (seen == null) {
-                seen = context.now;
-                this.inviteSeen.put(each.id, seen);
-            }
-            if (context.now - seen >= 15000L) continue;
-            return each;
-        }
-        return null;
-    }
 
-    List<PartyCodec.Invite> pendingInvites() {
-        PartyFeed feed = Island.partyFeed();
-        ArrayList<PartyCodec.Invite> out = new ArrayList<PartyCodec.Invite>();
-        if (feed == null) {
-            return out;
-        }
-        for (PartyCodec.Invite each : feed.invites()) {
-            if (each.id == null || this.answered.contains(each.id)) continue;
-            out.add(each);
-        }
-        return out;
-    }
 
-    float inviteLeft(HudContext context, PartyCodec.Invite target) {
-        Long seen = this.inviteSeen.get(target.id);
-        return seen == null ? 0.0f : Island.clamp(1.0f - (float)(context.now - seen) / 15000.0f);
-    }
 
-    void answer(PartyCodec.Invite target, boolean accept) {
-        PartyFeed feed = Island.partyFeed();
-        if (target == null || target.id == null || feed == null || !this.answered.add(target.id)) {
-            return;
-        }
-        PartyFeed.Done done = error -> {
-            if (error != null) {
-                this.answered.remove(target.id);
-                Island.notice(57778, Lang.tr("hud.island.invite_failed"), error, false);
-            } else if (accept) {
-                Island.notice(57764, Lang.tr("hud.island.joined_party"), Island.nick(target), true);
-            }
-        };
-        if (accept) {
-            feed.accept(target.id, done);
-        } else {
-            feed.decline(target.id, done);
-        }
-    }
 
-    static PartyFeed.Done failures() {
-        return error -> {
-            if (error != null) {
-                Island.notice(57778, Lang.tr("hud.island.party_failed"), error, false);
-            }
-        };
-    }
 
     static void notice(int icon, String title, String detail, boolean positive) {
         Hud hud = HudHooks.hud();
@@ -1158,9 +1059,6 @@ extends HudModule {
         }
     }
 
-    static String nick(PartyCodec.Invite target) {
-        return target.fromNick == null || target.fromNick.trim().isEmpty() ? "?" : target.fromNick.trim();
-    }
 
     ServerEvents.Event shownEvent(HudContext context) {
         if (context.preview || !((Boolean)this.showEvents.get(context)).booleanValue()) {
@@ -1448,35 +1346,7 @@ extends HudModule {
         return this.withKey(context, Lang.tr("hud.island.decline"), (String)this.declineKey.get(context));
     }
 
-    int[] inviteSize(HudContext context, PartyCodec.Invite target) {
-        if (target == null) {
-            return new int[]{this.baseWidth(context), 16};
-        }
-        float text = Math.max(Plates.labelWidth(context, Plates.fit(context, Island.nick(target), 8.0f, true, 90.0f), 8.0f, true), Plates.labelWidth(context, Lang.tr("hud.island.invite_sub"), 7.0f, false));
-        float buttons = this.chipWidth(context, this.acceptLabel(context)) + 4.0f + this.chipWidth(context, this.declineLabel(context));
-        return new int[]{Math.round(31.0f + text + 10.0f + buttons + 7.0f), 30};
-    }
 
-    void drawInvite(HudContext context, int width, PartyCodec.Invite target) {
-        if (target == null) {
-            return;
-        }
-        this.head(context, Island.nick(target), 6.0f, 6.0f, 18.0f);
-        float textX = 31.0f;
-        this.label(context, Plates.fit(context, Island.nick(target), 8.0f, true, 90.0f), textX, 6.0f, 8.0f, true, context.style.textColor);
-        this.label(context, Lang.tr("hud.island.invite_sub"), textX, 17.0f, 7.0f, false, Plates.muted(context));
-        String accept = this.acceptLabel(context);
-        String decline = this.declineLabel(context);
-        float y = 8.5f;
-        float declineX = (float)width - 7.0f - this.chipWidth(context, decline);
-        float acceptX = declineX - 4.0f - this.chipWidth(context, accept);
-        this.chip(context, accept, acceptX, y, true, (px, py) -> this.answer(target, true));
-        this.chip(context, decline, declineX, y, false, (px, py) -> this.answer(target, false));
-        float left = this.inviteLeft(context, target);
-        if (left > 0.0f) {
-            Gfx.rect(context.canvas, 6.0f, 28.0f, ((float)width - 12.0f) * left, 1.0f, this.ink(context.theme.accentColor() | 0xFF000000));
-        }
-    }
 
     String eventSub(HudContext context, ServerEvents.Event target) {
         String when = Island.startsIn(target.startsAt - context.now);

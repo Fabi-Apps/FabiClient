@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.millida.core.menu.Motd;
-import net.millida.core.menu.Room;
 
 public final class ServerRow {
     private static final Set<String> DEFAULT_NAMES = new HashSet<String>(Arrays.asList("minecraft server", "\u0441\u0435\u0440\u0432\u0435\u0440 minecraft", "minecraft-server", "servidor de minecraft", "servidor do minecraft", "serveur minecraft"));
@@ -27,7 +26,6 @@ public final class ServerRow {
     public volatile boolean checked;
     public volatile boolean failed;
     volatile Motd motd = Motd.NONE;
-    volatile Room room;
 
     public ServerRow(Source source, String name, String address, int savedIndex) {
         this.source = source;

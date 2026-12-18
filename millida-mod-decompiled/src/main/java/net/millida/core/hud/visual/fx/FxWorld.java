@@ -146,8 +146,7 @@ public final class FxWorld {
         this.lastFrame = now;
         int target = Math.max(0, Math.min(FxWorld.wire(this.mode) || FxWorld.wire(this.blend) ? 60 : 200, wanted));
         while (this.live < target) {
-            int i;
-            ++this.live;
+            int i = this.live++;
             this.kind[i] = this.kindOf(i);
             this.place(i, px, py, pz, radius, true);
         }

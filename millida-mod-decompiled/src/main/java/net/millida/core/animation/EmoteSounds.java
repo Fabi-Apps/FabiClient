@@ -16,8 +16,6 @@ import net.millida.core.animation.AnimationClip;
 import net.millida.core.animation.EmoteController;
 import net.millida.core.animation.EmoteTune;
 import net.millida.core.cosmetics.CosmeticVisibility;
-import net.millida.core.duo.DuoHooks;
-import net.millida.core.duo.DuoService;
 import net.millida.core.hud.HudHooks;
 import net.millida.core.hud.ModuleState;
 import net.millida.core.sound.NoteSounds;
@@ -239,28 +237,11 @@ public final class EmoteSounds {
     }
 
     private static Hearing ears() {
-        DuoService.World world;
         Hearing explicit = hearing;
         if (explicit != null) {
             return explicit;
         }
-        DuoService service = DuoHooks.service();
-        DuoService.World world2 = world = service == null ? null : service.world();
-        if (world == null) {
-            return null;
-        }
-        return new Hearing(){
-
-            @Override
-            public UUID self() {
-                return world.self();
-            }
-
-            @Override
-            public double[] locate(UUID player) {
-                return world.locate(player);
-            }
-        };
+        return null;
     }
 
     /*

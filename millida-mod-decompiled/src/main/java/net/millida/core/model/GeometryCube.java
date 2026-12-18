@@ -28,28 +28,17 @@ public final class GeometryCube {
         float[] fArray3;
         float[] fArray4;
         if (origin == null) {
-            float[] fArray5 = new float[3];
-            fArray5[0] = 0.0f;
-            fArray5[1] = 0.0f;
-            fArray4 = fArray5;
-            fArray5[2] = 0.0f;
+            fArray4 = this.origin = new float[]{0.0f, 0.0f, 0.0f};
         } else {
             fArray4 = this.origin = (float[])origin.clone();
         }
         if (size == null) {
-            float[] fArray6 = new float[3];
-            fArray6[0] = 0.0f;
-            fArray6[1] = 0.0f;
-            fArray3 = fArray6;
-            fArray6[2] = 0.0f;
+            fArray3 = this.size = new float[]{0.0f, 0.0f, 0.0f};
         } else {
             fArray3 = this.size = (float[])size.clone();
         }
         if (uv == null) {
-            float[] fArray7 = new float[2];
-            fArray7[0] = 0.0f;
-            fArray2 = fArray7;
-            fArray7[1] = 0.0f;
+            fArray2 = new float[]{0.0f, 0.0f};
         } else {
             fArray2 = (float[])uv.clone();
         }
@@ -57,11 +46,7 @@ public final class GeometryCube {
         this.inflate = inflate;
         this.mirror = mirror;
         if (rotation == null) {
-            float[] fArray8 = new float[3];
-            fArray8[0] = 0.0f;
-            fArray8[1] = 0.0f;
-            fArray = fArray8;
-            fArray8[2] = 0.0f;
+            fArray = new float[]{0.0f, 0.0f, 0.0f};
         } else {
             fArray = (float[])rotation.clone();
         }
