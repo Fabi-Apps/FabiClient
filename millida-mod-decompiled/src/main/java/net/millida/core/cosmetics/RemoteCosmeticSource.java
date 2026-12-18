@@ -127,13 +127,11 @@ implements CosmeticSource {
     }
 
     public List<CosmeticItem> catalog() {
-        String body;
-        boolean unchanged;
         String url = this.apiRoot + "/cosmetics/catalog";
         CatalogStore.Entry kept = this.catalogStore == null ? null : this.catalogStore.read(url);
         HttpTransport.Reply reply = this.transport.getTextConditional(url, kept == null ? null : kept.etag);
-        boolean bl = unchanged = kept != null && reply.status() == 304;
-        String string = unchanged ? kept.body : (body = reply.success() ? reply.body() : null);
+        boolean unchanged = kept != null && reply.status() == 304;
+        String body = unchanged ? kept.body : (reply.success() ? reply.body() : null);
         if (body == null) {
             return Collections.emptyList();
         }

@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -39,13 +39,72 @@ jobs:
         working-directory: millida-mod-decompiled
         run: bash build-mod.sh
 
-      - name: Listar resultado
-        run: ls -lh millida-mod-decompiled/build/jars/
+      - name: Generar variants.json
+        id: ver
+        run: |
+          python3 - <<'PY'
+          import datetime, hashlib, json, os, pathlib
+
+          jars_dir = pathlib.Path("millida-mod-decompiled/build/jars")
+          jars = sorted(jars_dir.glob("*.jar"))
+          if not jars:
+              raise SystemExit("No se encontró ningún jar en millida-mod-decompiled/build/jars")
+          jar = jars[0]
+          fmj = json.loads(pathlib.Path("millida-mod-decompiled/src/main/resources/fabric.mod.json").read_text(encoding="utf-8"))
+          version = str(fmj.get("version") or "0.0.0").strip()
+          data = jar.read_bytes()
+
+          manifest = {
+              "formatVersion": 1,
+              "modId": "fabianclient",
+              "comment": "Compilación propia de FabiClient Mod (decompiled) generada por GitHub Actions.",
+              "version": version,
+              "baseUrl": "https://cdn.fabiapps.us.ci/mod",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+              "variants": [
+                  {
+                      "id": "fabric-1.21.11",
+                      "loaders": ["fabric", "quilt"],
+                      "minecraft": {"from": "1.21.11", "to": "1.21.12"},
+                      "artifact": jar.name,
+                      "sha256": hashlib.sha256(data).hexdigest(),
+                      "size": len(data),
+                  }
+              ],
+          }
+          (jars_dir / "variants.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={version}\n")
+              fh.write(f"jar={jar.name}\n")
+          PY
+
+      - name: Verificar salida
+        run: |
+          cat millida-mod-decompiled/build/jars/variants.json
+          ls -lh millida-mod-decompiled/build/jars/
+          sha256sum millida-mod-decompiled/build/jars/*.jar
 
       - name: Subir jar como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: fabiclient-mod-1.21.11
-          path: millida-mod-decompiled/build/jars/*.jar
+          path: millida-mod-decompiled/build/jars/
           if-no-files-found: error
           retention-days: 30
+
+      # Release fijo «mod-latest»: se borra y se vuelve a crear en cada build.
+      # El launcher (velo.rs) lee variants.json y descarga el jar de la variante
+      # que encaja con el cargador y la versión de Minecraft de la instancia.
+      - name: Actualizar release mod-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          JAR: ${{ steps.ver.outputs.jar }}
+        run: |
+          gh release delete mod-latest --yes --cleanup-tag || true
+          gh release create mod-latest \
+            --title "FabiClient Mod (última compilación)" \
+            --notes "FabiClient Mod $VERSION ($JAR para Minecraft 1.21.11 Fabric/Quilt) compilado desde fuentes locales por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json" \
+            --latest \
+            millida-mod-decompiled/build/jars/variants.json millida-mod-decompiled/build/jars/*.jar
