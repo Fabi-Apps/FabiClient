@@ -7049,7 +7049,6 @@
   "Готово — запускаем": "Selesai — meluncurkan",
   "Не удалось сохранить настройку: {error}": "Gagal menyimpan pengaturan: {error}",
   "Быстрый старт Java": "Mulai cepat Java",
-  "{0}{1} (через зеркало Millida){2}": "{0}{1} (lewat mirror Millida){2}",
   "Доставили зависимость: {0}": "Dependensi dikirim: {0}",
   "Подобрали версию: {0}": "Versi dipilih: {0}",
   "Запуск отменён: в сборке есть моды, с которыми игра не запустится": "Peluncuran dibatalkan: di build ada mod yang membuat game tidak bisa jalan",
@@ -7538,5 +7537,6 @@
   "Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient": "FabiClient account nickname: allows compatible servers",
   "Войти через FabiClient": "Sign in with FabiClient",
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
-  "Нужен аккаунт FabiClient": "A FabiClient account is required"
+  "Нужен аккаунт FabiClient": "A FabiClient account is required",
+  "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (lewat mirror FabiClient){2}"
 }

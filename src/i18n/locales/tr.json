@@ -7045,7 +7045,6 @@
   "Готово — запускаем": "Tamam — başlatıyoruz",
   "Не удалось сохранить настройку: {error}": "Ayar kaydedilemedi: {error}",
   "Быстрый старт Java": "Java hızlı başlangıç",
-  "{0}{1} (через зеркало Millida){2}": "{0}{1} (Millida yansısı üzerinden){2}",
   "Доставили зависимость: {0}": "Bağımlılık getirildi: {0}",
   "Подобрали версию: {0}": "Sürüm seçildi: {0}",
   "Запуск отменён: в сборке есть моды, с которыми игра не запустится": "Başlatma iptal edildi: derlemede oyunun açılmasını engelleyen modlar var",
@@ -7534,5 +7533,6 @@
   "Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient": "FabiClient account nickname: allows compatible servers",
   "Войти через FabiClient": "Sign in with FabiClient",
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
-  "Нужен аккаунт FabiClient": "A FabiClient account is required"
+  "Нужен аккаунт FabiClient": "A FabiClient account is required",
+  "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (FabiClient yansısı üzerinden){2}"
 }

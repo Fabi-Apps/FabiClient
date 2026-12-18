@@ -7045,7 +7045,6 @@
   "Готово — запускаем": "完成 — 正在启动",
   "Не удалось сохранить настройку: {error}": "无法保存设置：{error}",
   "Быстрый старт Java": "Java 快速启动",
-  "{0}{1} (через зеркало Millida){2}": "{0}{1}（通过 Millida 镜像）{2}",
   "Доставили зависимость: {0}": "已送达依赖：{0}",
   "Подобрали версию: {0}": "已选好版本：{0}",
   "Запуск отменён: в сборке есть моды, с которыми игра не запустится": "启动已取消：整合包里有会导致游戏无法启动的模组",
@@ -7534,5 +7533,6 @@
   "Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient": "FabiClient account nickname: allows compatible servers",
   "Войти через FabiClient": "Sign in with FabiClient",
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
-  "Нужен аккаунт FabiClient": "A FabiClient account is required"
+  "Нужен аккаунт FabiClient": "A FabiClient account is required",
+  "{0}{1} (через зеркало FabiClient){2}": "{0}{1}（通过 FabiClient 镜像）{2}"
 }

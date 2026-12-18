@@ -7048,7 +7048,6 @@
   "Готово — запускаем": "হয়ে গেছে — চালু হচ্ছে",
   "Не удалось сохранить настройку: {error}": "সেটিং সেভ করা গেল না: {error}",
   "Быстрый старт Java": "Java দ্রুত শুরু",
-  "{0}{1} (через зеркало Millida){2}": "{0}{1} (Millida মিরর দিয়ে){2}",
   "Доставили зависимость: {0}": "ডিপেনডেন্সি পৌঁছে দেওয়া হয়েছে: {0}",
   "Подобрали версию: {0}": "ভার্সন বেছে নেওয়া হয়েছে: {0}",
   "Запуск отменён: в сборке есть моды, с которыми игра не запустится": "চালু করা বাতিল: বিল্ডে এমন মড আছে যেগুলোর সাথে গেম চালু হবে না",
@@ -7537,5 +7536,6 @@
   "Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient": "FabiClient account nickname: allows compatible servers",
   "Войти через FabiClient": "Sign in with FabiClient",
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
-  "Нужен аккаунт FabiClient": "A FabiClient account is required"
+  "Нужен аккаунт FabiClient": "A FabiClient account is required",
+  "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (FabiClient মিরর দিয়ে){2}"
 }

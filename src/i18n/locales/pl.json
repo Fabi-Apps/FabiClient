@@ -7045,7 +7045,6 @@
   "Готово — запускаем": "Gotowe — uruchamiamy",
   "Не удалось сохранить настройку: {error}": "Nie udało się zapisać ustawienia: {error}",
   "Быстрый старт Java": "Szybki start Javy",
-  "{0}{1} (через зеркало Millida){2}": "{0}{1} (przez lustro Millida){2}",
   "Доставили зависимость: {0}": "Dostarczono zależność: {0}",
   "Подобрали версию: {0}": "Dobrano wersję: {0}",
   "Запуск отменён: в сборке есть моды, с которыми игра не запустится": "Uruchamianie anulowane: w zestawie są mody, z którymi gra się nie uruchomi",
@@ -7534,5 +7533,6 @@
   "Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient": "FabiClient account nickname: allows compatible servers",
   "Войти через FabiClient": "Sign in with FabiClient",
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
-  "Нужен аккаунт FabiClient": "A FabiClient account is required"
+  "Нужен аккаунт FabiClient": "A FabiClient account is required",
+  "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (przez lustro FabiClient){2}"
 }

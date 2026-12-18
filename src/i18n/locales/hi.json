@@ -7045,7 +7045,6 @@
   "Готово — запускаем": "हो गया — शुरू कर रहे हैं",
   "Не удалось сохранить настройку: {error}": "सेटिंग सेव नहीं हो पाई: {error}",
   "Быстрый старт Java": "Java क्विक स्टार्ट",
-  "{0}{1} (через зеркало Millida){2}": "{0}{1} (Millida मिरर के ज़रिए){2}",
   "Доставили зависимость: {0}": "डिपेंडेंसी पहुँचा दी: {0}",
   "Подобрали версию: {0}": "वर्शन चुन लिया: {0}",
   "Запуск отменён: в сборке есть моды, с которыми игра не запустится": "लॉन्च रद्द हुआ: बिल्ड में ऐसे मॉड हैं जिनके साथ गेम शुरू नहीं होगा",
@@ -7534,5 +7533,6 @@
   "Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient": "FabiClient account nickname: allows compatible servers",
   "Войти через FabiClient": "Sign in with FabiClient",
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
-  "Нужен аккаунт FabiClient": "A FabiClient account is required"
+  "Нужен аккаунт FabiClient": "A FabiClient account is required",
+  "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (FabiClient मिरर के ज़रिए){2}"
 }
