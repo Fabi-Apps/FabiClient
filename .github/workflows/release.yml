@@ -14,10 +14,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-windows:
     runs-on: windows-latest
-
     steps:
       - name: Descargar código del repositorio
         uses: actions/checkout@v4
@@ -58,19 +61,14 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
-            Write-Host "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY. Genera las claves con 'npx tauri signer generate -w keys/fabiclient.key' y añade SOLO ese secreto en Settings → Secrets and variables → Actions."
-            Write-Host "::error::Importante: TAURI_SIGNING_PRIVATE_KEY_PASSWORD NO se crea (GitHub no permite secretos vacíos). Si el secreto no existe, GitHub lo evalúa como cadena vacía, que es exactamente lo que necesita una clave generada sin contraseña."
+            Write-Host "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY."
             exit 1
           }
-          Write-Host "Clave de firma presente: el updater y latest.json se generaran correctamente"
 
       - name: Compilar Tauri v2 (Windows NSIS)
         shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          # TAURI_SIGNING_PRIVATE_KEY_PASSWORD: NO crear ese secreto si la clave
-          # se generó sin contraseña. GitHub evalúa los secretos inexistentes
-          # como cadena vacía y la firma funciona.
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: bun run tauri build --bundles nsis --target x86_64-pc-windows-msvc
 
@@ -85,9 +83,75 @@ jobs:
           path: upload/windows-x86_64
           if-no-files-found: error
 
+  publish-windows:
+    name: Publicar Windows en Release
+    needs: build-windows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Descargar artefactos de Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: upload-windows-x86_64
+          path: artifacts/windows-x86_64
+
+      - name: Publicar en GitHub Release (Windows)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -eu
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          elif [ -n "${INPUT_TAG_NAME}" ]; then
+            TAG="${INPUT_TAG_NAME}"
+          else
+            VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+            TAG="v$VERSION"
+          fi
+          COMMIT_MESSAGE=$(git log -1 --pretty=%B)
+          printf '%s\n' "$COMMIT_MESSAGE" > notes.md
+
+          mkdir -p release-assets
+          find artifacts -type f -exec cp {} release-assets/ \;
+          setup=$(find artifacts -type f -name '*-setup.exe' | head -n 1)
+          if [ -z "$setup" ]; then
+            echo "::error::No se encontró el instalador NSIS de Windows"
+            exit 1
+          fi
+          cp "$setup" "release-assets/FabiClient-${TAG}-instalador-windows.exe"
+
+          for i in 1 2 3; do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              break
+            fi
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 3
+          done
+          find release-assets -maxdepth 1 -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Publicar en Supabase (Windows)
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::warning::Falta el secreto SUPABASE_SERVICE_ROLE_KEY; se omite."
+            exit 0
+          fi
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
+          node scripts/publish-release.mjs --artifacts-dir artifacts --platform windows-x86_64 --notes "FabiClient ${TAG}"
+
   build-linux:
     runs-on: ubuntu-22.04
-
     steps:
       - name: Descargar código del repositorio
         uses: actions/checkout@v4
@@ -117,33 +181,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential \
-            curl \
-            wget \
-            file \
-            pkg-config \
-            ca-certificates \
-            binutils \
-            patchelf \
-            rpm \
-            libwebkit2gtk-4.1-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libxdo-dev \
-            libasound2-dev \
-            libssl-dev \
-            xdg-utils \
-            desktop-file-utils \
-            libgstreamer1.0-0 \
-            libgstreamer-plugins-base1.0-0 \
-            gstreamer1.0-plugins-base \
-            gstreamer1.0-plugins-good \
-            gstreamer1.0-plugins-bad \
-            gstreamer1.0-libav \
-            gstreamer1.0-gl \
-            gstreamer1.0-pulseaudio \
-            gstreamer1.0-alsa
+            build-essential curl wget file pkg-config ca-certificates binutils patchelf rpm \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            libxdo-dev libasound2-dev libssl-dev xdg-utils desktop-file-utils \
+            libgstreamer1.0-0 libgstreamer-plugins-base1.0-0 gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav \
+            gstreamer1.0-gl gstreamer1.0-pulseaudio gstreamer1.0-alsa
 
       - name: Instalar dependencias de Node.js
         run: bun install --frozen-lockfile || bun install --no-save
@@ -156,7 +199,6 @@ jobs:
             echo "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY"
             exit 1
           fi
-          echo "Clave de firma presente"
 
       - name: Compilar Tauri v2 (Linux AppImage, deb y rpm)
         env:
@@ -175,6 +217,54 @@ jobs:
           path: upload/linux-x86_64
           if-no-files-found: error
 
+  publish-linux:
+    name: Publicar Linux en Release
+    needs: build-linux
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Descargar artefactos de Linux
+        uses: actions/download-artifact@v4
+        with:
+          name: upload-linux-x86_64
+          path: artifacts/linux-x86_64
+
+      - name: Publicar en GitHub Release (Linux)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -eu
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
+          COMMIT_MESSAGE=$(git log -1 --pretty=%B)
+          printf '%s\n' "$COMMIT_MESSAGE" > notes.md
+
+          for i in 1 2 3; do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              break
+            fi
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 3
+          done
+          find artifacts -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Publicar en Supabase (Linux)
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then exit 0; fi
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
+          node scripts/publish-release.mjs --artifacts-dir artifacts --platform linux-x86_64 --notes "FabiClient ${TAG}"
+
   build-macos:
     name: build-macos (${{ matrix.platform }})
     runs-on: ${{ matrix.runner }}
@@ -188,7 +278,6 @@ jobs:
           - runner: macos-latest
             target: aarch64-apple-darwin
             platform: darwin-aarch64
-
     steps:
       - name: Descargar código del repositorio
         uses: actions/checkout@v4
@@ -225,7 +314,6 @@ jobs:
             echo "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY"
             exit 1
           fi
-          echo "Clave de firma presente"
 
       - name: Compilar Tauri v2 (macOS app + dmg)
         env:
@@ -243,11 +331,16 @@ jobs:
           path: upload/${{ matrix.platform }}
           if-no-files-found: error
 
-  publish:
-    name: Publicar Release y Supabase
-    needs: [build-windows, build-linux, build-macos]
+  publish-macos:
+    name: Publicar macOS (${{ matrix.platform }}) en Release
+    needs: build-macos
     runs-on: ubuntu-latest
-
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-x86_64
+          - platform: darwin-aarch64
     steps:
       - name: Descargar código del repositorio
         uses: actions/checkout@v4
@@ -259,84 +352,35 @@ jobs:
         with:
           node-version: 22
 
-      - name: Obtener versión del tag y mensaje completo del commit
-        id: meta
-        shell: bash
-        run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            tag="${{ github.ref_name }}"
-          elif [ -n "${{ inputs.tag_name }}" ]; then
-            tag="${{ inputs.tag_name }}"
-          else
-            version=$(node -p "require('./src-tauri/tauri.conf.json').version")
-            tag="v$version"
-          fi
-          commit_message=$(git log -1 --pretty=%B)
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          {
-            echo "commit_message<<EOF_COMMIT_MSG"
-            echo "$commit_message"
-            echo "EOF_COMMIT_MSG"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Descargar artefactos de todas las plataformas
+      - name: Descargar artefactos de macOS
         uses: actions/download-artifact@v4
         with:
-          pattern: upload-*
-          path: artifacts
+          name: upload-${{ matrix.platform }}
+          path: artifacts/${{ matrix.platform }}
 
-      - name: Preparar assets del Release
-        shell: bash
-        env:
-          TAG: ${{ steps.meta.outputs.tag }}
-        run: |
-          set -eu
-          mkdir -p release-assets
-          find artifacts -type f -print0 | while IFS= read -r -d '' f; do
-            base=$(basename "$f")
-            if [ -e "release-assets/$base" ]; then
-              echo "::error::nombre de asset repetido entre plataformas: $base"
-              exit 1
-            fi
-            cp "$f" "release-assets/$base"
-          done
-          setup=$(find artifacts -type f -name '*-setup.exe' | head -n 1)
-          if [ -z "$setup" ]; then
-            echo "::error::No se encontró el instalador NSIS de Windows"
-            exit 1
-          fi
-          # Copia con nombre claro para el Release: FabiClient-v2.23.6-instalador-windows.exe
-          cp "$setup" "release-assets/FabiClient-${TAG}-instalador-windows.exe"
-          ls -lh release-assets
-
-      - name: Crear o actualizar GitHub Release
-        shell: bash
+      - name: Publicar en GitHub Release (macOS ${{ matrix.platform }})
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          COMMIT_MESSAGE: ${{ steps.meta.outputs.commit_message }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
           set -eu
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
+          COMMIT_MESSAGE=$(git log -1 --pretty=%B)
           printf '%s\n' "$COMMIT_MESSAGE" > notes.md
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md
-          fi
-          find release-assets -maxdepth 1 -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
-          echo "Assets publicados en el Release $TAG:"
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
 
-      - name: Publicar en Supabase (bucket releases + manifiesto /v2)
-        shell: bash
+          for i in 1 2 3; do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              break
+            fi
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 3
+          done
+          find artifacts -type f -print0 | xargs -0 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Publicar en Supabase (macOS ${{ matrix.platform }})
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          TAG: ${{ steps.meta.outputs.tag }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
         run: |
-          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
-            echo "::warning::Falta el secreto SUPABASE_SERVICE_ROLE_KEY; se omite la publicacion en Supabase."
-            exit 0
-          fi
-          # Sube todos los artefactos de las tres plataformas y hace un único
-          # upsert en public.releases con el objeto platforms completo.
-          node scripts/publish-release.mjs --artifacts-dir artifacts --notes "FabiClient ${TAG}"
+          if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then exit 0; fi
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${INPUT_TAG_NAME:-v$(node -p "require('./src-tauri/tauri.conf.json').version")}"; fi
+          node scripts/publish-release.mjs --artifacts-dir artifacts --platform ${{ matrix.platform }} --notes "FabiClient ${TAG}"
