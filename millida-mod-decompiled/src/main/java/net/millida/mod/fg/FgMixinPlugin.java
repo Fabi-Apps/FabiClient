@@ -11,6 +11,7 @@ package net.millida.mod.fg;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Set;
+import net.millida.mod.compat.VersionGate;
 import net.millida.mod.fg.Fg;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -30,6 +31,9 @@ implements IMixinConfigPlugin {
     }
 
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (!VersionGate.apply(mixinClassName)) {
+            return false;
+        }
         String simple = mixinClassName.substring(mixinClassName.lastIndexOf(46) + 1);
         if (simple.endsWith("Accessor")) {
             return true;

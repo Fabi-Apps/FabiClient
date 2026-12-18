@@ -14,17 +14,26 @@
 # Requisitos: JDK 21, curl, unzip. Sin Gradle ni Loom.
 #
 # Uso: ./build-mod.sh [directorio_salida]
+#      MC_VERSION=26.4 ./build-mod.sh          (otra versión de Minecraft)
+#      ./build-mod.sh --matrix "1.21.11 26.4"  (un jar por versión)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "${1:-}" = "--matrix" ]; then
+  for v in ${2:?}; do
+    echo "== matriz: $v =="
+    MC_VERSION="$v" bash "$SCRIPT_DIR/build-mod.sh" "$SCRIPT_DIR/build-$v"
+  done
+  exit 0
+fi
 SRC_DIR="$SCRIPT_DIR/src/main"
 OUT_DIR="${1:-$SCRIPT_DIR/build}"
 CACHE_DIR="$OUT_DIR/deps"
 
 # --- Versiones del toolchain -----------------------------------------------
-MC_VERSION="1.21.11"
+MC_VERSION="${MC_VERSION:-1.21.11}"
 FABRIC_LOADER_VERSION="0.20.1"
-FABRIC_API_VERSION="0.141.7+1.21.11"
+FABRIC_API_VERSION="${FABRIC_API_VERSION:-}"
 TINY_REMAPPER_VERSION="0.15.0"
 SPONGE_MIXIN_VERSION="0.17.5+mixin.0.8.7"
 ASM_VERSION="9.9"
@@ -56,6 +65,21 @@ fetch() { # fetch <url> <dest>
     curl -fsSL --retry 3 -o "$dest" "$url"
   fi
 }
+
+# Fabric API publicada para la versión elegida (si no hay, se usa la de 1.21.11
+# SOLO para compilar; en runtime el loader aporta la API del usuario).
+if [ -z "$FABRIC_API_VERSION" ]; then
+  FABRIC_API_META="$CACHE_DIR/fabric-api-meta.xml"
+  fetch "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml" "$FABRIC_API_META"
+  FABRIC_API_BASE="$(sed -n "s/.*<version>\(.*\)+$MC_VERSION<\/version>.*/\1/p" "$FABRIC_API_META" | sort -V | tail -n1)"
+  if [ -n "$FABRIC_API_BASE" ]; then
+    FABRIC_API_VERSION="$FABRIC_API_BASE+$MC_VERSION"
+  else
+    FABRIC_API_VERSION="0.141.7+1.21.11"
+    echo "AVISO: no hay Fabric API publicada para $MC_VERSION; se usa la de 1.21.11 solo para compilar" >&2
+  fi
+fi
+echo ">> Fabric API: $FABRIC_API_VERSION"
 
 # --- 1. Minecraft vanilla (client.jar) --------------------------------------
 MC_META="$CACHE_DIR/mc-$MC_VERSION.json"
@@ -104,7 +128,8 @@ if [ ! -f "$MC_INTERMEDIARY" ]; then
   echo ">> compilando herramienta AddInterface"
   "$JAVAC" -cp "$CACHE_DIR/asm.jar" -d "$CACHE_DIR/tools-classes" \
     "$SCRIPT_DIR/tools/AddInterface.java"
-  for CLS in class_10042 class_10017; do
+  for CLS in $(if grep -q "net/minecraft/class_10042" "$INTERMEDIARY_TINY"; then echo class_10042; fi
+               if grep -q "net/minecraft/class_10017" "$INTERMEDIARY_TINY"; then echo class_10017; fi); do
     "$JAVA" -cp "$CACHE_DIR/asm.jar:$CACHE_DIR/tools-classes" AddInterface \
       "$WORK_JAR" "$WORK_JAR.tmp" \
       "net/minecraft/$CLS" software/bernie/geckolib/renderer/base/GeoRenderState
@@ -113,9 +138,13 @@ if [ ! -f "$MC_INTERMEDIARY" ]; then
   echo ">> compilando herramienta MakePublic"
   "$JAVAC" -cp "$CACHE_DIR/asm.jar" -d "$CACHE_DIR/tools-classes" \
     "$SCRIPT_DIR/tools/MakePublic.java"
-  "$JAVA" -cp "$CACHE_DIR/asm.jar:$CACHE_DIR/tools-classes" MakePublic \
-    "$WORK_JAR" "$WORK_JAR.tmp" 'net/minecraft/class_7172$class_7178'
-  mv "$WORK_JAR.tmp" "$MC_INTERMEDIARY"
+  if grep -q "net/minecraft/class_7172" "$INTERMEDIARY_TINY"; then
+    "$JAVA" -cp "$CACHE_DIR/asm.jar:$CACHE_DIR/tools-classes" MakePublic \
+      "$WORK_JAR" "$WORK_JAR.tmp" 'net/minecraft/class_7172$class_7178'
+    mv "$WORK_JAR.tmp" "$MC_INTERMEDIARY"
+  else
+    mv "$WORK_JAR" "$MC_INTERMEDIARY"
+  fi
   rm -f "$WORK_JAR"
 fi
 
@@ -149,9 +178,10 @@ fetch "$MAVEN_FABRIC/net/fabricmc/fabric-api/fabric-api/$FABRIC_API_VERSION/fabr
       "$CACHE_DIR/fabric-api.jar"
 
 # Fabric API es un jar gordo con los módulos anidados: los extraemos para el classpath
-mkdir -p "$CACHE_DIR/fabric-api-jars"
-if [ -z "$(ls -A "$CACHE_DIR/fabric-api-jars" 2>/dev/null)" ]; then
-  unzip -o -q -j "$CACHE_DIR/fabric-api.jar" 'META-INF/jars/*' -d "$CACHE_DIR/fabric-api-jars"
+FABRIC_API_JARS="$CACHE_DIR/fabric-api-jars-$MC_VERSION"
+mkdir -p "$FABRIC_API_JARS"
+if [ -z "$(ls -A "$FABRIC_API_JARS" 2>/dev/null)" ]; then
+  unzip -o -q -j "$CACHE_DIR/fabric-api.jar" 'META-INF/jars/*' -d "$FABRIC_API_JARS"
 fi
 
 fetch "$MAVEN_FABRIC/net/fabricmc/sponge-mixin/$SPONGE_MIXIN_VERSION/sponge-mixin-$SPONGE_MIXIN_VERSION.jar" \
@@ -178,7 +208,7 @@ fi
 CLASSPATH="$MC_INTERMEDIARY"
 CLASSPATH="$CLASSPATH:$(tr '\n' ':' < "$CACHE_DIR/libs.list" | sed 's/:$//')"
 CLASSPATH="$CLASSPATH:$CACHE_DIR/fabric-loader.jar"
-CLASSPATH="$CLASSPATH:$(find "$CACHE_DIR/fabric-api-jars" -name '*.jar' | tr '\n' ':' | sed 's/:$//')"
+CLASSPATH="$CLASSPATH:$(find "$FABRIC_API_JARS" -name '*.jar' | tr '\n' ':' | sed 's/:$//')"
 CLASSPATH="$CLASSPATH:$CACHE_DIR/sponge-mixin.jar"
 for a in asm asm-tree asm-commons asm-util asm-analysis; do
   CLASSPATH="$CLASSPATH:$CACHE_DIR/$a.jar"
@@ -208,10 +238,18 @@ fi
 # sociales (duo/friends/hosting/irc/party/pass/social y UI de salas): el mismo
 # filtro sirve para compilar y para el jar final.
 ORIGIN_JAR="$SCRIPT_DIR/origin/millida-mod-fabric-$MC_VERSION-0.3.35.jar"
+if [ ! -f "$ORIGIN_JAR" ]; then
+  ORIGIN_FALLBACK="$SCRIPT_DIR/origin/millida-mod-fabric-1.21.11-0.3.35.jar"
+  if [ -f "$ORIGIN_FALLBACK" ]; then
+    ORIGIN_JAR="$ORIGIN_FALLBACK"
+    echo "AVISO: no hay jar original para $MC_VERSION; se usa el de 1.21.11 para compilar (clases intermediary)" >&2
+  fi
+fi
+SOCIAL_FREE_JAR="$SCRIPT_DIR/build/origin-social-free-$MC_VERSION.jar"
 if [ -f "$ORIGIN_JAR" ]; then
-  echo ">> generando jar del original sin clases sociales"
-  python3 "$SCRIPT_DIR/make_social_free_jar.py"
-  CLASSPATH="$CLASSPATH:$SCRIPT_DIR/build/origin-social-free.jar"
+  echo ">> generando jar del original sin clases sociales ($MC_VERSION)"
+  ORIGIN_JAR="$ORIGIN_JAR" SOCIAL_FREE_OUT="$SOCIAL_FREE_JAR" python3 "$SCRIPT_DIR/make_social_free_jar.py"
+  CLASSPATH="$CLASSPATH:$SOCIAL_FREE_JAR"
 else
   echo "AVISO: no hay jar original en origin/; solo compilarán las fuentes locales" >&2
 fi
@@ -238,7 +276,7 @@ print(json.load(open('$SRC_DIR/resources/fabric.mod.json'))['version'])
 ").jar"
 echo ">> empaquetando jar fusionado sin clases sociales"
 if [ -f "$ORIGIN_JAR" ]; then
-  python3 "$SCRIPT_DIR/make_social_free_jar.py" --final "$OUT_DIR/jars/$JAR_NAME"
+  ORIGIN_JAR="$ORIGIN_JAR" SOCIAL_FREE_OUT="$SOCIAL_FREE_JAR" python3 "$SCRIPT_DIR/make_social_free_jar.py" --final "$OUT_DIR/jars/$JAR_NAME"
 else
   cp -r "$SRC_DIR/resources/." "$CLASSES_DIR/"
   "$JAR" --create --file "$OUT_DIR/jars/$JAR_NAME" --manifest /dev/null -C "$CLASSES_DIR" .

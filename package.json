@@ -5,14 +5,15 @@
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 3000",
+    "dev": "vite --port 3000",
+    "dev:lan": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "build:web": "tsc --noEmit && vite build",
-    "build:web:release": "vite build",
+    "build:web:release": "npm run build:web",
     "typecheck": "tsc --noEmit",
     "test": "bun scripts/test.mjs",
     "lint": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "preview": "vite preview --port 3000",
     "tauri": "tauri",
     "build:release": "tauri build --config src-tauri/tauri.release.conf.json"
   },

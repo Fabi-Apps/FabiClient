@@ -20,6 +20,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import net.millida.core.integrity.ForeignPatches;
+import net.millida.mod.compat.VersionGate;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.tree.ClassNode;
@@ -42,6 +43,9 @@ implements IMixinConfigPlugin {
     }
 
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (!VersionGate.apply(mixinClassName)) {
+            return false;
+        }
         if (!mixinClassName.equals("net.millida.mod.mixin.HudWetWorldMixin")) {
             return true;
         }

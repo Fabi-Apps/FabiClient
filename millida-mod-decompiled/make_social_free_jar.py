@@ -14,7 +14,8 @@ import zipfile
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-ORIGIN = BASE / 'origin/millida-mod-fabric-1.21.11-0.3.35.jar'
+import os
+ORIGIN = Path(os.environ.get('ORIGIN_JAR') or BASE / 'origin/millida-mod-fabric-1.21.11-0.3.35.jar')
 BUILD = BASE / 'build'
 
 # Paquetes sociales completos (excluidos siempre)
@@ -110,7 +111,7 @@ if __name__ == '__main__':
         merge_jar(sys.argv[idx + 1] if idx + 1 < len(sys.argv) else '/home/z/my-project/download/fabiclient-1.21.11.jar',
                   classes_dir=str(BUILD / 'classes'))
     else:
-        out = BUILD / 'origin-social-free.jar'
+        out = Path(os.environ.get('SOCIAL_FREE_OUT') or BUILD / 'origin-social-free.jar')
         out.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(ORIGIN) as z, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as zo:
             n = s = 0

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fabiclient",
-  "version": "0.3.38",
+  "version": "0.3.37",
   "name": "FabiClient",
   "description": "Skins, capas, cosméticos, HUD y animaciones de FabiClient.",
   "authors": [
@@ -32,7 +32,7 @@
   ],
   "depends": {
     "fabricloader": ">=0.15.0",
-    "minecraft": "*",
+    "minecraft": ">=1.7 <=1.21.11",
     "java": ">=21",
     "fabric-api": "*"
   },
