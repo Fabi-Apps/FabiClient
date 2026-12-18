@@ -23,30 +23,13 @@ public final class HostingScreens {
     }
 
     public static void register() {
-        if (registered) {
-            return;
-        }
-        registered = true;
-        MenuEntries.hosting(new Runnable(){
-
-            @Override
-            public void run() {
-                HostingScreens.open(class_310.method_1551().field_1755);
-            }
-        });
     }
 
     public static boolean available() {
-        return HostingScreens.panel() != null;
+        return false;
     }
 
     public static void open(class_437 parent) {
-        HostingPanel panel = HostingScreens.panel();
-        if (panel == null) {
-            GuiBlit.open(HostingLinks.hosting());
-            return;
-        }
-        class_310.method_1551().method_1507((class_437)new HostingScreen(parent, panel));
     }
 
     private static HostingPanel panel() {

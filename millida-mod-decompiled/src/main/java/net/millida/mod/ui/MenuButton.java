@@ -58,10 +58,6 @@ public final class MenuButton {
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             PacksButton.add(screen);
-            ServerTabsHook.add(screen, Screens.getButtons((class_437)screen), Screens.getButtons((class_437)screen)::add);
-            if (HostHint.add(screen, Screens.getButtons((class_437)screen), Screens.getButtons((class_437)screen)::add)) {
-                ScreenEvents.afterRender((class_437)screen).register((shown, graphics, mouseX, mouseY, delta) -> HostHint.draw(shown, graphics));
-            }
             if (MenuStyleDraw.kind(screen) != null) {
                 ScreenEvents.afterRender((class_437)screen).register((shown, graphics, mouseX, mouseY, delta) -> MenuStyleDraw.draw(shown, graphics, mouseX, mouseY));
                 ScreenMouseEvents.allowMouseClick((class_437)screen).register((shown, event) -> event.method_74245() != 0 || !MenuStyleDraw.cardClick(shown, event.comp_4798(), event.comp_4799()));
@@ -70,7 +66,6 @@ public final class MenuButton {
             if (!(screen instanceof class_442 || screen instanceof class_433 || screen instanceof class_440)) {
                 return;
             }
-            ScreenEvents.afterRender((class_437)screen).register((shown, graphics, mouseX, mouseY, delta) -> MenuButton.party(shown, graphics, mouseX, mouseY));
             List widgets = Screens.getButtons((class_437)screen);
             if (screen instanceof class_442 && MenuTitleWidgets.arranged(screen)) {
                 return;

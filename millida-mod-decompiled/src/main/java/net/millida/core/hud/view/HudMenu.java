@@ -1102,6 +1102,7 @@ final class HudMenu {
         ArrayList<Page> out = new ArrayList<Page>();
         HudModule waypoints = this.hud.registry().get("waypoints");
         for (Page each : Page.values()) {
+            if (each == Page.FRIENDS) continue;
             if (each == Page.WAYPOINTS && waypoints != null && this.hud.hidden(waypoints)) continue;
             out.add(each);
         }

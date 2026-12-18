@@ -107,9 +107,7 @@ extends class_437 {
     }
 
     public static HudScreen friends() {
-        HudScreen screen = new HudScreen(false);
-        screen.view.openFriends();
-        return screen;
+        return new HudScreen(false);
     }
 
     public static HudScreen mods() {

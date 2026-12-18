@@ -152,12 +152,12 @@ final class MainView {
         this.shardsTip = null;
         this.logoTop = LogoLayout.top(h);
         this.header(d);
-        String[] labels = new String[]{MenuLang.text("menu23.main.single"), MenuLang.text("menu23.main.multi"), MenuLang.text("menu23.main.hosting"), MenuLang.text("menu23.main.friends"), MenuLang.text("menu23.main.settings")};
-        String[] pictures = new String[]{"pic:main/grass.png", "pic:main/globe.png", "pic:main/server.png", "pic:main/friends.png", "pic:main/gear.png"};
+        String[] labels = new String[]{MenuLang.text("menu23.main.single"), MenuLang.text("menu23.main.multi"), MenuLang.text("menu23.main.settings")};
+        String[] pictures = new String[]{"pic:main/grass.png", "pic:main/globe.png", "pic:main/gear.png"};
         float top = this.logoTop + 84.0f + 40.0f;
         this.column = Math.min(440.0f, w - 48.0f);
         float left = d.centred(this.column);
-        int rows = 5;
+        int rows = 3;
         float limit = h - 96.0f;
         float step = 8.0f;
         float gap = 24.0f;
@@ -181,18 +181,6 @@ final class MainView {
 
             @Override
             public void run() {
-                MainView.this.app.hosting();
-            }
-        }, new Runnable(){
-
-            @Override
-            public void run() {
-                MainView.this.app.friends();
-            }
-        }, new Runnable(){
-
-            @Override
-            public void run() {
                 if (((MainView)MainView.this).app.host.vanillaSettings()) {
                     ((MainView)MainView.this).app.host.openVanilla("main");
                 } else {
@@ -200,17 +188,15 @@ final class MainView {
                 }
             }
         }};
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 3; ++i) {
             float y = top + (float)i * (44.0f + step);
             boolean over = Kit.button(d, hits, left, y, this.column, 44.0f, labels[i], pictures[i], Kit.Look.DARK, true, actions[i]);
             if (over) {
                 d.rect(left + 8.0f, y - 1.0f + 10.0f, 4.0f, 24.0f, -10566067);
                 d.rect(left + this.column - 12.0f, y - 1.0f + 10.0f, 4.0f, 24.0f, -10566067);
             }
-            if (i != 3) continue;
-            this.friendsBadge(d, left + this.column - 16.0f, y + 22.0f - 2.0f);
         }
-        float lastY = top + 4.0f * (44.0f + step);
+        float lastY = top + 2.0f * (44.0f + step);
         float right = left + this.column;
         this.figureShown = w - 48.0f - right >= 230.0f;
         float end = top + (float)rows * 44.0f + (float)(rows - 1) * step;

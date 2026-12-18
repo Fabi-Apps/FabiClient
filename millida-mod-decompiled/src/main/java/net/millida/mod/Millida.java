@@ -74,7 +74,6 @@ public final class Millida {
             }
         });
         runtime.core().refreshCatalog();
-        DuoHooks.load(host.logger());
         VoiceHooks.load(host.logger());
         GameSoundOutput.install();
         LoaderModConfigs.install();

@@ -160,25 +160,21 @@ final class MenuTitleWidgets {
             SLOTS.add(MenuTitleWidgets.labelled(new Slot(options, at.slotX(0), at.slotY(0), sq, sq, MenuIcons.GEAR), settings));
         }
         String wardrobeName = MenuLang.text("menu23.main.wardrobe");
-        String friendsName = MenuLang.text("menu23.main.friends");
         class_339 wardrobe = MenuTitleWidgets.made(wardrobeName, () -> MenuStyleDraw.open(HudScreen.cosmetics()), true, at.slotX(1), at.slotY(1), sq);
-        class_339 friends = MenuTitleWidgets.made(friendsName, () -> MenuStyleDraw.open(HudScreen.friends()), true, at.slotX(2), at.slotY(2), sq);
         String modsName = MenuLang.text("menu23.tip.mods");
-        class_339 mods = MenuTitleWidgets.made(modsName, () -> MenuStyleDraw.open(HudScreen.mods()), true, at.slotX(3), at.slotY(3), sq);
+        class_339 mods = MenuTitleWidgets.made(modsName, () -> MenuStyleDraw.open(HudScreen.mods()), true, at.slotX(2), at.slotY(2), sq);
         added.add(wardrobe);
-        added.add(friends);
         added.add(mods);
         SLOTS.add(MenuTitleWidgets.labelled(new Slot(wardrobe, wardrobe.method_46426(), wardrobe.method_46427(), sq, sq, MenuIcons.WARDROBE), wardrobeName));
-        SLOTS.add(MenuTitleWidgets.labelled(new Slot(friends, friends.method_46426(), friends.method_46427(), sq, sq, MenuIcons.FRIENDS), friendsName));
         SLOTS.add(MenuTitleWidgets.labelled(new Slot(mods, mods.method_46426(), mods.method_46427(), sq, sq, MenuIcons.MODS), modsName));
         if (language != null) {
             String languageName = MenuLang.text("menu23.tip.language");
-            MenuTitleWidgets.square(language, languageName, at.slotX(4), at.slotY(4), sq);
+            MenuTitleWidgets.square(language, languageName, at.slotX(3), at.slotY(3), sq);
             SLOTS.add(MenuTitleWidgets.labelled(new Slot(language, language.method_46426(), language.method_46427(), sq, sq, MenuIcons.GLOBE), languageName));
         }
         if (quit != null) {
             String quitName = MenuLang.text("menu23.tip.quit");
-            MenuTitleWidgets.square(quit, quitName, at.slotX(5), at.slotY(5), sq);
+            MenuTitleWidgets.square(quit, quitName, at.slotX(4), at.slotY(4), sq);
             SLOTS.add(MenuTitleWidgets.labelled(new Slot(quit, quit.method_46426(), quit.method_46427(), sq, sq, MenuIcons.EXIT), quitName));
         }
         int below = at.slotY(0) + sq + 6;

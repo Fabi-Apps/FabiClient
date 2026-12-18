@@ -286,6 +286,9 @@ final class NetView {
         if (!(this.hasTop() || this.tab != Tab.TOP && this.tab != Tab.MINE)) {
             this.tab = Tab.ALL;
         }
+        if (this.tab == Tab.ROOMS) {
+            this.tab = Tab.ALL;
+        }
         this.boxes.clear();
         if (walletWidth > 0.0f) {
             this.boxes.add(new float[]{w - 48.0f - walletWidth, 48.0f, walletWidth, 56.0f});
@@ -293,28 +296,18 @@ final class NetView {
         float gap = 10.0f;
         boolean top = this.hasTop();
         if (top) {
-            Tab[] tabArray2 = new Tab[4];
-            tabArray2[0] = Tab.ALL;
-            tabArray2[1] = Tab.MINE;
-            tabArray2[2] = Tab.TOP;
-            tabArray = tabArray2;
-            tabArray2[3] = Tab.ROOMS;
+            tabArray = new Tab[]{Tab.ALL, Tab.MINE, Tab.TOP};
         } else {
-            Tab[] tabArray3 = new Tab[2];
-            tabArray3[0] = Tab.ALL;
-            tabArray = tabArray3;
-            tabArray3[1] = Tab.ROOMS;
+            tabArray = new Tab[]{Tab.ALL};
         }
         Tab[] order = tabArray;
-        int count = order.length + 1;
+        int count = order.length;
         String[] names = new String[count];
         String[] icons = new String[count];
         for (int i = 0; i < order.length; ++i) {
             names[i] = MenuLang.text("menu23.tab." + order[i].name().toLowerCase(Locale.ROOT));
-            icons[i] = order[i] == Tab.ALL ? "list" : (order[i] == Tab.MINE ? "server" : (order[i] == Tab.TOP ? "star" : "users"));
+            icons[i] = order[i] == Tab.ALL ? "list" : (order[i] == Tab.MINE ? "server" : "star");
         }
-        names[order.length] = MenuLang.text("menu23.tab.own");
-        icons[order.length] = "plus";
         float separator = top ? 26.0f : 0.0f;
         float fixed = (float)(count - 1) * gap + separator;
         float[] widths = new float[count];

@@ -272,32 +272,12 @@ public final class MenuApp {
     }
 
     void hosting() {
-        if (!this.feeds.signedIn()) {
-            this.host.openHosting();
-            return;
-        }
-        this.openHostingPage();
     }
 
     private void openHostingPage() {
-        if (this.host.hostingPanel() != null) {
-            this.open(Page.HOSTING);
-        } else {
-            this.host.openHosting();
-        }
     }
 
     void friends() {
-        if (!this.feeds.signedIn() && this.signIn(new Runnable(){
-
-            @Override
-            public void run() {
-                MenuApp.this.host.openFriends();
-            }
-        }, "menu23.login.why.friends")) {
-            return;
-        }
-        this.host.openFriends();
     }
 
     public boolean signIn(Runnable after) {

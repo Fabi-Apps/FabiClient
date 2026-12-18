@@ -101,7 +101,6 @@ public final class MenuV23 {
             MenuFeeds feeds = new MenuFeeds(api);
             MenuGame game = new MenuGame();
             app = new MenuApp(game, feeds, MenuV23.prefs());
-            RoomInvites.bind(feeds, game);
             app.wardrobeSource(new MenuWardrobe());
         }
         return app;

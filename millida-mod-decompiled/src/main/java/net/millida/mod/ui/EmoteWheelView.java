@@ -41,9 +41,8 @@ public final class EmoteWheelView {
     static final int KEY_1 = 49;
     static final int KEY_PAD_1 = 321;
     static final int PAGE_SOLO = 0;
-    static final int PAGE_DUO = 1;
-    static final int PAGE_SPRAY = 2;
-    static final int PAGES = 3;
+    static final int PAGE_SPRAY = 1;
+    static final int PAGES = 2;
     private static int page;
     private CosmeticItem[] places = new CosmeticItem[8];
     private final List<DuoEmote> duos = DuoEmotes.all();
@@ -58,7 +57,7 @@ public final class EmoteWheelView {
     }
 
     public boolean duoTab() {
-        return page == 1;
+        return false;
     }
 
     public Click click(int realX, int realY) {
@@ -81,28 +80,10 @@ public final class EmoteWheelView {
             page = tab;
             return Click.HANDLED;
         }
-        if (page == 2) {
+        if (page == 1) {
             return this.sprayClick(ui, x, y);
         }
-        if (page != 1) {
-            return Click.NONE;
-        }
-        int at = this.chosen(ui, x, y, this.duos.size());
-        if (at < 0) {
-            return Click.NONE;
-        }
-        DuoEmote emote = this.duos.get(at);
-        if (!DuoHooks.available() || EmoteWheelView.locked(emote)) {
-            return Click.HANDLED;
-        }
-        DuoService.Start start = DuoHooks.start(emote);
-        if (start == DuoService.Start.CHOOSE) {
-            this.partners = DuoHooks.partners();
-            this.picking = this.partners.isEmpty() ? null : emote;
-            this.selected = 0;
-            return Click.HANDLED;
-        }
-        return start == DuoService.Start.BUSY ? Click.HANDLED : Click.CLOSE;
+        return Click.NONE;
     }
 
     public Click key(int key) {
@@ -146,16 +127,12 @@ public final class EmoteWheelView {
         float tile = wheel.tile;
         float artSize = wheel.art;
         ui.rect(0.0f, 0.0f, ui.width, ui.height, -1728053248);
-        EmoteWheelView.tabs(ui, wheel);
-        if (page == 2) {
-            this.renderSprays(ui, wheel);
-            return;
+        if (page >= PAGES) {
+            page = 0;
         }
+        EmoteWheelView.tabs(ui, wheel);
         if (page == 1) {
-            this.renderDuo(paint, ui, wheel);
-            if (this.picking != null) {
-                this.renderPartners(ui, wheel);
-            }
+            this.renderSprays(ui, wheel);
             return;
         }
         int picked = this.chosen(ui, ui.mouseX, ui.mouseY, this.places.length);
@@ -347,7 +324,7 @@ public final class EmoteWheelView {
     }
 
     private static void tabs(Ui ui, WheelLayout wheel) {
-        String[] names = new String[]{WardrobeView.t("millida.wheel.tab_solo", "\u041c\u043e\u0438", new Object[0]), WardrobeView.t("millida.wheel.tab_duo", "\u0412\u0434\u0432\u043e\u0451\u043c", new Object[0]), WardrobeView.t("millida.wheel.tab_spray", "\u0421\u043f\u0440\u0435\u0438", new Object[0])};
+        String[] names = new String[]{WardrobeView.t("millida.wheel.tab_solo", "\u041c\u043e\u0438", new Object[0]), WardrobeView.t("millida.wheel.tab_spray", "\u0421\u043f\u0440\u0435\u0438", new Object[0])};
         for (int at = 0; at < names.length; ++at) {
             float[] box = EmoteWheelView.tabBox(wheel, at);
             boolean on = at == page;
@@ -361,14 +338,14 @@ public final class EmoteWheelView {
         float scale = Math.max(wheel.scale, 0.7f);
         float width = 92.0f * scale;
         float height = 30.0f * scale;
-        float left = wheel.centreX - (width * 3.0f + 12.0f) / 2.0f + (float)index * (width + 6.0f);
+        float left = wheel.centreX - (width * 2.0f + 6.0f) / 2.0f + (float)index * (width + 6.0f);
         float top = wheel.centreY - 52.0f * scale - height / 2.0f;
         return new float[]{left, top, width, height};
     }
 
     private static int tabAt(Ui ui, float x, float y) {
         WheelLayout wheel = EmoteWheelView.layout(ui);
-        for (int at = 0; at < 3; ++at) {
+        for (int at = 0; at < 2; ++at) {
             float[] box = EmoteWheelView.tabBox(wheel, at);
             if (!(x >= box[0]) || !(x <= box[0] + box[2]) || !(y >= box[1]) || !(y <= box[1] + box[3])) continue;
             return at;

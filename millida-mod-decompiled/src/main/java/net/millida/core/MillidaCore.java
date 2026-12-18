@@ -309,7 +309,7 @@ public final class MillidaCore {
 
             @Override
             public boolean signedIn() {
-                return settings.hasToken();
+                return false;
             }
         });
         final HttpTransport hostingTransport = new HttpTransport(new UrlGuard(settings.textureHosts()), this.userAgent, 6000, 2);
@@ -343,7 +343,7 @@ public final class MillidaCore {
 
             @Override
             public boolean signedIn() {
-                return settings.hasToken();
+                return false;
             }
         });
         Path configFile = platform.configFile();
@@ -370,7 +370,7 @@ public final class MillidaCore {
 
             @Override
             public boolean signedIn() {
-                return settings.hasToken();
+                return false;
             }
         }, new PartyGame.HudGate(), PartyMarks.load(configDir == null ? null : configDir.resolve("millida-party-marks.json"), background));
         HubStore.start(configDir, background);
@@ -423,7 +423,6 @@ public final class MillidaCore {
                 });
             }
         });
-        this.realtime.extend(new SocialChannels());
         LauncherMedia media = LauncherMedia.fromEnvironment(this.userAgent);
         if (media != null) {
             Media.use(media);
@@ -675,7 +674,7 @@ public final class MillidaCore {
 
             @Override
             public boolean signedIn() {
-                return MillidaCore.this.settings.hasToken();
+                return false;
             }
         });
         this.duo = service;
