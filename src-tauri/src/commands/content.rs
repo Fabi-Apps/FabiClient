@@ -589,3 +589,22 @@ pub async fn velo_install(
 pub fn velo_remove(profile: String) -> Result<(), String> {
     engine::velo_remove(&profile)
 }
+
+/// Single catalog state file in the launcher data folder: saved filters and
+/// the last per-section verification of the catalog API.
+#[tauri::command]
+pub async fn catalog_state() -> Result<engine::CatalogStateFile, String> {
+    super::blocking(engine::catalog_state).await
+}
+
+#[tauri::command]
+pub async fn catalog_state_save(
+    state: engine::CatalogUiState,
+) -> Result<engine::CatalogStateFile, String> {
+    super::blocking(move || engine::catalog_state_save(state)).await?
+}
+
+#[tauri::command]
+pub async fn catalog_state_verify() -> Result<engine::CatalogStateFile, String> {
+    engine::catalog_state_verify().await
+}

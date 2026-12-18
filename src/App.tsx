@@ -313,7 +313,14 @@ export function App() {
         entered = true
       } else showLogin(noAccountReason(millidaEver()))
     }
-    void Promise.all([initSecrets(), hydratePrefs(), hydrateAccountsFromCore()]).then(([check, , fromCore]) => {
+    void Promise.all([
+      initSecrets(),
+      hydratePrefs(),
+      hydrateAccountsFromCore(),
+      import('./components/catalog/catalogState')
+        .then((m) => m.initCatalogState())
+        .catch(() => {}),
+    ]).then(([check, , fromCore]) => {
       clearTimeout(safety)
       syncLocaleFromPrefs()
       if (restoreAccounts() || fromCore) void refreshSessionState()

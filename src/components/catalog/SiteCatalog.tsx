@@ -27,6 +27,7 @@ import { openMilli } from '../../state/milli'
 import { capFirst, plural } from './site'
 import type { SiteSection } from './site'
 import { activeFilters, setSectionScope, useServerSite, useSite } from './siteStore'
+import { consumeCatalogRestored } from './catalogState'
 import { cfTail, mrTail, nextLoad } from './mrTail'
 import { CatalogCtx, useCatalogCtx } from './target'
 import { PurchasesPane } from './Purchases'
@@ -1219,6 +1220,16 @@ export function SiteCatalog({
       const st = useServerSite.getState()
       if (!tabs.some((t) => t.slug === st.section)) st.setSection(tabs[0]!.slug)
       else if (!st.page) void st.load()
+      return
+    }
+    if (consumeCatalogRestored()) {
+      appliedSeq = seq
+      appliedContent = !!content
+      backTop = null
+      dropItem()
+      toTop()
+      const st = useSite.getState()
+      if (!st.page && !st.busy) void st.load()
       return
     }
     const fresh = appliedSeq !== seq

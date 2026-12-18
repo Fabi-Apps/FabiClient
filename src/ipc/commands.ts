@@ -1441,6 +1441,101 @@ export const uiPrefs = () => invoke<Record<string, string>>('ui_prefs')
 
 export const setUiPref = (key: string, value: string) => invoke<void>('set_ui_pref', { key, value })
 
+export interface CatalogFiltersState {
+  section?: string | null
+  version?: string | null
+  loader?: string | null
+  category?: string | null
+  q?: string
+  sort?: string | null
+  access?: string | null
+  use?: string | null
+  price?: string | null
+  side?: string | null
+}
+
+export interface CatalogUiState {
+  site: CatalogFiltersState
+  server: CatalogFiltersState
+}
+
+export interface CatalogFirstItem {
+  slug: string
+  title: string
+  section?: string | null
+}
+
+export interface CatalogListingCheck {
+  ok: boolean
+  durationMs: number
+  error: string | null
+  total: number | null
+  page: number | null
+  perPage: number | null
+  firstItems: CatalogFirstItem[]
+}
+
+export interface CatalogFacetsCheck {
+  ok: boolean
+  durationMs: number
+  error: string | null
+  versions: number | null
+  loaders: number | null
+  categories: number | null
+  uses: number | null
+}
+
+export interface CatalogSectionCheck {
+  section: string
+  reportedItems: number | null
+  total: number | null
+  successRate: number
+  requests: number
+  succeeded: number
+  failed: number
+  errors: string[]
+  firstItems: CatalogFirstItem[]
+  listing: CatalogListingCheck
+  facets: CatalogFacetsCheck
+}
+
+export interface CatalogSectionsCheck {
+  ok: boolean
+  durationMs: number
+  error: string | null
+  count: number
+}
+
+export interface CatalogVerification {
+  ok: boolean
+  apiBase: string
+  startedAt: string
+  finishedAt: string
+  durationMs: number
+  requests: number
+  succeeded: number
+  failed: number
+  successRate: number
+  errors: string[]
+  sectionsCheck: CatalogSectionsCheck
+  sections: CatalogSectionCheck[]
+}
+
+export interface CatalogStateFile {
+  formatVersion: number
+  updatedAt: string
+  stateUpdatedAt: string | null
+  state: CatalogUiState
+  verification: CatalogVerification | null
+}
+
+export const catalogState = () => invoke<CatalogStateFile>('catalog_state')
+
+export const catalogStateSave = (state: CatalogUiState) =>
+  invoke<CatalogStateFile>('catalog_state_save', { state })
+
+export const catalogStateVerify = () => invoke<CatalogStateFile>('catalog_state_verify')
+
 // Liveness signal: without it the core treats the window as blank and restarts it
 // with a clean WebView2 profile, then without the GPU. Must be called once the UI
 // actually mounted, not from main. `emergency`: the window runs without the GPU.
