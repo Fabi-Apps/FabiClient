@@ -70,22 +70,13 @@ public final class HudRagdollDraw {
 
     private static class_2960 skin(Ragdolls dolls, int slot) {
         class_2960 skin;
-        class_746 entity;
         if (dolls.claimed(slot) && SERIALS[slot] == dolls.serial(slot)) {
             return SKINS[slot];
         }
         class_310 client = class_310.method_1551();
-        Object object;
-
-        if (client.field_1687 == null) {
-
-            object = null;
-
-        } else {
-
-            object = (entity = dolls.entity(slot) == -2 ? client.field_1724 : (class_746)client.field_1687.method_8469(dolls.entity(slot)));
-
-        }
+        class_746 entity = client.field_1687 == null
+            ? null
+            : (dolls.entity(slot) == -2 ? client.field_1724 : (class_746)client.field_1687.method_8469(dolls.entity(slot)));
         if (!(entity instanceof class_742)) {
             return null;
         }
