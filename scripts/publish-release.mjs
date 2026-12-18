@@ -41,6 +41,7 @@ import { join, relative, resolve } from "node:path";
 const REPO = process.cwd();
 const CONF_PATH = join(REPO, "src-tauri", "tauri.conf.json");
 const BUNDLE_DIR = join(REPO, "src-tauri", "target", "release", "bundle");
+const GITHUB_REPO = process.env.GITHUB_REPOSITORY || "Fabi-Apps/FabiClient";
 const DEFAULT_SUPABASE_URL = "https://cuvkwappqpobbnpaskhk.supabase.co";
 const DEFAULT_CDN = "https://cdn.fabiapps.us.ci";
 
@@ -180,6 +181,34 @@ const sha256Of = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const cdnUrlFor = (objectPath) =>
   `${CDN}/releases/${objectPath.split("/").map((part) => encodeURIComponent(part)).join("/")}`;
 
+/**
+ * Comprueba si el asset ya quedó publicado en el GitHub Release por el paso
+ * anterior del workflow. En ese caso el CDN puede servirlo mediante la
+ * redirección de app/releases/[...path]/route.ts aunque Supabase Storage
+ * rechace el archivo por tamaño.
+ */
+async function githubAssetPublished(fileName) {
+  const url = `https://github.com/${GITHUB_REPO}/releases/download/v${encodeURIComponent(version)}/${encodeURIComponent(fileName)}`;
+  let detail = "sin respuesta";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "HEAD",
+        redirect: "follow",
+        cache: "no-store",
+        headers: { "accept-encoding": "identity", "user-agent": "FabiClient-publish" },
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.ok) return { ok: true, url };
+      detail = `HTTP ${res.status}`;
+      if (res.status === 404 || res.status === 410) break;
+    } catch (err) {
+      detail = err?.message || String(err);
+    }
+  }
+  return { ok: false, url, detail };
+}
+
 for (const { file, platform, kind, isUpdater } of artifacts) {
   const sigPath = `${file}.sig`;
   const hasSig = existsSync(sigPath);
@@ -203,13 +232,28 @@ for (const { file, platform, kind, isUpdater } of artifacts) {
     },
     body: bytes,
   });
+  let viaGithub = false;
   if (!res.ok) {
-    console.error(`subida falló (${res.status}): ${relative(REPO, file)} -> ${await res.text()}`);
-    failed = true;
-    continue;
+    const detail = await res.text();
+    const fallback = await githubAssetPublished(fileName);
+    if (!fallback.ok) {
+      console.error(`subida falló (${res.status}): ${relative(REPO, file)} -> ${detail} (GitHub Release: ${fallback.detail})`);
+      failed = true;
+      continue;
+    }
+    viaGithub = true;
+    console.warn(
+      `Supabase rechazó ${relative(REPO, file)} (${res.status}); el asset ya está en GitHub Release y el CDN lo servirá desde allí (${fallback.detail || "OK"})`,
+    );
   }
-  uploaded.push({ platform, objectPath });
-  console.log(`subido ${relative(REPO, file)} -> releases/${objectPath} (${(bytes.length / 1048576).toFixed(1)} MB, sha256 ${sha256.slice(0, 16)}...)`);
+  uploaded.push({ platform, objectPath, source: viaGithub ? "github-release" : "supabase" });
+  if (!viaGithub) {
+    console.log(`subido ${relative(REPO, file)} -> releases/${objectPath} (${(bytes.length / 1048576).toFixed(1)} MB, sha256 ${sha256.slice(0, 16)}...)`);
+  } else {
+    console.log(
+      `publicado ${relative(REPO, file)} -> releases/${objectPath} (${(bytes.length / 1048576).toFixed(1)} MB, sha256 ${sha256.slice(0, 16)}..., origen GitHub Release)`,
+    );
+  }
 
   const entry = platforms[platform] ?? (platforms[platform] = {});
   const url = cdnUrlFor(objectPath);
