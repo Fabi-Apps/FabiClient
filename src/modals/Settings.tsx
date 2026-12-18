@@ -1391,7 +1391,7 @@ export function Settings({ on }: { on: boolean }) {
           keys="github исходный код открытый безопасность вирус проверить сборка">
           <button
             className="btn md secondary"
-            onClick={() => void openUrl('https://github.com/fabianfamr/FabiClient/releases' + (ver ? '/tag/v' + ver : '')).catch(() => {})}
+            onClick={() => void openUrl('https://github.com/Fabi-Apps/FabiClient/releases' + (ver ? '/tag/v' + ver : '')).catch(() => {})}
           >
             {t('Открыть')}
           </button>

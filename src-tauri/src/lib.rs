@@ -709,7 +709,6 @@ pub fn run() {
             commands::content::ftb_install,
             commands::content::ftb_check_update,
             commands::content::ftb_update,
-            commands::content::velo_releases,
             commands::content::velo_status,
             commands::content::velo_install,
             commands::content::velo_remove,

@@ -1,66 +1,84 @@
-# Pipeline del mod FabiClient (Actions → releases → launcher)
+# Pipeline del mod FabiClient (Actions → CDN → launcher)
 
-Cómo se compila, se publica y se descarga el mod de FabiClient. El jar **no va
-embebido en el launcher**: se descarga en caliente desde los releases de este
-mismo repositorio.
+Cómo se compila, se publica y se descarga FabiClient Mod. El jar **no va
+embebido en el launcher**: se descarga en caliente desde el CDN propio
+(`cdn.fabiapps.us.ci/mod/...`), respaldado por el release fijo `mod-latest` de
+`Fabi-Apps/FabiClient`.
 
 ## 1. Compilación (GitHub Actions)
 
 Workflow: [`.github/workflows/build-fabianclient-mod.yml`](../.github/workflows/build-fabianclient-mod.yml)
 
-- Compila `fabianclient-mod/` (paquete `com.fabianclient`, Minecraft 1.21.11,
-  Fabric, Java 21, Gradle 9.7.1).
-- Renombra el jar al formato que el launcher sabe leer:
-  `fabianclient-mod-<versión>+1.21.11.jar` (por ejemplo
-  `fabianclient-mod-0.1.0+1.21.11.jar`).
-- Sube el artefacto a la pestaña **Actions** (para descargarlo a mano hace falta
-  sesión de GitHub: los artefactos de Actions siempre exigen autenticación).
-- Publica el jar como **asset del release fijo `mod-latest`** (borra y recrea
-  ese release en cada build). Los assets de releases SÍ son públicos.
+- Descarga `https://cdn.millida.net/mod/variants.json` y selecciona las
+  variantes cuyo rango de Minecraft se cruza con **1.8.8–26.4** (Fabric/Quilt,
+  Forge y NeoForge; p. ej. `fabric-1.21.11`, `forge-1.8.9`, `neoforge-26.3`).
+- Descarga cada jar base desde `https://cdn.millida.net/mod/<artifact>`, verifica
+  su sha256 y aplica el rebranding de FabiClient:
+  - Fabric: nombre, autores, descripción y contacto en `fabric.mod.json`;
+  - Forge legacy: `mcmod.info` y `pack.mcmeta`;
+  - Forge/NeoForge modernos: `META-INF/mods.toml` o
+    `META-INF/neoforge.mods.toml` y `pack.mcmeta`;
+  - superpone `icon.png`, `menu_logo.png`, `lang/*.json` e `i18n/*.json` de
+    `millida-mod-decompiled/src/main/resources`.
+- Empaqueta cada variante como
+  `fabianclient-mod-<variante>-<versión>.jar` (por ejemplo
+  `fabianclient-mod-fabric-1.21.11-0.3.35.jar`) y genera `variants.json` con
+  `baseUrl: "https://cdn.fabiapps.us.ci/mod"`, los rangos `minecraft.from/to`,
+  `loaders`, `javaMajor`, tamaño y sha256 de cada jar reconstruido.
+- Sube el artefacto a la pestaña **Actions** y publica `mod-jars/*.jar` y
+  `mod-jars/variants.json` como assets del release fijo **`mod-latest`** (se
+  borra y recrea en cada build).
 
 Disparadores:
 
 | Disparador | Qué hace |
 | --- | --- |
-| `workflow_dispatch` (botón "Run workflow") | compila y actualiza `mod-latest` |
-| push del tag `fmod-v0.1.0` | compila, actualiza `mod-latest` y crea el release de versión `fmod-v0.1.0` |
+| `workflow_dispatch` | compila y actualiza `mod-latest` |
+| push del tag `fmod-v*` | compila, actualiza `mod-latest` y adjunta los archivos al release de versión |
 
-Para publicar una versión nueva del mod:
+URLs estables (última compilación):
 
-```bash
-# 1) subir mod_version en fabianclient-mod/gradle.properties
-# 2) commit y tag
-git tag fmod-v0.2.0 && git push origin fmod-v0.2.0
+```
+https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest/variants.json
+https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest/fabianclient-mod-<variante>-<versión>.jar
+```
+
+Y a través del CDN de la web (`cdn.fabiapps.us.ci`, que reenvía esos nombres al
+release `mod-latest`):
+
+```
+https://cdn.fabiapps.us.ci/mod/variants.json
+https://cdn.fabiapps.us.ci/mod/fabianclient-mod-<variante>-<versión>.jar
 ```
 
 ## 2. Descarga por el launcher
 
-El launcher (`src-tauri/src/engine/content/velo.rs`) hace, por instancia Fabric:
+El launcher (`src-tauri/src/engine/content/velo.rs`):
 
-1. Consulta `https://api.github.com/repos/fabianfamr/FabiClient/releases?per_page=30`
-   (caché en disco de 1 h, archivo `loader-cache/fabi-mod-releases.json`).
-2. De cada release toma solo los assets cuyo nombre empieza por
-   `fabianclient-mod-` y termina en `<cliente>+<mc>.jar`, y cuya URL de descarga
-   pertenece a `https://github.com/fabianfamr/FabiClient/releases/download/`.
-3. Elige el jar estable para la versión de Minecraft de la instancia
-   (un prerelease solo si no hay estable para esa versión).
-4. Lo descarga a `mods/` verificando tamaño y, si GitHub lo entrega, sha256;
-   después borra las versiones anteriores del mod.
-5. La tarjeta «FabiClient Mod» de la pestaña Contenido muestra estado y
-   actualización disponible.
-
-URL estable (sin token, siempre la última compilación):
-
-```
-https://github.com/fabianfamr/FabiClient/releases/latest/download/fabianclient-mod-<versión>+1.21.11.jar
-```
+1. Lee `https://cdn.fabiapps.us.ci/mod/variants.json` (caché en disco de 1 h,
+   archivo `loader-cache/fabi-mod-variants.json`); si el CDN falla, usa el mismo
+   `variants.json` del release `mod-latest` de GitHub.
+2. Busca la variante cuyo `loaders` incluye el cargador de la instancia
+   (Fabric/Quilt, Forge o NeoForge) y cuyo rango `minecraft.from` (incluido) /
+   `minecraft.to` (excluido) cubre la versión de Minecraft. Las versiones
+   preliminares (snapshot/pre-release) no se ofrecen.
+3. Construye la URL del jar solo sobre `https://cdn.fabiapps.us.ci/mod/` o el
+   `mod-latest` de GitHub y valida nombre de artefacto, sha256 (64 hex) y tamaño.
+4. Lo descarga a `mods/` con `download_checked_progress` (progreso en la cola de
+   instalaciones, cancelable, sha256 + tamaño) y, solo tras el éxito, borra las
+   versiones anteriores del mod.
+5. La tarjeta «FabiClient Mod» de la pestaña Contenido muestra estado,
+   actualización disponible, motivo si no hay variante, y un botón **Скачать**
+   que abre el enlace directo al jar en el CDN.
 
 ## 3. Notas
 
 - El launcher nunca lleva el jar dentro de sus recursos ni de su binario:
-  si el mod cambia, basta con re-ejecutar el workflow; el launcher lo
-  detecta vía la API de releases y ofrece «Actualizar».
-- El workflow de `fabi-client-mod` (fork de Velo, `build-client-mod.yml`,
-  tags `mod-v*`) sigue existiendo y es independiente de este.
-- Si GitHub API no responde, el estado de la tarjeta se muestra igual, solo
-  sin la marca de actualización.
+  si el mod cambia, basta con re-ejecutar el workflow; el launcher lo detecta
+  al leer `variants.json` y ofrece «Обновить».
+- La cobertura real depende de los artefactos publicados por Millida: Fabric
+  comienza en 1.15.2, Forge cubre 1.8.8/1.8.9 en adelante y NeoForge desde
+  1.20.4. No hay jar Fabric/Legacy Fabric para 1.8.x; el rango 1.8.8–26.4 se
+  cubre con las variantes disponibles (los huecos sin build no se inventan).
+- El jar se descarga solo desde los hosts permitidos tras verificar sha256 y
+  tamaño; no se usa la firma minisign de Millida porque el jar se reconstruye.

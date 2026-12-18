@@ -1,129 +1,223 @@
-// FabiClient Mod (paquete com.fabianclient): el mod de Fabric propio del launcher,
-// compilado por GitHub Actions del repo fabianfamr/FabiClient y publicado como asset
-// de release (archivo de la forma `fabianclient-mod-0.1.0+1.21.11.jar`). Es un mod
-// Fabric normal: el jar se coloca en `mods/` de la instancia y la instancia arranca
-// como cualquier otra Fabric — no hay que tocar el flujo de arranque. El jar NO va
-// embebido en el launcher: se descarga en caliente desde los releases de GitHub.
-// Aquí: lista de releases (GitHub API, con caché en disco), instalación en la
-// instancia, estado y borrado. Las URLs de los archivos no se fijan, como con
-// Horizon: los releases se actualizan, así que nombre y tamaño vienen de la
-// respuesta de la API y la integridad la garantizan el tamaño y, cuando GitHub lo
-// entrega, el sha256 del asset.
+// FabiClient Mod (paquete com.fabianclient): el mod propio del launcher, publicado
+// como catálogo de variantes en el CDN (mismo formato que el mod de Millida):
+//   https://cdn.fabiapps.us.ci/mod/variants.json
+//   https://cdn.fabiapps.us.ci/mod/fabianclient-mod-<variante>-<versión>.jar
+// El catálogo dice, por variante, los cargadores compatibles, el rango de Minecraft,
+// el archivo y su sha256. Aquí: leer el catálogo (con copia en disco), elegir la
+// variante que encaja con la instancia, descargar el jar, instalarlo en mods/,
+// estado y borrado. Los jars son normales (Fabric/Quilt, Forge o NeoForge): se
+// colocan en mods/ y la instancia arranca como cualquier otra.
 use crate::engine::*;
+use serde_json::Value;
 use std::path::PathBuf;
 use std::time::Duration;
 
-const RELEASES_URL: &str = "https://api.github.com/repos/fabianfamr/FabiClient/releases?per_page=30";
-/// Los releases salen poco, pero la actualización del mod la espera el jugador antes que la lista de loaders.
-const RELEASES_TTL: Duration = Duration::from_secs(3600);
+const CDN_MANIFEST_URL: &str = "https://cdn.fabiapps.us.ci/mod/variants.json";
+const CDN_MOD_BASE: &str = "https://cdn.fabiapps.us.ci/mod";
+/// El catálogo y los jars también viven en el release fijo de GitHub: si el CDN
+/// propio no responde (por ejemplo, antes de desplegar la web) se usa el mismo
+/// contenido publicado por Actions.
+const GITHUB_MANIFEST_URL: &str = "https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest/variants.json";
+const GITHUB_MOD_BASE: &str = "https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest";
+/// El catálogo cambia poco; una hora de copia en disco evita pedirlo en cada apertura.
+const MANIFEST_TTL: Duration = Duration::from_secs(3600);
 /// Inicio del nombre del archivo del mod en `mods/`: por él se busca el FabiClient instalado.
 const FILE_PREFIX: &str = "fabianclient-mod-";
-/// El release solo se puede descargar desde la página de releases de GitHub: el redirect al
-/// almacén lo permite la política de redirecciones, pero la URL empieza estrictamente aquí.
-const DOWNLOAD_HOST: &str = "https://github.com/fabianfamr/FabiClient/releases/download/";
 
-/// Один jar клиента в релизе.
-#[derive(Clone, serde::Serialize)]
-pub struct VeloJar {
-    /// Версия Minecraft, под которую собран jar: «26.2», «1.21.11».
-    pub mc: String,
-    /// Версия самого Velo Client: «1.6.3».
-    pub client: String,
-    pub url: String,
-    pub size: u64,
-    /// sha256 актива, когда GitHub его отдаёт в ответе API.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sha256: Option<String>,
-    /// Имя файла, под которым jar лежит в `mods/`.
-    pub file: String,
-}
-
-/// Один релиз Velo Client: у каждой версии — набор jar под разные версии Minecraft.
-#[derive(Clone, serde::Serialize)]
-pub struct VeloRelease {
-    pub tag: String,
-    pub name: String,
-    pub prerelease: bool,
-    pub published: String,
-    pub jars: Vec<VeloJar>,
-}
-
-/// Что лежит в `mods/` сборки прямо сейчас и есть ли обновление.
-#[derive(Clone, serde::Serialize)]
+/// Qué hay instalado en `mods/` y qué variante ofrece el catálogo para esta instancia.
+#[derive(Clone, serde::Serialize, Default)]
 pub struct VeloStatus {
+    /// Jar instalado en la instancia; vacío cuando no hay ninguno.
     pub file: String,
     pub enabled: bool,
+    /// Versión del mod instalado y versión de Minecraft de ese jar.
     pub client: String,
     pub mc: String,
     pub size: u64,
-    /// В свежем релизе для этого Minecraft лежит jar другой версии.
+    /// Variante disponible en el catálogo para esta instancia.
+    pub version: String,
+    pub artifact: String,
+    pub url: String,
+    pub manifest_url: String,
+    pub sha256: String,
+    pub variant: String,
+    pub loader: String,
+    pub game_version: String,
+    /// La versión instalada es distinta de la que publica el catálogo.
     pub update: bool,
+    /// Por qué no hay variante para esta instancia (vacío cuando sí la hay).
+    pub reason: String,
 }
 
-/// `fabianclient-mod-0.1.0+1.21.11.jar` -> («0.1.0», «1.21.11»): versión del mod y versión de Minecraft.
-fn parse_jar_name(name: &str) -> Option<(String, String)> {
-    let rest = name.strip_prefix(FILE_PREFIX)?.strip_suffix(".jar")?;
-    let (client, mc) = rest.split_once('+')?;
-    let (client, mc) = (client.trim(), mc.trim());
-    if client.is_empty() || mc.is_empty() || client.contains('/') || mc.contains('/') {
-        return None;
+#[derive(Debug)]
+struct Available {
+    version: String,
+    artifact: String,
+    url: String,
+    sha256: String,
+    variant: String,
+}
+
+/// Rangos del catálogo: cerrados por la izquierda y abiertos por la derecha, así
+/// que una versión justo en el límite superior pertenece a la variante siguiente.
+fn version_key(version: &str) -> Vec<u32> {
+    version
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|part| !part.is_empty())
+        .filter_map(|part| part.parse::<u32>().ok())
+        .collect()
+}
+
+fn version_at_least(version: &str, bound: &str) -> bool {
+    version_key(version) >= version_key(bound)
+}
+
+fn version_below(version: &str, bound: &str) -> bool {
+    version_key(version) < version_key(bound)
+}
+
+/// Un snapshot, un pre-release o un candidato («1.21.9-rc1», «26.2-snapshot-7»):
+/// el catálogo solo promete versiones finales, y el loader consideraría esa
+/// versión menor que el release.
+fn is_prerelease(game_version: &str) -> bool {
+    game_version.chars().any(|c| c.is_ascii_alphabetic())
+}
+
+fn variant_fits(variant: &Value, game_version: &str, loader: &str) -> bool {
+    let loaders = variant["loaders"].as_array().cloned().unwrap_or_default();
+    if !loaders.iter().any(|l| l.as_str() == Some(loader)) {
+        return false;
     }
-    Some((client.to_string(), mc.strip_prefix("mc").unwrap_or(mc).to_string()))
+    let from = variant["minecraft"]["from"].as_str().unwrap_or("");
+    if !from.is_empty() && !version_at_least(game_version, from) {
+        return false;
+    }
+    match variant["minecraft"]["to"].as_str() {
+        Some(to) if !to.is_empty() => version_below(game_version, to),
+        _ => true,
+    }
 }
 
-fn asset_digest_sha256(a: &serde_json::Value) -> Option<String> {
-    a["digest"]
-        .as_str()
-        .and_then(|d| d.strip_prefix("sha256:"))
-        .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
-        .map(String::from)
-}
-
-fn release_from_json(r: &serde_json::Value) -> Option<VeloRelease> {
-    let tag = r["tag_name"].as_str()?.to_string();
-    let jars = r["assets"]
+fn select_variant<'a>(manifest: &'a Value, loader: &str, game_version: &str) -> Option<&'a Value> {
+    manifest["variants"]
         .as_array()?
         .iter()
-        .filter_map(|a| {
-            let name = a["name"].as_str()?;
-            let (client, mc) = parse_jar_name(name)?;
-            let url = a["browser_download_url"].as_str()?;
-            if !url.starts_with(DOWNLOAD_HOST) {
-                return None;
-            }
-            Some(VeloJar {
-                mc,
-                client,
-                url: url.to_string(),
-                size: a["size"].as_u64().unwrap_or(0),
-                sha256: asset_digest_sha256(a),
-                file: name.to_string(),
-            })
-        })
-        .collect();
-    Some(VeloRelease {
-        tag,
-        name: r["name"].as_str().unwrap_or("").to_string(),
-        prerelease: r["prerelease"].as_bool().unwrap_or(false),
-        published: r["published_at"].as_str().unwrap_or("").to_string(),
-        jars,
-    })
+        .find(|v| variant_fits(v, game_version, loader))
 }
 
-/// Список релизов. GitHub отдаёт их новыми вперёд; порядок сохраняем.
-pub async fn velo_releases() -> Result<Vec<VeloRelease>, String> {
-    let cache = game_root_ready()?.join("loader-cache").join("fabi-mod-releases.json");
-    let raw = get_json_fresh(RELEASES_URL, &cache, RELEASES_TTL).await?;
-    let list = raw.as_array().ok_or("GitHub no devolvió una lista de releases")?;
-    Ok(list.iter().filter_map(release_from_json).collect())
+/// Solo se descarga un nombre que el catálogo puede publicar: sin rutas ni
+/// segmentos que se escapen de la carpeta del CDN.
+fn artifact_allowed(name: &str) -> bool {
+    name.len() > FILE_PREFIX.len() + 4
+        && name.starts_with(FILE_PREFIX)
+        && name.ends_with(".jar")
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.contains("..")
+}
+
+fn valid_sha256(sum: &str) -> bool {
+    sum.len() == 64 && sum.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// La base solo puede ser nuestro CDN o el release fijo del repositorio: un
+/// catálogo cambiado no puede apuntar la descarga a otro host.
+fn mod_base_allowed(base: &str) -> bool {
+    let b = base.trim_end_matches('/');
+    b == CDN_MOD_BASE
+        || b == GITHUB_MOD_BASE
+        || (b.starts_with(&format!("{}/", CDN_MOD_BASE)) && !b.contains(".."))
+        || (b.starts_with(&format!("{}/", GITHUB_MOD_BASE)) && !b.contains(".."))
+}
+
+fn jar_url(base: &str, artifact: &str) -> Result<String, String> {
+    if !artifact_allowed(artifact) {
+        return Err("El catálogo de FabiClient Mod trae un nombre de archivo no válido".into());
+    }
+    let base = if mod_base_allowed(base) { base.trim_end_matches('/') } else { CDN_MOD_BASE };
+    Ok(format!("{}/{}", base, artifact))
+}
+
+async fn manifest() -> Result<Value, String> {
+    let root = game_root_ready()?;
+    let cdn_cache = root.join("loader-cache").join("fabi-mod-variants.json");
+    match get_json_fresh(CDN_MANIFEST_URL, &cdn_cache, MANIFEST_TTL).await {
+        Ok(v) => Ok(v),
+        Err(e) => {
+            let gh_cache = root.join("loader-cache").join("fabi-mod-variants-github.json");
+            get_json_fresh(GITHUB_MANIFEST_URL, &gh_cache, MANIFEST_TTL)
+                .await
+                .map_err(|e2| format!("No se pudo leer el catálogo de FabiClient Mod: {} / {}", e, e2))
+        }
+    }
+}
+
+/// La variante que corresponde a la instancia, con la URL ya construida y el
+/// sha256 que la descarga debe cumplir.
+fn available_for(manifest: &Value, loader: &str, game_version: &str) -> Result<Available, String> {
+    if is_prerelease(game_version) {
+        return Err(format!(
+            "FabiClient Mod no está disponible para la versión preliminar {} de Minecraft",
+            game_version
+        ));
+    }
+    let version = manifest["version"].as_str().unwrap_or("").trim().to_string();
+    let Some(variant) = select_variant(manifest, loader, game_version) else {
+        return Err(format!("No hay FabiClient Mod para {} en Minecraft {}", loader, game_version));
+    };
+    let artifact = variant["artifact"].as_str().unwrap_or("").trim().to_string();
+    if !artifact_allowed(&artifact) {
+        return Err("El catálogo de FabiClient Mod trae un nombre de archivo no válido".into());
+    }
+    let sha256 = variant["sha256"].as_str().unwrap_or("").trim().to_ascii_lowercase();
+    if !valid_sha256(&sha256) {
+        return Err("El catálogo de FabiClient Mod no trae un sha256 válido".into());
+    }
+    let base = manifest["baseUrl"].as_str().unwrap_or(CDN_MOD_BASE);
+    Ok(Available {
+        version,
+        url: jar_url(base, &artifact)?,
+        artifact,
+        sha256,
+        variant: variant["id"].as_str().unwrap_or("").to_string(),
+    })
 }
 
 fn mods_dir_of(profile: &str) -> PathBuf {
     profile_dir(profile).join("mods")
 }
 
-/// Свои jar-файлы в `mods/`: установленный клиент и все его старые версии
-/// (включая выключенные через «.disabled»).
+/// `fabianclient-mod-0.3.19+1.21.11.jar` (formato antiguo) y
+/// `fabianclient-mod-fabric-1.21.11-0.3.35.jar` (formato del catálogo) ->
+/// (versión del mod, versión de Minecraft).
+fn parse_installed(name: &str) -> Option<(String, String)> {
+    let rest = name.strip_prefix(FILE_PREFIX)?.strip_suffix(".jar")?;
+    if let Some((client, mc)) = rest.split_once('+') {
+        let (client, mc) = (client.trim(), mc.trim());
+        if client.is_empty() || mc.is_empty() || client.contains('/') || mc.contains('/') {
+            return None;
+        }
+        return Some((client.to_string(), mc.strip_prefix("mc").unwrap_or(mc).to_string()));
+    }
+    let (variant, version) = rest.rsplit_once('-')?;
+    let (_loader, mc) = variant.split_once('-')?;
+    let (version, mc) = (version.trim(), mc.trim());
+    if version.is_empty()
+        || mc.is_empty()
+        || version.contains('/')
+        || mc.contains('/')
+        || version.contains('+')
+        || mc.contains('-')
+    {
+        return None;
+    }
+    if !version.starts_with(|c: char| c.is_ascii_digit()) || !mc.starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    Some((version.to_string(), mc.to_string()))
+}
+
+/// Nuestros jars en `mods/`, incluidos los antiguos y los apagados con `.disabled`.
 fn velo_files(profile: &str) -> Vec<PathBuf> {
     let dir = mods_dir_of(profile);
     let mut out = vec![];
@@ -131,7 +225,7 @@ fn velo_files(profile: &str) -> Vec<PathBuf> {
         for e in rd.flatten() {
             let raw = e.file_name().to_string_lossy().to_string();
             let plain = raw.strip_suffix(".disabled").unwrap_or(&raw);
-            if plain.starts_with(FILE_PREFIX) && parse_jar_name(plain).is_some() {
+            if plain.starts_with(FILE_PREFIX) && parse_installed(plain).is_some() {
                 out.push(dir.join(&raw));
             }
         }
@@ -140,84 +234,70 @@ fn velo_files(profile: &str) -> Vec<PathBuf> {
     out
 }
 
-/// Сравнение с новым релизом: свежее — только если у релиза для того же
-/// Minecraft версия клиента больше установленной. Если GitHub не отвечает,
-/// состояние всё равно показывается, только без метки обновления.
-async fn with_update(status: Option<VeloStatus>) -> Option<VeloStatus> {
-    let mut st = status?;
-    if let Ok(list) = velo_releases().await {
-        let newer = list.iter().filter(|r| !r.prerelease).any(|r| {
-            r.jars.iter().any(|j| j.mc == st.mc && num_key(&j.client) > num_key(&st.client))
-        });
-        st.update = newer;
-    }
-    Some(st)
-}
-
-/// Установленный клиент, если он есть. Несколько своих jar — берём включённый,
-/// иначе последний по алфавиту (у Velo в сборке должен быть один).
-pub async fn velo_status(profile: &str) -> Result<Option<VeloStatus>, String> {
+/// El jar instalado: se prefiere el activo y, si hay varios, el último por nombre.
+fn installed_jar(profile: &str) -> Option<(PathBuf, String, String, String)> {
     let files = velo_files(profile);
-    let picked = files
-        .iter()
-        .find(|p| !p.to_string_lossy().ends_with(".disabled"))
-        .or(files.last());
-    let Some(path) = picked else { return Ok(None) };
-    let raw = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let picked = files.iter().find(|p| !p.to_string_lossy().ends_with(".disabled")).or(files.last())?;
+    let raw = picked.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let plain = raw.strip_suffix(".disabled").unwrap_or(&raw);
-    let Some((client, mc)) = parse_jar_name(plain) else { return Ok(None) };
-    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-    let st = VeloStatus {
-        file: plain.to_string(),
-        enabled: !raw.ends_with(".disabled"),
-        client,
-        mc,
-        size,
-        update: false,
-    };
-    Ok(with_update(Some(st)).await)
+    let (client, mc) = parse_installed(plain)?;
+    Some((picked.clone(), raw, client, mc))
 }
 
-/// Velo собран на Fabric: на Forge и NeoForge jar не заработает, а «ваниль»
-/// модов вовсе не грузит. Quilt и Legacy Fabric понимают Fabric-моды.
-fn check_loader(profile: &str) -> Result<String, String> {
-    let p = load_profiles().into_iter().find(|p| p.name == profile).ok_or("Instancia no encontrada")?;
+fn profile_of(profile: &str) -> Result<Profile, String> {
+    load_profiles().into_iter().find(|p| p.name == profile).ok_or_else(|| "Instancia no encontrada".into())
+}
+
+pub async fn velo_status(profile: &str) -> Result<VeloStatus, String> {
+    let p = profile_of(profile)?;
     let loader = p.loader_id();
-    if !matches!(loader.as_str(), "fabric" | "quilt" | "legacyfabric") {
-        return Err("FabiClient Mod funciona en Fabric — cambia la instancia a Fabric en sus ajustes".into());
+    let mut st = VeloStatus {
+        manifest_url: CDN_MANIFEST_URL.into(),
+        loader: loader.clone(),
+        game_version: p.version.clone(),
+        ..Default::default()
+    };
+    if let Some((path, raw, client, mc)) = installed_jar(profile) {
+        st.file = raw.strip_suffix(".disabled").unwrap_or(&raw).to_string();
+        st.enabled = !raw.ends_with(".disabled");
+        st.client = client;
+        st.mc = mc;
+        st.size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
     }
-    Ok(p.version)
-}
-
-/// Последний (самый новый) релиз с jar под эту версию Minecraft. Пререлизы
-/// берутся, только если стабильного jar под игру нет вовсе: клиент нужен
-/// рабочий, а не самый свежий.
-fn fitting_jar<'a>(r: &'a VeloRelease, mc: &str) -> Option<&'a VeloJar> {
-    r.jars.iter().find(|j| j.mc == mc)
-}
-
-fn pick_jar(list: &[VeloRelease], mc: &str, client: Option<&str>) -> Result<VeloJar, String> {
-    let mut jars: Vec<VeloJar> = list.iter().filter(|r| !r.prerelease).filter_map(|r| fitting_jar(r, mc)).cloned().collect();
-    if jars.is_empty() {
-        jars = list.iter().filter_map(|r| fitting_jar(r, mc)).cloned().collect();
+    if loader == "vanilla" {
+        st.reason = "FabiClient Mod necesita una instancia Fabric, Quilt, Forge o NeoForge".into();
+        return Ok(st);
     }
-    if let Some(want) = client {
-        let exact = jars.iter().find(|j| j.client == want);
-        return exact.cloned().ok_or_else(|| format!("No hay ninguna versión {} de FabiClient Mod para Minecraft {}", want, mc));
+    let manifest = match manifest().await {
+        Ok(m) => m,
+        Err(e) => {
+            st.reason = e;
+            return Ok(st);
+        }
+    };
+    match available_for(&manifest, &loader, &p.version) {
+        Ok(a) => {
+            st.version = a.version.clone();
+            st.artifact = a.artifact;
+            st.url = a.url;
+            st.sha256 = a.sha256;
+            st.variant = a.variant;
+            st.update = !st.client.is_empty() && st.client != a.version;
+        }
+        Err(reason) => st.reason = reason,
     }
-    jars.first().cloned().ok_or_else(|| {
-        let mut uniq: Vec<&str> = list.iter().flat_map(|r| r.jars.iter().map(|j| j.mc.as_str())).collect();
-        uniq.sort();
-        uniq.dedup();
-        format!("FabiClient Mod aún no salió para Minecraft {} (hay para: {})", mc, uniq.join(", "))
-    })
+    Ok(st)
 }
 
 pub async fn velo_install(app: tauri::AppHandle, profile: String, client_version: Option<String>) -> Result<VeloStatus, String> {
     assert_not_running(&profile, "instalar FabiClient Mod")?;
-    let mc = check_loader(&profile)?;
+    let p = profile_of(&profile)?;
+    let loader = p.loader_id();
+    if loader == "vanilla" {
+        return Err("FabiClient Mod necesita una instancia Fabric, Quilt, Forge o NeoForge".into());
+    }
     let job = Job::start(job_key_content("velo", &profile, "mod", "velo-client"), "FabiClient Mod")?;
-    let res = velo_install_job(&app, &job, &profile, &mc, client_version.as_deref()).await;
+    let res = velo_install_job(&app, &job, &profile, &loader, &p.version, client_version.as_deref()).await;
     job.finish(&app, res)
 }
 
@@ -225,13 +305,30 @@ async fn velo_install_job(
     app: &tauri::AppHandle,
     job: &Job,
     profile: &str,
+    loader: &str,
     mc: &str,
     client_version: Option<&str>,
 ) -> Result<VeloStatus, String> {
-    job.emit(app, 10.0, "Mirando los releases de FabiClient Mod…");
-    let list = velo_releases().await?;
-    let jar = pick_jar(&list, mc, client_version)?;
-    let dest = mods_dir_of(profile).join(&jar.file);
+    job.emit(app, 10.0, "Buscando la variante de FabiClient Mod…");
+    let manifest = manifest().await?;
+    let available = available_for(&manifest, loader, mc)?;
+    if let Some(want) = client_version.map(str::trim).filter(|v| !v.is_empty()) {
+        if want != available.version {
+            return Err(format!(
+                "No hay FabiClient Mod {} para Minecraft {} (disponible: {})",
+                want, mc, available.version
+            ));
+        }
+    }
+    let size = manifest["variants"]
+        .as_array()
+        .and_then(|variants| variants.iter().find(|v| v["artifact"].as_str() == Some(available.artifact.as_str())))
+        .and_then(|v| v["size"].as_u64())
+        .filter(|s| *s > 0);
+    let dest = mods_dir_of(profile).join(&available.artifact);
+    if let Some(dir) = dest.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("No se pudo crear la carpeta mods/: {}", e))?;
+    }
     job.emit(app, 30.0, "Descargando FabiClient Mod…");
     // La descarga ocupa casi todo el tiempo: barra del 30 al 95 por ciento.
     let meter = super::pack_install::Meter::new();
@@ -242,17 +339,34 @@ async fn velo_install_job(
             job.emit_eta(app, pct, &format!("Descargando FabiClient Mod… {}", super::catalog_pack::fmt_bytes(done, total)), eta);
         }
     };
-    let sha = jar.sha256.clone();
-    download_checked_progress(
-        &jar.url,
-        &dest,
-        sha.as_deref().map(Sum::Sha256),
-        Some(jar.size).filter(|s| *s > 0),
-        Some(job.cancel_flag()),
-        &report,
-    )
-    .await
-    .map_err(|e| format!("No se pudo descargar FabiClient Mod: {}", e))?;
+    let fallback = format!("{}/{}", GITHUB_MOD_BASE, available.artifact);
+    let mut urls = vec![available.url.as_str()];
+    if available.url != fallback {
+        urls.push(fallback.as_str());
+    }
+    let mut last_error = String::new();
+    let mut downloaded = false;
+    for url in urls {
+        match download_checked_progress(
+            url,
+            &dest,
+            Some(Sum::Sha256(&available.sha256)),
+            size,
+            Some(job.cancel_flag()),
+            &report,
+        )
+        .await
+        {
+            Ok(()) => {
+                downloaded = true;
+                break;
+            }
+            Err(e) => last_error = e,
+        }
+    }
+    if !downloaded {
+        return Err(format!("No se pudo descargar FabiClient Mod: {}", last_error));
+    }
     // Las versiones anteriores del mod se quitan tras cargar la nueva con éxito:
     // una instalación fallida no debe dejar la instancia sin mod.
     for old in velo_files(profile) {
@@ -261,13 +375,23 @@ async fn velo_install_job(
         }
     }
     job.emit(app, 100.0, "Instalado");
+    let size = std::fs::metadata(&dest).map(|m| m.len()).unwrap_or_else(|_| size.unwrap_or(0));
     Ok(VeloStatus {
-        file: jar.file,
+        file: available.artifact.clone(),
         enabled: true,
-        client: jar.client,
-        mc: jar.mc,
-        size: jar.size,
+        client: available.version.clone(),
+        mc: mc.to_string(),
+        size,
+        version: available.version,
+        artifact: available.artifact,
+        url: available.url,
+        manifest_url: CDN_MANIFEST_URL.into(),
+        sha256: available.sha256,
+        variant: available.variant,
+        loader: loader.to_string(),
+        game_version: mc.to_string(),
         update: false,
+        reason: String::new(),
     })
 }
 
@@ -287,64 +411,126 @@ pub fn velo_remove(profile: &str) -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// Nombres de archivo del release: qué se lee y qué no.
-    #[test]
-    fn jar_names_parse() {
-        let (client, mc) = parse_jar_name("fabianclient-mod-0.1.0+1.21.11.jar").unwrap();
-        assert_eq!((client.as_str(), mc.as_str()), ("0.1.0", "1.21.11"));
-        assert!(parse_jar_name("fabianclient-mod-launcher-1.6.3-app-linux-x64.zip").is_none());
-        assert!(parse_jar_name("fabianclient-server.jar").is_none());
-        assert!(parse_jar_name("fabianclient-mod-0.1.0.jar").is_none(), "sin «+mc» no es un nombre de nuestro formato");
+    const TEST_SHA: &str = "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3";
+
+    fn manifest_fixture() -> Value {
+        serde_json::json!({
+            "formatVersion": 1,
+            "modId": "fabianclient",
+            "version": "0.3.35",
+            "baseUrl": CDN_MOD_BASE,
+            "variants": [
+                {
+                    "id": "fabric-1.21.11",
+                    "loaders": ["fabric", "quilt"],
+                    "minecraft": { "from": "1.21.11", "to": "26.1" },
+                    "artifact": "fabianclient-mod-fabric-1.21.11-0.3.35.jar",
+                    "sha256": TEST_SHA,
+                    "size": 100
+                },
+                {
+                    "id": "forge-1.8.9",
+                    "loaders": ["forge"],
+                    "minecraft": { "from": "1.8", "to": "1.9" },
+                    "artifact": "fabianclient-mod-forge-1.8.9-0.3.35.jar",
+                    "sha256": TEST_SHA,
+                    "size": 200
+                },
+                {
+                    "id": "fabric-26.3",
+                    "loaders": ["fabric", "quilt"],
+                    "minecraft": { "from": "26.3", "to": "26.4" },
+                    "artifact": "fabianclient-mod-fabric-26.3-0.3.35.jar",
+                    "sha256": TEST_SHA,
+                    "size": 300
+                }
+            ]
+        })
     }
 
-    /// De la respuesta de GitHub solo se toman los jars del mod desde su dirección de descarga.
+    /// Los dos formatos de nombre que puede haber en mods/.
     #[test]
-    fn release_json_keeps_only_client_jars() {
-        let r = serde_json::json!({
-            "tag_name": "mod-latest",
-            "name": "FabiClient Mod (última compilación)",
-            "prerelease": false,
-            "published_at": "2026-12-01T10:00:00Z",
-            "assets": [
-                { "name": "fabianclient-mod-0.1.0+1.21.11.jar", "browser_download_url": "https://github.com/fabianfamr/FabiClient/releases/download/mod-latest/fabianclient-mod-0.1.0+1.21.11.jar", "size": 37587, "digest": "sha256:a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3" },
-                { "name": "fabi-client-mod-0.1.0+1.21.11.jar", "browser_download_url": "https://github.com/fabianfamr/FabiClient/releases/download/mod-latest/fabi-client-mod-0.1.0+1.21.11.jar", "size": 485687122 },
-                { "name": "fabianclient-mod-0.1.0+1.21.11.jar", "browser_download_url": "https://evil.example/fabianclient-mod-0.1.0+1.21.11.jar", "size": 1 }
-            ]
-        });
-        let rel = release_from_json(&r).unwrap();
-        assert_eq!(rel.jars.len(), 1, "dirección ajena y otro mod filtrados");
-        assert_eq!(rel.jars[0].mc, "1.21.11");
-        assert_eq!(rel.jars[0].size, 37587);
+    fn installed_names_parse_old_and_catalog_formats() {
         assert_eq!(
-            rel.jars[0].sha256.as_deref(),
-            Some("a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"),
-            "el sha256 del asset llega al jar cuando GitHub lo entrega"
+            parse_installed("fabianclient-mod-0.3.19+1.21.11.jar").unwrap(),
+            ("0.3.19".into(), "1.21.11".into())
         );
-        let no_digest = release_from_json(&serde_json::json!({
-            "tag_name": "mod-latest",
-            "assets": [
-                { "name": "fabianclient-mod-0.1.0+1.21.11.jar", "browser_download_url": "https://github.com/fabianfamr/FabiClient/releases/download/mod-latest/fabianclient-mod-0.1.0+1.21.11.jar", "size": 37587 }
-            ]
-        }))
-        .unwrap();
-        assert_eq!(no_digest.jars[0].sha256, None, "sin digest se descarga con verificación de tamaño");
+        assert_eq!(
+            parse_installed("fabianclient-mod-0.1.0+mc1.8.9.jar").unwrap(),
+            ("0.1.0".into(), "1.8.9".into())
+        );
+        assert_eq!(
+            parse_installed("fabianclient-mod-fabric-1.21.11-0.3.35.jar").unwrap(),
+            ("0.3.35".into(), "1.21.11".into())
+        );
+        assert_eq!(
+            parse_installed("fabianclient-mod-forge-1.8.9-0.3.35.jar").unwrap(),
+            ("0.3.35".into(), "1.8.9".into())
+        );
+        assert!(parse_installed("fabi-client-mod-0.3.19+1.21.11.jar").is_none());
+        assert!(parse_installed("fabianclient-mod-launcher-1.6.3-app-linux-x64.zip").is_none());
+        assert!(parse_installed("fabianclient-server.jar").is_none());
     }
 
-    /// El prerelease solo se toma cuando no hay jar estable para el juego.
+    /// La variante se elige por cargador y rango de Minecraft, no por nombre de archivo.
     #[test]
-    fn prerelease_is_used_only_without_a_stable_jar() {
-        let mk = |tag: &str, pre: bool, mc: &str, client: &str| VeloRelease {
-            tag: tag.into(),
-            name: tag.into(),
-            prerelease: pre,
-            published: String::new(),
-            jars: vec![VeloJar { mc: mc.into(), client: client.into(), url: String::new(), size: 1, sha256: None, file: format!("fabianclient-mod-{}+{}.jar", client, mc) }],
-        };
-        let list = vec![mk("fmod-v2.0.0-b1", true, "1.21.11", "2.0.0-b1"), mk("fmod-v1.6.3", false, "1.21.11", "1.6.3")];
-        assert_eq!(pick_jar(&list, "1.21.11", None).unwrap().client, "1.6.3");
-        let list: Vec<VeloRelease> = vec![mk("fmod-v2.0.0-b1", true, "1.21.11", "2.0.0-b1")];
-        assert_eq!(pick_jar(&list, "1.21.11", None).unwrap().client, "2.0.0-b1");
-        assert!(pick_jar(&list, "1.8.9", None).is_err(), "no hay jar para otra versión del juego — error, no un jar ajeno");
-        assert_eq!(pick_jar(&list, "1.21.11", Some("2.0.0-b1")).unwrap().client, "2.0.0-b1", "la versión también se puede elegir a mano");
+    fn variants_match_loader_and_version_range() {
+        let m = manifest_fixture();
+        let id = |loader: &str, mc: &str| select_variant(&m, loader, mc).map(|v| v["id"].as_str().unwrap().to_string());
+        assert_eq!(id("fabric", "1.21.11").as_deref(), Some("fabric-1.21.11"));
+        assert_eq!(id("quilt", "1.21.11").as_deref(), Some("fabric-1.21.11"));
+        assert_eq!(id("forge", "1.8.8").as_deref(), Some("forge-1.8.9"));
+        assert_eq!(id("forge", "1.8.9").as_deref(), Some("forge-1.8.9"));
+        assert_eq!(id("fabric", "26.3").as_deref(), Some("fabric-26.3"));
+        assert_eq!(id("fabric", "26.4"), None, "el límite superior es abierto");
+        assert_eq!(id("fabric", "1.21.10"), None, "por debajo del rango no hay variante");
+        assert_eq!(id("forge", "1.9"), None, "el límite superior es abierto");
+        assert_eq!(id("legacyfabric", "1.8.9"), None, "el catálogo no publica Legacy Fabric");
+        assert_eq!(id("vanilla", "1.21.11"), None);
+    }
+
+    /// El estado disponible sale del catálogo, con versión, URL y sha256.
+    #[test]
+    fn available_variant_comes_from_the_manifest() {
+        let a = available_for(&manifest_fixture(), "fabric", "1.21.11").unwrap();
+        assert_eq!(a.version, "0.3.35");
+        assert_eq!(a.variant, "fabric-1.21.11");
+        assert_eq!(a.artifact, "fabianclient-mod-fabric-1.21.11-0.3.35.jar");
+        assert_eq!(a.url, "https://cdn.fabiapps.us.ci/mod/fabianclient-mod-fabric-1.21.11-0.3.35.jar");
+        assert_eq!(a.sha256, TEST_SHA);
+        let err = available_for(&manifest_fixture(), "fabric", "1.21.11-rc1").unwrap_err();
+        assert!(err.contains("preliminar"));
+        let err = available_for(&manifest_fixture(), "fabric", "1.8.8").unwrap_err();
+        assert!(err.contains("No hay FabiClient Mod"));
+    }
+
+    /// Nada fuera de nuestros dos hosts puede servir el jar, y el nombre no puede
+    /// salirse de la carpeta del CDN.
+    #[test]
+    fn downloads_are_limited_to_the_catalog_and_our_hosts() {
+        let good = "fabianclient-mod-fabric-1.21.11-0.3.35.jar";
+        assert!(artifact_allowed(good));
+        for bad in [
+            "fabianclient-mod-x/../y.jar",
+            "fabianclient-mod-x\\y.jar",
+            "other-mod-x.jar",
+            "fabianclient-mod-.jar",
+        ] {
+            assert!(!artifact_allowed(bad), "{bad}");
+        }
+        assert_eq!(
+            jar_url(CDN_MOD_BASE, good).unwrap(),
+            "https://cdn.fabiapps.us.ci/mod/fabianclient-mod-fabric-1.21.11-0.3.35.jar"
+        );
+        assert_eq!(
+            jar_url(GITHUB_MOD_BASE, good).unwrap(),
+            "https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest/fabianclient-mod-fabric-1.21.11-0.3.35.jar"
+        );
+        assert_eq!(
+            jar_url("https://evil.example/mod", good).unwrap(),
+            "https://cdn.fabiapps.us.ci/mod/fabianclient-mod-fabric-1.21.11-0.3.35.jar",
+            "una base desconocida no cambia el host"
+        );
+        assert!(jar_url(CDN_MOD_BASE, "../evil.jar").is_err());
     }
 }

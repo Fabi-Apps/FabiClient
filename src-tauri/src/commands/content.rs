@@ -566,16 +566,12 @@ pub async fn ftb_update(app: tauri::AppHandle, profile: String) -> Result<engine
     engine::ftb_update(app, profile).await
 }
 
-// FabiClient Mod (paquete com.fabianclient): mod Fabric propio publicado en los releases de GitHub.
-// Al puente solo va el nombre de la instancia y, si el jugador lo eligió, la versión del mod.
+// FabiClient Mod: catálogo de variantes en el CDN (cdn.fabiapps.us.ci/mod) para
+// Fabric/Quilt, Forge y NeoForge. Al puente solo va el nombre de la instancia y,
+// si el jugador lo eligió, la versión del mod.
 
 #[tauri::command]
-pub async fn velo_releases() -> Result<Vec<engine::VeloRelease>, String> {
-    engine::velo_releases().await
-}
-
-#[tauri::command]
-pub async fn velo_status(profile: String) -> Result<Option<engine::VeloStatus>, String> {
+pub async fn velo_status(profile: String) -> Result<engine::VeloStatus, String> {
     engine::velo_status(&profile).await
 }
 

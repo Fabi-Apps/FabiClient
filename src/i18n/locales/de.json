@@ -7527,5 +7527,7 @@
   "Lago de Maná (Slime)": "Mana Lake (Slime)",
   "Rimuru Rey Demonio": "Demon Lord Rimuru",
   "Sellos de Veldora": "Veldora Runes",
-  "Noche en Jura Tempest": "Jura Tempest Night"
+  "Noche en Jura Tempest": "Jura Tempest Night",
+  "Косметика и гардероб FabiClient в игре — мод для Fabric, Quilt, Forge и NeoForge одним файлом": "FabiClient-Kosmetik und Garderobe im Spiel – ein Mod für Fabric, Quilt, Forge und NeoForge in einer Datei",
+  "Нет сборки FabiClient Mod для {loader} {mc}": "Keine FabiClient-Mod-Version für {loader} {mc} verfügbar"
 }

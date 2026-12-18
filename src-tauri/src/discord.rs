@@ -28,8 +28,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 // Public application id from the Discord Developer Portal. Discord needs it to show the name and pictures. It is not a secret.
 const DEFAULT_APP_ID: &str = "1582527964053250270";
 const RETRY_AFTER: Duration = Duration::from_secs(30);
-const SITE_URL: &str = "https://github.com/fabianfamr/FabiClient";
-const DISCORD_URL: &str = "https://github.com/fabianfamr/FabiClient";
+const SITE_URL: &str = "https://github.com/Fabi-Apps/FabiClient";
+const DISCORD_URL: &str = "https://github.com/Fabi-Apps/FabiClient";
 const PROFILE_BASE: &str = "https://millida.net/u/";
 
 /// Longest a caller waits for the socket before it is told what is known so

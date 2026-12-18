@@ -248,7 +248,6 @@ permissions = [
   "allow-ftb-install",
   "allow-ftb-check-update",
   "allow-ftb-update",
-  "allow-velo-releases",
   "allow-velo-status",
   "allow-velo-install",
   "allow-velo-remove",

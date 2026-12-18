@@ -1285,7 +1285,7 @@ export function InstancePage() {
   // Velo Client — только на Fabric-подобных сборках и не там, где состав менять нельзя
   // (сборка под сервером или автор сборки запретил моды).
   const veloRow = kind === 'mod' && !!profile && hasTauri() && !guarded && !authorLocked
-  const veloCard = veloRow && !cq && !filter && !tagFilter && ['fabric', 'quilt', 'legacyfabric'].includes(loaderId(pr)) ? (
+  const veloCard = veloRow && !cq && !filter && !tagFilter && loaderId(pr) !== 'vanilla' ? (
     <VeloCard profile={profile!} onChanged={() => loadMods('mod')} />
   ) : null
   const updCount = listed.filter((i) => upd[i.name]).length

@@ -1943,35 +1943,27 @@ export const setGameTelemetry = (on: boolean) => invoke<void>('set_game_telemetr
 export const pvpHudDefault = () => invoke<boolean>('pvp_hud_default')
 export const setPvpHudDefault = (on: boolean) => invoke<void>('set_pvp_hud_default', { on })
 
-// FabiClient Mod (paquete com.fabianclient): mod Fabric propio publicado en los releases de GitHub (fabianfamr/FabiClient).
-export interface VeloJar {
-  mc: string
-  client: string
-  url: string
-  size: number
-  sha256?: string
-  file: string
-}
-
-export interface VeloRelease {
-  tag: string
-  name: string
-  prerelease: boolean
-  published: string
-  jars: VeloJar[]
-}
-
+// FabiClient Mod: catálogo de variantes en el CDN (cdn.fabiapps.us.ci/mod) para
+// Fabric/Quilt, Forge y NeoForge.
 export interface VeloStatus {
   file: string
   enabled: boolean
   client: string
   mc: string
   size: number
+  version: string
+  artifact: string
+  url: string
+  manifest_url: string
+  sha256: string
+  variant: string
+  loader: string
+  game_version: string
   update: boolean
+  reason: string
 }
 
-export const veloReleases = () => invoke<VeloRelease[]>('velo_releases', {})
-export const veloStatus = (profile: string) => invoke<VeloStatus | null>('velo_status', { profile })
+export const veloStatus = (profile: string) => invoke<VeloStatus>('velo_status', { profile })
 export const veloInstall = (profile: string, clientVersion: string | null = null) =>
   invoke<VeloStatus>('velo_install', { profile, clientVersion })
 export const veloRemove = (profile: string) => invoke<void>('velo_remove', { profile })
