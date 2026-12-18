@@ -454,6 +454,7 @@ export function HostPlanPicker({
               <div className="input">
                 <input
                   value={name}
+                  aria-label={t('Название')}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={ownNick || t('Мой сервер')}
                   maxLength={40}
@@ -490,6 +491,7 @@ export function HostPlanPicker({
                 <div className="input" style={{ marginBottom: '10px' }}>
                   <input
                     value={mapQuery}
+                    aria-label={t('Поиск: Diversity, Parkour, Escape…')}
                     onChange={(e) => setMapQuery(e.target.value)}
                     placeholder={t('Поиск: Diversity, Parkour, Escape…')}
                     maxLength={60}
@@ -538,6 +540,7 @@ export function HostPlanPicker({
                 <div className="input" style={{ marginBottom: '10px' }}>
                   <input
                     value={packQuery}
+                    aria-label={t('Поиск: Arcania, Create, Cobblemon…')}
                     onChange={(e) => setPackQuery(e.target.value)}
                     placeholder={t('Поиск: Arcania, Create, Cobblemon…')}
                     maxLength={60}

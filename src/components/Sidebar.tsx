@@ -18,6 +18,7 @@ import { useUi } from '../state/ui'
 import type { ScreenId } from '../state/ui'
 import { preloadScreen } from '../screens/registry'
 import { useT } from '../i18n'
+import { activateOnKey } from '../lib/a11yActions'
 
 function QuickSound() {
   const t = useT()
@@ -142,11 +143,14 @@ export function Sidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
           <div
             className="lb-btn lb-acc account"
             role="button"
+            tabIndex={0}
             aria-label={t('Аккаунты')}
+            aria-expanded={menuOpen}
             data-track="nav_accounts"
             data-private
             ref={chipRef}
             onClick={() => setMenuOpen((v) => !v)}
+            onKeyDown={activateOnKey(() => setMenuOpen((v) => !v))}
           >
             <span className="ava">
               <Head

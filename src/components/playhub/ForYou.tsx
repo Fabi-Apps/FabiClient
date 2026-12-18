@@ -47,6 +47,7 @@ import {
 import type { FeedItem, FeedWhy, RecsLog } from '../../lib/recsMix'
 import { readSignals } from '../../lib/recsSignals'
 import { t, useMarketOffers, useT } from '../../i18n'
+import { activateOnKey } from '../../lib/a11yActions'
 
 /**
  * «Рекомендуем» (бывшее «Для тебя»; владелец 30.09.2026, 15:06 — тот же блок,
@@ -122,7 +123,7 @@ const img = (src: string | null | undefined) =>
 /** Our pack without a cover in its list entry: its own shot or icon, never an empty frame. */
 const packArt = (p: HubPack) => (p.origin === 'millida' && !p.coverUrl ? <PackTileArt slug={p.slug || p.id} title={p.title} cover={null} /> : img(p.coverUrl))
 
-interface CardProps {
+interface FeedCardProps {
   wide?: boolean
   /** Аналитика: тип карточки (pack|premium|map|mode|own_server|hosting), её id и место в ряду. */
   kind: string
@@ -141,7 +142,7 @@ interface CardProps {
   onClick: () => void
 }
 
-function Card({ art, tag, gold, excl, own, section, title, meta, onClick, wide, kind, id, pos }: CardProps) {
+function FeedCard({ art, tag, gold, excl, own, section, title, meta, onClick, wide, kind, id, pos }: FeedCardProps) {
   const t = useT()
   const ruContent = useMarketOffers('ru-content')
   const vis = section ? SECTION_VISUAL[section as keyof typeof SECTION_VISUAL] : undefined
@@ -196,7 +197,7 @@ function ObArt() {
   )
 }
 
-type Pick = { key: string; why: FeedWhy | 'preview' | 'server'; node: ReactElement<CardProps> }
+type Pick = { key: string; why: FeedWhy | 'preview' | 'server'; node: ReactElement<FeedCardProps> }
 
 export function ForYou({
   bare,
@@ -295,25 +296,29 @@ export function ForYou({
 
   // а) Баннер хостинга на две клетки — всегда один и тот же, как реклама
   // (владелец 24.09.2026, 17:47). Нажатие — в хостинг, там все свои серверы.
+  const openHost = () => setScreen('hosting')
   const own: ReactNode = (
     <div
       key="own"
       className="ph-card fy-wide fy-host"
+      role="button"
+      tabIndex={0}
       data-sound="open"
       data-track="foryou_servers"
       data-kind="server"
       data-id="my_servers"
       data-pos={0}
       data-src="foryou"
-      onClick={() => setScreen('hosting')}
+      onClick={openHost}
+      onKeyDown={activateOnKey(openHost)}
     >
       <img className="fy-host-art" src="/lobby/duo@2x.webp" alt="" draggable={false} />
       <span className="fy-host-body">
         <span className="ph-card-tag">{t('Мои серверы')}</span>
         <b>{t('Играть по сети с другом')}</b>
-        <button type="button" className="btn md primary fy-host-cta" data-track="foryou_servers_cta">
+        <span className="btn md primary fy-host-cta" data-track="foryou_servers_cta">
           {t('Мои серверы')}
-        </button>
+        </span>
       </span>
     </div>
   )
@@ -338,7 +343,7 @@ export function ForYou({
         onClick={() => onPack(p)}
       />
     ) : p.premium ? (
-      <Card
+      <FeedCard
         key={'excl:' + p.id}
         kind="premium"
         id={p.slug || p.id}
@@ -352,7 +357,7 @@ export function ForYou({
         onClick={() => onPack(p)}
       />
     ) : (
-      <Card
+      <FeedCard
         key={'pin:' + p.id}
         kind="pack"
         id={p.slug || p.id}
@@ -414,7 +419,7 @@ export function ForYou({
       key: packKey(p),
       why,
       node: (
-        <Card
+        <FeedCard
           key={'pack:' + p.id}
           kind={p.premium ? 'premium' : 'pack'}
           id={p.slug || p.id}
@@ -433,7 +438,7 @@ export function ForYou({
       key,
       why,
       node: (
-        <Card
+        <FeedCard
           key={key}
           kind={section}
           id={c.slug}
@@ -471,7 +476,7 @@ export function ForYou({
         key: 'modpacks/' + (p.slug || p.id),
         why: p.preview ? 'preview' : 'popular',
         node: (
-          <Card
+          <FeedCard
             key={'mp:' + p.id}
             kind="pack"
             id={p.slug || p.id}
@@ -492,7 +497,7 @@ export function ForYou({
   // OneBlock — наш сервер, первым в ряду (владелец 30.09.2026, 21:04): он не
   // эксклюзив-сборка, у него своя зелёная метка.
   const obNode = (
-        <Card
+        <FeedCard
           key="oneblock"
           pos={fyHead.indexOf(OWN_SERVER_MODE)}
           kind="mode"
@@ -516,7 +521,7 @@ export function ForYou({
       )
 
   const prisonNode = (p: HubPack) => (
-    <Card
+    <FeedCard
       key="prisonrpg"
       pos={fyHead.indexOf(ANARCHY.mode)}
       kind="pack"
@@ -546,7 +551,7 @@ export function ForYou({
     ) : featured.kind === 'wait' ? (
       <Skel key="anarchy" />
     ) : (
-    <Card
+    <FeedCard
       key="anarchy"
       pos={fyHead.indexOf(ANARCHY.mode)}
       kind="own_server"

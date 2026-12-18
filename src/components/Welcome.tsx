@@ -5,6 +5,7 @@ import { useUi } from '../state/ui'
 import '../styles/pixel/welcome.css'
 import { Burst, Confetti, Rays } from './reward/RewardFx'
 import { useT } from '../i18n'
+import { surfaceClick } from '../lib/a11yActions'
 
 const SEEN_KEY = 'm-welcomed'
 const HOLD_MS = 1600
@@ -109,7 +110,7 @@ export function Welcome() {
   const nick = (acc && isMillidaKind(acc.kind) && gameName) || acc?.nick || ''
 
   return (
-    <div className={'welcome is-' + phase} onClick={() => setPhase('out')} role="presentation">
+    <div className={'welcome is-' + phase} {...surfaceClick(() => setPhase('out'))} role="presentation">
       <canvas ref={canvas} className="welcome-cells" aria-hidden="true" />
       {first && phase === 'in' ? (
         <>

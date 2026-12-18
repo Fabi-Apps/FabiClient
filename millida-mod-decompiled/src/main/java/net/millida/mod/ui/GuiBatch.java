@@ -40,20 +40,56 @@ import net.minecraft.class_339;
 
 final class GuiBatch {
     private static final java.lang.reflect.Field FIELD_59826;
+    private static final java.lang.reflect.Field FIELD_44659;
+    private static volatile java.lang.reflect.Method METHOD_70919;
+    private static volatile java.lang.reflect.Method METHOD_70863;
 
     static {
-        java.lang.reflect.Field f = null;
+        java.lang.reflect.Field stateField = null;
         try {
-            f = class_332.class.getDeclaredField("field_59826");
-            f.setAccessible(true);
+            stateField = class_332.class.getDeclaredField("field_59826");
+            stateField.setAccessible(true);
         }
         catch (ReflectiveOperationException reflectiveOperationException) {
             // ignorado
         }
-        FIELD_59826 = f;
+        FIELD_59826 = stateField;
+
+        java.lang.reflect.Field layerField = null;
+        try {
+            layerField = class_332.class.getDeclaredField("field_44659");
+            layerField.setAccessible(true);
+        }
+        catch (ReflectiveOperationException reflectiveOperationException) {
+            // ignorado
+        }
+        FIELD_44659 = layerField;
+    }
+
+    private static java.lang.reflect.Method findMethod(Class<?> owner, String name, Class<?>... params) {
+        for (Class<?> c = owner; c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Method method = c.getDeclaredMethod(name, params);
+                method.setAccessible(true);
+                return method;
+            }
+            catch (NoSuchMethodException ignored) {
+                // seguir buscando
+            }
+        }
+        for (java.lang.reflect.Method method : owner.getMethods()) {
+            if (method.getName().equals(name) && method.getParameterCount() == params.length) {
+                method.setAccessible(true);
+                return method;
+            }
+        }
+        return null;
     }
 
     private static Object guiState(class_332 graphics) {
+        if (FIELD_59826 == null) {
+            return null;
+        }
         try {
             return FIELD_59826.get(graphics);
         }
@@ -62,9 +98,16 @@ final class GuiBatch {
         }
     }
 
-    private static void guiRender(Object state, Object task) {
+    private static void guiRender(Object state, class_11244 task) {
         try {
-            state.getClass().getMethod("method_70919", task.getClass()).invoke(state, task);
+            java.lang.reflect.Method method = METHOD_70919;
+            if (method == null) {
+                method = GuiBatch.findMethod(state.getClass(), "method_70919", class_11244.class);
+                METHOD_70919 = method;
+            }
+            if (method != null) {
+                method.invoke(state, task);
+            }
         }
         catch (ReflectiveOperationException reflectiveOperationException) {
             // ignorado
@@ -72,11 +115,20 @@ final class GuiBatch {
     }
 
     private static Object guiLayer(class_332 graphics) {
+        if (FIELD_44659 == null) {
+            return null;
+        }
         try {
-            java.lang.reflect.Field f = class_332.class.getDeclaredField("field_44659");
-            f.setAccessible(true);
-            Object layer = f.get(graphics);
-            return layer == null ? null : layer.getClass().getMethod("method_70863").invoke(layer);
+            Object layer = FIELD_44659.get(graphics);
+            if (layer == null) {
+                return null;
+            }
+            java.lang.reflect.Method method = METHOD_70863;
+            if (method == null) {
+                method = GuiBatch.findMethod(layer.getClass(), "method_70863");
+                METHOD_70863 = method;
+            }
+            return method == null ? null : method.invoke(layer);
         }
         catch (ReflectiveOperationException reflectiveOperationException) {
             return null;

@@ -15,6 +15,7 @@ import type { HintStage } from '../state/navHint'
 import { PL_STAGES, cancelPrelaunch } from '../lib/launch'
 import { preloadScreen } from '../screens/registry'
 import { t, tx, useT } from '../i18n'
+import { activateOnKey } from '../lib/a11yActions'
 
 const NAV: { id: ScreenId; icon: string; label: string; pill?: string; hub?: boolean }[] = [
   { id: 'play', icon: 'i-play', get label() { return t('Играть') } },
@@ -185,7 +186,12 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
         title={t('Аккаунты')}
         data-tip={inGameNick || t('Гость')}
         ref={chipRef}
+        role="button"
+        tabIndex={0}
+        aria-label={t('Аккаунты')}
+        aria-expanded={menuOpen}
         onClick={() => setMenuOpen((v) => !v)}
+        onKeyDown={activateOnKey(() => setMenuOpen((v) => !v))}
       >
         <span className="ava">
           <Head

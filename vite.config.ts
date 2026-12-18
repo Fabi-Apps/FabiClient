@@ -131,6 +131,23 @@ export default defineConfig(({ mode }) => {
   // newer syntax there is a parse error and the window stays blank.
   build: {
     target: ['es2020', 'safari13'],
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'call', test: /src[\\/](state[\\/]call|lib[\\/]call[\\/])/ },
+            // Shell components shared by App: one chunk instead of dozens of tiny ones keeps
+            // the entry under the owner's 300 KB target without changing CSS cascade order.
+            // Sidebar stays in the entry because its CSS imports would otherwise jump ahead
+            // of the main stylesheet and flip cascade order.
+            {
+              name: 'ui-shell',
+              test: /src[\\/]components[\\/](hosts|Titlebar|Toast|SvgSprite|PxIcon|Icon|Installs|PackDrop|BootUpdate|UpdateBanner|PauseInstall)\.[tj]sx?$/,
+            },
+          ],
+        },
+      },
+    },
   },
   }
 })

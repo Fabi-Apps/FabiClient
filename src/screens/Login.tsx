@@ -117,6 +117,7 @@ export function Login({ on }: { on: boolean }) {
             <span style={{ fontSize: 12, color: 'var(--m-fg-subtle)' }}>{t('нет Realms и нет лицензионных серверов')}</span>
             <div className="input">
               <input
+                aria-label={t('Ник в игре (латиница, 3–16)')}
                 placeholder={t('Ник в игре (латиница, 3–16)')}
                 maxLength={16}
                 autoCapitalize="none"

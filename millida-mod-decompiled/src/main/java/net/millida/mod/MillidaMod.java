@@ -67,7 +67,10 @@ implements ClientModInitializer {
 
         @Override
         public String modVersion() {
-            return FabricLoader.getInstance().getModContainer("millida").map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("dev");
+            return FabricLoader.getInstance().getModContainer("fabiclient")
+                .or(() -> FabricLoader.getInstance().getModContainer("millida"))
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("dev");
         }
 
         @Override
