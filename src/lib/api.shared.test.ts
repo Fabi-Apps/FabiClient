@@ -22,8 +22,8 @@ test('чужие адреса не склеиваются', async () => {
 test('отказ не залипает', async () => {
   let n = 0
   const run = () => (++n === 1 ? Promise.reject(new Error('boom')) : later(1, 'ok'))
-  await expect(sharedGet('/vds/me/machines', '|', run)).rejects.toThrow('boom')
-  expect(await sharedGet('/vds/me/machines', '|', run)).toBe('ok')
+  await expect(sharedGet('/catalog/packs', '|', run)).rejects.toThrow('boom')
+  expect(await sharedGet('/catalog/packs', '|', run)).toBe('ok')
 })
 
 // address -> do two identical reads in flight share one request. A catch-up after a reconnect fires several listeners

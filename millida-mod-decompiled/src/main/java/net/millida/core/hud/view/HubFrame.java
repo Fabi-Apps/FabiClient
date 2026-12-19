@@ -16,7 +16,6 @@ import net.millida.core.hud.view.HubView;
 import net.millida.core.hud.view.MenuLook;
 import net.millida.core.hud.view.Motion;
 import net.millida.core.i18n.Lang;
-import net.millida.core.menu.SignIn;
 
 final class HubFrame {
     final HudCanvas canvas;
@@ -35,19 +34,6 @@ final class HubFrame {
     private float clipTop = -3.4028235E38f;
     private float clipRight = Float.MAX_VALUE;
     private float clipBottom = Float.MAX_VALUE;
-    static final Runnable SIGN_IN = new Runnable(){
-
-        @Override
-        public void run() {
-            SignIn.open(new Runnable(){
-
-                @Override
-                public void run() {
-                }
-            });
-        }
-    };
-
     HubFrame(HubView view, HudCanvas canvas, Theme theme, MenuLook look, Hits hits, Motion motion, int mouseX, int mouseY, long now, boolean live, int screenWidth, int screenHeight) {
         this.view = view;
         this.canvas = canvas;
@@ -260,16 +246,6 @@ final class HubFrame {
             Px.bevel(this.canvas, kx, y + this.u(2.0f), knob, height - this.u(4.0f), this.u(2.0f), MenuLook.mix(-7565419, -1, lit), 0x40FFFFFF, this.u(2.0f), 0x4D000000, this.u(3.0f));
         }
         this.view.slider(this, x, y, width, height, slide);
-    }
-
-    void signIn(float x, float y, float width, float height, String icon, String title, String key) {
-        float bh = this.u(34.0f);
-        float block = this.u(48.0f) + this.u(12.0f) + this.u(16.0f) * 1.3f + this.u(16.0f) + bh;
-        float top = y + Math.max(this.u(8.0f), (height - block) / 2.0f);
-        this.empty(x, top, width, block - bh - this.u(16.0f), icon, title, null);
-        String label = Lang.tr("hub.signin");
-        float bw = this.buttonWidth(label);
-        this.button(x + (width - bw) / 2.0f, top + block - bh, bw, bh, label, MenuLook.Kind.GREEN, key, SIGN_IN);
     }
 
     void empty(float x, float y, float width, float height, String icon, String title, String hint) {

@@ -50,6 +50,7 @@ export function PriceMark({ card, fallback }: { card: SiteCard; fallback?: strin
 export function BuyBar({ card, extra, onOwned }: { card: SiteCard; extra?: ReactNode; onOwned: () => void }) {
   const t = useT()
   const p = usePaidCard(card)
+  if (!hasMillidaAccount()) return null
   const label = p.waiting ? t('Ждём оплату') : buyLabel(card.pricing)
   return (
     <div className="mr-actions">

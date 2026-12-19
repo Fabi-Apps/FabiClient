@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { openShopAt } from '../../lib/openShopAt'
 import { Icon } from '../Icon'
 import { hasMillidaAccount } from '../../lib/api'
-import { showLogin } from '../../lib/session'
 import { useAccounts } from '../../state/accounts'
 import { dailyReady, useDaily } from '../../state/daily'
 import { usePlus } from '../../state/plus'
@@ -86,8 +85,8 @@ export function DailyChest({
   const ready = dailyReady(status)
   const left = useCountdown(nextResetAt(status), !!status && !ready, () => void useDaily.getState().load())
 
-  // Служба не ответила и показать нечего — блока нет, заглушку не рисуем.
-  if (signedIn && failed) return null
+  // Fabi-account rewards are disabled without their former account session.
+  if (!signedIn || failed) return null
 
   const size = hero ? 104 : compact ? 44 : 68
   const cls = 'dc' + (hero ? ' hero' : compact ? ' compact' : '') + (ready ? ' ready' : '') + (className ? ' ' + className : '')
@@ -95,9 +94,8 @@ export function DailyChest({
   // Лобби: плитка «Ежедневный бонус» того же вида, что «Магазин» (правка
   // владельца 23.09.2026 — без «Battle Pass», по-доброму, для Minecraft).
   if (hero) {
-    const open = () => (signedIn ? openShopAt() : showLogin())
-    const guest = !signedIn
-    const wait = !guest && (loading || !status)
+    const open = () => openShopAt()
+    const wait = loading || !status
     return (
       <>
         <HubTile
@@ -106,28 +104,14 @@ export function DailyChest({
           daily={{
             title: t('Ежедневный бонус'),
             art: '/lobby/daily@2x.png',
-            sub: guest ? t('Войди и забирай') : wait ? '' : ready ? t('Забери награду') : t('Через {time}', { time: timerText(left) }),
+            sub: wait ? '' : ready ? t('Забери награду') : t('Через {time}', { time: timerText(left) }),
             ribbon: null,
-            hot: !guest && ready,
+            hot: ready,
             onClick: open,
           }}
         />
-        {isHost && signedIn ? <DailyPassModal open={modal} onClose={() => useDaily.getState().setModal(false)} /> : null}
+        {isHost ? <DailyPassModal open={modal} onClose={() => useDaily.getState().setModal(false)} /> : null}
       </>
-    )
-  }
-
-  if (!signedIn) {
-    return (
-      <div className={cls + ' guest'}>
-        <ChestLive ready={false} size={size} />
-        <span className="dc-body">
-          <b className="dc-title">{hero ? t('Награды каждый день') : t('Сундук каждый день')}</b>
-        </span>
-        <button className="btn sm primary dc-act" data-track="login" onClick={() => showLogin()}>
-          {t('Войти')}
-        </button>
-      </div>
     )
   }
 

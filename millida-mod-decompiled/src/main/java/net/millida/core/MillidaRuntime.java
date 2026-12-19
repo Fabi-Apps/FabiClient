@@ -29,7 +29,6 @@ import net.millida.core.selftest.SelfTestRun;
 import net.millida.core.skin.PlayerIdentity;
 import net.millida.core.skin.SkinResolver;
 import net.millida.core.platform.LoaderInfo;
-import net.millida.core.ui.FeaturedEvents;
 import net.millida.core.voice.VoiceHooks;
 import net.millida.core.voice.VoiceWorld;
 import net.millida.core.waypoints.Waypoint;
@@ -179,7 +178,6 @@ public final class MillidaRuntime {
             @Override
             public void joined(final VoiceWorld world) {
                 proof.connected(world.serverAddress() + "|" + world.localPlayerUuid());
-                FeaturedEvents.client().connected(world.serverAddress(), System.currentTimeMillis());
             }
         });
         this.core.skins().onResolved(new SkinResolver.Listener(){

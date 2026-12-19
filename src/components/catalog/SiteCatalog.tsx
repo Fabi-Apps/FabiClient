@@ -9,9 +9,8 @@ import { FilterGroup, SiteFilters } from './SiteFilters'
 import { keepCard, useCatalogHide } from './catalogHide'
 import { librariesLast } from './similar'
 import { smartQuery, type SmartResult } from './smartQuery'
-import { HitRow, MapRow, RowSkeleton, SiteGalleryCard, SiteRow } from './SiteRow'
+import { HitRow, RowSkeleton, SiteGalleryCard, SiteRow } from './SiteRow'
 import { CapesPane } from './CapesPane'
-import type { MapHit } from './SiteRow'
 import { SERVER_SECTIONS, SITE_SECTIONS, fmtNum, loadSkinTags, loadSkins, materials, peekHit, sectionBySlug, sectionByKind } from './site'
 import { skinTagLabel, useSkinTag } from './skinTag'
 import { skinName } from './SkinPage'
@@ -34,7 +33,6 @@ import { PurchasesPane } from './Purchases'
 import { FavoritesPane } from './Favorites'
 import { useCatalogStars } from '../../state/catalogStars'
 import type { CatalogTarget } from './target'
-import { host } from '../../screens/hosting/api'
 import { useHubTab } from '../playhub/hubTab'
 import { hasTauri } from '../../ipc/tauri'
 import { listVersions } from '../../ipc/commands'
@@ -343,84 +341,6 @@ function MapsPane({ narrow }: { narrow: boolean }) {
             ))}
           </div>
           {mods.showMore ? <AutoMore busy={false} onMore={() => void useMods.getState().load(true)} /> : null}
-        </>
-      )}
-    </Frame>
-  )
-}
-
-/**
- * Карты из каталога хостинга (`/hosting/catalog/curseforge?type=map`) — в
- * панели сервера и в браузерном просмотре, где у лаунчера нет CurseForge.
- * Те же рамка, поиск и строки, кнопка — «На сервер».
- */
-function HostMapsPane({ narrow }: { narrow: boolean }) {
-  const t = useT()
-  const [q, setQ] = useState('')
-  const [ver, setVer] = useState<string | null>(null)
-  const [hits, setHits] = useState<MapHit[] | null>(null)
-  const [next, setNext] = useState<number | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useState(false)
-  const seq = useRef(0)
-  const load = (offset?: number) => {
-    const my = ++seq.current
-    setBusy(true)
-    setFailed(false)
-    if (!offset) setHits(null)
-    host
-      .searchCurse({ type: 'map', query: q || undefined, version: ver || undefined, offset })
-      .then((r) => {
-        if (my !== seq.current) return
-        const got = (r.hits || []) as MapHit[]
-        setHits((old) => (offset ? [...(old || []), ...got] : got))
-        setNext(r.hasMore ? r.nextOffset : null)
-        if (!r.enabled) setFailed(true)
-      })
-      .catch(() => my === seq.current && (setFailed(true), setHits((h) => h || [])))
-      .finally(() => my === seq.current && setBusy(false))
-  }
-  useEffect(() => load(), [q, ver])
-  useSearchTrack('maps', q, hits ? hits.length : null)
-  const sec = sectionBySlug('maps')
-  const filters = (
-    <div className="mr-filters">
-      <FilterGroup
-        title={t('Версия игры')}
-        name="version"
-        opts={F_VERS.slice(1).map((v) => ({ key: v, label: v, active: ver === v, onPick: () => setVer(ver === v ? null : v) }))}
-      />
-    </div>
-  )
-  return (
-    <Frame
-      sec={sec}
-      narrow={narrow}
-      filters={filters}
-      active={ver ? 1 : 0}
-      open={open}
-      onOpen={() => setOpen((v) => !v)}
-      search={<SearchField value={q} label={t('Поиск по разделу «{name}»', { name: sec.title })} onCommit={setQ} />}
-      count={null}
-      sort={null}
-    >
-      {failed && !(hits && hits.length) ? (
-        <CatalogNotice note={{ fail: () => load(), retryKey: 'catalog:maps' }} />
-      ) : hits === null ? (
-        <div className="mr-list">
-          <RowSkeleton />
-        </div>
-      ) : !hits.length ? (
-        <CatalogNotice note={{ icon: 'i-search', title: t('Ничего не нашлось') }} />
-      ) : (
-        <>
-          <div className={'mr-list' + (busy ? ' cat-dim' : '')}>
-            {hits.map((m, i) => (
-              <MapRow key={m.id} m={m} pos={i} />
-            ))}
-          </div>
-          {next !== null ? <AutoMore busy={busy} onMore={() => !busy && load(next)} /> : null}
         </>
       )}
     </Frame>
@@ -1345,8 +1265,6 @@ export function SiteCatalog({
   const grouped = !server && !content
   const body = ownTab ? (
     ownTab.node
-  ) : sec.kind === 'world' && (server || !hasTauri()) ? (
-    <HostMapsPane narrow={narrow} />
   ) : sec.kind === 'world' && mapsEmpty ? (
     <MapsPane narrow={narrow} />
   ) : sec.source === 'skins' ? (

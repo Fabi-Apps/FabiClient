@@ -994,15 +994,6 @@ export const millidaUploadRaw = (path: string, method: string, id: string, bytes
   })
 }
 
-export interface MillidaLoginPoll {
-  status: 'pending' | 'ok' | 'denied' | 'expired'
-  user?: { id: string; email: string; nickname: string | null } | null
-  channel?: string
-}
-
-// The issued tokens stay in the core vault; only the signed-in user comes back.
-export const millidaLoginPoll = (deviceCode: string) => invoke<MillidaLoginPoll>('millida_login_poll', { deviceCode })
-
 export const millidaLogout = () => invoke<void>('millida_logout')
 
 export const apiReachability = () => invoke<unknown>('api_reachability')

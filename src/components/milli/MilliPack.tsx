@@ -2,8 +2,7 @@ import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo
 import type { ComponentType } from 'react'
 import { createPortal } from 'react-dom'
 import { PxIcon } from '../PxIcon'
-import { ServerIcon, StatusBadge, buildLabel } from '../hosting/HostKit'
-import { api, mirrorAsset, openExt } from '../../lib/api'
+import { mirrorAsset, openExt } from '../../lib/api'
 import { installBench } from '../../lib/aiInstall'
 import { copyText } from '../../lib/clipboard'
 import { hasTauri } from '../../ipc/tauri'
@@ -13,7 +12,6 @@ import {
   MILLI_TAB_RU,
   MILLI_TABS,
   milliDownloadMrpack,
-  milliError,
   milliInstall,
   milliInstallBody,
   milliModsLabel,
@@ -22,13 +20,11 @@ import {
   milliRamText,
   milliSizeMb,
   milliSizeText,
-  milliToServer,
   siteUrl,
 } from '../../lib/milli'
-import type { MilliCheck, MilliPack, MilliServerAnswer, MilliTab } from '../../lib/milli'
-import type { HostServer } from '../../screens/Hosting'
+import type { MilliCheck, MilliPack, MilliTab } from '../../lib/milli'
 import { useInstalls } from '../../state/installs'
-import { closeMilli, refreshMilliStatus, useMilli } from '../../state/milli'
+import { closeMilli, useMilli } from '../../state/milli'
 import { useBench } from '../../state/milliBench'
 import { setScreen, showToast } from '../../state/ui'
 import { MilliSafe } from './MilliStage'
@@ -44,7 +40,6 @@ import { benchChosen } from './bench/benchTabs'
 import { Art, XpOrb } from './MilliModTip'
 import '../../styles/pixel/milli-pack.css'
 import { t, tx, useT } from '../../i18n'
-import { openHosting } from '../../state/hostingEntry'
 
 /*
  * Карточка сборки в ленте Милли — всё внутри маленького чата (решение
@@ -60,14 +55,6 @@ import { openHosting } from '../../state/hostingEntry'
  * «Открыть эту версию». Тело монтируется только у раскрытой вкладки.
  */
 
-/** Текст отказа службы как есть, без «Error:» и служебного «http NNN код»; пусто — сказать нечего. */
-const serviceText = (e: unknown): string =>
-  String((e as { message?: string } | null)?.message ?? e ?? '')
-    .replace(/^Error:\s*/, '')
-    .replace(/^http \d{3}\s+\S+\s*/i, '')
-    .trim()
-    .slice(0, 200)
-
 type Phase = 'plan' | 'install' | 'done'
 
 const play = (name: string) => (hasTauri() ? realLaunch(name) : startPrelaunch(name))
@@ -79,88 +66,13 @@ export function openPlus() {
   setScreen('skins')
 }
 
-/**
- * «На сервер» — отдельная возможность Милли (флаг службы features.server), не PLUS. Флаг мог
- * устареть: сначала статус перечитывается; выключена — игрок узнаёт это прямо, без витрины подписок.
- */
-async function serverAllowed(): Promise<boolean> {
-  const fresh = await refreshMilliStatus().catch(() => null)
-  if (fresh?.features.server) return true
-  showToast(t('Ставить сборки Милли на свой сервер — отдельная возможность, на твоём аккаунте она пока не включена'), 'error')
-  return false
-}
-
+/** A pack's revision chain keeps its identity while the live head advances. */
 const chainOf = (p: Pick<MilliPack, 'chain' | 'buildId'>) => p.chain ?? p.buildId
 
 // ── Выбор размера (FE-tabs). Glob без совпадений — пусто: дерево собирается всегда.
 type SizePickProps = { compact?: boolean; value?: number; onPick?: (n: number) => void; onClose?: () => void }
 const sizeMod = Object.values(import.meta.glob<{ MilliSizePick?: ComponentType<SizePickProps> }>('./MilliSizePick.tsx', { eager: true }))[0]
 const SizePick = sizeMod?.MilliSizePick ?? null
-
-function ServerPick({ pack, projectIds, onClose }: { pack: MilliPack; projectIds: string[]; onClose: () => void }) {
-  const t = useT()
-  const [list, setList] = useState<HostServer[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [busy, setBusy] = useState('')
-  const [done, setDone] = useState<MilliServerAnswer | null>(null)
-  useEffect(() => {
-    api<HostServer[]>('/hosting/servers/me')
-      .then((l) => setList(Array.isArray(l) ? l : []))
-      .catch(() => setFailed(true))
-  }, [])
-  const send = async (s: HostServer) => {
-    setBusy(s.id)
-    try {
-      setDone(await milliToServer(pack.buildId, s.id, projectIds))
-    } catch (e) {
-      const m = milliError(e)
-      // Отказ службы показывается её словами: «Это в PLUS» у подписчика PLUS сбивал с толку.
-      const said = serviceText(e)
-      showToast(m.kind === 'failed' || m.kind === 'plus' ? said || t('Не встало на сервер — повтори') : m.text, 'error')
-    } finally {
-      setBusy('')
-    }
-  }
-  return (
-    <div className="mpc-srv" role="group" aria-label={t('Сервер')}>
-      <div className="mpc-srv-head">
-        <b>{done ? t('Готово') : t('На какой сервер?')}</b>
-        <button type="button" className="mpc-x" aria-label={t('Закрыть')} onClick={onClose}>
-          <PxIcon name="x" size={12} />
-        </button>
-      </div>
-      {done ? (
-        <p className="mpc-srv-done">
-          {t('Встало {n}', { n: done.installed.length })}
-          {done.skipped.length ? ', ' + t('пропущено {n}', { n: done.skipped.length }) : ''}
-        </p>
-      ) : failed ? (
-        <p className="mpc-srv-done">{t('Список серверов не загрузился')}</p>
-      ) : !list ? (
-        <span className="skel" style={{ height: 44 }} />
-      ) : !list.length ? (
-        <button type="button" className="btn sm secondary" onClick={() => (closeMilli(), openHosting('milli_pack'))}>
-          {t('Создать сервер')}
-        </button>
-      ) : (
-        <ul className="mpc-srv-list">
-          {list.map((s) => (
-            <li key={s.id}>
-              <button type="button" className="mpc-srv-row" disabled={!!busy} data-track="milli_server_pick" onClick={() => void send(s)}>
-                <ServerIcon icon={s.icon} size={28} />
-                <span className="mpc-srv-body">
-                  <b>{s.name || s.slug || t('Мой сервер')}</b>
-                  <i>{buildLabel(s)}</i>
-                </span>
-                {busy === s.id ? <span className="spin" /> : <StatusBadge status={s.status || ''} />}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
 
 /** Полоса опыта: уровень — проценты, деления как в игре. */
 function XpBar({ pct, done, msg }: { pct: number; done: boolean; msg: string }) {
@@ -302,8 +214,8 @@ function Sum({ mods, mb, ram }: { mods: number; mb?: number; ram?: number }) {
   )
 }
 
-/** «Установить ▾»: Установить · Скачать .mrpack · Скопировать список · На сервер (PLUS). */
-function InstallMenu({ onInstall, onServer, head, canServer }: { onInstall: () => void; onServer: () => void; head: MilliPack; canServer: boolean }) {
+/** «Установить ▾»: Установить · Скачать .mrpack · Скопировать список. */
+function InstallMenu({ onInstall, head }: { onInstall: () => void; head: MilliPack }) {
   const t = useT()
   const modder = useBench((s) => s.ui.modder)
   const [menu, setMenu] = useState(false)
@@ -374,10 +286,6 @@ function InstallMenu({ onInstall, onServer, head, canServer }: { onInstall: () =
               <PxIcon name="copy" size={12} />
             </Art>
             {t('Скопировать список')}
-          </button>
-          <button type="button" className="ml-menu-item" role="menuitem" data-track="milli_server" data-plus={canServer ? 1 : 0} onClick={pick(onServer)}>
-            {canServer ? <PxIcon name="server" size={12} /> : <PxIcon name="crown" size={12} />}
-            {t('На сервер')}
           </button>
         </div>,
         pos.host,
@@ -728,9 +636,7 @@ function LiveCard({ pack }: { pack: MilliPack }) {
   const tab = useBench((s) => s.ui.tab)
   const modder = useBench((s) => s.ui.modder)
   const busy = useBench((s) => s.busy)
-  const canServer = useMilli((s) => !!s.status?.features.server)
   const [title, setTitle] = useState(head.title)
-  const [server, setServer] = useState(false)
   const [sizeOpen, setSizeOpen] = useState(false)
   const fold = useRef<HTMLDivElement>(null)
   const keep = useHeightAnim(fold, open, tab)
@@ -785,7 +691,6 @@ function LiveCard({ pack }: { pack: MilliPack }) {
     else b.openBench(t)
   }, [])
   const ram = head.config?.ramMb
-  const toServer = () => (canServer ? setServer((v) => !v) : void serverAllowed().then((ok) => ok && setServer(true)))
   const toggleModder = () => useBench.getState().setUi({ modder: !useBench.getState().ui.modder })
 
   return (
@@ -860,13 +765,11 @@ function LiveCard({ pack }: { pack: MilliPack }) {
 
       <Extras pack={pack} />
 
-      {server && inst.phase !== 'install' ? <ServerPick pack={head} projectIds={benchChosen(head).mods.map((m) => m.projectId)} onClose={() => setServer(false)} /> : null}
-
       <div className="mpc-foot">
         {inst.phase === 'plan' ? (
           <>
             <Sum mods={counts.mods} mb={modder ? milliSizeMb(head) : undefined} ram={modder ? ram : undefined} />
-            <InstallMenu head={head} canServer={canServer} onInstall={() => void inst.install(head, title)} onServer={toServer} />
+            <InstallMenu head={head} onInstall={() => void inst.install(head, title)} />
           </>
         ) : (
           <>

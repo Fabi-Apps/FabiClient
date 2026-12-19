@@ -5,9 +5,7 @@ import { moneyShortfall, type MoneyShortfall } from '../../lib/money'
 import { openPaymentUrl } from '../../lib/openPayment'
 import { apiErrorText, isTransientApiError } from '../../lib/apiError'
 import { purchaseFlow } from '../../lib/purchaseTrack'
-import { uiConfirm } from '../../state/confirm'
 import { showToast } from '../../state/ui'
-import { openAccountAdd } from '../../state/accountAdd'
 import { isRealtimeLive, onRealtime } from '../../lib/realtime'
 import { pokeGate, purchaseWaitMs } from '../../lib/realtimePace'
 import { accessState, livePriceKopecks, newIdempotencyKey, paidVerdict, purchasesFrom, verdictText } from './paid'
@@ -110,13 +108,9 @@ export async function loadPurchases(): Promise<void> {
   }
 }
 
-/** Покупки привязаны к аккаунту Millida: без него — одно окно «Войти». */
+/** Paid catalog access is disabled when the former FabiClient account is absent. */
 export async function requireMillida(): Promise<boolean> {
-  if (hasMillidaAccount()) return true
-  if (await uiConfirm(t('Покупки и доступ хранятся в аккаунте Millida.'), { title: t('Войди в Millida'), confirmLabel: t('Войти'), danger: false })) {
-    openAccountAdd('millida')
-  }
-  return false
+  return hasMillidaAccount()
 }
 
 /** Что делать после покупки — ставить. Одно на открытое окно. */

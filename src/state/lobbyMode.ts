@@ -1,12 +1,10 @@
 import { create } from 'zustand'
 import { rememberLobbyOrigin } from '../lib/uiTrack'
-import { api } from '../lib/api'
 import { getLocale, type Locale } from '../i18n'
 import { packFacts } from '../lib/format'
 import { pickGoneWith } from '../lib/buildPick'
 import type { PremiumPack } from '../lib/premium'
-import { DEFAULT_FILTERS, licenseRequired, toCard } from './servers'
-import type { RatingServer } from './servers'
+import { licenseRequired } from './servers'
 import type { SnapshotServer } from '../lib/snapshot'
 
 /**
@@ -98,7 +96,6 @@ interface LobbyState {
   picked: LobbyMode | null
   premium: PremiumPack[]
   featuredId: string | null
-  servers: SnapshotServer[]
   /** The language the answer came in: switching it asks again. */
   loadedFor: Locale | null
   /** Премиум-сборка, которую открыть при заходе на «Премиум». */
@@ -119,14 +116,10 @@ interface LobbyState {
   load: () => Promise<void>
 }
 
-/** Сколько серверов рейтинга в выборе: верх по онлайну, дальше — вкладка «Серверы». */
-const SERVERS = 6
-
 export const useLobby = create<LobbyState>((set, get) => ({
   picked: read(),
   premium: [],
   featuredId: null,
-  servers: [],
   loadedFor: null,
   premiumTarget: null,
   hubTarget: null,
@@ -156,24 +149,15 @@ export const useLobby = create<LobbyState>((set, get) => ({
   load: async () => {
     const locale = getLocale()
     if (get().loadedFor === locale) return
-    const [show, rating] = await Promise.all([
-      import('../lib/premium').then((m) => m.loadShowcase()).catch((e) => {
-        console.error('[lobby] premium', e)
-        return null
-      }),
-      api<{ servers?: RatingServer[] }>('/rating/servers?limit=' + SERVERS + '&offset=0&sort=' + DEFAULT_FILTERS.sort).catch(
-        (e) => {
-          console.error('[lobby] servers', e)
-          return null
-        },
-      ),
-    ])
+    const show = await import('../lib/premium').then((m) => m.loadShowcase()).catch((e) => {
+      console.error('[lobby] premium', e)
+      return null
+    })
     const packs = (show && show.packs) || []
     // A failed half keeps what was shown and leaves the locale unloaded, so the next visit asks again.
     set({
       ...(show ? { premium: packs, featuredId: show.featuredId || (packs[0] ? packs[0].id : null) } : {}),
-      ...(rating ? { servers: Array.isArray(rating.servers) ? rating.servers.map((s, i) => toCard(s, i + 1)) : [] } : {}),
-      ...(show && rating ? { loadedFor: locale } : {}),
+      ...(show ? { loadedFor: locale } : {}),
     })
   },
 }))

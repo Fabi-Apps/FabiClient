@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PayWait } from '../hosting/PayWait'
 import { Icon } from '../Icon'
-import { hasMillidaAccount, openExt } from '../../lib/api'
+import { hasMillidaAccount } from '../../lib/api'
 import { SECRETS_CHANGED_EVENT } from '../../lib/secure'
 import { moneyText, refreshMoney, showMoneyError, useMoney } from '../../lib/useMoney'
 import { getLocale } from '../../i18n'
@@ -17,10 +17,9 @@ import { apiErrorText } from '../../lib/apiError'
 import { track } from '../../lib/telemetry'
 import { quickJoin } from '../../lib/joinServer'
 import { roomNameProfane } from '../../lib/roomName'
-import { orderAfter, orderIntent, orderRoomServer, openRoomWhenUp, siteOrderUrl, type OrderedServer, type RoomOrder } from '../../lib/roomOrder'
+import { orderAfter, orderIntent, orderRoomServer, openRoomWhenUp, type OrderedServer, type RoomOrder } from '../../lib/roomOrder'
 import { uiConfirm } from '../../state/confirm'
 import { showToast } from '../../state/ui'
-import { signInForRoom } from '../../lib/roomLink'
 import { AVAILABLE_LOCALES, localeInfo, type Locale } from '../../i18n'
 import { localeFromSystem } from '../../i18n/locales'
 import { RoomPick, SURVIVAL_ID } from './RoomPick'
@@ -276,9 +275,7 @@ export function RoomWizard({
       if (!amount) throw new Error('no-amount')
       await beginHostPay({ intent: orderIntent(o, lang), pay: amount, from: 'rooms', after: { ...orderAfter(o), ...(o.name.trim() ? { name: o.name.trim() } : {}) } })
     } catch {
-      const url = siteOrderUrl(o)
-      if (url) openExt(url)
-      else showMoneyError(s)
+      showMoneyError(s)
     } finally {
       setBusy(false)
     }
@@ -287,10 +284,7 @@ export function RoomWizard({
   /** Оплата — заказ хостинга с кошелька Millida, как «Новый сервер»; нехватка денег — сразу оплата недостающего. */
   const pay = async () => {
     if (!order || !chosen || busy) return
-    if (!hasMillidaAccount()) {
-      signInForRoom()
-      return
-    }
+    if (!hasMillidaAccount()) return
     setBusy(true)
     // Баланса заведомо не хватает — подтверждать списание с кошелька нечего: следующий экран и есть оплата.
     const now = walletSplit(termPay(chosen, months), chosen.cur, await refreshMoney().catch(() => null))
@@ -489,12 +483,7 @@ export function RoomWizard({
             <button className="btn md primary rmw-pay" data-track="rooms_wizard_pay" disabled={busy} onClick={() => void pay()}>
               {t('Оплатить')}
             </button>
-          ) : (
-            <button className="btn md primary rmw-pay" data-track="rooms_wizard_login" onClick={signInForRoom}>
-              <Icon id="i-login" />
-              {t('Войти и оплатить')}
-            </button>
-          )}
+          ) : null}
         </>
       ) : null}
 

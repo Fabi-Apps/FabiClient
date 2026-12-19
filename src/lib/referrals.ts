@@ -116,20 +116,6 @@ export function takeInviteCode(): string {
   return code
 }
 
-/// Страница входа на сайте принимает `ref`: регистрация новичка по ссылке друга
-/// закрепит его за пригласившим без ручного ввода.
-export function withInviteRef(url: string): string {
-  const code = peekInviteCode()
-  if (!code) return url
-  try {
-    const u = new URL(url)
-    if (!u.searchParams.has('ref')) u.searchParams.set('ref', code)
-    return u.toString()
-  } catch {
-    return url
-  }
-}
-
 export const daysText = (n: number) => n + ' ' + plural(n, t('день'), t('дня'), t('дней'))
 export const friendsText = (n: number) => n + ' ' + plural(n, t('друг'), t('друга'), t('друзей'))
 

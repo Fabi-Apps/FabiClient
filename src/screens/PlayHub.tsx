@@ -1,68 +1,45 @@
 import { useTopBar } from '../state/topbar'
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
-import { modeBackground, modeLook } from '../components/playhub/modeArt'
-import { modeScene } from '../components/iso/modeScenes'
-import { modeIcon } from '../components/playhub/modeIcon'
+import type { ReactNode } from 'react'
 import { Icon } from '../components/Icon'
 import { noteVisitKind, noteVisitSection } from '../lib/recsSignals'
 import { sectionBySlug } from '../components/catalog/site'
 import { openItem } from '../components/catalog/itemStore'
 import { HubFind } from '../components/playhub/HubFind'
-import { fmtN, plural } from '../lib/format'
 import { setScreen } from '../state/ui'
 import { useProfiles } from '../state/profiles'
-import { premiumMode, sameMode, serverMode, useLobby } from '../state/lobbyMode'
+import { premiumMode, useLobby } from '../state/lobbyMode'
 import type { LobbyMode } from '../state/lobbyMode'
 import { packFromCatalog } from '../lib/premium'
 import { playMode } from '../lib/lobbyPlay'
 import type { MillidaPack } from '../ipc/commands'
-import type { SnapshotServer } from '../lib/snapshot'
-import {
-  OWN_SERVER,
-  blockArt,
-  loadCatalogPacks,
-  loadLiveModes,
-  loadModrinthPacks,
-  loadOwnOnline,
-  loadPackServer,
-} from '../components/playhub/data'
-import type { FeedSort, HubPack, LiveMode, ModeStats, ServerModeDef } from '../components/playhub/data'
-import { HeroSkel } from '../components/playhub/HubTop'
+import { loadCatalogPacks, loadModrinthPacks, type HubPack } from '../components/playhub/data'
 import { PackPage, prefetchPackPage } from '../components/playhub/PackPage'
 import { diskGet, diskSet } from '../lib/diskCache'
 import { backfillPackIcons } from '../lib/packIcons'
 import { setPackPrefetcher } from '../components/catalog/packPrefetch'
 import { MyBuildCard, useMyBuilds } from '../components/playhub/MyBuilds'
 import { VersionsView } from '../components/versions/VersionsView'
-import { ServerFeed } from '../components/playhub/ServerFeed'
-import { ServerTile, ServerTileSkel } from '../components/playhub/ServerTile'
-import { ModeTile } from '../components/playhub/ModeTile'
 import { useHubTab } from '../components/playhub/hubTab'
 import type { HubSection } from '../components/playhub/hubTab'
 import { ALL_CATEGORIES, ANY_LOADER, ANY_VERSION, useMods } from '../state/mods'
 import { ForYou } from '../components/playhub/ForYou'
-import { HubServers } from '../components/playhub/HubServers'
 import { PlayTogether } from '../components/playhub/PlayTogether'
 import { CatalogPane } from './Mods'
 import { track } from '../lib/telemetry'
 import { ANARCHY, ONEBLOCK_PACK, anarchyMode, modeAction, ownServerMode, targetsOwnServer } from '../lib/ownServer'
 import { loadAnarchyOnline } from '../lib/anarchy'
-import { PrisonTile } from '../components/playhub/PrisonTile'
 import { PIXELMON_SLUG, PRISON_SLUG, featuredSpot } from '../components/playhub/featured'
-import { shelfOrder, withPrison } from '../components/playhub/placement'
 import '../styles/pixel/playhub.css'
-import { HostTile, OwnModeTile, heroSlides } from '../components/playhub/HubHero'
+import { HostTile } from '../components/playhub/HubHero'
 import { useSite } from '../components/catalog/siteStore'
 import { useAnarchy } from '../lib/anarchy'
 import { openBuildSettings } from '../state/instance'
 import { langKey } from '../lib/langKey'
 import { t, useLocale, useMarketOffers, useT } from '../i18n'
-import { LoadFail } from '../components/loadfail/LoadFail'
 import { ARCANIA2_SLUG, ARCANIA_SLUG, isArcania2, useArcania2Live, withoutArcaniaLegacy } from '../lib/arcaniaRelease'
 import { enterArcania } from '../components/arcania/transition'
 import { BEDROCK_PLATFORM, useEdition } from '../state/edition'
-import { useViewPrefs } from '../state/viewPrefs'
 
 /**
  * «Во что играем», версия 6 (владелец 30.09.2026, 15:06 — те же блоки и
@@ -74,9 +51,6 @@ import { useViewPrefs } from '../state/viewPrefs'
  * «Новая сборка» и «Импорт» — в верхней полосе хаба (PlayhubBar).
  * «Продолжить» здесь нет: продолжение — кнопка «Играть» в лобби.
  */
-
-/** Сетка плиток режимов на экране «Играть»: выключена по приказу владельца, код оставлен. */
-const SHOW_MODES = false
 
 function CardSkel({ n }: { n: number }) {
   return (
@@ -91,214 +65,6 @@ function CardSkel({ n }: { n: number }) {
         </span>
       ))}
     </>
-  )
-}
-
-function Players({ n, approx }: { n: number; approx?: boolean }) {
-  return (
-    <>
-      <span className="ph-dot" aria-hidden="true"></span>
-      {(approx ? '~' : '') + fmtN(n)}
-    </>
-  )
-}
-
-const servers = (n: number) => plural(n, t('{n} сервер', { n: fmtN(n) }), t('{n} сервера', { n: fmtN(n) }), t('{n} серверов', { n: fmtN(n) }))
-
-const FEED_SORTS = (): [FeedSort, string][] => [
-  ['rating', t('По рейтингу')],
-  ['online', t('По онлайну')],
-  ['votes', t('По голосам')],
-  ['new', t('Новые')],
-]
-
-/** Серверы одного режима — лента рейтинга по его тегу: выбрал — играешь. */
-function ModePage({
-  def,
-  stats,
-  current,
-  onPick,
-}: {
-  def: ServerModeDef
-  stats: ModeStats | null | undefined
-  current: LobbyMode | null
-  onPick: (s: SnapshotServer) => void
-}) {
-  const t = useT()
-  // Картинка — та же, что у плитки режима: свет в цвете режима и сцена из блоков.
-  const art = useMemo(() => {
-    // Набор пиксельных значков — тот же, что у плитки; кода нет — сцена из блоков.
-    const set = modeIcon(def.cat)
-    if (set?.rig) return { color: set.color, bg: set.bg, icon: { url: set.rig.url, w: set.rig.w, h: set.rig.h }, k: 230 / set.rig.h, set: true, rig: true }
-    if (set) return { color: set.color, bg: set.bg, icon: { url: set.icon, w: 16, h: 16 }, k: 10, set: true, rig: false }
-    const color = modeLook(def.cat).color
-    const icon = modeScene(def.cat)
-    const k = Math.max(1, Math.floor(Math.min(200 / icon.w, 200 / icon.h) * 2) / 2)
-    return { color, bg: modeBackground(color, 480), icon, k, set: false, rig: false }
-  }, [def.cat])
-  // Поиск по серверам режима: запрос уходит в рейтинг через паузу в наборе.
-  const [q, setQ] = useState('')
-  const [sort, setSort] = useState<FeedSort>('rating')
-  const [search, setSearch] = useState('')
-  useEffect(() => {
-    const t = window.setTimeout(() => setSearch(q.trim().length >= 2 ? q.trim() : ''), 300)
-    return () => window.clearTimeout(t)
-  }, [q])
-  // Аналитика поиска внутри режима: длина запроса и число найденных, без текста.
-  const [found, setFound] = useState<{ search: string; total: number } | null>(null)
-  useEffect(() => {
-    if (!search || !found || found.search !== search) return
-    const t = window.setTimeout(
-      () => track('catalog_search', { section: 'mode', mode: def.cat, len: search.length, results: found.total }),
-      800,
-    )
-    return () => window.clearTimeout(t)
-  }, [search, found])
-  return (
-    <div className="ph-mode" data-mode={def.cat} data-section="mode">
-      <header className="ph-mode-hero">
-        <span className="ph-mode-bg" style={{ '--mode-c': art.color } as CSSProperties}>
-          <span className={'ph-mode-art' + (art.set ? ' is-set' : '') + (art.rig ? ' is-rig' : '')} style={{ backgroundImage: 'url(' + art.bg + ')' }}>
-            <img src={art.icon.url} style={{ width: art.icon.w * art.k, height: art.icon.h * art.k }} alt="" draggable={false} />
-          </span>
-        </span>
-        <div className="ph-mode-title">
-          <h1>{def.title}</h1>
-          {stats ? (
-            <span className="ph-mode-meta">
-              <Players n={stats.online} /> {t('играют')} · {servers(stats.total)}
-            </span>
-          ) : null}
-        </div>
-      </header>
-      <div className="ph-mode-tools">
-        <label className="input hs-field ph-mode-find">
-          <Icon id="i-search" />
-          <input value={q} placeholder={t('Имя или адрес сервера')} maxLength={60} onChange={(e) => setQ(e.target.value)} />
-          {q ? (
-            <button type="button" className="hs-clear" aria-label={t('Очистить')} data-track="search_clear" onClick={() => setQ('')}>
-              <Icon id="i-x" />
-            </button>
-          ) : null}
-        </label>
-        <div className="segs mr-sort ph-mode-sort" role="group" aria-label={t('Сортировка серверов')}>
-          {FEED_SORTS().map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={'seg' + (sort === id ? ' on' : '')}
-              aria-pressed={sort === id}
-              data-track={'mode_sort_' + id}
-              onClick={() => setSort(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <ServerFeed
-        category={def.cat}
-        search={search}
-        sort={sort}
-        onFirstPage={(total, s) => setFound({ search: s, total })}
-        className="ph-st-grid"
-        skeleton={() => <ServerTileSkel />}
-        render={(s, i) => <ServerTile s={s} pos={i} on={sameMode(current, serverMode(s))} src="mode" onPlay={onPick} />}
-      />
-    </div>
-  )
-}
-
-/**
- * «Серверы» в каталоге — мониторинг Millida целиком (владелец 24.09.2026, 18:29), с 10.10.2026
- * витриной, а не таблицей («покрасивее сделай»): сверху — сколько людей играют и режимы
- * чипами (выживание, анархия, мини-игры…), сортировка; ниже — карточки серверов: баннер,
- * значок, название, онлайн, одна строка о сервере, версии, лицензия, адрес с копированием
- * и «Играть».
- */
-function AllServers({ current, onPick }: { current: LobbyMode | null; onPick: (s: SnapshotServer) => void }) {
-  const t = useT()
-  const [q, setQ] = useState('')
-  const [search, setSearch] = useState('')
-  const [sort, setSort] = useState<FeedSort>('rating')
-  const [cat, setCat] = useState<string | null>(null)
-  const [modes, setModes] = useState<LiveMode[] | null>(null)
-  useEffect(() => {
-    const t = window.setTimeout(() => setSearch(q.trim().length >= 2 ? q.trim() : ''), 300)
-    return () => window.clearTimeout(t)
-  }, [q])
-  useEffect(() => {
-    let alive = true
-    void loadLiveModes().then((l) => alive && setModes(l))
-    return () => {
-      alive = false
-    }
-  }, [])
-  const chips = (modes || []).slice(0, 14)
-  return (
-    <div className="ph-mode ph-allsrv srv2" data-section="servers">
-      <header className="srv2-head">
-        <h1 className="ph-allsrv-h">{t('Серверы Minecraft')}</h1>
-        {/* Сумма по режимам считала сервер в каждом его режиме — число было раздутым; вместо него — как играть. */}
-        <span className="srv2-live">{t('«Играть» — и лаунчер сам подберёт версию и зайдёт на сервер')}</span>
-      </header>
-      <div className="srv2-tools">
-        <label className="input hs-field ph-mode-find srv2-find">
-          <Icon id="i-search" />
-          <input value={q} placeholder={t('Имя или адрес сервера')} maxLength={60} onChange={(e) => setQ(e.target.value)} />
-          {q ? (
-            <button type="button" className="hs-clear" aria-label={t('Очистить')} onClick={() => setQ('')}>
-              <Icon id="i-x" />
-            </button>
-          ) : null}
-        </label>
-        <div className="segs mr-sort srv2-sort" role="group" aria-label={t('Сортировка серверов')}>
-          {FEED_SORTS().filter(([id]) => id !== 'votes').map(([id, label]) => (
-            <button key={id} type="button" className={'seg' + (sort === id ? ' on' : '')} aria-pressed={sort === id} data-track={'servers_sort_' + id} onClick={() => setSort(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <nav className="srv2-modes" aria-label={t('Режимы')}>
-        <button type="button" className={'srv2-mode' + (cat === null ? ' on' : '')} data-track="servers_mode_all" onClick={() => setCat(null)}>
-          <span className="srv2-mode-ic is-all">
-            <Icon id="i-grid" />
-          </span>
-          <span className="srv2-mode-t">{t('Все')}</span>
-        </button>
-        {modes === null
-          ? Array.from({ length: 8 }, (_, i) => <span key={i} className="srv2-mode skel" aria-hidden="true" />)
-          : chips.map((m) => {
-              const art = modeIcon(m.def.cat)
-              return (
-                <button
-                  key={m.def.cat}
-                  type="button"
-                  className={'srv2-mode' + (cat === m.def.cat ? ' on' : '')}
-                  style={{ '--mode-c': art?.color || m.def.color } as CSSProperties}
-                  data-track="servers_mode"
-                  data-id={m.def.cat}
-                  onClick={() => setCat(cat === m.def.cat ? null : m.def.cat)}
-                >
-                  <span className="srv2-mode-ic">
-                    <img src={art ? art.icon : blockArt(m.def.block)} alt="" draggable={false} />
-                  </span>
-                  <span className="srv2-mode-t">{m.def.title}</span>
-                  {m.stats.online ? <span className="srv2-mode-n">{fmtN(m.stats.online)}</span> : null}
-                </button>
-              )
-            })}
-      </nav>
-      <ServerFeed
-        category={cat || undefined}
-        search={search}
-        sort={sort}
-        className="ph-st-grid"
-        skeleton={() => <ServerTileSkel />}
-        render={(s, i) => <ServerTile s={s} pos={i} on={sameMode(current, serverMode(s))} src="catalog_servers" onPlay={onPick} />}
-      />
-    </div>
   )
 }
 
@@ -317,24 +83,17 @@ export function PlayHub({ on }: { on?: boolean }) {
   const loadLobby = useLobby((s) => s.load)
   const profiles = useProfiles((s) => s.profiles)
 
-  const [modes, setModes] = useState<LiveMode[] | null>(null)
-  const [ownOnline, setOwnOnline] = useState<number | null>(null)
   const [anarchyOnline, setAnarchyOnline] = useState<number | null>(null)
   const [packs, setPacks] = useState<MillidaPack[] | null>(null)
   const [mrPacks, setMrPacks] = useState<HubPack[] | null>(null)
-  /** Режимы: 7 плиток, «Остальные» раскрывает остальные на месте. */
-  const [allModes, setAllModes] = useState(false)
   const [allBuilds, setAllBuilds] = useState(false)
   const lobbyLoaded = useLobby((s) => s.loadedFor !== null)
-  const [openCat, setOpenCat] = useState<string | null>(null)
   /** Сборка на своей странице. */
   const [pageId, setPageId] = useState<string | null>(null)
-  const [packServer, setPackServer] = useState<SnapshotServer | null>(null)
   /** Страница «Все сборки» (полный каталог) поверх хаба. */
   const all = useHubTab((s) => s.all)
   const setAll = useHubTab((s) => s.setAll)
   const section = useHubTab((s) => s.section)
-  const showTopServers = useViewPrefs((s) => s.showTopServers)
   const edition = useEdition((s) => s.edition)
   const setEdition = useEdition((s) => s.set)
   // Ушли с экрана — следующий заход снова сверху. Layout-эффект: его
@@ -348,7 +107,6 @@ export function PlayHub({ on }: { on?: boolean }) {
   const retry = () => {
     setPacks(null)
     setMrPacks(null)
-    setModes(null)
     setTick((t) => t + 1)
   }
 
@@ -371,8 +129,6 @@ export function PlayHub({ on }: { on?: boolean }) {
     }
     swr<MillidaPack>(langKey('packs'), loadCatalogPacks(), setPacks)
     swr<HubPack>('mr-packs', loadModrinthPacks(), setMrPacks)
-    swr<LiveMode>('modes', loadLiveModes(), setModes)
-    void loadOwnOnline().then((n) => alive && setOwnOnline(n))
     void loadAnarchyOnline().then((n) => alive && setAnarchyOnline(n))
     return () => {
       alive = false
@@ -408,25 +164,20 @@ export function PlayHub({ on }: { on?: boolean }) {
   // владельца 22:38), своих кнопок «Назад» на подстраницах больше нет.
   const setBack = useTopBar((st) => st.setBack)
   const setBare = useTopBar((st) => st.setBare)
-  // Серверы режима — страница мониторинга: наверху только «← Назад», без
-  // вкладок «Библиотека | Ресурсы» (владелец 27.09.2026).
   useEffect(() => {
-    setBare(on !== false && !!openCat)
+    setBare(false)
     return () => setBare(false)
-  }, [on, openCat])
+  }, [on])
   useEffect(() => {
     // «Каталог Millida» — вкладка переключателя, а не подстраница: наверху
     // остаётся «Лобби» (владелец 24.09.2026, 16:52).
-    if (on === false || !(openCat || pageId)) {
+    if (on === false || !pageId) {
       setBack(null)
       return
     }
-    setBack(() => {
-      if (openCat) setOpenCat(null)
-      else if (pageId) setPageId(null)
-    })
+    setBack(() => setPageId(null))
     return () => setBack(null)
-  }, [on, openCat, pageId])
+  }, [on, pageId])
 
   /** «Играть» на этом экране — сразу запуск, как и ждёт человек от этой кнопки. */
   const launch = (m: LobbyMode) => {
@@ -480,82 +231,48 @@ export function PlayHub({ on }: { on?: boolean }) {
     ? premiumPacks.find((p) => p.id === pageId) || catalogPacks.find((p) => p.id === pageId) || null
     : null
 
-  useEffect(() => {
-    setPackServer(null)
-    if (!page) return
-    let alive = true
-    void loadPackServer(page.title).then((s) => alive && setPackServer(s))
-    return () => {
-      alive = false
-    }
-  }, [page && page.id])
-
-  const own = OWN_SERVER
-  const shelfModes = useMemo(
-    () => withPrison(shelfOrder(modes || []), prisonPack ? { def: { cat: PRISON_SLUG }, pack: prisonPack } : null),
-    [modes, prisonPack],
-  )
   const wrap = (child: ReactNode) => (
     <section className={'screen playhub' + (on ? ' on' : '')} id="s-playhub">
       {child}
     </section>
   )
 
-  const openMode = openCat ? (modes || []).find((m) => m.def.cat === openCat) || null : null
-  // Пришли из «Рекомендуем» в лобби: сборка — её страница, режим — его
-  // серверы; «Назад» ведёт на главную хаба.
   const hubTarget = useLobby((s) => s.hubTarget)
   useEffect(() => {
     if (!hubTarget) return
-    if (hubTarget.mode) {
-      setAll(false)
-      setOpenCat(hubTarget.mode)
-      track('mode_open', { mode: hubTarget.mode, source: 'recommend' })
-      useLobby.setState({ hubTarget: null })
-    } else if (hubTarget.pack) {
+    if (hubTarget.pack) {
       // Со страницы сборки на другую — «Назад» должен вернуть туда же, откуда пришли (каталог).
       if (!hubTarget.stay) setAll(false)
       const p = allPacks.find((x) => x.slug === hubTarget.pack)
       if (!p) return
       rememberHub()
       setPageId(p.id)
-      useLobby.setState({ hubTarget: null })
     }
+    useLobby.setState({ hubTarget: null })
   }, [hubTarget, allPacks])
   useEffect(() => {
     if (section && edition === 'bedrock') setEdition('java')
   }, [section, edition])
   // Вход снаружи к разделу (openHubTab('modes'), openHubTab('builds')) — прокрутка к нему.
   useEffect(() => {
-    if (!section || all || openCat || pageId || edition === 'bedrock') return
+    if (!section || all || pageId || edition === 'bedrock') return
     // «Мой сервер» и «Arcania Labs» теперь карточки «Для тебя».
     const id = section === 'server' || section === 'try' ? 'foryou' : section
     requestAnimationFrame(() => document.getElementById('hub-sec-' + id)?.scrollIntoView({ block: 'start' }))
     useHubTab.setState({ section: null })
-  }, [section, all, openCat, pageId, edition])
+  }, [section, all, pageId, edition])
 
   // Режим из лобби, а режимы ещё грузятся — заглушка, а не мелькание «Каталога».
-  if (openCat && modes === null) return wrap(<HeroSkel />)
-  if (openMode)
-    return wrap(
-      <ModePage
-        def={openMode.def}
-        stats={openMode.stats}
-        current={current}
-        onPick={(s) => launch(serverMode(s))}
-      />,
-    )
-
   if (page)
     return wrap(
       <PackPage
         key={page.id}
         pack={page}
-        server={packServer}
+        server={null}
         onBack={() => setPageId(null)}
         onPlay={(build) => launch(page.origin === 'millida' ? premiumMode(page) : { kind: 'build', name: build })}
         onPlayBuild={(build) => launch({ kind: 'build', name: build })}
-        onServer={(s) => launch(serverMode(s))}
+        onServer={() => {}}
       />,
     )
 
@@ -578,30 +295,9 @@ export function PlayHub({ on }: { on?: boolean }) {
       launch(ownMode)
       return
     }
-    setOpenCat(cat)
-    top0()
   }
 
-  const modeTile = (m: LiveMode, i: number) => (
-    <ModeTile
-      key={m.def.cat}
-      cat={m.def.cat}
-      title={m.def.title}
-      online={m.def.cat === own.mode ? ownOnline ?? 0 : m.stats.online}
-      index={i}
-      on={
-        m.def.cat === own.mode
-          ? targetsOwnServer(current)
-          : current && current.kind === 'server'
-            ? m.stats.slugs.includes(current.slug)
-            : false
-      }
-      onClick={() => pickMode(m.def.cat)}
-    />
-  )
-
-  // Онлайн OneBlock — для карточки «Для тебя» (сейчас скрыта до релиза).
-  const obOnline = ownOnline
+  const obOnline = null
   // «Для тебя»: Arcania — вторая карточка, бесплатные сборки Millida от
   // самых популярных — в ротацию.
   const arcaniaPack = premiumPacks.find((p) => (p.slug || p.id) === (arc2 ? ARCANIA2_SLUG : ARCANIA_SLUG)) || premiumPacks.find(isArcania) || premiumPacks[0] || null
@@ -629,61 +325,6 @@ export function PlayHub({ on }: { on?: boolean }) {
   }
   // Свои серверы — такими же плитками, как жанры, и вместо своего жанра (08.10.2026):
   // есть наша Анархия — плитки «Анархия» нет; OneBlock, Тюрьма (PrisonRPG) — так же.
-  const ownSlides = !partners ? [] : heroSlides({
-    prison: prisonPack || null,
-    pixelmon: pixelmonPack,
-    oneblock: obPack,
-    anarchyOnline,
-    oneblockOnline: obOnline,
-    anarchyName: anarchy.name,
-    anarchyLine: anarchy.tagline,
-    onAnarchy: () => pickMode(ANARCHY.mode, 'hub'),
-    onOneBlock: () => pickMode(own.mode, 'hub'),
-    onPack: openPack,
-  })
-  // ONEBLOCK is the partner server's own genre code: its tile counts and starts that server, so no market lists it as a genre.
-  const replaced = new Set([ANARCHY.mode, own.mode, 'ONEBLOCK', ...(partners ? ['ANARCHY', ...(prisonPack ? ['PRISON'] : [])] : [])])
-  const gridModes = shelfModes.filter((m) => !('pack' in m) && !replaced.has(m.def.cat))
-  // Два ряда по шесть: 11 жанров и «Остальные».
-  const MODES_FOLD = 10 - ownSlides.length
-  const shownModes = allModes ? gridModes : gridModes.slice(0, MODES_FOLD)
-
-  const modesPane = (
-    <div className="ph-row ph-mts" data-section="modes">
-      {modes === null || prisonPack === undefined ? (
-        <CardSkel n={10} />
-      ) : shelfModes.length ? (
-        <>
-          {ownSlides.map((sl, i) => (
-            <OwnModeTile key={sl.key} slide={sl} index={i} />
-          ))}
-          {shownModes.map((m, i) =>
-            'pack' in m ? <PrisonTile key={PRISON_SLUG} cell index={i} pack={m.pack} onClick={() => openPack(m.pack)} /> : modeTile(m, i),
-          )}
-          {gridModes.length > MODES_FOLD ? (
-            <button
-              className="ph-card ph-mt ph-mt-all"
-              data-sound="nav"
-              data-track={allModes ? 'modes_less' : 'modes_more'}
-              aria-expanded={allModes}
-              onClick={() => setAllModes((v) => !v)}
-            >
-              <span className="ph-mt-all-ic">
-                <Icon id={allModes ? 'i-chev-u' : 'i-grid'} />
-              </span>
-              <span className="ph-mt-foot">
-                <b>{allModes ? t('Свернуть') : t('Остальные')}</b>
-                {allModes ? null : <span className="ph-mt-on">{plural(gridModes.length - MODES_FOLD, t('{n} режим', { n: gridModes.length - MODES_FOLD }), t('{n} режима', { n: gridModes.length - MODES_FOLD }), t('{n} режимов', { n: gridModes.length - MODES_FOLD }))}</span>}
-              </span>
-            </button>
-          ) : null}
-        </>
-      ) : (
-        <LoadFail shape="section" retryKey="hub" track="retry" onRetry={retry} />
-      )}
-    </div>
-  )
-
   const head = (id: HubSection, title: string | null, body: ReactNode, more?: ReactNode) => (
     <section key={id} className="hub-sec" id={'hub-sec-' + id}>
       {title ? (
@@ -717,7 +358,6 @@ export function PlayHub({ on }: { on?: boolean }) {
       <>
         <CatalogPane
           onOpenPack={openPackSlug}
-          servers={<AllServers current={current} onPick={(x) => launch(serverMode(x))} />}
         />
       </>,
     )
@@ -736,7 +376,7 @@ export function PlayHub({ on }: { on?: boolean }) {
     return wrap(
       <div className="hub-pane">
         {editionSwitch}
-        <Suspense fallback={<HeroSkel />}>
+        <Suspense fallback={<CardSkel n={3} />}>
           <BedrockPanel on={!!on} />
         </Suspense>
       </div>,
@@ -811,20 +451,6 @@ export function PlayHub({ on }: { on?: boolean }) {
         />,
       )}
       {/* Плитки режимов с экрана убраны (24.11.2026): наши серверы — в «Рекомендациях», остальные — строками в «Серверах». Код режимов и страницы входа живут: ModePage, pickMode. */}
-      {SHOW_MODES ? head('modes', t('Режимы'), modesPane) : null}
-      {/* «Серверы» — сразу под рекомендациями: строки рейтинга, как на millida.net/rating (24.11.2026). */}
-      {showTopServers
-        ? head(
-            'servers',
-            t('Серверы'),
-            <HubServers on={!!on} />,
-            <button className="btn sm secondary" data-sound="nav" data-track="hub_all_servers" onClick={() => setScreen('servers')}>
-              {t('Все серверы')} <Icon id="i-chev-r" />
-            </button>,
-          )
-        : null}
-      {/* Полка «Сборки» убрана: каталог — во вкладке «Ресурсы» (17:31). */}
-      {/* Играть вдвоём — сборки и карты «С другом» из разных тем, как на сайте. */}
       {head(
         'together',
         t('Играть вдвоём'),

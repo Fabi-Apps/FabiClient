@@ -26,12 +26,6 @@ export interface RemoteUiBridge {
   ): Promise<void>
   /** The rating screen also sends the server's card (slug, pictures, license) so the lobby can show it. */
   join(server: RemoteJoinServer): Promise<void>
-  /**
-   * Sends a file from the screen to the hosting API as the signed-in player (raw bytes, the token stays in
-   * the core). Only the hosting upload routes are open; `path` carries its own query. A file-manager chunk
-   * is POST ...files/upload?offset=N, a resource pack is PUT ...resource-pack?name=X.
-   */
-  upload?(path: string, file: Blob, opts?: { method?: 'POST' | 'PUT'; onProgress?: (sent: number) => void }): Promise<unknown>
   openExternal(url: string): void
   toast(message: string, kind?: 'info' | 'success' | 'error'): void
   /** The player's builds for the catalog's «For: build» picker: names, versions, loaders and the catalog slug of a build installed from it. */
@@ -39,7 +33,7 @@ export interface RemoteUiBridge {
 }
 
 // Website screens may only reach these API sections; everything else (wallet, account, chats) stays closed.
-const API_ALLOW = [/^\/hosting\//, /^\/catalog\//, /^\/rating\//, /^\/vds\//, /^\/forum\/articles\/[\w-]+\/(?:review|like)$/]
+const API_ALLOW = [/^\/catalog\//, /^\/rating\//, /^\/forum\/articles\/[\w-]+\/(?:review|like)$/]
 // Paid packs: the showcase and a pack's access card (read), checkout links for a subscription or a one-time buy (create).
 const API_PREMIUM_READ = [/^\/launcher\/premium(?:\/[\w-]+)?$/]
 const API_PREMIUM_POST = [/^\/launcher\/premium\/subscribe$/, /^\/launcher\/premium\/[\w-]+\/buy$/]
@@ -82,33 +76,3 @@ export function sitePath(path: string): string | null {
   return REMOTE_UI_SITE + path
 }
 
-// Raw uploads: the same two routes the core lets through (upload_route_allowed in millida.rs).
-const UPLOAD_ROUTES: { method: string; re: RegExp }[] = [
-  { method: 'POST', re: /^\/hosting\/servers\/[\w-]+\/files\/upload$/ },
-  { method: 'PUT', re: /^\/hosting\/servers\/[\w-]+\/resource-pack$/ },
-]
-
-export function remoteUploadAllowed(path: string, method: string): boolean {
-  if (path.includes('..') || path.includes('\\')) return false
-  const route = path.split(/[?#]/)[0]
-  return UPLOAD_ROUTES.some((r) => r.method === method && r.re.test(route))
-}
-
-/** Biggest piece the core receives in one call: it holds the bytes in memory next to the webview's copy. */
-export const UPLOAD_PART = 16 * 1024 * 1024
-
-/**
- * A file-manager chunk may be up to 100 MB, but the server only needs `offset` to append, so a big chunk
- * goes out as consecutive smaller requests with shifted offsets. Anything else is a single request.
- */
-export function uploadParts(path: string, method: string, size: number): { path: string; start: number; end: number }[] {
-  const m = /^(.*[?&]offset=)(\d+)(.*)$/.exec(path)
-  const route = path.split('?')[0]
-  if (method !== 'POST' || !route.endsWith('/files/upload') || !m || size <= UPLOAD_PART) return [{ path, start: 0, end: size }]
-  const base = Number(m[2])
-  const out: { path: string; start: number; end: number }[] = []
-  for (let start = 0; start < size; start += UPLOAD_PART) {
-    out.push({ path: `${m[1]}${base + start}${m[3]}`, start, end: Math.min(start + UPLOAD_PART, size) })
-  }
-  return out
-}

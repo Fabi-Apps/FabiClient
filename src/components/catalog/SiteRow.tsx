@@ -2,12 +2,7 @@ import { createContext, memo, useContext, useEffect, useState } from 'react'
 import { prefetchPack } from './packPrefetch'
 import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { Icon } from '../Icon'
-import { HostInstall } from '../playhub/HostInstall'
-import type { HostTarget } from '../playhub/HostInstall'
-import { blockArt, hostingPackFor, isExclusive, loadHostingPacks } from '../playhub/data'
-import type { HostingPack } from '../playhub/data'
-import { useCatalogCtx } from './target'
-import { openExt } from '../../lib/api'
+import { blockArt, isExclusive } from '../playhub/data'
 import { rowClickOpens } from '../../lib/dismiss'
 import { useModAction } from '../ModRow'
 import { hasTauri } from '../../ipc/tauri'
@@ -22,7 +17,6 @@ import {
   categoryIconSrc,
   displayName,
   fmtNum,
-  hostable,
   loaderIconSrc,
   loaderLabel,
   loaderTone,
@@ -90,14 +84,6 @@ function Glyph({ d }: { d: string }) {
 }
 const SIDE_GLYPH: Record<string, string> = { CLIENT: GLYPH.client!, SERVER: GLYPH.server!, BOTH: GLYPH.both! }
 
-/** Знак Millida Hosting — две стойки квадратами (`HostingMark` сайта). */
-export function HostingMark() {
-  return (
-    <svg className="mr-host-mark" viewBox="0 0 16 16" aria-hidden="true">
-      <path fillRule="evenodd" d="M1 1h14v6H1zM3 3v2h6V3zM11 3v2h2V3zM1 9h14v6H1zM3 11v2h6v-2zM11 11v2h2v-2z" />
-    </svg>
-  )
-}
 
 interface Tag {
   label: string
@@ -320,95 +306,16 @@ function Bound({ h, kind, want, onFired, extra }: { h: ModHit; kind: string; wan
   )
 }
 
-/**
- * «На сервер» — материал на свой сервер хостинга Millida (приказ владельца
- * 24.09.2026, 18:35). Окно одно на весь лаунчер (`HostInstall`): нет сервера —
- * «Создать сервер», один — подтверждение, несколько — выбор. В панели сервера
- * ставит сразу на него.
- */
-export function ServerButton({ target, primary }: { target: HostTarget; primary?: boolean }) {
-  const t = useT()
-  const ctx = useCatalogCtx().target
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button
-        className={'btn sm ' + (primary ? 'primary' : 'secondary') + ' mr-host'}
-        data-track="to_server"
-        data-sound="open"
-        onClick={(e) => {
-          e.stopPropagation()
-          setOpen(true)
-        }}
-      >
-        <HostingMark />
-        {t('На хостинг')}
-      </button>
-      {open ? (
-        // Портал всплывает по дереву React — клик в окне не должен открыть строку.
-        <span className="mr-host-portal" {...stopClick()}>
-          <HostInstall
-            target={target}
-            serverId={ctx.kind === 'server' ? ctx.serverId : undefined}
-            onClose={() => setOpen(false)}
-            onDone={ctx.kind === 'server' ? ctx.onInstalled : undefined}
-          />
-        </span>
-      ) : null}
-    </>
-  )
-}
-
-/**
- * Своя сборка каталога (MCSborki, Arcania) хостингом ставится не по адресу
- * каталога, а целиком по ключу (`GET /hosting/packs`, как «Поставить на
- * хостинг» на странице сборки). Нет ключа — на сервер её не поставить.
- */
-function usePartnerPack(card: SiteCard, sec: SiteSection): HostingPack | null {
-  const want = sec.kind === 'modpack' && !!card.launcherOnly
-  const [pack, setPack] = useState<HostingPack | null>(null)
-  useEffect(() => {
-    if (!want) return
-    let alive = true
-    void loadHostingPacks().then((l) => alive && setPack(hostingPackFor({ slug: card.slug, title: displayName(card.title) }, l)))
-    return () => {
-      alive = false
-    }
-  }, [want, card.slug])
-  return want ? pack : null
-}
-
-/** Кнопка «На сервер» строки — или null, если материал на сервер не встаёт. */
-function useServerButton(card: SiteCard, sec: SiteSection): ReactNode {
-  const { target } = useCatalogCtx()
-  const partner = usePartnerPack(card, sec)
-  const title = displayName(card.title)
-  const primary = target.kind === 'server'
-  if (partner) return <ServerButton target={{ kind: 'partner', pack: partner, title }} primary={primary} />
-  // Реклама хостинга в каждой карточке (владелец 30.09.2026): «На хостинг» у
-  // всего, что хостинг принимает, — и у серверных модов; у клиентских нет.
-  if (!hostable(sec, card)) return null
-  if (card.mrHit && card.mrHit.cfid !== undefined)
-    return <ServerButton target={{ kind: 'curseforge', projectId: String(card.mrHit.cfid), title }} primary={primary} />
-  if (card.mrHit) {
-    const projectId = card.mrHit.pid || card.mrHit.slug
-    return projectId ? <ServerButton target={{ kind: 'modrinth', projectId, title }} primary={primary} /> : null
-  }
-  return <ServerButton target={{ kind: 'catalog', section: sec.slug, slug: card.slug, title }} primary={primary} />
-}
-
 function Actions({
   card,
   sec,
   hit,
   resolve,
-  server,
 }: {
   card: SiteCard
   sec: SiteSection
   hit: ModHit | null | undefined
   resolve: () => Promise<ModHit | null>
-  server?: ReactNode
 }) {
   const t = useT()
   const [want, setWant] = useState<Want | null>(null)
@@ -425,7 +332,6 @@ function Actions({
     return (
       <BuyBar
         card={card}
-        extra={server}
         onOwned={() => void resolve().then((h) => (h ? setWant('add') : native()))}
       />
     )
@@ -442,11 +348,10 @@ function Actions({
           setBusy(true)
           void installPackCode(code, displayName(card.title), {}, card.slug).finally(() => setBusy(false))
         }}
-        extra={server}
       />
     )
-  if (hit) return <Bound h={hit} kind={sec.kind} want={want} onFired={() => setWant(null)} extra={server} />
-  if (hit === null && nativeKind(sec)) return <NativeBar card={card} sec={sec} extra={server} />
+  if (hit) return <Bound h={hit} kind={sec.kind} want={want} onFired={() => setWant(null)} />
+  if (hit === null && nativeKind(sec)) return <NativeBar card={card} sec={sec} />
   const go = (w: Want) => {
     if (hit === null) {
       native()
@@ -470,26 +375,18 @@ function Actions({
       onMain={() => go('add')}
       onNew={canNew ? () => go('new') : undefined}
       newBusy={busy}
-      extra={server}
     />
   )
 }
 
-/** Кнопки строки: в «Ресурсах» — в сборку и «На сервер», в панели сервера — только «На сервер». */
+/** Actions for local installs and links to the source site. */
 export function RowActions(props: { card: SiteCard; sec: SiteSection; hit: ModHit | null | undefined; resolve: () => Promise<ModHit | null> }) {
   const t = useT()
-  const { target } = useCatalogCtx()
-  const compact = useContext(CompactCtx)
-  const server = useServerButton(props.card, props.sec)
-  if (target.kind === 'server') return <div className="mr-actions">{server}</div>
-  // В сборку не ставятся: плагины и серверные сборки — на сервер.
-  // Вместо «Установить», за которым отказ, — «На сервер» и страница на сайте.
   if (SITE_ONLY_KINDS.has(props.sec.kind))
     return (
       <div className="mr-actions">
-        {server}
-        {server && compact ? null : <button
-          className={'btn sm ' + (server ? 'secondary' : 'primary')}
+        <button
+          className="btn sm primary"
           data-track="open_site"
           onClick={(e) => {
             e.stopPropagation()
@@ -498,10 +395,10 @@ export function RowActions(props: { card: SiteCard; sec: SiteSection; hit: ModHi
         >
           <Icon id="i-ext" />
           {t('На сайте')}
-        </button>}
+        </button>
       </div>
     )
-  return <Actions {...props} server={server} />
+  return <Actions {...props} />
 }
 
 /* ── Строка и карточка ──────────────────────────────────────── */
@@ -899,68 +796,10 @@ export function HitRow({ h, pos }: { h: ModHit; pos?: number }) {
             done={a.done}
             busy={a.running}
             onMain={a.onClick}
-            extra={h.cfid ? <ServerButton target={{ kind: 'curseforge', projectId: String(h.cfid), title: h.title, map: true }} /> : null}
           />
         </div>
       </article>
     </>
-  )
-}
-
-/**
- * Строка карты из каталога хостинга (CurseForge через `/hosting/catalog/curseforge`):
- * в панели сервера и в браузерном просмотре, где у лаунчера нет своего CurseForge.
- * Вид — та же строка ленты; кнопка — только «На сервер».
- */
-export interface MapHit {
-  id: number
-  slug: string
-  name: string
-  summary: string
-  iconUrl: string | null
-  downloads: number
-}
-
-export function MapRow({ m, pos }: { m: MapHit; pos?: number }) {
-  const t = useT()
-  const open = () => openExt('https://www.curseforge.com/minecraft/worlds/' + encodeURIComponent(m.slug))
-  return (
-    <article
-      className="card mr-row"
-      role="button"
-      tabIndex={0}
-      data-track="row_open"
-      data-kind="map"
-      data-id={String(m.id)}
-      data-pos={pos}
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest('button')) return
-        open()
-      }}
-      onKeyDown={activateOnKey(open)}
-    >
-      <span className="mr-icon" aria-hidden="true">
-        {m.iconUrl ? img(m.iconUrl) : <Fallback slug={m.slug} section="maps" title={m.name} />}
-      </span>
-      <div className="mr-body">
-        <div className="mr-titleline">
-          <h3 className="mr-title">{m.name}</h3>
-        </div>
-        {m.summary ? <p className="mr-desc">{m.summary}</p> : null}
-      </div>
-      <div className="mr-side">
-        {m.downloads > 0 ? (
-          <span className="mr-stat">
-            <Icon id="i-download" />
-            <b>{fmtNum(m.downloads)}</b>
-            <span className="mr-stat-unit">{plural(m.downloads, t('скачивание'), t('скачивания'), t('скачиваний'))}</span>
-          </span>
-        ) : null}
-        <div className="mr-actions">
-          <ServerButton target={{ kind: 'curseforge', projectId: String(m.id), title: m.name, map: true }} primary />
-        </div>
-      </div>
-    </article>
   )
 }
 

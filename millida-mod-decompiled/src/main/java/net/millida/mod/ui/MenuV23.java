@@ -20,7 +20,6 @@ import net.millida.core.menu.MenuApp;
 import net.millida.core.menu.MenuFeeds;
 import net.millida.core.menu.MenuLang;
 import net.millida.core.menu.MenuPrefs;
-import net.millida.core.menu.SignIn;
 import net.millida.mod.Millida;
 import net.millida.mod.ui.MenuGame;
 import net.millida.mod.ui.MenuScreen;
@@ -123,10 +122,6 @@ public final class MenuV23 {
         }
         installed = true;
         SceneBackdrop.turning(false);
-        SignIn.opener(after -> class_310.method_1551().execute(() -> {
-            MenuV23.app().signIn(after);
-            class_310.method_1551().method_1507((class_437)new MenuScreen(MenuV23.app()));
-        }));
         MenuStyleDraw.accounts(parent -> {
             MenuV23.app().openAccounts(() -> class_310.method_1551().method_1507(parent));
             class_310.method_1551().method_1507((class_437)new MenuScreen(MenuV23.app()));

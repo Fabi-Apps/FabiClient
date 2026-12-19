@@ -389,10 +389,7 @@ async function installModpackItem(slug: string, opts: CatalogInstallOpts): Promi
       toSite('modpacks', slug, t('У сборки «{name}» нет файла для игры', { name: pack.title }))
       return false
     }
-    if (!hasMillidaAccount()) {
-      showToast(t('Войди в аккаунт Millida — сборки каталога ставятся на аккаунт'), 'error')
-      return false
-    }
+    if (!hasMillidaAccount()) return false
     if (!(await confirmPack(pack.title, [pack.game, pack.loader].filter(Boolean).join(' · '), opts))) return false
     return installOwnPack(slug, pack.title)
   }
@@ -462,10 +459,7 @@ async function installModpackItem(slug: string, opts: CatalogInstallOpts): Promi
 /// аккаунте Millida, без входа надеть его некуда.
 async function applySkin(slug: string, opts: CatalogInstallOpts): Promise<boolean> {
   setScreen('skins')
-  if (!hasMillidaAccount()) {
-    showToast(t('Войди в аккаунт Millida, чтобы надеть скин'), 'error')
-    return false
-  }
+  if (!hasMillidaAccount()) return false
   const name = opts.name || slug
   if (opts.fromLink) {
     const ok = await uiConfirm(t('Надеть скин «{name}»?', { name }), { title: 'Millida', confirmLabel: t('Надеть'), danger: false })
@@ -501,10 +495,7 @@ async function fetchSkinPng(slug: string): Promise<string> {
 /// можно только плащ из каталога Millida, если он открыт на аккаунте.
 async function applyCape(slug: string): Promise<boolean> {
   setScreen('skins')
-  if (!hasMillidaAccount()) {
-    showToast(t('Войди в аккаунт Millida, чтобы надеть плащ'), 'error')
-    return false
-  }
+  if (!hasMillidaAccount()) return false
   const list = await import('./capeText').then((m) => m.loadCapeCatalog()).catch(() => [])
   const cape = list.find((c) => c.id === slug)
   if (!cape) {

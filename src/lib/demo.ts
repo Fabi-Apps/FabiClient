@@ -302,13 +302,6 @@ if (DEMO_PAID) {
   })
 }
 
-const VDS_ID = 'demo-vds'
-const VDS_MACHINE = {
-  id: VDS_ID, hostname: 'bot-hub', os: 'ubuntu-24', state: 'running', ipv4: '203.0.113.7', network: 'public',
-  paidUntil: inDays(12), suspendedAt: null as string | null, deletedAt: null as string | null, purgeAfter: null as string | null,
-  plan: { name: '4 ГБ', cores: 2, memoryMb: 4096, diskGb: 50, priceKopecks: 39_000 },
-}
-
 const SERVER_DETAIL = {
   ...SERVER,
   canDelete: true,
@@ -1911,35 +1904,6 @@ const ROUTES: [RegExp, Handler][] = [
     '[14:04:10] [Server thread/INFO]: Grom228 joined the game',
   ] })],
   [/^\/hosting\/servers\//, ok],
-
-  // VDS владельца: одна машина (m-demo-novds=1 — без машин), каталог берётся живым у прода.
-  [/^\/vds\/me\/machines$/, (_p, method) => {
-    if (method !== 'GET') return { machine: { id: VDS_ID, ipv4: '203.0.113.7' }, password: 'demo-password' }
-    return localStorage.getItem('m-demo-novds') === '1' ? [] : [VDS_MACHINE]
-  }],
-  [/^\/vds\/me\/catalog$/, async () => {
-    const plans = await live<any>('/vds/plans')
-    return { ...plans, images: [
-      { code: 'ubuntu-24', label: 'Ubuntu 24.04', family: 'ubuntu' },
-      { code: 'debian-12', label: 'Debian 12', family: 'debian' },
-      { code: 'win-2022', label: 'Windows Server 2022', family: 'windows' },
-    ] }
-  }],
-  [/^\/vds\/me\/machines\/[^/]+$/, () => ({
-    machine: { ...VDS_MACHINE, ipv6: null, autoRenew: true, periodMonths: 1, nodeId: 'n1', ipv4Kopecks: 19_900, plan: { ...VDS_MACHINE.plan, code: 'vds-2', rateMbps: 500, monthlyKopecks: 59_900 } },
-    live: { status: 'running', cpu: 0.07, mem: 1_100_000_000, maxmem: 4_294_967_296, uptime: 86_400 * 3, diskUsed: 9_000_000_000, diskTotal: 53_687_091_200, memUsed: 1_100_000_000, memTotal: 4_294_967_296 },
-    bootMode: 'disk', sshKeys: '', tasks: [],
-  })],
-  [/^\/vds\/me\/machines\/[^/]+\/metrics/, () => ({ memoryReported: true, points: Array.from({ length: 24 }, (_, i) => ({ time: Math.round(Date.now() / 1000) - (23 - i) * 150, cpu: 0.05 + (i % 5) * 0.02, mem: 1_000_000_000 + i * 8_000_000, maxmem: 4_294_967_296, disk: 9_000_000_000, maxdisk: 53_687_091_200, netin: 2_000 * i, netout: 1_000 * i })) })],
-  [/^\/vds\/me\/machines\/[^/]+\/events/, () => [
-    { id: 'v-e1', kind: 'start', message: 'Машина запущена', createdAt: iso(ago(3 * 3_600_000)) },
-    { id: 'v-e2', kind: 'created', message: 'Машина выдана', createdAt: iso(ago(3 * DAY)) },
-  ]],
-  [/^\/vds\/me\/machines\/[^/]+\/forwards/, () => ({ forwards: [], egressIp: '203.0.113.9' })],
-  [/^\/vds\/me\/machines\/[^/]+\/recipes/, () => ({ runs: [] })],
-  [/^\/vds\/me\/recipes$/, () => ({ recipes: [] })],
-  [/^\/vds\/me\/machines\/[^/]+\/ptr/, () => ({ supported: false })],
-  [/^\/vds\/me\//, ok],
 
   // Телеметрия ошибок в демо никуда не уходит
   [/^\/errors$/, ok],

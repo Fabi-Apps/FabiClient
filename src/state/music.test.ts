@@ -111,13 +111,14 @@ function ready() {
 
 // A system start puts the launcher straight into the tray: players took the
 // music for a launcher that was not running and could not find what to close.
-test('запуск вместе с системой в трей молчит и начинает играть при открытии окна', async () => {
-  expect(startedInTray.playing, 'скрытый при старте лаунчер не должен включать радио').toBe(false)
-  expect(startedInTray.paused, 'звук из трея при старте системы выглядит как вирус').toBe(true)
+test('внешние музыкальные платформы не запускаются автоматически', async () => {
+  expect(startedInTray.playing).toBe(false)
+  expect(startedInTray.paused).toBe(true)
   showWindow?.(true)
   await wait(1100)
-  expect(useMusic.getState().playing, 'открыли окно из трея — радио обязано заиграть').toBe(true)
-  expect(el().paused).toBe(false)
+  expect(useMusic.getState().tracks, 'без локальных или сезонных файлов список пуст').toEqual([])
+  expect(useMusic.getState().playing).toBe(false)
+  expect(el().paused).toBe(true)
 }, 10000)
 
 // Вход → вердикт. Каждый кейс закреплён за реальной жалобой: пауза, которую
@@ -239,50 +240,42 @@ test('автозапуск: сам по себе не включается, вк
   for (const [auto, play, want, why] of cases) expect(mus.autostartChosen(auto, play), why).toBe(want)
 })
 
-// Радио Millida и своя музыка: вход (радио, свои треки, что играло) → какой
-// плейлист и что звучит. Закреплено за просьбой владельца 05.10.2026: дефолт
-// можно выключить и крутить только своё.
-test('радио выключено — в плейлисте только свои треки, играющий свой трек не сбивается', async () => {
+test('локальные пользовательские треки сохраняются без встроенного CDN-каталога', () => {
   mus.stopMusicNow()
   const own = [
     { src: 'asset://own/a.mp3', title: 'a', file: 'a.mp3' },
     { src: 'asset://own/b.mp3', title: 'b', file: 'b.mp3' },
   ]
-  useMusic.setState({ radio: true, own, tracks: [...mus.RADIO, ...own], index: mus.RADIO.length + 1, level: 50, muted: false, playing: true, loaded: true })
+  useMusic.setState({ radio: true, own, tracks: own, index: 1, level: 50, muted: false, playing: true, loaded: true })
 
   useMusic.getState().setRadio(false)
   const s = useMusic.getState()
-  expect(prefs['m-mus-radio'], 'выбор должен пережить перезапуск').toBe('0')
-  expect(s.tracks.map((t) => t.src), 'встроенные треки должны уйти из плейлиста').toEqual(['asset://own/a.mp3', 'asset://own/b.mp3'])
-  expect(s.tracks[s.index]?.src, 'смена плейлиста не должна перебивать трек, который сейчас слушают').toBe('asset://own/b.mp3')
+  expect(prefs['m-mus-radio']).toBe('0')
+  expect(s.tracks.map((track) => track.src)).toEqual(['asset://own/a.mp3', 'asset://own/b.mp3'])
+  expect(s.tracks[s.index]?.src).toBe('asset://own/b.mp3')
   expect(s.playing).toBe(true)
 })
 
-test('радио выключено и своих треков нет — музыка честно выключена', async () => {
+test('без локального или сезонного трека CDN-радио не появляется', () => {
   mus.stopMusicNow()
-  useMusic.setState({ radio: true, own: [], tracks: [...mus.RADIO], index: 2, level: 50, muted: false, playing: true, loaded: true })
-
+  useMusic.setState({ radio: true, own: [], tracks: [], index: 0, level: 50, muted: false, playing: false, loaded: true })
   useMusic.getState().setRadio(false)
   expect(useMusic.getState().tracks).toEqual([])
-  expect(mus.radioOn(useMusic.getState()), 'кнопка музыки не должна гореть, когда играть нечего').toBe(false)
-
+  expect(mus.radioOn(useMusic.getState())).toBe(false)
   useMusic.getState().setRadio(true)
-  expect(useMusic.getState().tracks.length, 'включение радио возвращает встроенный плейлист').toBe(mus.RADIO.length)
+  expect(useMusic.getState().tracks).toEqual([])
   expect(prefs['m-mus-radio']).toBe('1')
 })
 
-test('«предыдущий» с первого трека уходит на последний, а не в пустоту', () => {
+test('previous and next wrap through the player-owned local playlist', () => {
   mus.stopMusicNow()
-  useMusic.setState({ tracks: [...mus.RADIO], index: 0, level: 50, muted: false, playing: false, loaded: true })
+  const tracks = [
+    { src: 'asset://own/a.mp3', title: 'a' },
+    { src: 'asset://own/b.mp3', title: 'b' },
+  ]
+  useMusic.setState({ tracks, index: 0, level: 50, muted: false, playing: false, loaded: true })
   useMusic.getState().prev()
-  expect(useMusic.getState().index, 'плейлист идёт по кругу в обе стороны').toBe(mus.RADIO.length - 1)
-  useMusic.getState().prev()
-  expect(useMusic.getState().index).toBe(mus.RADIO.length - 2)
-})
-
-test('у PLUS и Diamond радио открывается своим треком, у остальных — первым', () => {
-  const title = (theme?: string) => mus.RADIO[mus.startIndex(mus.RADIO, theme)]?.title
-  expect(title()).toBe('Первый блок')
-  expect(title('plus')).toBe('Золотой час')
-  expect(title('diamond')).toBe('Грань')
+  expect(useMusic.getState().index).toBe(1)
+  useMusic.getState().next()
+  expect(useMusic.getState().index).toBe(0)
 })

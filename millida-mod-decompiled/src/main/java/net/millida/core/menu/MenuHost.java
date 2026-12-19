@@ -28,8 +28,6 @@ public interface MenuHost {
 
     public List<OptRow> options();
 
-    public void openHosting();
-
     default public boolean vanillaSettings() {
         return false;
     }

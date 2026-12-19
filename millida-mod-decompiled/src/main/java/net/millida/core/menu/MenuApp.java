@@ -13,13 +13,11 @@ import net.millida.core.menu.AccountsView;
 import net.millida.core.menu.Ds;
 import net.millida.core.menu.Hits;
 import net.millida.core.menu.Kit;
-import net.millida.core.menu.LoginView;
 import net.millida.core.menu.MainView;
 import net.millida.core.menu.MenuBackground;
 import net.millida.core.menu.MenuFeeds;
 import net.millida.core.menu.MenuHost;
 import net.millida.core.menu.MenuLang;
-import net.millida.core.menu.MenuLogin;
 import net.millida.core.menu.MenuPrefs;
 import net.millida.core.menu.MusicView;
 import net.millida.core.menu.NetView;
@@ -44,8 +42,6 @@ public final class MenuApp {
     final MainView main;
     final NetView net;
     final SettingsView settings;
-    final MenuLogin login;
-    private final LoginView loginView = new LoginView(this);
     final MusicView music;
     private WdView wardrobe;
     private ProfileView profile;
@@ -68,7 +64,6 @@ public final class MenuApp {
         this.main = new MainView(this);
         this.net = new NetView(this);
         this.settings = new SettingsView(this);
-        this.login = new MenuLogin(feeds == null ? null : feeds.api(), host, feeds);
         this.music = new MusicView(this);
     }
 
@@ -143,14 +138,14 @@ public final class MenuApp {
     static SceneShot shot(Page page) {
         switch (page.ordinal()) {
             case 1: 
+            case 6:
             case 7: 
             case 8: 
-            case 9: 
-            case 10: {
+            case 9: {
                 return SceneShot.SERVERS;
             }
             case 2: 
-            case 4: {
+            case 3: {
                 return SceneShot.OPTIONS;
             }
         }
@@ -226,27 +221,7 @@ public final class MenuApp {
         this.settings.jumpFirst();
     }
 
-    void hosting() {
-    }
-
-    private void openHostingPage() {
-    }
-
     void friends() {
-    }
-
-    public boolean signIn(Runnable after) {
-        return this.signIn(after, "menu23.login.why");
-    }
-
-    public boolean signIn(Runnable after, String whyKey) {
-        if (this.login == null) {
-            return false;
-        }
-        this.login.reset();
-        this.loginView.opened(after, whyKey);
-        this.open(Page.LOGIN);
-        return true;
     }
 
     void toast(String text) {
@@ -307,14 +282,10 @@ public final class MenuApp {
                 break;
             }
             case 3: {
-                this.loginView.render(d);
-                break;
-            }
-            case 4: {
                 this.music.render(d);
                 break;
             }
-            case 5: {
+            case 4: {
                 if (this.wardrobe == null) {
                     this.main.render(d);
                     break;
@@ -322,11 +293,11 @@ public final class MenuApp {
                 this.wardrobe.render(d);
                 break;
             }
-            case 11: {
+            case 10: {
                 this.accounts.render(d);
                 break;
             }
-            case 6: {
+            case 5: {
                 if (this.profile == null) {
                     this.main.render(d);
                     break;
@@ -530,11 +501,9 @@ public final class MenuApp {
         MAIN,
         NET,
         SETTINGS,
-        LOGIN,
         MUSIC,
         WARDROBE,
         PROFILE,
-        HOSTING,
         ROOM,
         ROOM_MANAGE,
         ROOM_WIZARD,

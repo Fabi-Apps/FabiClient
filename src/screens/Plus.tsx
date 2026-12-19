@@ -19,7 +19,6 @@ import { useGameNick } from '../state/gameNick'
 import { useDaily } from '../state/daily'
 import { onRealtime } from '../lib/realtime'
 import { liveInterval } from '../lib/liveInterval'
-import { showLogin } from '../lib/session'
 import { openProductGift } from '../components/shop/giftPick'
 import { GiftPickerHost } from '../components/shop/giftPickerHost'
 import { BadgeGlyph } from '../components/premium/StatusCompare'
@@ -221,7 +220,7 @@ export function Plus({ on }: { on: boolean }) {
     : ''
   const buy = (tier: 'PLUS' | 'DIAMOND' = 'PLUS') => void useDaily.getState().startPlus(tier)
   const gift = (tier: 'PLUS' | 'DIAMOND') => {
-    if (!hasMillidaAccount()) return showLogin()
+    if (!hasMillidaAccount()) return
     openProductGift(tier === 'DIAMOND' ? t('PLUS Diamond на месяц') : t('PLUS на месяц'), { kind: 'PLUS', product: tier })
   }
   const waiting = !!pay && Date.now() - pay.at < 15 * 60_000

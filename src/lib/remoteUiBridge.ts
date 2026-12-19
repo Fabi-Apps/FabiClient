@@ -1,18 +1,18 @@
 // The only door between a website screen (src/lib/remoteUi.ts) and the launcher. The screen gets plain
 // functions: API calls go through the launcher's own api() (the token stays in the Rust core), links open
 // in the browser, installs ask the player first. No IPC, file paths or tokens are handed out.
-import { SESSION_EXPIRED_EVENT, api, isUnauthorized, openExt } from './api'
+import { api, openExt } from './api'
 import { getLocale } from '../i18n'
 import { showToast } from '../state/ui'
 import { installFromCatalog } from './catalogInstall'
 import { installContentFlow } from './install'
 import { keyCfModpack, keyMrModpack } from './installKeys'
-import { cfInstallModpack, installModpack, loadProfileSettings, millidaUploadRaw } from '../ipc/commands'
-import { hasTauri, tauri } from '../ipc/tauri'
+import { cfInstallModpack, installModpack, loadProfileSettings } from '../ipc/commands'
+import { hasTauri } from '../ipc/tauri'
 import { runInstall } from '../state/installs'
 import { useProfiles } from '../state/profiles'
 import { t } from '../i18n'
-import { REMOTE_UI_SITE, RemoteApiError, remoteApiAllowed, remoteApiError, remoteUploadAllowed, sitePath, uploadParts, type RemoteJoinServer, type RemoteUiBridge } from './remoteUiRules'
+import { REMOTE_UI_SITE, RemoteApiError, remoteApiAllowed, remoteApiError, sitePath, type RemoteJoinServer, type RemoteUiBridge } from './remoteUiRules'
 
 export type { RemoteUiBridge }
 
@@ -43,36 +43,6 @@ export function makeRemoteBridge(host: {
         const log = ((window as unknown as { __mluApi?: unknown[] }).__mluApi ??= [])
         if (log.length < 300) log.push({ path, method, at: Math.round(t0), ms: Math.round(performance.now() - t0) })
       }
-    },
-    upload: async (path, file, opts) => {
-      const method = (opts?.method || 'POST').toUpperCase()
-      if (!remoteUploadAllowed(path, method)) throw new RemoteApiError(403, null, 'not allowed for website screens')
-      const T = tauri()
-      if (!T) throw new RemoteApiError(0, null, 'upload works in the app only')
-      const parts = uploadParts(path, method, file.size)
-      let done = 0
-      let last: unknown = null
-      for (const part of parts) {
-        const id = `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
-        const base = done
-        // The core reports how many bytes of this piece have left; the screen sees the sum over the pieces.
-        const unlisten = opts?.onProgress
-          ? await T.event.listen<{ id: string; sent: number }>('remote-upload-progress', (e) => {
-              if (e.payload?.id === id) opts.onProgress?.(base + e.payload.sent)
-            })
-          : null
-        try {
-          last = await millidaUploadRaw(part.path, method, id, new Uint8Array(await file.slice(part.start, part.end).arrayBuffer()))
-        } catch (e) {
-          if (isUnauthorized(e)) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
-          throw remoteApiError(e)
-        } finally {
-          unlisten?.()
-        }
-        done += part.end - part.start
-        opts?.onProgress?.(done)
-      }
-      return last
     },
     navigate: (path) => {
       if (host.navigate?.(path)) return

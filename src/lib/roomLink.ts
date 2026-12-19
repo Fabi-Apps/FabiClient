@@ -1,6 +1,4 @@
-import { api, hasMillidaAccount } from './api'
-import { SECRETS_CHANGED_EVENT } from './secure'
-import { openAccountAdd } from '../state/accountAdd'
+import { api } from './api'
 import { loadRooms, roomErrorCode, type Room } from './rooms'
 import { playRoom } from './roomJoin'
 import { uiConfirm } from '../state/confirm'
@@ -35,24 +33,4 @@ export function openRoomWizard() {
   setScreen('play')
   useRoomsIntent.setState({ wizard: true })
   usePartyStore.getState().set({ roomsOpen: true })
-}
-
-/**
- * «Войти и оплатить» в мастере комнаты: окно входа лежит под окном комнат, поэтому комнаты закрываются
- * (черновик мастера сохранён), а как только вход состоялся — мастер открывается снова на том же шаге.
- * Вход не состоялся — черновик ждёт следующего «Создать комнату».
- */
-let resumeArmed = false
-export function signInForRoom() {
-  usePartyStore.getState().set({ roomsOpen: false })
-  openAccountAdd('millida')
-  if (resumeArmed) return
-  resumeArmed = true
-  const back = () => {
-    if (!hasMillidaAccount()) return
-    window.removeEventListener(SECRETS_CHANGED_EVENT, back)
-    resumeArmed = false
-    openRoomWizard()
-  }
-  window.addEventListener(SECRETS_CHANGED_EVENT, back)
 }

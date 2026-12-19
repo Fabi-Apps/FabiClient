@@ -3,8 +3,6 @@ import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link'
 import { hasTauri } from '../ipc/tauri'
 import { setScreen, showToast } from '../state/ui'
 import { uiConfirm } from '../state/confirm'
-import { useServerDetail } from '../state/serverDetail'
-import { useServers } from '../state/servers'
 import { useLobby } from '../state/lobbyMode'
 import { useMods } from '../state/mods'
 import { openProject } from '../state/project'
@@ -68,13 +66,6 @@ function handle(raw: string) {
       rememberServerName(addr, name)
       void quickJoin(addr, name, q.get('licensed') === '1', q.getAll('version')).catch(() => {})
     })
-    return
-  }
-  if (action === 'server') {
-    setScreen('servers')
-    const slug = rest || q.get('slug') || ''
-    const found = useServers.getState().list.find((s) => s.slug === slug)
-    if (found) useServerDetail.getState().open(found)
     return
   }
   if (action === 'hosting') {

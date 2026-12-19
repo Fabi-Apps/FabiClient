@@ -34,7 +34,6 @@ import {
   useMilli,
 } from '../../state/milli'
 import { useUi } from '../../state/ui'
-import { openAccountAdd } from '../../state/accountAdd'
 import { useHubTab } from '../playhub/hubTab'
 import { usePlus } from '../../state/plus'
 import { isMilliScreen } from '../../lib/milliScreens'
@@ -424,19 +423,9 @@ function Bubble({ m, last, cheer, asked = '' }: { m: MilliMessage; last: boolean
   )
 }
 
-/** Без входа — Милли машет и одна кнопка (владелец 30.09 16:11: «дизайн, а не текст»). */
+/** The account-dependent assistant is unavailable without a FabiClient account. */
 function Gate() {
-  const t = useT()
-  return (
-    <div className="ml-state">
-      <MilliSays state="wave" text={t('Войди — и соберём сборку')}>
-        <button type="button" className="btn md primary" data-track="milli_login" onClick={() => openAccountAdd('millida')}>
-          <PxIcon name="login" size={12} />
-          {t('Войти')}
-        </button>
-      </MilliSays>
-    </div>
-  )
+  return null
 }
 
 function ErrorCard({ e }: { e: MilliError }) {

@@ -17,8 +17,6 @@ import net.millida.core.platform.LoaderMods;
 
 public abstract class BasicMenuHost
 implements MenuHost {
-    public static final String HOSTING_PAGE = "https://fabiapps.us.ci/hosting";
-
     protected abstract boolean show(Target var1);
 
     @Override
@@ -81,13 +79,6 @@ implements MenuHost {
     @Override
     public List<OptRow> options() {
         return Collections.emptyList();
-    }
-
-    @Override
-    public void openHosting() {
-        if (!this.show(Target.HOSTING)) {
-            this.openLink(HOSTING_PAGE);
-        }
     }
 
     @Override
@@ -198,8 +189,7 @@ implements MenuHost {
         WARDROBE,
         FRIENDS,
         MILLIDA,
-        MODS,
-        HOSTING;
+        MODS;
 
     }
 }

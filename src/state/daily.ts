@@ -19,7 +19,6 @@ import { openPaymentUrl } from '../lib/openPayment'
 import { MILLIDA_USER_KEY } from './accounts'
 import { apiErrorStatus, apiErrorText } from '../lib/apiError'
 import { loadPlus, startPlusCheckout, type PlusStatus, type PlusTermMonths, type PlusTier } from '../lib/gameProfile'
-import { showLogin } from '../lib/session'
 import { watchPlusPurchase } from './plusWatch'
 import { purchaseFlow } from '../lib/purchaseTrack'
 import { trackFailure } from '../lib/telemetry'
@@ -221,10 +220,7 @@ export const useDaily = create<DailyState>((set, get) => ({
 
   claim: async (want) => {
     if (get().busy) return
-    if (!hasMillidaAccount()) {
-      showLogin()
-      return
-    }
+    if (!hasMillidaAccount()) return
     const cur = get().status
     const cells = readyCells(passCols(cur, !!cur?.plus))
     const target: ClaimTarget | null = want ?? cells[0] ?? null
@@ -260,10 +256,7 @@ export const useDaily = create<DailyState>((set, get) => ({
 
   restore: async () => {
     if (get().busy) return false
-    if (!hasMillidaAccount()) {
-      showLogin()
-      return false
-    }
+    if (!hasMillidaAccount()) return false
     seq++
     set({ busy: 'restore' })
     try {
@@ -286,10 +279,7 @@ export const useDaily = create<DailyState>((set, get) => ({
 
   buyPass: async () => {
     if (get().busy) return false
-    if (!hasMillidaAccount()) {
-      showLogin()
-      return false
-    }
+    if (!hasMillidaAccount()) return false
     set({ busy: 'pass' })
     try {
       await buyPass()
@@ -311,10 +301,7 @@ export const useDaily = create<DailyState>((set, get) => ({
 
   /** Тот же путь, что у кнопок PLUS в магазине и на «Персонаже». */
   startPlus: async (tier = 'PLUS', months = 1) => {
-    if (!hasMillidaAccount()) {
-      showLogin()
-      return
-    }
+    if (!hasMillidaAccount()) return
     // Свежая неоплаченная ссылка — та же: новая подписка на каждый клик
     // плодила «ожидает оплаты» (разбор 24.09.2026).
     const fresh = get().pay && savedPay()
@@ -352,10 +339,7 @@ export const useDaily = create<DailyState>((set, get) => ({
   setPlusCard: (open) => set({ plusCard: open }),
 
   openOne: async (id) => {
-    if (!hasMillidaAccount()) {
-      showLogin()
-      return { error: t('Войди в аккаунт Millida') }
-    }
+    if (!hasMillidaAccount()) return { error: t('Сундук не открылся, попробуй ещё раз') }
     const drop = () => {
       const cur = get().status
       set({

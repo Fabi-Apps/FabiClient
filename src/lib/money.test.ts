@@ -192,7 +192,6 @@ const LANG_PATHS: Array<[why: string, path: string, sent: boolean]> = [
   ['the PLUS gateway subscription is priced by the interface language', '/launcher/plus/subscribe', true],
   ['binding PLUS to the balance can answer with a shortfall', '/launcher/plus/wallet/bind', true],
   ['rubies bought from the balance are charged at the language quote', '/rubies/topup', true],
-  ['VDS plans are quoted for the viewer', '/vds/plans', true],
   ['the catalog card list asks quotes in one call', '/catalog/purchases/quotes?prices=100', true],
   ['a server console has nothing to price', '/hosting/servers/abc/console', false],
   ['the friends list has nothing to price', '/friends', false],

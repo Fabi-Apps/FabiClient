@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { convertFileSrc } from '../ipc/commands'
 import { backdropClose } from '../lib/dismiss'
 import { apiErrorText } from '../lib/apiError'
-import { showLogin } from '../lib/session'
 import { useHasMillida } from '../state/auth'
 import { fetchLibrary, fetchMine, installFromLibrary, publishOwn, removeOwn, toggleLike } from '../lib/wallpaperLib'
 import { NAME_MAX, countText, draftName, statusText, type OwnWallpaper, type WallpaperCard } from '../lib/wallpaperLibFormat'
@@ -249,20 +248,7 @@ export function WallpaperLibrary() {
     </form>
   ) : null
 
-  const mineView = !signedIn ? (
-    <div className="wplib-state">
-      <span>{t('Войди в Millida, чтобы публиковать фоны')}</span>
-      <button
-        className="btn sm primary"
-        onClick={() => {
-          closeWallpaperLibrary()
-          showLogin()
-        }}
-      >
-        {t('Войти')}
-      </button>
-    </div>
-  ) : (
+  const mineView = !signedIn ? null : (
     <>
       {draftView}
       {mine.state === 'loading' ? (

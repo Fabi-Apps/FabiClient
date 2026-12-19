@@ -3,8 +3,7 @@ import type { ReactNode } from 'react'
 import { Icon } from '../Icon'
 import { PxIcon } from '../PxIcon'
 import { LicenceBuyLink } from '../AccountChoice'
-import { BedrockServers } from './BedrockServers'
-import { BEDROCK_INSTALL_JOB, bedrockInstall, bedrockJoin, bedrockLaunch, bedrockState, type BedrockState } from '../../ipc/commands'
+import { BEDROCK_INSTALL_JOB, bedrockInstall, bedrockLaunch, bedrockState, type BedrockState } from '../../ipc/commands'
 import { hasTauri } from '../../ipc/tauri'
 import { readPref, writePref } from '../../lib/prefs'
 import { useBedrockAccess } from '../../lib/useBedrockAccess'
@@ -142,7 +141,6 @@ export function BedrockPanel({ on }: { on: boolean }) {
           </div>
         </div>
       </div>
-      {ready ? <BedrockServers on={on} onJoin={(host, port) => play(() => bedrockJoin(host, port))} /> : null}
     </>
   )
 }

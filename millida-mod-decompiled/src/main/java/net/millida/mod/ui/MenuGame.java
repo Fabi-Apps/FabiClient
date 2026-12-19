@@ -175,18 +175,6 @@ implements MenuHost {
     }
 
     @Override
-    public void openHosting() {
-        final class_310 game = MenuGame.client();
-        game.execute(new Runnable(){
-
-            @Override
-            public void run() {
-                MenuGame.this.openLink("https://fabiapps.us.ci/hosting");
-            }
-        });
-    }
-
-    @Override
     public List<OptRow> options() {
         return GameOptions.rows(MenuGame.client());
     }

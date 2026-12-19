@@ -30,7 +30,6 @@ import net.millida.vendor.webp.WebP;
 
 public final class PackCatalog {
     public static final String API = "https://api.fabiapps.us.ci/v2/catalog";
-    public static final String SITE = "https://fabiapps.us.ci/texture-packs/";
     public static final int PAGE = 24;
     static final int MAX_JSON = 0x200000;
     static final int MAX_IMAGE = 0x600000;

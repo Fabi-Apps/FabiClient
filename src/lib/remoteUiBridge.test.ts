@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'bun:test'
-import { UPLOAD_PART, remoteApiAllowed, remoteApiError, remoteUploadAllowed, sitePath, uploadParts } from './remoteUiRules'
+import { remoteApiAllowed, remoteApiError, sitePath } from './remoteUiRules'
 
 describe('remote ui bridge', () => {
   it('lets website screens reach only their API sections', () => {
-    expect(remoteApiAllowed('/hosting/servers/me', 'GET')).toBe(true)
-    expect(remoteApiAllowed('/hosting/servers/1/start', 'POST')).toBe(true)
+    expect(remoteApiAllowed('/hosting/servers/me', 'GET')).toBe(false)
+    expect(remoteApiAllowed('/hosting/servers/1/start', 'POST')).toBe(false)
+    expect(remoteApiAllowed('/vds/me/machines', 'GET')).toBe(false)
     expect(remoteApiAllowed('/me/money', 'GET')).toBe(false)
     expect(remoteApiAllowed('/rubies/buy', 'POST')).toBe(false)
+    expect(remoteApiAllowed('/catalog/sections', 'GET')).toBe(true)
+    expect(remoteApiAllowed('/rating/servers', 'GET')).toBe(true)
     expect(remoteApiAllowed('/hosting/../me', 'GET')).toBe(false)
     expect(remoteApiAllowed('/hosting/servers/me', 'TRACE')).toBe(false)
   })
@@ -37,31 +40,9 @@ describe('remote ui bridge', () => {
   })
 
   it('opens only site-relative paths on millida.net', () => {
-    expect(sitePath('/hosting/new')).toBe('https://millida.net/hosting/new')
+    expect(sitePath('/rating')).toBe('https://millida.net/rating')
     expect(sitePath('//evil.example')).toBe(null)
     expect(sitePath('https://evil.example')).toBe(null)
   })
 })
 
-describe('remote ui raw uploads', () => {
-  it('opens only the two hosting upload routes with their methods', () => {
-    expect(remoteUploadAllowed('/hosting/servers/s-1/files/upload?path=%2Fa.zip&offset=0', 'POST')).toBe(true)
-    expect(remoteUploadAllowed('/hosting/servers/s-1/resource-pack?name=a.zip', 'PUT')).toBe(true)
-    expect(remoteUploadAllowed('/hosting/servers/s-1/files/upload', 'PUT')).toBe(false)
-    expect(remoteUploadAllowed('/hosting/servers/s-1/files/delete', 'POST')).toBe(false)
-    expect(remoteUploadAllowed('/hosting/servers/../files/upload', 'POST')).toBe(false)
-    expect(remoteUploadAllowed('/me/avatar', 'POST')).toBe(false)
-  })
-
-  it('cuts a big file-manager chunk into pieces with shifted offsets', () => {
-    const path = '/hosting/servers/s-1/files/upload?path=%2Fw.zip&offset=100&total=999'
-    const size = UPLOAD_PART * 2 + 5
-    const parts = uploadParts(path, 'POST', size)
-    expect(parts.length).toBe(3)
-    expect(parts[0].path).toContain('offset=100&total=999')
-    expect(parts[1].path).toContain(`offset=${100 + UPLOAD_PART}&total=999`)
-    expect(parts[2].end).toBe(size)
-    expect(uploadParts(path, 'POST', 10)).toEqual([{ path, start: 0, end: 10 }])
-    expect(uploadParts('/hosting/servers/s-1/resource-pack?name=a', 'PUT', size).length).toBe(1)
-  })
-})

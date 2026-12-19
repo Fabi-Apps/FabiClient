@@ -1,15 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../Icon'
 import { Head } from '../Head'
-import { deviceFingerprint } from '../../lib/deviceFingerprint'
-import { api } from '../../lib/api'
-import { hostingSendBuild } from '../../ipc/commands'
-import { hasTauri } from '../../ipc/tauri'
 import { apiErrorText } from '../../lib/apiError'
 import { type PartyRoom, type PartyTargetKind } from '../../lib/party'
 import { planServer, targetForMode } from '../../lib/partyPlay'
-import { loadMyServers, serverTitle, type MyServer } from '../../state/playInvite'
-import { openHostingPlans } from '../../state/hostingEntry'
 import { useLobby, type LobbyMode } from '../../state/lobbyMode'
 import { useProfiles } from '../../state/profiles'
 import { anarchyMode } from '../../lib/ownServer'
@@ -127,8 +121,7 @@ export function PartyRoomsMenu({ start, close }: { start: 'join' | 'friends'; cl
   const [cat, setCat] = useState<Place['cat']>('ours')
   const [q, setQ] = useState('')
   // Сборке и чистой версии нужен сервер, иначе каждый окажется в своём мире.
-  const [mine, setMine] = useState<MyServer[]>([])
-  const [srv, setSrv] = useState('')
+  const [srv, setSrv] = useState('addr')
   const [addr, setAddr] = useState('')
   const places = usePlaces()
   // По умолчанию выбрано то, что стоит в «Сегодня играем».
@@ -158,13 +151,6 @@ export function PartyRoomsMenu({ start, close }: { start: 'join' | 'friends'; cl
     alive.current = true
     void load()
     void useLobby.getState().load()
-    void loadMyServers(15_000).then((l) => {
-      if (!alive.current) return
-      const ok = l.filter((x) => x.address)
-      setMine(ok)
-      const run = ok.find((x) => x.status === 'RUNNING') || ok[0]
-      if (run) setSrv(run.id)
-    })
     const stopPoll = liveInterval(() => void load(), 4000)
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && close()
     document.addEventListener('keydown', esc)

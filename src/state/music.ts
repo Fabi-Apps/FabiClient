@@ -4,10 +4,7 @@ import { showToast, useUi } from './ui'
 import { hydratePrefs, readPref, writePref } from '../lib/prefs'
 import { hasTauri } from '../ipc/tauri'
 import { convertFileSrc, mainWindowVisible, musicAdd, musicRemove, musicTracks, openMusicFolder } from '../ipc/commands'
-import { MAX_LINKS, SERVICE_NAME, parseMusicLink, restoreLinks, type MusicLink } from '../lib/musicLinks'
-import { embedKey, embedPause, embedPlay, embedRestart, embedStep, embedStop, type EmbedHooks, type EmbedNow } from '../lib/musicEmbed'
 import { t } from '../i18n'
-import { ensureMedia, mediaUrl } from '../lib/media'
 
 const DEFAULT_LEVEL = 5
 
@@ -18,8 +15,7 @@ function storedLevel(): number {
 
 const storedMuted = () => readPref('m-mus-muted', '0') === '1'
 
-/// Музыка начинает играть сама только по выбору игрока: включил «Музыку при запуске» или сам запускал радио
-/// и не ставил на паузу. Без выбора лаунчер молчит до первого нажатия «играть».
+// Local audio starts only after the user opts in; external platforms always open on an explicit click.
 export function autostartChosen(auto: string, play: string): boolean {
   return auto === '1' || (auto !== '0' && play === '1')
 }
@@ -31,14 +27,6 @@ const storedPlaying = () => readPref('m-mus-play', '1') !== '0'
 
 const storedRadio = () => readPref('m-mus-radio', '1') !== '0'
 
-// One address per setting: the core caps a stored value at 256 bytes, a list
-// of addresses in one value would not fit.
-const LINK_SLOTS = ['m-mus-link-0', 'm-mus-link-1', 'm-mus-link-2', 'm-mus-link-3', 'm-mus-link-4', 'm-mus-link-5', 'm-mus-link-6', 'm-mus-link-7'] as const
-
-const storedLinks = () => restoreLinks(LINK_SLOTS.map((k) => readPref(k, '')).filter(Boolean))
-
-const saveLinks = (links: MusicLink[]) => LINK_SLOTS.forEach((k, i) => writePref(k, links[i]?.url || ''))
-
 export interface Track {
   src: string
   title: string
@@ -48,10 +36,6 @@ export interface Track {
   url?: string
   /** Имя файла в папке music — есть только у своих треков игрока. */
   file?: string
-  /** Имя в media/manifest.json: трек радио качается ядром при первом обращении (src — только его опознавательный знак). */
-  media?: string
-  /** Плейлист по ссылке: играет встроенный плеер сервиса, а не наш audio. */
-  link?: MusicLink
 }
 
 const SKIFF = 'https://ericskiff.com/music/'
@@ -59,37 +43,26 @@ const PPEAK = 'https://opengameart.org/content/free-action-chiptune-music-pack'
 const JUNKALA = 'https://opengameart.org/content/5-chiptunes-action'
 const ZANE = 'https://opengameart.org/content/starlight-city-loop-included'
 
-/**
- * Радио Millida: чиптюн 115–160 BPM, мажор, громкость выровнена до −18 LUFS.
- * Первым идёт «Первый блок» (своя тема Millida) — с него радио начинает, когда игрок
- * его включил (само оно не стартует). Откуда треки и почему они — docs/MUSIC.md.
- */
+/** Attribution metadata retained for the existing radio credits section; these tracks are no longer played here. */
 export const RADIO: Track[] = [
-  { src: '/music/m1-first-block.mp3', media: 'music/m1-first-block.mp3', title: 'Первый блок', author: 'Millida' },
-  { src: '/music/m2-gold-hour.mp3', media: 'music/m2-gold-hour.mp3', title: 'Золотой час', author: 'Millida' },
-  { src: '/music/m3-edge.mp3', media: 'music/m3-edge.mp3', title: 'Грань', author: 'Millida' },
-  { src: '/music/m5-platformer.mp3', media: 'music/m5-platformer.mp3', title: 'Платформер', author: 'Millida' },
-  { src: '/music/m6-desktop.mp3', media: 'music/m6-desktop.mp3', title: 'Рабочий стол', author: 'Millida' },
-  { src: '/music/m7-cursor.mp3', media: 'music/m7-cursor.mp3', title: 'Курсор', author: 'Millida' },
-  { src: '/music/01-starlight-city.mp3', media: 'music/01-starlight-city.mp3', title: 'Starlight City', author: 'Zane Little', license: 'CC0 1.0', url: ZANE },
-  { src: '/music/02-chibi-ninja.mp3', media: 'music/02-chibi-ninja.mp3', title: 'Chibi Ninja', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
-  { src: '/music/03-secret-base.mp3', media: 'music/03-secret-base.mp3', title: 'Secret Base', author: 'PPEAK', license: 'CC BY 4.0', url: PPEAK },
-  { src: '/music/04-jumpshot.mp3', media: 'music/04-jumpshot.mp3', title: 'Jumpshot', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
-  { src: '/music/05-level-2.mp3', media: 'music/05-level-2.mp3', title: 'Level 2', author: 'Juhani Junkala', license: 'CC0 1.0', url: JUNKALA },
-  { src: '/music/06-hhavok.mp3', media: 'music/06-hhavok.mp3', title: 'HHavok', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
-  { src: '/music/07-dizzy-spells.mp3', media: 'music/07-dizzy-spells.mp3', title: 'A Night Of Dizzy Spells', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
+  { src: '/music/m1-first-block.mp3', title: 'Первый блок', author: 'Millida' },
+  { src: '/music/m2-gold-hour.mp3', title: 'Золотой час', author: 'Millida' },
+  { src: '/music/m3-edge.mp3', title: 'Грань', author: 'Millida' },
+  { src: '/music/m5-platformer.mp3', title: 'Платформер', author: 'Millida' },
+  { src: '/music/m6-desktop.mp3', title: 'Рабочий стол', author: 'Millida' },
+  { src: '/music/m7-cursor.mp3', title: 'Курсор', author: 'Millida' },
+  { src: '/music/01-starlight-city.mp3', title: 'Starlight City', author: 'Zane Little', license: 'CC0 1.0', url: ZANE },
+  { src: '/music/02-chibi-ninja.mp3', title: 'Chibi Ninja', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
+  { src: '/music/03-secret-base.mp3', title: 'Secret Base', author: 'PPEAK', license: 'CC BY 4.0', url: PPEAK },
+  { src: '/music/04-jumpshot.mp3', title: 'Jumpshot', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
+  { src: '/music/05-level-2.mp3', title: 'Level 2', author: 'Juhani Junkala', license: 'CC0 1.0', url: JUNKALA },
+  { src: '/music/06-hhavok.mp3', title: 'HHavok', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
+  { src: '/music/07-dizzy-spells.mp3', title: 'A Night Of Dizzy Spells', author: 'Eric Skiff', license: 'CC BY 4.0', url: SKIFF },
 ]
 
-// Файлы лежат в media/music: внутри сборки или (MEDIA_REMOTE=1) на CDN, откуда их качает ядро при первом
-// обращении (media/manifest.json, src/lib/media.ts); сборка без медиа (чистый checkout) должна собираться —
-// флаг ставит vite.config.ts.
-// typeof: тесты без vite (bun test) не знают этой константы — тогда считаем, что медиа в сборке нет.
-const BUNDLED: Track[] = typeof __HAS_BUNDLED_MUSIC__ !== 'undefined' && __HAS_BUNDLED_MUSIC__ ? RADIO : []
 
 /**
- * Свои треки игрока из папки music. Музыку Minecraft (C418, Lena Raine) радио
- * само не подмешивает: она спокойная и растворяла энергию лобби (docs/MUSIC.md,
- * 24.09.2026); команда ядра download_mc_music осталась, но не вызывается.
+ * Player-owned local audio files. Minecraft soundtrack is left to the game itself.
  */
 async function loadOwn(): Promise<Track[]> {
   if (!hasTauri()) return []
@@ -97,12 +70,9 @@ async function loadOwn(): Promise<Track[]> {
   return list.map((track) => ({ src: convertFileSrc(track.path), title: track.title, author: t('Своя музыка'), file: track.file }))
 }
 
-const linkTrack = (link: MusicLink): Track => ({ src: link.url, title: link.title, author: SERVICE_NAME[link.service], link })
-
 /**
- * Сезонный трек: новогодняя тема ставит <html data-season-track="/music/…">, и он встаёт вместо радио Millida
- * в этот же плеер — пауза, громкость и «без звука» у него общие с радио (владелец 29.11: «музыка должна быть
- * вместо обычного саундтрека, а я не могу её выключить»). Атрибут, а не импорт: слой темы грузится отдельно.
+ * Seasonal local audio continues through the same controls. The theme sets the data attribute
+ * without importing this module (the theme layer loads independently).
  */
 const SEASON_ATTR = 'data-season-track'
 function seasonTrack(): Track | null {
@@ -112,21 +82,18 @@ function seasonTrack(): Track | null {
 
 const radioTracks = (): Track[] => {
   const season = seasonTrack()
-  return season ? [season] : BUNDLED
+  return season ? [season] : []
 }
 
-const playlist = (radio: boolean, own: Track[], links: MusicLink[]) => [...(radio ? radioTracks() : []), ...own, ...links.map(linkTrack)]
+const playlist = (radio: boolean, own: Track[]) => [...(radio ? radioTracks() : []), ...own]
 
 interface MusicState {
   level: number
   muted: boolean
   tracks: Track[]
-  /** Встроенное радио Millida в плейлисте. Выключено — играют только свои треки. */
+  /** Seasonal local audio can be toggled separately from the player's own files. */
   radio: boolean
   own: Track[]
-  links: MusicLink[]
-  /** Что сейчас играет плейлист по ссылке: название приходит от плеера сервиса. */
-  now: EmbedNow | null
   /** Плейлист собран хотя бы раз: пустой список до этого — «загружается», после — «нет треков». */
   loaded: boolean
   index: number
@@ -146,15 +113,11 @@ interface MusicState {
   refreshOwn: () => Promise<void>
   addOwn: () => Promise<void>
   removeOwn: (file: string) => Promise<void>
-  /** Ложь — ссылку не взяли, причина уже показана. */
-  addLink: (raw: string) => boolean
-  removeLink: (key: string) => void
   openFolder: () => void
 }
 
-// The player lives outside the React tree so navigation cannot unmount audio.
+// Seasonal and user-owned audio lives outside React so navigation cannot unmount it.
 let audio: HTMLAudioElement | null = null
-let started = false
 
 const FADE_MS = 900
 const FADE_QUICK_MS = 180
@@ -197,55 +160,6 @@ function fadeTo(to: number, ms: number, after?: () => void) {
   }, FADE_STEP_MS)
 }
 
-const embedHooks: EmbedHooks = {
-  onNow: (now) => useMusic.setState({ now }),
-  onEnded: () => useMusic.getState().next(),
-  onError: (text) => {
-    showToast(text, 'error')
-    const s = useMusic.getState()
-    if (s.tracks.length > 1) s.next()
-    else setPlaying(false, 0)
-  },
-}
-
-function dropEmbed() {
-  if (embedKey() === null) return
-  embedStop()
-  useMusic.setState({ now: null })
-}
-
-function applyLink(link: MusicLink) {
-  const s = useMusic.getState()
-  const a = getAudio()
-  clearFade()
-  if (!a.paused) a.pause()
-  if (embedKey() !== link.key) useMusic.setState({ now: null })
-  if (s.playing && !s.muted && s.level > 0) embedPlay(link, s.level, embedHooks)
-  else embedPause()
-}
-
-let wroteWaiting = false
-
-function waitForTrack(cur: Track, want: boolean) {
-  if (!cur.media || !want) return
-  if (!wroteWaiting) {
-    wroteWaiting = true
-    showToast(t('Радио ещё загружается'))
-  }
-  void ensureMedia([cur.media]).then(() => {
-    const s = useMusic.getState()
-    const now = s.tracks[s.index]
-    if (now && now.src === cur.src && mediaUrl(cur.media as string)) apply(FADE_MS)
-  })
-}
-
-/// Следующий трек качается заранее, пока играет этот: к его началу он уже в кэше.
-function prefetchNext() {
-  const { tracks, index } = useMusic.getState()
-  const next = tracks[(index + 1) % Math.max(tracks.length, 1)]
-  if (next && next.media && next !== tracks[index]) void ensureMedia([next.media])
-}
-
 function apply(fadeMs = 0) {
   const s = useMusic.getState()
   const a = getAudio()
@@ -254,29 +168,14 @@ function apply(fadeMs = 0) {
   if (!cur) {
     clearFade()
     a.pause()
-    dropEmbed()
     return
   }
-  if (cur.link) {
-    applyLink(cur.link)
-    return
-  }
-  dropEmbed()
   const want = s.playing && !s.muted && s.level > 0
-  // Трек радио ещё не скачан: ядро качает, пока играть нечем; как только файл лёг — доигрываем с этого места.
-  const playSrc = cur.media ? mediaUrl(cur.media) : cur.src
-  if (!playSrc) {
-    clearFade()
-    if (!a.paused) a.pause()
-    waitForTrack(cur, want)
-    return
-  }
-  const changed = a.src !== new URL(playSrc, location.href).href
+  const changed = a.src !== new URL(cur.src, location.href).href
   if (changed) {
     clearFade()
-    a.src = playSrc
+    a.src = cur.src
     a.currentTime = 0
-    prefetchNext()
   }
   if (!want) {
     if (a.paused) {
@@ -319,18 +218,18 @@ function setPlaying(playing: boolean, fadeMs: number) {
 
 // The current track keeps playing when the list changes around it; a track
 // that left the list hands over to the start of the new one.
-function rebuild(radio: boolean, own: Track[], links: MusicLink[] = useMusic.getState().links) {
+function rebuild(radio: boolean, own: Track[]) {
   const s = useMusic.getState()
   const cur = s.tracks[s.index]
-  const tracks = playlist(radio, own, links)
+  const tracks = playlist(radio, own)
   const at = cur ? tracks.findIndex((t) => t.src === cur.src) : -1
-  useMusic.setState({ radio, own, links, tracks, index: Math.max(0, at), loaded: true })
+  useMusic.setState({ radio, own, tracks, index: Math.max(0, at), loaded: true })
   if (!tracks.length) useMusic.setState({ playing: false })
   apply(FADE_MS)
 }
 
 const emptyHint = () =>
-  useMusic.getState().loaded ? t('Нет треков: включи радио Millida или добавь свою музыку') : t('Радио ещё загружается')
+  useMusic.getState().loaded ? t('Нет локальных треков для воспроизведения') : t('Музыка ещё загружается')
 
 function autoPause(fadeMs: number) {
   if (!useMusic.getState().playing) return
@@ -373,8 +272,6 @@ export const useMusic = create<MusicState>((set, get) => ({
   tracks: [],
   radio: storedRadio(),
   own: [],
-  links: [],
-  now: null,
   loaded: false,
   index: 0,
   playing: false,
@@ -426,18 +323,11 @@ export const useMusic = create<MusicState>((set, get) => ({
   // Плейлист идёт по кругу: после последнего трека снова первый.
   next: () => {
     const { tracks, index } = get()
-    const inLink = Boolean(tracks[index]?.link)
-    if (inLink && embedStep(1)) return
-    if (inLink && tracks.length === 1) {
-      embedRestart()
-      return
-    }
     set({ index: tracks.length ? (index + 1) % tracks.length : 0 })
     apply(FADE_MS)
   },
   prev: () => {
     const { tracks, index } = get()
-    if (tracks[index]?.link && embedStep(-1)) return
     set({ index: tracks.length ? (index - 1 + tracks.length) % tracks.length : 0 })
     apply(FADE_MS)
   },
@@ -484,57 +374,12 @@ export const useMusic = create<MusicState>((set, get) => ({
       showToast(t('Трек не удалён: {error}', { error: errText(e) }), 'error')
     }
   },
-  addLink: (raw) => {
-    const v = parseMusicLink(raw)
-    if (!v.ok) {
-      showToast(v.error, 'error')
-      return false
-    }
-    const s = get()
-    const known = s.tracks.findIndex((t) => t.link?.key === v.link.key)
-    if (known >= 0) {
-      s.play(known)
-      return true
-    }
-    if (s.links.length >= MAX_LINKS) {
-      showToast(t('Плейлистов по ссылке может быть не больше {n} — убери лишний', { n: MAX_LINKS }), 'error')
-      return false
-    }
-    const links = [...s.links, v.link]
-    saveLinks(links)
-    rebuild(s.radio, s.own, links)
-    get().play(get().tracks.findIndex((t) => t.link?.key === v.link.key))
-    return true
-  },
-  removeLink: (key) => {
-    const s = get()
-    const links = s.links.filter((l) => l.key !== key)
-    saveLinks(links)
-    rebuild(s.radio, s.own, links)
-  },
   openFolder: () => {
     openMusicFolder().catch((e: unknown) => showToast(t('Папка не открылась: {error}', { error: errText(e) }), 'error'))
   },
 }))
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
-
-// Каждый запуск открывается одной и той же темой (как меню Brawl Stars):
-// повтор первых секунд и делает её «звуком Millida». Дальше — по кругу.
-/** Свой трек у каждой темы лаунчера: PLUS и Diamond открывают радио своим звуком, остальным — «Первый блок». */
-const THEME_TRACK: Record<string, string> = { plus: 'm2-gold-hour', diamond: 'm3-edge' }
-
-export function startIndex(list: Track[], theme: string | undefined): number {
-  const want = THEME_TRACK[theme ?? '']
-  const at = want ? list.findIndex((x) => x.src.includes(want)) : -1
-  return at < 0 ? 0 : at
-}
-
-function pickStart(list: Track[]) {
-  if (started || !list.length) return
-  started = true
-  useMusic.setState({ index: startIndex(list, globalThis.document?.documentElement?.dataset?.ptheme) })
-}
 
 let inited = false
 
@@ -565,7 +410,7 @@ function watchSeason() {
   new MutationObserver(() => {
     const s = useMusic.getState()
     if (!s.loaded) return
-    rebuild(s.radio, s.own, s.links)
+    rebuild(s.radio, s.own)
     if (seasonTrack()) {
       useMusic.setState({ index: 0 })
       autostart()
@@ -600,7 +445,6 @@ export function setMusicAutostart(on: boolean) {
 export function stopMusicNow() {
   autoPaused = false
   clearFade()
-  embedPause()
   if (!audio) return
   audio.pause()
   audio.volume = 0
@@ -614,10 +458,8 @@ function boot() {
     })
     .then((own) => {
       const radio = storedRadio()
-      const links = storedLinks()
-      const list = playlist(radio, own, links)
-      useMusic.setState({ radio, own, links, tracks: list, loaded: true })
-      pickStart(list)
+      const list = playlist(radio, own)
+      useMusic.setState({ radio, own, tracks: list, loaded: true })
       autostart()
     })
 }
@@ -641,7 +483,7 @@ function autostart() {
   const once = () => {
     const a = getAudio()
     const cur = useMusic.getState()
-    const blocked = a.paused || Boolean(cur.tracks[cur.index]?.link)
+    const blocked = a.paused
     if (blocked && cur.playing && !cur.muted && cur.level > 0) apply(FADE_MS)
   }
   document.addEventListener('click', once, { once: true })

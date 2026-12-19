@@ -377,7 +377,7 @@ export function MyServers({ on }: { on?: boolean }) {
             <button
               type="button"
               className="btn md secondary"
-              onClick={() => setScreen('servers')}
+              onClick={() => setScreen('playhub')
             >
               <Icon id="i-grid" />
               {t('Серверы')}

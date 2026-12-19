@@ -1,5 +1,4 @@
 import { Icon } from '../Icon'
-import { openAccountAdd } from '../../state/accountAdd'
 import { lazy, memo, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStableView } from './stableView'
 import { hasMillidaAccount } from '../../lib/api'
@@ -49,7 +48,6 @@ import { loadCosmeticCatalog, type CosmeticItem, type PlusTier } from '../../lib
 import { useAccounts } from '../../state/accounts'
 import { showToast, useUi } from '../../state/ui'
 import { showReward, type RewardEntry } from '../reward/RewardReveal'
-import { showLogin } from '../../lib/session'
 import { Ruby } from '../Ruby'
 import { Guard } from '../Guard'
 import { MonthOfferBlock, PackArt, PackCount, Packs } from './Packs'
@@ -380,7 +378,7 @@ export function useShop(on: boolean) {
   }
 
   const doGift = (item: ItemRef, source: ShopSource) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     openGiftPicker(item.name, (friend) => void giftTo(item, source, friend))
   }
 
@@ -408,7 +406,7 @@ export function useShop(on: boolean) {
   /** Вещь витрины: окно с вещью на игроке, после оплаты — вспышка и «Надеть». */
   // Пока тянем расцветки и цену службы, карточка занята: без этого нажатие молчало секунды, и вещь жали повторно.
   const doBuy = async (shown: ShopCard, source: ShopSource, after?: () => void) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     setBusy(shown.item.code)
     try {
       await doBuyInner(shown, source, after)
@@ -418,7 +416,7 @@ export function useShop(on: boolean) {
   }
 
   const doBuyInner = async (shown: ShopCard, source: ShopSource, after?: () => void) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     if (shown.owned) return doOwned(shown, source)
     // Другие расцветки и всё, что покупается из гардероба, стоят столько, сколько скажет служба
     // (shop/quote): её число она же примет в expect. Своей формулы скидок здесь нет.
@@ -546,7 +544,7 @@ export function useShop(on: boolean) {
 
   /** Набор: окно с набором на игроке, после оплаты — вспышка и «Надеть». */
   const doBuySet = (set: SetView, way: SetColorwayView) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     if (!payablePrice(way.price)) {
       showToast(t('Цена набора ещё не пришла — обновляю магазин'), 'error')
       void reloadSets()
@@ -590,7 +588,7 @@ export function useShop(on: boolean) {
    * за девять в том же окне; бесплатный первый — сразу открытие, без окна.
    */
   const doOpenCase = (c: CaseView, mode: CaseMode = 'one') => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     const shards = c.currency === 'shards'
     const price = casePriceOf(c, mode)
     const result = purchaseFlow('case', c.id + (mode === 'one' ? '' : ':' + mode), price, shards ? 'shards' : 'rubies')
@@ -711,7 +709,7 @@ export function useShop(on: boolean) {
   }
 
   const giftPlus = (want: PlusTier) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     openProductGift(want === 'DIAMOND' ? t('PLUS Diamond на месяц') : t('PLUS на месяц'), { kind: 'PLUS', product: want })
   }
 
@@ -721,7 +719,7 @@ export function useShop(on: boolean) {
    * праздник после оплаты).
    */
   const doPlus = (_want: PlusTier = 'PLUS') => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     const choice = (tier: PlusTier) => ({
       key: tier.toLowerCase(),
       tone: tier === 'DIAMOND' ? 'var(--m-rarity-rare)' : 'var(--m-rarity-legendary)',
@@ -753,12 +751,12 @@ export function useShop(on: boolean) {
   }, [on, wantPlus, !!day])
   /** Свой тариф — продлить и управлять: экран подписки. */
   const doManage = () => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     useUi.getState().setScreen('skins')
   }
 
   const doWalletTopUp = (s: MoneyShortfall) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     openTopup(s.topup)
     showToast(s.topup ? t('Пополни счёт на {sum} и вернись за пакетом', { sum: formatMoney(s.topup.amountMinor, s.topup.currency) }) : shortfallText(s), 'ok')
   }
@@ -769,7 +767,7 @@ export function useShop(on: boolean) {
    * копили на вещь, предлагаем её купить, как только баланса хватит.
    */
   const doPack = async (pack: ShopPack & { item?: ItemRef | null }, art: string, promo: PackPromo | null = null, picked?: { recommended: boolean; target: number; item?: PackNeed['item'] }) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     const result = purchaseFlow('ruby_pack', pack.code, promo?.kopecks ?? pack.kopecks, 'kopecks')
     const quote = promo ? (isQuote(promo.quote) ? promo.quote : scaleQuote(rubyQuote(pack.code), pack.kopecks, promo.kopecks)) : rubyQuote(pack.code)
     // One-time offers (starter, second step, month) are sold to their owner only, the gift service has no such product.
@@ -939,7 +937,7 @@ export function useShop(on: boolean) {
   }, [on, signedIn])
   /** Осколки → вещь целиком (осколочная линия): рубинами её не докупить. */
   const doCraft = (w: { item: ItemRef; cost: number }) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     if (workshop && w.cost > workshop.shards) return showToast(t('Не хватает осколков'), 'error')
     const result = purchaseFlow('craft', w.item.code, w.cost, 'shards')
     openSheet({
@@ -971,7 +969,7 @@ export function useShop(on: boolean) {
 
   /** Дособрать начатую вещь за рубины: с карточки «За осколки» и из итога обмена. */
   const doTopUpFragments = async (f: { item: ItemRef; topUp?: number }) => {
-    if (!signedIn) return showLogin()
+    if (!signedIn) return
     if (!f.topUp || f.topUp <= 0) return
     useBuySheet.getState().close()
     setBusy(f.item.code)
@@ -1113,13 +1111,6 @@ export function ShopFeed({ s, chip = false, onTrySet }: { s: Shop; chip?: boolea
   if (!day && !signedIn)
     return (
       <div className="sh-flow sv-flow">
-        <section className="sv-sec sv-guest" data-section="guest">
-          <h2>{t('Войди, чтобы купить')}</h2>
-          <button className="btn md primary" data-track="shop_guest_login" onClick={() => openAccountAdd('millida')}>
-            <Icon id="i-login" />
-            {t('Войти')}
-          </button>
-        </section>
         <Guard what="Коллекции" silent>
           <CollectionsSection acts={s.todayActs} />
         </Guard>

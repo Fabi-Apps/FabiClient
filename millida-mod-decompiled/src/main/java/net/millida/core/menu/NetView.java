@@ -19,7 +19,6 @@ import net.millida.core.menu.StatusPing;
 final class NetView {
     static final float ROW = 80.0f;
     static final float PITCH = 92.0f;
-    static final String MILLIDA_ADDRESS = "smp.fabiapps.us.ci";
     private static final float TAB_W = 198.0f;
     private static final float TAB_H = 42.0f;
     private static final float TAB_Y = 92.0f;
@@ -320,19 +319,13 @@ final class NetView {
         }
         Hits hits = this.app.hits;
         for (int i = 0; i < count; ++i) {
-            Tab target;
-            final boolean own = i == order.length;
-            Tab tab = target = own ? null : order[i];
+            Tab target = order[i];
             float tabW = widths[i];
-            Kit.tab(d, hits, x, this.tabY, tabW, 42.0f, compact ? null : names[i], icons[i], !own && this.tab == target, new Runnable(){
+            Kit.tab(d, hits, x, this.tabY, tabW, 42.0f, compact ? null : names[i], icons[i], this.tab == target, new Runnable(){
 
                 @Override
                 public void run() {
-                    if (own) {
-                        NetView.this.app.hosting();
-                    } else {
-                        NetView.this.switchTo(target);
-                    }
+                    NetView.this.switchTo(target);
                 }
             });
             this.boxes.add(new float[]{x, this.tabY, tabW, 42.0f});

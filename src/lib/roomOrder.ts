@@ -3,7 +3,6 @@
 // что нужно комнате поверх заказа: срок, версия, содержимое и сама комната, когда сервер встанет.
 import { api } from './api'
 import { roomErrorCode } from './rooms'
-import { sitePath } from './remoteUiRules'
 import { installRequest, type PlayChoice } from './roomCatalog'
 import { setupServer, type AfterCreate } from './hostingPayWatch'
 import { hostingNewIntent, type HostIntent } from './hostingPay'
@@ -70,9 +69,3 @@ export async function openRoomWhenUp(serverId: string, alive: () => boolean, sle
   }
 }
 
-/** Брошенная или не прошедшая оплата — тот же заказ на сайте («Оплатить один раз»), выбор уже в адресе. */
-export function siteOrderUrl(o: RoomOrder): string | null {
-  const q = new URLSearchParams({ plan: o.planCode, months: String(o.months), kind: o.playKind, resume: '1', utm_source: 'launcher', utm_medium: 'rooms_create' })
-  if (o.target) q.set('na-server', o.target.section + '/' + o.target.slug)
-  return sitePath('/hosting/new?' + q.toString())
-}

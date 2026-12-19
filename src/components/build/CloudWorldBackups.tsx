@@ -13,6 +13,7 @@ import {
   type CloudTransfer,
 } from '../../state/cloudBackups'
 import { showToast } from '../../state/ui'
+import { useHasMillida } from '../../state/auth'
 import { intlTag, useT } from '../../i18n'
 import './worldBackups.css'
 
@@ -32,10 +33,11 @@ export function CloudWorldBackups({ profile, onRestored, onOpenPlus }: Props) {
   const loading = useCloudBackups((s) => s.loading)
   const error = useCloudBackups((s) => s.error)
   const transfers = useCloudBackups((s) => s.transfers)
+  const signedIn = useHasMillida()
 
   useEffect(() => {
-    void refreshCloudBackups()
-  }, [])
+    if (signedIn) void refreshCloudBackups()
+  }, [signedIn])
 
   const size = (b: number) => (b >= GB ? t('{n} ГБ', { n: Number((b / GB).toFixed(1)) }) : fmtSize(b))
   const day = (iso: string) => {
@@ -50,6 +52,7 @@ export function CloudWorldBackups({ profile, onRestored, onOpenPlus }: Props) {
     restore: t('Распаковываем'),
   }
   const openPlus = onOpenPlus ?? (() => showToast(t('Используй локальные копии миров')))
+  if (!signedIn || (status && !status.signedIn)) return null
 
   const restore = (item: CloudBackupItem) => {
     void restoreFromCloud(profile, item).then((w) => {
@@ -85,12 +88,6 @@ export function CloudWorldBackups({ profile, onRestored, onOpenPlus }: Props) {
       </div>
     ) : (
       <p className="faint-note">{t('Доступно в приложении')}</p>
-    )
-  } else if (!status.signedIn) {
-    body = (
-      <div className="wcb-gate">
-        <span>{t('Войди в аккаунт Millida, чтобы хранить миры в облаке')}</span>
-      </div>
     )
   } else if (!status.plus) {
     body = (

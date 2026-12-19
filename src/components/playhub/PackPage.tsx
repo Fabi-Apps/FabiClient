@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom'
 import { noteInstallKind } from '../../lib/recsSignals'
 import type { ReactNode } from 'react'
 import { Icon } from '../Icon'
-import { MODRINTH_API, api, mirrorAsset, openExt, sharedFetch } from '../../lib/api'
-import { sitePath } from '../../lib/remoteUiRules'
+import { MODRINTH_API, api, mirrorAsset, sharedFetch } from '../../lib/api'
 import { diskGet, diskSet } from '../../lib/diskCache'
 import { fmtN } from '../../lib/format'
 import { renderMarkdown } from '../../lib/markdown'
@@ -27,12 +26,9 @@ import { ONEBLOCK_PACK } from '../../lib/ownServer'
 import { Hours } from './Hours'
 import { PackHealthLine } from './PackHealthLine'
 import { blockIcon, usePackArt } from './packArt'
-import { HostInstall } from './HostInstall'
 import { PackContents } from '../catalog/PackContents'
 import { withCatalogLang } from '../catalog/catalogLang'
 import { langKey } from '../../lib/langKey'
-import type { HostTarget } from './HostInstall'
-import { hostingPackFor, loadHostingPacks } from './data'
 import type { HubPack } from './data'
 import { LOADER, gb, modsFromText } from '../premium/packView'
 import type { DescBlock, PackView } from '../premium/packView'
@@ -60,7 +56,6 @@ import { arcaniaLead, isArcania2, useArcania2Live } from '../../lib/arcaniaRelea
 import { arcaniaOffer, heroAction } from '../arcania/offer'
 import { ARCANIA_PARTNER, sellsPartnerPacks } from '../../lib/paidPacks'
 import { useHasMillida } from '../../state/auth'
-import { openAccountAdd } from '../../state/accountAdd'
 
 /**
  * Страница сборки — одна для всех: премиум, бесплатные нашего каталога и
@@ -356,8 +351,6 @@ export function PackPage({
   const [plans, setPlans] = useState<PremiumPlan[]>([])
   const [sub, setSub] = useState<PremiumSubscription | null>(null)
   const [installed, setInstalled] = useState<string | null>(null)
-  const [hostTarget, setHostTarget] = useState<HostTarget | null>(null)
-  const [hostOpen, setHostOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('desc')
   const [candidate, setCandidate] = useState<string | null>(null)
   // Низ шапки: ушёл за верх окна — появляется липкая полоса с кнопкой.
@@ -384,7 +377,6 @@ export function PackPage({
     setDetailFailed(false)
     setProject(null)
     setVersions([])
-    setHostTarget(null)
     setTab('desc')
     setWaited(false)
     const waitTimer = window.setTimeout(() => alive && setWaited(true), 2500)
@@ -401,7 +393,6 @@ export function PackPage({
       void once('mrv:' + slug, () => getJson<MrVersion[]>(base + '/version')).then(
         (l) => alive && setVersions(Array.isArray(l) ? l : []),
       )
-      if (pack.serverOk !== false) setHostTarget({ kind: 'modrinth', projectId: slug, title: pack.title })
     } else if (slug) {
       void remember(pageViewKey(slug), once(pageViewKey(slug), () => api<PackView>('/catalog/packs/' + encodeURIComponent(slug)))).then(
         (d) => alive && d && setView(d),
@@ -409,10 +400,6 @@ export function PackPage({
       void remember(pageItemKey(slug), once(pageItemKey(slug), () => api<CatalogItem>(withCatalogLang('/catalog/items/' + encodeURIComponent(slug))))).then(
         (d) => alive && d && setItem(d),
       )
-      void loadHostingPacks().then((list) => {
-        const hp = hostingPackFor(pack, list)
-        if (alive && hp) setHostTarget({ kind: 'partner', pack: hp, title: pack.title })
-      })
     }
     if (pack.premium) {
       // Arcania 2.0 sells and takes keys on its own page even when it was opened from the catalog card.
@@ -572,42 +559,25 @@ export function PackPage({
         <b>{fmtNum(downloads)}</b> {plural(downloads, t('скачивание'), t('скачивания'), t('скачиваний'))}
       </>,
     )
-  // Память СЕРВЕРА под сборку (из каталога хостинга), а не требования к компьютеру игрока:
-  // в «Системных требованиях» стоит второе, и тариф по нему не выбрать (QA 24.10.2026).
-  if (hostTarget?.kind === 'partner' && hostTarget.pack.minRamMb > 0)
-    inline.push(<>{t('Серверу от {n} ГБ', { n: Math.ceil(hostTarget.pack.minRamMb / 1024) })}</>)
   if (updated) inline.push(<>{t('Обновлён {when}', { when: updated })}</>)
   // Квадратный значок сборки; обложка в квадрат не лезет — буквы баннера обрезались (владелец 12.10.2026).
   const icon = ownIcon || borrowed.icon || borrowed.cover || (mr ? null : blockIcon(slug || full.title))
 
-  // Главная кнопка — в шапке, рядом с названием; хостинг и сервер — маленькими под ней
-  // (владелец 12.10.2026, улучшение №1: раньше в шапке были только они, а «Установить» — ниже справа).
+  // The main action stays in the header; a featured community server may appear underneath.
   const heroOf = (main: ReactNode) => (
     <div className="pp-hero-cta">
       {main}
-      {hostTarget || server ? (
+      {server ? (
         <div className="pp-hero-sub">
-          {hostTarget ? (
-            <button className="btn sm secondary" data-sound="open" data-track="host_install" onClick={() => setHostOpen(true)}>
-              <Icon id="i-server-cog" /> {t('На хостинг')}
-            </button>
-          ) : null}
-          {hostTarget && (hostTarget.kind === 'partner' || hostTarget.kind === 'modrinth') ? (
-            <button className="btn sm secondary" data-track="host_with_pack" data-src="pack_page" onClick={() => openHostWithPack(hostTarget)}>
-              <Icon id="i-plus" /> {t('Сервер с этой сборкой')}
-            </button>
-          ) : null}
-          {server ? (
-            <button className="btn sm secondary" data-track="pack_server" data-src="pack_page" onClick={() => onServer(server)}>
-              <Icon id="i-server" /> {t('Сервер сборки')}
-              {server.isOnline ? (
-                <span className="ph-hero-srv-n">
-                  <span className="ph-dot" aria-hidden="true"></span>
-                  {fmtN(server.online)}
-                </span>
-              ) : null}
-            </button>
-          ) : null}
+          <button className="btn sm secondary" data-track="pack_server" data-src="pack_page" onClick={() => onServer(server)}>
+            <Icon id="i-server" /> {t('Сервер сборки')}
+            {server.isOnline ? (
+              <span className="ph-hero-srv-n">
+                <span className="ph-dot" aria-hidden="true"></span>
+                {fmtN(server.online)}
+              </span>
+            ) : null}
+          </button>
         </div>
       ) : null}
     </div>
@@ -629,12 +599,6 @@ export function PackPage({
         <span className="pp-cta-wrap" data-hero-install>
           <PackInstallButton pack={full} />
         </span>
-      )
-    else if (offer === 'signin')
-      arcMain = (
-        <button className="btn lg primary pp-cta" data-sound="open" data-track="arcania_signin" data-src="pack_page" onClick={() => openAccountAdd('millida')}>
-          <Icon id="i-login" /> {t('Войти')}
-        </button>
       )
     else if (offer === 'loading') arcMain = <span className="skel pp-skel-cta" aria-busy="true" />
     else if (offer === 'error')
@@ -666,15 +630,6 @@ export function PackPage({
           extra={
             <>
               {pack.premium ? <PayNote packId={full.id} /> : null}
-              {offer === 'signin' ? (
-                <div className="pkb-key">
-                  <div className="pkb-bought">
-                    <b>
-                      <Icon id="i-key" /> {t('Войдите в аккаунт Millida, чтобы купить или ввести ключ')}
-                    </b>
-                  </div>
-                </div>
-              ) : null}
               {offer === 'error' ? <LoadFail shape="inline" manual={false} retryKey={'pack:' + pack.id} onRetry={retryDetail} /> : null}
               {offer === 'buy' || offer === 'key' ? (
                 <div className="pkb-key">
@@ -696,7 +651,6 @@ export function PackPage({
           onPlay={() => installed && onPlay(installed)}
           heroEnd={heroEnd}
         />
-        {hostOpen && hostTarget ? <HostInstall target={hostTarget} onClose={() => setHostOpen(false)} /> : null}
       </div>
     )
   }
@@ -731,7 +685,6 @@ export function PackPage({
             </>
           }
         />
-        {hostOpen && hostTarget ? <HostInstall target={hostTarget} onClose={() => setHostOpen(false)} /> : null}
       </div>
     )
 
@@ -835,7 +788,6 @@ export function PackPage({
 
       {mr ? null : <MorePacks slug={slug} partner={view?.partner ?? detail?.partner ?? null} author={author} />}
 
-      {hostOpen && hostTarget ? <HostInstall target={hostTarget} onClose={() => setHostOpen(false)} /> : null}
     </div>
   )
 }
@@ -955,19 +907,6 @@ function WhatsNew({ u, more, onAll }: { u: Update; more: boolean; onAll: () => v
  * Улучшение №10: внизу не тупик — ещё сборки той же студии (или автора) карточками, как в
  * каталоге; своих мало — популярные наши. Клик — их страница здесь же.
  */
-/// The website's order wizard with the pack chosen: a partner pack by its key
-/// (the author's share rides on it), a Modrinth pack by its project.
-function openHostWithPack(target: HostTarget) {
-  const query =
-    target.kind === 'partner'
-      ? 'pack=' + encodeURIComponent(target.pack.key)
-      : target.kind === 'modrinth'
-        ? 'install=' + encodeURIComponent('modrinth:' + target.projectId)
-        : ''
-  const url = query ? sitePath('/hosting/new?' + query + '&utm_source=launcher&utm_medium=pack_page') : null
-  if (url) openExt(url)
-}
-
 function MorePacks({ slug, partner, author }: { slug: string; partner: { slug: string; name: string } | null; author: string | null }) {
   const t = useT()
   const [list, setList] = useState<MillidaPack[] | null>(null)

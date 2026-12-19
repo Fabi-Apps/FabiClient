@@ -8,6 +8,7 @@ import { uiConfirm } from '../state/confirm'
 import { showToast } from '../state/ui'
 import { openFolderAction } from '../lib/savedFile'
 import { cloudUploadKey, uploadToCloud, useCloudBackups } from '../state/cloudBackups'
+import { useHasMillida } from '../state/auth'
 import {
   backupWorld,
   deleteWorld,
@@ -78,6 +79,7 @@ export function WorldManager({ profile, onPlay, reloadKey = 0, empty, hideImport
   const [open, setOpen] = useState('')
   const [rename, setRename] = useState('')
   const cloudTransfers = useCloudBackups((s) => s.transfers)
+  const cloudEnabled = useHasMillida()
 
   const load = useCallback(() => {
     if (!hasTauri()) {
@@ -216,13 +218,15 @@ export function WorldManager({ profile, onPlay, reloadKey = 0, empty, hideImport
                     >
                       <Icon id="i-download" /> {t('Бэкап')}
                     </button>
-                    <button
-                      className="btn sm secondary"
-                      disabled={busy === w.folder || !!cloudTransfers[cloudUploadKey(profile, w.folder)]}
-                      onClick={() => void uploadToCloud(profile, w.folder, null).then(load)}
-                    >
-                      <Icon id="i-upload" /> {t('В облако')}
-                    </button>
+                    {cloudEnabled ? (
+                      <button
+                        className="btn sm secondary"
+                        disabled={busy === w.folder || !!cloudTransfers[cloudUploadKey(profile, w.folder)]}
+                        onClick={() => void uploadToCloud(profile, w.folder, null).then(load)}
+                      >
+                        <Icon id="i-upload" /> {t('В облако')}
+                      </button>
+                    ) : null}
                     <button
                       className="btn sm secondary"
                       disabled={busy === w.folder}
@@ -273,13 +277,15 @@ export function WorldManager({ profile, onPlay, reloadKey = 0, empty, hideImport
                           >
                             {t('Восстановить')}
                           </button>
-                          <button
-                            className="btn sm ghost"
-                            disabled={busy === b || !!cloudTransfers[cloudUploadKey(profile, w.folder)]}
-                            onClick={() => void uploadToCloud(profile, w.folder, b)}
-                          >
-                            {t('В облако')}
-                          </button>
+                          {cloudEnabled ? (
+                            <button
+                              className="btn sm ghost"
+                              disabled={busy === b || !!cloudTransfers[cloudUploadKey(profile, w.folder)]}
+                              onClick={() => void uploadToCloud(profile, w.folder, b)}
+                            >
+                              {t('В облако')}
+                            </button>
+                          ) : null}
                           <button
                             className="icon-btn del"
                             aria-label={t('Удалить бэкап')}

@@ -3,7 +3,7 @@ import { openExt } from '../lib/api'
 import { useMarket, useT, type Market } from '../i18n'
 import type { AccountAddKind } from '../state/accountAdd'
 
-export type GameAccountKind = Exclude<AccountAddKind, 'millida'>
+export type GameAccountKind = AccountAddKind
 
 const BUY_URL: Record<Market, string> = {
   RU: 'https://blups.me/product/minecraft',

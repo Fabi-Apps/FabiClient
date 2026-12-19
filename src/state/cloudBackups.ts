@@ -12,6 +12,7 @@ import {
   type CloudBackupsStatus,
 } from '../ipc/worldBackups'
 import { hasTauri } from '../ipc/tauri'
+import { hasMillidaAccount } from '../lib/api'
 import { DEMO_WORLD_BACKUPS, demoCloudBackups } from '../lib/demo'
 import { showToast } from './ui'
 import { t, tx } from '../i18n'
@@ -36,6 +37,8 @@ export const cloudRestoreKey = (id: string) => `down:${id}`
 const cancelled = new Set<string>()
 let listening = false
 let seq = 0
+
+const accountRequired = () => hasTauri() && !hasMillidaAccount()
 
 function listen() {
   if (listening || !hasTauri()) return
@@ -80,6 +83,10 @@ export function cloudErrorText(e: unknown): string {
 
 export async function refreshCloudBackups(): Promise<void> {
   const mine = ++seq
+  if (accountRequired()) {
+    useCloudBackups.setState({ status: null, loading: false, error: '' })
+    return
+  }
   useCloudBackups.setState({ loading: true, error: '' })
   try {
     const status = hasTauri() ? await cloudBackupsStatus() : DEMO_WORLD_BACKUPS ? demoCloudBackups() : null
@@ -91,6 +98,7 @@ export async function refreshCloudBackups(): Promise<void> {
 
 /** `backup` is a zip from the build's backup list; null zips the world first. */
 export async function uploadToCloud(profile: string, world: string, backup: string | null): Promise<CloudBackupItem | null> {
+  if (accountRequired()) return null
   const key = cloudUploadKey(profile, world)
   if (useCloudBackups.getState().transfers[key]) return null
   listen()
@@ -125,6 +133,7 @@ export async function uploadToCloud(profile: string, world: string, backup: stri
 
 /** Restores into `profile` as a new world; resolves with it, or null when it did not happen. */
 export async function restoreFromCloud(profile: string, item: CloudBackupItem): Promise<WorldInfo | null> {
+  if (accountRequired()) return null
   const key = cloudRestoreKey(item.id)
   if (useCloudBackups.getState().transfers[key]) return null
   listen()
@@ -156,6 +165,7 @@ export async function restoreFromCloud(profile: string, item: CloudBackupItem): 
 }
 
 export async function deleteFromCloud(item: CloudBackupItem): Promise<boolean> {
+  if (accountRequired()) return false
   try {
     if (hasTauri()) await cloudBackupDelete(item.id)
     else if (!DEMO_WORLD_BACKUPS) throw new Error('no tauri')

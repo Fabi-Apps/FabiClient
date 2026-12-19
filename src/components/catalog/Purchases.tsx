@@ -7,8 +7,6 @@ import { sectionOfType } from './paid'
 import type { Purchase, Pricing } from './paid'
 import { loadPurchases, usePaid } from './paidStore'
 import { hasMillidaAccount } from '../../lib/api'
-import { openAccountAdd } from '../../state/accountAdd'
-import { useT } from '../../i18n'
 
 /*
  * «Покупки» — всё купленное в каталоге Millida (`/catalog/purchases/me`):
@@ -39,19 +37,13 @@ function cardOf(p: Purchase, section: string): SiteCard {
 }
 
 export function PurchasesPane({ onOpenPack }: { onOpenPack?: (slug: string) => boolean | void }) {
-  const t = useT()
   const rows = usePaid((s) => s.purchases)
   const failed = usePaid((s) => s.purchasesFailed)
   const signed = hasMillidaAccount()
   useEffect(() => {
     if (signed) void loadPurchases()
   }, [signed])
-  if (!signed)
-    return (
-      <CatalogNotice
-        note={{ icon: 'i-wallet', title: t('Войди — и покажу покупки'), action: { label: t('Войти'), primary: true, onClick: () => openAccountAdd('millida') } }}
-      />
-    )
+  if (!signed) return null
   if (failed && !(rows && rows.length))
     return (
       <CatalogNotice note={{ fail: () => loadPurchases(), retryKey: 'catalog:purchases' }} />

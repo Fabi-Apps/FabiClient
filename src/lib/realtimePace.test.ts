@@ -3,7 +3,6 @@ import { POLL_AFTER_WAIT_MS, POLL_BASE_MS, pollDelayMs } from './pollPace'
 import {
   CATCH_UP_SPREAD_MS,
   FALLBACK_SPREAD_MS,
-  LOGIN_SAFETY_POLL_MS,
   PURCHASE_LIVE_SAFETY_MS,
   REALTIME_SOCKET_URL,
   carriesData,
@@ -12,8 +11,6 @@ import {
   fallbackDelayMs,
   friendsPollDelayMs,
   friendsPollWait,
-  loginPollDelayMs,
-  loginPushed,
   needsCatchUp,
   ownSocketUrl,
   partyPollEveryMs,
@@ -26,7 +23,6 @@ import {
   presenceModeAfter,
   presenceRollback,
   purchaseWaitMs,
-  readLoginChannel,
   readRealtimeGrant,
   readRelayMessage,
   realtimePaceMs,
@@ -336,52 +332,6 @@ const purchase: Array<[string, boolean, number, number]> = [
 for (const [name, live, every, want] of purchase) {
   test(`ожидание оплаты: ${name}`, () => {
     expect(purchaseWaitMs(live, every)).toBe(want)
-  })
-}
-
-// Вход → вердикт для канала входа по коду: анонимно подписаться можно только на
-// канал входа правильной формы, иначе ответ сервера уводил бы в чужие каналы.
-const loginChannels: Array<[string, unknown, string | null]> = [
-  ['правильный канал', 'login:0123456789abcdef0123456789abcdef', 'login:0123456789abcdef0123456789abcdef'],
-  ['старый сервер без канала', undefined, null],
-  ['личный канал', 'personal:#42', null],
-  ['заглавные буквы', 'login:0123456789ABCDEF0123456789ABCDEF', null],
-  ['короткий хеш', 'login:abc', null],
-  ['хвост после хеша', 'login:0123456789abcdef0123456789abcdef:x', null],
-]
-
-for (const [name, input, want] of loginChannels) {
-  test(`канал входа: ${name}`, () => {
-    expect(readLoginChannel(input)).toBe(want)
-  })
-}
-
-const CH = 'login:0123456789abcdef0123456789abcdef'
-const loginPushes: Array<[string, unknown, unknown, boolean]> = [
-  ['подтверждение', CH, { t: 'login', status: 'ok' }, true],
-  ['отказ тоже повод спросить сервер', CH, { t: 'login', status: 'denied' }, true],
-  ['чужой канал', 'login:ffffffffffffffffffffffffffffffff', { t: 'login', status: 'ok' }, false],
-  ['другая тема', CH, { t: 'account' }, false],
-  ['пусто', CH, null, false],
-]
-
-for (const [name, channel, data, want] of loginPushes) {
-  test(`толчок входа: ${name}`, () => {
-    expect(loginPushed(CH, channel, data)).toBe(want)
-  })
-}
-
-// Вход → вердикт для опроса входа: без сокета темп сервера, с подпиской —
-// страховка раз в 15 с, но не чаще, чем просит сервер.
-const loginPaces: Array<[string, boolean, number, number]> = [
-  ['без подписки темп сервера', false, 3_000, 3_000],
-  ['с подпиской страховка', true, 3_000, LOGIN_SAFETY_POLL_MS],
-  ['с подпиской не чаще, чем просит сервер', true, 30_000, 30_000],
-]
-
-for (const [name, subscribed, interval, want] of loginPaces) {
-  test(`опрос входа: ${name}`, () => {
-    expect(loginPollDelayMs(subscribed, interval)).toBe(want)
   })
 }
 

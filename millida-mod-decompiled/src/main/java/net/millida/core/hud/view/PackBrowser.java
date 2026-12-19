@@ -640,8 +640,10 @@ public final class PackBrowser {
         String text = this.details != null && !this.details.description.isEmpty() ? this.details.description : pack.summary;
         float installH = this.look.u(48.0f);
         float installY = bottom - this.look.u(20.0f) - installH;
-        float siteH = this.look.u(38.0f);
-        float siteY = installY - this.look.u(10.0f) - siteH;
+        boolean hasSite = this.pvp != null;
+        float siteH = hasSite ? this.look.u(38.0f) : 0.0f;
+        float siteGap = hasSite ? this.look.u(10.0f) : 0.0f;
+        float siteY = installY - siteGap - siteH;
         float chipsTop = siteY - this.look.u(18.0f) - this.look.u(30.0f) - this.look.u(22.0f);
         int lines = Math.max(0, (int)((chipsTop - y - this.look.u(8.0f)) / this.look.u(17.0f)));
         for (String line : RewindPage.wrap(canvas, text, iw, this.look.u(12.5f), Math.min(8, lines))) {
@@ -650,16 +652,18 @@ public final class PackBrowser {
         }
         this.look.caption(canvas, Lang.tr("packs.fits"), ix, chipsTop);
         this.versionChips(canvas, ix, chipsTop + this.look.u(22.0f), iw, pack.versions);
-        boolean siteOver = Hits.over(mouseX, mouseY, Math.round(ix), Math.round(siteY), Math.round(iw), Math.round(siteH));
-        this.look.button(canvas, ix, siteY, iw, siteH, Lang.tr("packs.site"), MenuLook.Kind.DARK, this.hover("site", siteOver, now), false, this.look.u(13.0f));
-        this.hits.add(Math.round(ix), Math.round(siteY), Math.round(iw), Math.round(siteH), new Runnable(){
+        if (hasSite) {
+            boolean siteOver = Hits.over(mouseX, mouseY, Math.round(ix), Math.round(siteY), Math.round(iw), Math.round(siteH));
+            this.look.button(canvas, ix, siteY, iw, siteH, Lang.tr("packs.site"), MenuLook.Kind.DARK, this.hover("site", siteOver, now), false, this.look.u(13.0f));
+            this.hits.add(Math.round(ix), Math.round(siteY), Math.round(iw), Math.round(siteH), new Runnable(){
 
-            @Override
-            public void run() {
-                PackBrowser.this.host.open(PackBrowser.this.pvp != null ? "https://resourcepacks.gg/en/packs/" + pack.slug : "https://fabiapps.us.ci/texture-packs/" + pack.slug);
-                PackBrowser.this.say(Lang.tr("packs.site_opened"));
-            }
-        });
+                @Override
+                public void run() {
+                    PackBrowser.this.host.open("https://resourcepacks.gg/en/packs/" + pack.slug);
+                    PackBrowser.this.say(Lang.tr("packs.site_opened"));
+                }
+            });
+        }
         this.installButton(canvas, pack, ix, installY, iw, installH, mouseX, mouseY, now);
     }
 

@@ -209,7 +209,7 @@ async function apiOnce<T = any>(pathname: string, opts?: RequestInit): Promise<T
     : run()
 }
 
-const SHARED_GET = /^\/(?:hosting|vds)\//
+const SHARED_GET = /^\/hosting\//
 const inflightGets = new Map<string, Promise<unknown>>()
 let sessionEpoch = 0
 

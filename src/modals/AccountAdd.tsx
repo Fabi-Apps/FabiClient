@@ -7,7 +7,6 @@ import { isOfflineNick, pinnedOfflineNick, useAccounts } from '../state/accounts
 import { useGameNick } from '../state/gameNick'
 import { hasMillidaAccount } from '../lib/api'
 import { useAccountAdd, type AccountAddKind } from '../state/accountAdd'
-import { cancelWebLogin, copyUserCode, copyVerifyLink, startWebLogin, useLogin } from '../state/login'
 import { cancelMsLogin, copyMsCode, copyMsVerifyLink, openMsFixPage, openMsVerifyPage, startMsLogin, useMsLogin } from '../state/msLogin'
 import { enterApp } from '../lib/session'
 import { backdropClose } from '../lib/dismiss'
@@ -28,26 +27,23 @@ const MC_ICON = <PxIcon name="mc-grass" size={24} />
 
 function kindMeta(kind: Kind, t: (key: string, vars?: Vars) => string): KindMeta {
   if (kind === 'microsoft') return { id: kind, icon: MC_ICON, title: t('Лицензия Minecraft'), sub: t('Вход через Microsoft') }
-  if (kind === 'offline') return { id: kind, icon: <Icon id="i-mo-user" />, title: t('Офлайн-аккаунт'), sub: t('нет Realms и нет лицензионных серверов') }
-  return { id: kind, icon: <Icon id="i-mo-key" />, title: t('Аккаунт FabiClient'), sub: t('Друзья, ник и баланс') }
+  return { id: kind, icon: <Icon id="i-mo-user" />, title: t('Офлайн-аккаунт'), sub: t('нет Realms и нет лицензионных серверов') }
 }
 
 /** Выход из шага входа: оборвать начатый вход, чтобы код не висел. */
 export function cancelKindLogin(kind: Kind) {
-  if (kind === 'millida') cancelWebLogin()
   if (kind === 'microsoft') cancelMsLogin()
 }
 
 export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: { kind: Kind; onBack: () => void; onDone: () => void; onSafety: () => void; backless?: boolean }) {
   const t = useT()
-  const login = useLogin()
   const ms = useMsLogin()
   const profileNick = useGameNick((s) => s.name)
   const pinned = pinnedOfflineNick(hasMillidaAccount(), profileNick)
   const [typed, setTyped] = useState<string | null>(null)
   const nick = typed ?? pinned
   const carriesMillida = !!pinned && nick.trim() === pinned
-  const done = login.done + ms.done
+  const done = ms.done
   const startDone = useRef(done)
   const doneRef = useRef(false)
   const doneCb = useRef(onDone)
@@ -72,11 +68,9 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
   }
 
   const meta = kindMeta(kind, t)
-  const millida = kind === 'millida'
-  const busy = millida ? login.webBusy : ms.busy
-  const code = millida ? login.userCode : ms.userCode
-  // The core's own words reach this line as they are, in Russian.
-  const hint = millida ? login.hintText : tx(ms.hint)
+  const busy = ms.busy
+  const code = ms.userCode
+  const hint = tx(ms.hint)
 
   return (
     <>
@@ -85,7 +79,6 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
           className="btn sm ghost"
           style={{ alignSelf: 'flex-start', marginBottom: '12px' }}
           onClick={() => {
-            if (millida) cancelWebLogin()
             if (kind === 'microsoft') cancelMsLogin()
             onBack()
           }}
@@ -132,7 +125,7 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
               <button
                 className="acc-code"
                 aria-label={t('Скопировать код')}
-                onClick={() => void (millida ? copyUserCode() : copyMsCode())}
+                onClick={() => void copyMsCode()}
               >
                 <span>{code}</span>
                 <Icon id="i-copy" />
@@ -141,14 +134,14 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
                 <button
                   className="btn sm secondary"
                   style={{ flex: 1 }}
-                  onClick={() => (millida ? void startWebLogin(true) : openMsVerifyPage())}
+                  onClick={openMsVerifyPage}
                 >
                   {t('Открыть страницу')}
                 </button>
-                <button className="btn sm ghost" onClick={() => (millida ? copyVerifyLink() : copyMsVerifyLink())}>
+                <button className="btn sm ghost" onClick={copyMsVerifyLink}>
                   {t('Копировать ссылку')}
                 </button>
-                <button className="btn sm ghost" onClick={() => (millida ? cancelWebLogin() : cancelMsLogin())}>
+                <button className="btn sm ghost" onClick={cancelMsLogin}>
                   {t('Отмена')}
                 </button>
               </div>
@@ -158,10 +151,10 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
               className="btn md primary"
               style={{ width: '100%' }}
               disabled={busy}
-              onClick={() => void (millida ? startWebLogin() : startMsLogin())}
+              onClick={() => void startMsLogin()}
             >
-              {millida ? <Icon id="i-mo-key" /> : <Icon id="i-mo-shield" />}
-              {busy ? t('Ждём подтверждения…') : millida ? t('Войти через FabiClient') : t('Войти через Microsoft')}
+              <Icon id="i-mo-shield" />
+              {busy ? t('Ждём подтверждения…') : t('Войти через Microsoft')}
             </button>
           )}
           {kind === 'microsoft' ? (
@@ -184,7 +177,7 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
               {hint}
             </p>
           ) : null}
-          {!millida && ms.fixUrl && !code ? (
+          {ms.fixUrl && !code ? (
             <button className="btn sm secondary" style={{ marginTop: '10px', width: '100%' }} onClick={openMsFixPage}>
               {t(ms.fixLabel)}
             </button>

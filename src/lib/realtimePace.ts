@@ -291,19 +291,3 @@ export function safetyRefresh(opts: SafetyRefreshOptions): SafetyRefresh {
     },
   }
 }
-
-const LOGIN_CHANNEL = /^login:[0-9a-f]{32}$/
-/** While the approval can arrive by socket, the code is still checked this often in case the push is lost. */
-export const LOGIN_SAFETY_POLL_MS = 15_000
-
-export function readLoginChannel(value: unknown): string | null {
-  return typeof value === 'string' && LOGIN_CHANNEL.test(value) ? value : null
-}
-
-export function loginPushed(channel: string, pubChannel: unknown, data: unknown): boolean {
-  return pubChannel === channel && !!data && typeof data === 'object' && (data as { t?: unknown }).t === 'login'
-}
-
-export function loginPollDelayMs(subscribed: boolean, intervalMs: number): number {
-  return subscribed ? Math.max(intervalMs, LOGIN_SAFETY_POLL_MS) : intervalMs
-}

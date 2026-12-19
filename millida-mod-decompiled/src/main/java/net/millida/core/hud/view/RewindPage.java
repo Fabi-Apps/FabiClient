@@ -61,7 +61,6 @@ extends MenuPage {
     static final int GREY = -7498852;
     static final int BLUE = -11756801;
     static final long NEW_MILLIS = 600000L;
-    static final String SITE = "https://fabiapps.us.ci/clips";
     private int tab;
     StudioView studio;
     private List<Project> projects = Collections.emptyList();
@@ -129,8 +128,7 @@ extends MenuPage {
         int my = modal ? -100000 : mouseY;
         float cx = x;
         cx += this.chip(canvas, look, cx, (float)headerY + look.u(2.0f), Lang.tr("rewind.tab.mine"), String.valueOf(items.size()), this.tab == 0, mx, my, now, 0) + look.u(6.0f);
-        cx += this.chip(canvas, look, cx, (float)headerY + look.u(2.0f), Lang.tr("rewind.tab.projects"), String.valueOf(this.projects.size()), this.tab == 1, mx, my, now, 1) + look.u(6.0f);
-        this.chip(canvas, look, cx, (float)headerY + look.u(2.0f), Lang.tr("rewind.tab.top"), null, this.tab == 2, mx, my, now, 2);
+        this.chip(canvas, look, cx, (float)headerY + look.u(2.0f), Lang.tr("rewind.tab.projects"), String.valueOf(this.projects.size()), this.tab == 1, mx, my, now, 1);
         float right = x + width;
         right -= this.headerButton(canvas, look, right, headerY, Lang.tr("rewind.folder"), "folder", mx, my, now, "folder", new Runnable(){
 
@@ -144,9 +142,7 @@ extends MenuPage {
         float statusRight = right;
         this.statusButton(canvas, look, statusRight, headerY, mx, my, now);
         float listTop = (float)headerY + look.u(52.0f);
-        if (this.tab == 2) {
-            this.topClips(canvas, theme, look, x, listTop, width, bottom, mx, my, now);
-        } else if (this.tab == 1) {
+        if (this.tab == 1) {
             this.projectGrid(canvas, theme, look, x, listTop, width, bottom, state == null ? Collections.emptyList() : state.clips, mx, my, now);
         } else {
             this.myClips(canvas, theme, look, x, listTop, width, bottom, items, mx, my, now);
@@ -1165,87 +1161,6 @@ extends MenuPage {
         return null;
     }
 
-    private void topClips(HudCanvas canvas, Theme theme, MenuLook look, float x, float top, float width, float bottom, int mouseX, int mouseY, long now) {
-        float panelW = width + look.u(6.0f);
-        look.panel(canvas, x, top, panelW, bottom - top);
-        float pad = look.u(28.0f);
-        float ty = top + pad;
-        float title = look.u(21.0f);
-        Type.draw(canvas, Lang.tr("rewind.top.title"), x + pad, ty, Type.Face.BOLD, title, -1183762);
-        float tw = Type.width(canvas, Lang.tr("rewind.top.title"), Type.Face.BOLD, title);
-        this.badge(canvas, look, x + pad + tw + look.u(12.0f), ty + look.u(3.0f), Lang.tr("rewind.top.soon"), -15043, null);
-        float ly = ty + look.u(34.0f);
-        for (String line : RewindPage.wrap(canvas, Lang.tr("rewind.top.hint"), panelW - pad * 2.0f, look.u(13.0f), 2)) {
-            Type.draw(canvas, line, x + pad, ly, Type.Face.REGULAR, look.u(13.0f), -1460801554);
-            ly += look.u(19.0f);
-        }
-        float podiumTop = ly + look.u(22.0f);
-        float gap = look.u(16.0f);
-        float cardW = (panelW - pad * 2.0f - gap * 2.0f) / 3.0f;
-        float available = bottom - pad - podiumTop - look.u(64.0f);
-        float cardH = Math.min(available, cardW * 0.82f);
-        int[] place = new int[]{2, 1, 3};
-        int[] colours = new int[]{-3617325, -15043, -3110322};
-        float[] lift = new float[]{look.u(18.0f), 0.0f, look.u(30.0f)};
-        for (int i = 0; i < 3; ++i) {
-            float cx = x + pad + (float)i * (cardW + gap);
-            float cy = podiumTop + lift[i];
-            this.podium(canvas, look, cx, cy, cardW, cardH - lift[i], place[i], colours[i], now);
-        }
-        String label = Lang.tr("rewind.top.open");
-        float bw = Type.width(canvas, label, Type.Face.BOLD, look.u(14.0f)) + look.u(64.0f);
-        float bh = look.u(44.0f);
-        float bx = x + pad;
-        float by = bottom - pad - bh;
-        boolean over = Hits.over(mouseX, mouseY, Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh));
-        look.plate(canvas, bx, by, bw, bh, MenuLook.Kind.GREEN, this.menu.hover("rw:top", over, now), false);
-        float liftText = look.modern ? 0.0f : look.u(1.0f);
-        PxArt.icon(canvas, "ext", bx + look.u(20.0f), by + (bh - look.u(16.0f)) / 2.0f - liftText, look.u(16.0f), true, MenuLook.ON_ACCENT);
-        Type.draw(canvas, label, bx + look.u(46.0f), by + (bh - look.u(14.0f) * 1.2f) / 2.0f - liftText, Type.Face.BOLD, look.u(14.0f), MenuLook.ON_ACCENT);
-        if (mouseX != -100000) {
-            this.hits.add(Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh), new Runnable(){
-
-                @Override
-                public void run() {
-                    RewindPage.this.host.open(RewindPage.SITE);
-                    RewindPage.this.say(Lang.tr("rewind.site_opened"), System.currentTimeMillis());
-                }
-            });
-        }
-        String steps = Lang.tr("rewind.top.steps");
-        float sx = bx + bw + look.u(20.0f);
-        float stepsSize = look.u(12.0f);
-        for (String line : RewindPage.wrap(canvas, steps, x + panelW - pad - sx, stepsSize, 2)) {
-            Type.draw(canvas, line, sx, by + look.u(4.0f), Type.Face.REGULAR, stepsSize, -2131890194);
-            by += look.u(18.0f);
-        }
-    }
-
-    private void podium(HudCanvas canvas, MenuLook look, float x, float y, float w, float h, int place, int colour, long now) {
-        this.plate(canvas, look, x, y, w, h, 0.0f);
-        float tx = x + look.u(8.0f);
-        float ty = y + look.u(8.0f);
-        float tw = w - look.u(16.0f);
-        float th = Math.max(look.u(30.0f), h - look.u(64.0f));
-        this.block(canvas, look, tx, ty, tw, th, -15395302);
-        float shimmer = (float)(0.5 + 0.5 * Math.sin((double)now / 900.0 + (double)place));
-        this.block(canvas, look, tx, ty, tw, th, Math.round(16.0f * shimmer) << 24 | colour & 0xFFFFFF);
-        float icon = Math.min(look.u(48.0f), th * 0.5f);
-        PxArt.icon(canvas, "trophy", tx + (tw - icon) / 2.0f, ty + (th - icon) / 2.0f, icon, true, 0xCC000000 | colour & 0xFFFFFF);
-        String number = "#" + place;
-        float size = look.u(13.0f);
-        float nw = Type.width(canvas, number, Type.Face.BOLD, size) + look.u(14.0f);
-        this.pill(canvas, look, tx + look.u(8.0f), ty + look.u(8.0f), nw, look.u(22.0f), colour);
-        Type.draw(canvas, number, tx + look.u(15.0f), ty + look.u(8.0f) + look.u(11.0f) - Type.figureMiddle(canvas, Type.Face.BOLD, size), Type.Face.BOLD, size, -15724268);
-        float rowY = ty + th + look.u(12.0f);
-        this.block(canvas, look, tx, rowY + look.u(4.0f), tw * 0.55f, look.u(10.0f), 0x1FFFFFFF);
-        this.block(canvas, look, tx, rowY + look.u(22.0f), tw * 0.35f, look.u(8.0f), 0x14FFFFFF);
-        String likes = "\u2014";
-        float lw = Type.width(canvas, likes, Type.Face.BOLD, look.u(12.0f));
-        Type.draw(canvas, likes, tx + tw - lw, rowY + look.u(4.0f), Type.Face.BOLD, look.u(12.0f), -1711314047);
-        PxArt.icon(canvas, "heart", tx + tw - lw - look.u(18.0f), rowY + look.u(3.0f), look.u(14.0f), true, -1711314047);
-    }
-
     void segmented(HudCanvas canvas, MenuLook look, float x, float y, float width, float h, String[] labels, int current, String key, int mouseX, int mouseY, long now, final Pick pick) {
         float each = width / (float)labels.length;
         if (look.modern) {
@@ -1812,12 +1727,12 @@ extends MenuPage {
 
     @Override
     String memory() {
-        return this.tab == 2 ? "top" : (this.tab == 1 ? "projects" : "mine");
+        return this.tab == 1 ? "projects" : "mine";
     }
 
     @Override
     void recall(String value) {
-        this.tab = "top".equals(value) ? 2 : ("projects".equals(value) ? 1 : 0);
+        this.tab = "projects".equals(value) ? 1 : 0;
     }
 
     private final class Editor {

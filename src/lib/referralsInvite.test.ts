@@ -9,7 +9,7 @@ const store = new Map<string, string>()
   removeItem: (k: string) => void store.delete(k),
 }
 
-const { dropInviteCode, peekInviteCode, rememberInviteCode, takeInviteCode, tierRewardText, withInviteRef } = await import('./referrals')
+const { dropInviteCode, peekInviteCode, rememberInviteCode, takeInviteCode, tierRewardText } = await import('./referrals')
 
 beforeEach(() => store.clear())
 
@@ -18,15 +18,6 @@ test('invite code from a link survives until it is taken', () => {
   expect(peekInviteCode()).toBe('ABCD2345')
   expect(peekInviteCode()).toBe('ABCD2345')
   expect(takeInviteCode()).toBe('ABCD2345')
-  expect(peekInviteCode()).toBe('')
-})
-
-test('the web login page gets the code as ref, once', () => {
-  expect(withInviteRef('https://millida.net/auth/launcher?code=X')).toBe('https://millida.net/auth/launcher?code=X')
-  rememberInviteCode('ABCD2345')
-  expect(withInviteRef('https://millida.net/auth/launcher?code=X')).toBe('https://millida.net/auth/launcher?code=X&ref=ABCD2345')
-  expect(withInviteRef('https://millida.net/auth/launcher?ref=OTHER')).toBe('https://millida.net/auth/launcher?ref=OTHER')
-  dropInviteCode()
   expect(peekInviteCode()).toBe('')
 })
 

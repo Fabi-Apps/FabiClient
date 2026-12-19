@@ -6,7 +6,6 @@ package net.millida.core.menu;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -16,20 +15,14 @@ import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
 import net.millida.core.menu.MenuApi;
 import net.millida.core.menu.ServerRow;
-import net.millida.core.menu.StatusPing;
 import net.minecraft.class_1299;
 import net.minecraft.class_1792;
 import net.minecraft.class_2248;
 import net.minecraft.class_339;
 
 public final class MenuFeeds {
-    static final String CLIENT_TOP_PATH = "/rating/client-top";
-    static final int TOP_MAX = 3;
     static final String WALLET_PATH = "/rubies/balance";
     static final String SHARDS_PATH = "/rubies/shards";
-    static final String HOSTING_MINE_PATH = "/hosting/servers/me";
-    static final String HOSTING_URL = "https://fabiapps.us.ci/hosting?utm_source=fabiclient-mod&utm_medium=menu";
-    static final String HOSTING_NEW_URL = "https://fabiapps.us.ci/hosting/new?utm_source=fabiclient-mod&utm_medium=menu";
     private static final int[] NONE = new int[0];
     private static final long WALLET_REFRESH_NANOS = 30000000000L;
     private final MenuApi api;
@@ -42,8 +35,6 @@ public final class MenuFeeds {
             return thread;
         }
     });
-    private volatile List<ServerRow> autoAdd = Collections.emptyList();
-    private volatile boolean autoAddBusy;
     private volatile int discordReward = 300;
     private volatile int[] wallet = NONE;
     private volatile boolean walletBusy;
@@ -66,78 +57,13 @@ public final class MenuFeeds {
         return this.api != null && this.api.signedIn();
     }
 
+    /** Kept empty while the network menu's separate server-list lane is removed. */
     public List<ServerRow> autoAdd() {
-        return this.autoAdd;
+        return Collections.emptyList();
     }
 
     public void loadAutoAdd() {
-        if (this.api == null || this.autoAddBusy) {
-            return;
-        }
-        this.autoAddBusy = true;
-        this.pool.execute(new Runnable(){
-
-            /*
-             * WARNING - Removed try catching itself - possible behaviour change.
-             */
-            @Override
-            public void run() {
-                try {
-                    HttpTransport.Reply reply = MenuFeeds.this.api.get(MenuFeeds.CLIENT_TOP_PATH);
-                    if (reply != null && reply.success()) {
-                        List<ServerRow> parsed = MenuFeeds.parseAutoAdd(reply.body());
-                        for (ServerRow row : parsed) {
-                            StatusPing.ask(row);
-                        }
-                        MenuFeeds.this.autoAdd = MenuFeeds.devRow(parsed);
-                    } else {
-                        MenuFeeds.this.autoAdd = MenuFeeds.devRow(Collections.emptyList());
-                    }
-                }
-                catch (RuntimeException failed) {
-                    MenuFeeds.this.autoAdd = MenuFeeds.devRow(Collections.emptyList());
-                }
-                finally {
-                    MenuFeeds.this.autoAddBusy = false;
-                }
-            }
-        });
-    }
-
-    private static List<ServerRow> devRow(List<ServerRow> list) {
-        if (list.isEmpty() && System.getProperty("millida.menu.testtop") != null) {
-            ArrayList<ServerRow> one = new ArrayList<ServerRow>();
-            one.add(new ServerRow(ServerRow.Source.SPONSORED, "Test Server", "test.example.net", -1));
-            return one;
-        }
-        return list;
-    }
-
-    static List<ServerRow> parseAutoAdd(String body) {
-        JsonValue root = Json.parse(body);
-        JsonValue list = root.isArray() ? root : root.get("servers");
-        ArrayList<ServerRow> out = new ArrayList<ServerRow>();
-        for (JsonValue item : list.items()) {
-            String address = item.get("ip").asString(item.get("address").asString(""));
-            String name = item.get("name").asString(address);
-            if (address.isEmpty() || out.size() >= 3) continue;
-            ServerRow row = new ServerRow(ServerRow.Source.SPONSORED, name, address, -1);
-            row.online = item.get("online").asInt(-1);
-            row.max = item.get("maxOnline").asInt(-1);
-            out.add(row);
-        }
-        Collections.shuffle(out);
-        return out;
-    }
-
-    void testTop() {
-        this.autoAdd = MenuFeeds.devRowAlways();
-    }
-
-    private static List<ServerRow> devRowAlways() {
-        ArrayList<ServerRow> one = new ArrayList<ServerRow>();
-        one.add(new ServerRow(ServerRow.Source.SPONSORED, "Test Server", "test.example.net", -1));
-        return one;
+        // Featured-server feed has been removed.
     }
 
     void testWallet(int rubies, int shards) {
@@ -369,31 +295,6 @@ public final class MenuFeeds {
                     reply = null;
                 }
                 done.accept(reply);
-            }
-        });
-    }
-
-    public void hostingTarget(final Consumer<String> done) {
-        this.pool.execute(new Runnable(){
-
-            @Override
-            public void run() {
-                String url = MenuFeeds.HOSTING_URL;
-                try {
-                    HttpTransport.Reply reply;
-                    if (MenuFeeds.this.api != null && MenuFeeds.this.api.signedIn() && (reply = MenuFeeds.this.api.get(MenuFeeds.HOSTING_MINE_PATH)) != null && reply.success()) {
-                        JsonValue list;
-                        JsonValue root = Json.parse(reply.body());
-                        JsonValue jsonValue = list = root.isArray() ? root : root.get("servers");
-                        if (list.size() == 0) {
-                            url = MenuFeeds.HOSTING_NEW_URL;
-                        }
-                    }
-                }
-                catch (RuntimeException failed) {
-                    url = MenuFeeds.HOSTING_URL;
-                }
-                done.accept(url);
             }
         });
     }

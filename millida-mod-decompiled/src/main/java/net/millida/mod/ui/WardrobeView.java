@@ -23,7 +23,6 @@ import net.millida.core.cosmetics.EquippedCosmetic;
 import net.millida.core.cosmetics.Wardrobe;
 import net.millida.core.hud.HudCanvas;
 import net.millida.core.hud.view.WardrobeLook;
-import net.millida.core.menu.SignIn;
 import net.millida.core.skin.SkinTexture;
 import net.millida.core.sound.UiSounds;
 import net.millida.core.wardrobe.AccountWardrobe;
@@ -686,23 +685,9 @@ public final class WardrobeView {
         if ((account || this.mineOnly) && Millida.core().keyRejected()) {
             text = WardrobeView.t("millida.wardrobe.key_expired", "\u0412\u0445\u043e\u0434 \u0443\u0441\u0442\u0430\u0440\u0435\u043b: \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438 \u0438\u0433\u0440\u0443 \u0447\u0435\u0440\u0435\u0437 \u043b\u0430\u0443\u043d\u0447\u0435\u0440 FabiClient", new Object[0]);
         } else {
-            if (account && !Millida.settings().hasToken()) {
-                String label = WardrobeView.t("millida.signin", "\u0412\u043e\u0439\u0442\u0438", new Object[0]);
-                float bw = ui.buttonWidth(label);
-                float bx = left + (width - bw) / 2.0f;
-                ui.primary(bx, top + 20.0f, bw, 40.0f, label, true);
-                this.hits.add(new Hit(bx, top + 20.0f, bw, 40.0f, WardrobeView::signIn));
-                return;
-            }
             text = Millida.core().account().loading() && current.kind() != WardrobeSections.Kind.COSMETICS ? WardrobeView.t("millida.wardrobe.loading_account", "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c\u2026", new Object[0]) : WardrobeView.t("millida.wardrobe.nothing", "\u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u043d\u0430\u0448\u043b\u043e\u0441\u044c", new Object[0]);
         }
         ui.textMiddle(ui.trim(text, width), left + (width - Math.min(width, ui.textWidth(text))) / 2.0f, top + 40.0f, Ui.FG_FAINT, false);
-    }
-
-    private static void signIn() {
-        if (!SignIn.open(() -> {})) {
-            UiSounds.error();
-        }
     }
 
     private List<Card> cards(WardrobeSections.Section current) {
@@ -999,7 +984,6 @@ public final class WardrobeView {
     private void wearLook(Outfits.Outfit look) {
         int missing;
         if (!Millida.settings().hasToken()) {
-            WardrobeView.signIn();
             return;
         }
         int skipped = 0;
@@ -1192,7 +1176,6 @@ public final class WardrobeView {
     private void cardAction(CosmeticItem item) {
         if (!Millida.settings().hasToken()) {
             UiSounds.error();
-            WardrobeView.signIn();
             return;
         }
         boolean locked = this.wardrobe.locked(item);

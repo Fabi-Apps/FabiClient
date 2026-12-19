@@ -51,14 +51,14 @@ public final class LogoLayout {
     }
 
     static void draw(HudCanvas canvas, float u, float designWidth, float logoTop, String plan) {
-        float wordWidth = Type.width(canvas, "MILLIDA", Type.Face.BRAND, 64.0f * u) / u;
+        float wordWidth = Type.width(canvas, "FabiClient", Type.Face.BRAND, 64.0f * u) / u;
         float total = 102.0f + wordWidth;
         float startX = LogoLayout.startX(canvas, u, designWidth, total);
         Brand.Mark mark = LogoTier.mark(plan, Brand.status());
         Brand.draw(canvas, mark, startX * u, logoTop * u, 84.0f * u);
         int word = -1;
         float wordTop = (logoTop + 42.0f) * u - Type.figureMiddle(canvas, Type.Face.BRAND, 64.0f * u);
-        Type.draw(canvas, "MILLIDA", (startX + 84.0f + 18.0f) * u, wordTop, Type.Face.BRAND, 64.0f * u, word);
+        Type.draw(canvas, "FabiClient", (startX + 84.0f + 18.0f) * u, wordTop, Type.Face.BRAND, 64.0f * u, word);
     }
 
     static float startX(HudCanvas canvas, float u, float designWidth, float total) {
@@ -73,12 +73,12 @@ public final class LogoLayout {
     }
 
     static float width(HudCanvas canvas, float u) {
-        return 102.0f + Type.width(canvas, "MILLIDA", Type.Face.BRAND, 64.0f * u) / u;
+        return 102.0f + Type.width(canvas, "FabiClient", Type.Face.BRAND, 64.0f * u) / u;
     }
 
     public static float[] spot(HudCanvas canvas, int guiWidth, int guiHeight) {
         float u = LogoLayout.unit(guiWidth);
-        float wordWidth = Type.width(canvas, "MILLIDA", Type.Face.BRAND, 64.0f * u) / u;
+        float wordWidth = Type.width(canvas, "FabiClient", Type.Face.BRAND, 64.0f * u) / u;
         float total = 102.0f + wordWidth;
         float top = LogoLayout.top((float)guiHeight / u);
         return new float[]{(float)guiWidth / 2.0f, (top + 42.0f) * u, total * u, 84.0f * u};

@@ -29,9 +29,6 @@ import net.millida.core.i18n.Lang;
 import net.millida.core.menu.MenuBackground;
 import net.millida.core.menu.MenuLang;
 import net.millida.core.menu.MenuPrefs;
-import net.millida.core.music.Music;
-import net.millida.core.music.MusicPlayer;
-import net.millida.core.music.Station;
 import net.millida.mod.ui.MenuV23;
 import net.millida.mod.ui.PerformanceOptions;
 import net.minecraft.class_2561;
@@ -114,27 +111,6 @@ extends class_4667 {
             this.field_51824.method_20408(new class_7172[]{theme, font});
             this.field_51824.method_20408(new class_7172[]{scale, class_71722});
         }
-        this.field_51824.method_75365((class_2561)class_2561.method_43470((String)MenuLang.text("menu23.g.radio")));
-        MusicPlayer player = Music.player();
-        class_7172 radioMenu = class_7172.method_41751((String)MenuLang.text("menu23.radio.menu"), (boolean)prefs.radioMenu(), prefs::radioMenu);
-        class_7172 radioWorld = class_7172.method_41751((String)MenuLang.text("menu23.radio.world"), (boolean)prefs.radioWorld(), prefs::radioWorld);
-        class_7172 radioOff = class_7172.method_41751((String)MenuLang.text("menu23.radio.off"), (boolean)prefs.radioOff(), prefs::radioOff);
-        class_7172<Integer> radioVolume = new class_7172<Integer>(MenuLang.text("menu23.radio.volume"), class_7172.method_42399(), (caption, percent) -> class_315.method_41783((class_2561)caption, (class_2561)class_2561.method_43470((String)(percent + "%"))), (class_7172.class_7178)new class_7172.class_7174(0, 100, true), (player == null ? 50 : player.prefs().volume()), percent -> {
-            if (player != null) {
-                player.prefs().volume((int)percent);
-            }
-        });
-        this.field_51824.method_20408(new class_7172[]{radioVolume, radioOff});
-        if (player != null && !player.catalog().stations().isEmpty()) {
-            ArrayList<String> stations = new ArrayList<String>();
-            for (Station each : player.catalog().stations()) {
-                stations.add(each.id);
-            }
-            String string = player.station() != null ? player.station().id : (String)stations.get(0);
-            class_7172<String> station = new class_7172<String>(MenuLang.text("menu23.radio.station"), class_7172.method_42399(), (caption, id) -> class_2561.method_43470((String)(player.catalog().station((String)id) != null ? player.catalog().station((String)id).name : id)), (class_7172.class_7178)new class_7172.class_7173(stations, (Codec)Codec.STRING), string, id -> player.select(player.catalog().station((String)id)));
-            this.field_51824.method_20408(new class_7172[]{station, null});
-        }
-        this.field_51824.method_20408(new class_7172[]{radioMenu, radioWorld});
     }
 }
 
