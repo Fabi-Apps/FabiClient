@@ -1,7 +1,7 @@
 import { hasTauri } from '../ipc/tauri'
 import { setAppIcon } from '../ipc/commands'
 import { readPref, writePref } from './prefs'
-import { effectiveIcon, isIconId } from './appIconRules'
+import { isIconId } from './appIconRules'
 import type { AppIconId } from './appIconRules'
 
 export { APP_ICONS, effectiveIcon, iconUnlocked, isIconId } from './appIconRules'
@@ -25,19 +25,9 @@ export function pickAppIcon(id: AppIconId) {
   return applyAppIcon(id)
 }
 
-/// На каждом старте: macOS возвращает Dock к иконке бандла после перезапуска,
-/// а Windows — к иконке из .exe. Fabi/Plus perks and account progress are gone,
-/// so only the default/free icon can be unlocked.
+/// Al iniciar: vuelve a aplicar el icono elegido a la ventana, barra de tareas/Dock y bandeja del sistema.
 export async function syncAppIcon(): Promise<void> {
   const chosen = chosenIcon()
   if (chosen === 'default' || !hasTauri()) return
-  await applyAppIcon(
-    effectiveIcon(chosen, {
-      plus: false,
-      diamond: false,
-      perks: [],
-      hours: 0,
-      points: 0,
-    }),
-  )
+  await applyAppIcon(chosen)
 }

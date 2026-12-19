@@ -1,50 +1,105 @@
-import { Icon } from '../Icon'
+import type { CSSProperties } from 'react'
 import { useT } from '../../i18n'
 import { PlusMark } from './PlusMark'
-import { allowed, applyPremiumAccent, chooseTheme, PREMIUM_ACCENTS, usePremiumTheme, type PremiumTheme } from '../../lib/premiumTheme'
+import {
+  applyPremiumAccent,
+  chooseTheme,
+  LAUNCHER_THEMES,
+  PREMIUM_ACCENTS,
+  usePremiumTheme,
+} from '../../lib/premiumTheme'
 
 /**
- * Настройки → Вид → «Тема лаунчера»: Стандартная · PLUS · Diamond (владелец
- * 06.10.2026). Закрытый вариант — с замком; клик открывает окно покупки.
+ * Ajustes → Ver → «Tema del launcher»:
+ * Estándar · PLUS · Diamond + 8 temas adicionales (Eminence in Shadow,
+ * Tensei Shitara Slime Datta Ken y 4 temas especiales).
  */
 export function ThemeRow() {
   const t = useT()
   const theme = usePremiumTheme((s) => s.theme)
-  const tier = usePremiumTheme((s) => s.tier)
-  const opts: { id: PremiumTheme; label: string }[] = [
-    { id: 'off', label: t('Стандартная') },
-    { id: 'plus', label: 'PLUS' },
-    { id: 'diamond', label: 'Diamond' },
-  ]
+  const extraThemes = LAUNCHER_THEMES.filter((x) => x.id !== 'plus' && x.id !== 'diamond')
+
   return (
-    <div className="pt-row" role="radiogroup" aria-label={t('Тема лаунчера')}>
-      {opts.map((o) => {
-        const locked = !allowed(o.id, tier)
-        return (
-          <button
-            key={o.id}
-            role="radio"
-            aria-checked={theme === o.id}
-            aria-label={o.label}
-            className={'pt-opt' + (theme === o.id ? ' on' : '') + (locked ? ' is-locked' : '')}
-            data-track={'ptheme_' + o.id}
-            onClick={() =>
-              locked
-                ? usePremiumTheme.getState().requestPlus(o.id === 'diamond' ? 'DIAMOND' : 'PLUS')
-                : chooseTheme(o.id)
-            }
-          >
-            {o.id === 'off' ? <i className="pt-std" /> : <PlusMark tier={o.id === 'diamond' ? 'DIAMOND' : 'PLUS'} height={o.id === 'diamond' ? 14 : 18} />}
-            {o.id === 'off' ? o.label : null}
-            {locked ? <Icon id="i-lock" /> : null}
-          </button>
-        )
-      })}
+    <div className="pt-wrap" role="radiogroup" aria-label={t('Тема лаунчера')}>
+      <div className="pt-row">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={theme === 'off'}
+          aria-label={t('Стандартная')}
+          className={'pt-opt' + (theme === 'off' ? ' on' : '')}
+          data-track="ptheme_off"
+          onClick={() => chooseTheme('off')}
+        >
+          <i className="pt-std" />
+          {t('Стандартная')}
+        </button>
+
+        <button
+          type="button"
+          role="radio"
+          aria-checked={theme === 'plus'}
+          aria-label="PLUS"
+          className={'pt-opt' + (theme === 'plus' ? ' on' : '')}
+          data-track="ptheme_plus"
+          onClick={() => chooseTheme('plus')}
+        >
+          <PlusMark tier="PLUS" height={18} />
+        </button>
+
+        <button
+          type="button"
+          role="radio"
+          aria-checked={theme === 'diamond'}
+          aria-label="Diamond"
+          className={'pt-opt' + (theme === 'diamond' ? ' on' : '')}
+          data-track="ptheme_diamond"
+          onClick={() => chooseTheme('diamond')}
+        >
+          <PlusMark tier="DIAMOND" height={14} />
+        </button>
+      </div>
+
+      <div className="pt-grid">
+        {extraThemes.map((o) => {
+          const active = theme === o.id
+          return (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              aria-label={o.name}
+              className={'pt-card' + (active ? ' on' : '')}
+              data-track={'ptheme_' + o.id}
+              onClick={() => chooseTheme(o.id)}
+            >
+              <span
+                className="pt-swatch"
+                style={
+                  {
+                    '--pt-bg': o.bg,
+                    '--pt-accent': o.accent,
+                    '--pt-glow': o.glow,
+                  } as CSSProperties
+                }
+                aria-hidden="true"
+              >
+                <i />
+              </span>
+              <span className="pt-meta">
+                <b>{o.name}</b>
+                {o.series ? <small>{o.series}</small> : null}
+              </span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
-/** Золото и алмаз в палитре «Цвет кнопок» — только у подписчика. */
+/** Золото и алмаз в палитре «Цвет кнопок». */
 export function PremiumSwatches({ current, onPick }: { current: string; onPick: (id: string) => void }) {
   return (
     <>

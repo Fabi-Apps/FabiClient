@@ -508,42 +508,27 @@
   bottom: 0;
 }
 
-.srv-move {
+.srv-drag-grip {
   flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-left: -4px;
-}
-
-.srv-move-btn {
   display: grid;
-  place-items: center;
-  width: 24px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-  color: var(--m-fg-subtle);
-  background: transparent;
-  --px-n: 3px;
-  clip-path: var(--px-4);
-  transition: color var(--m-t-fast), background-color var(--m-t-fast);
+  grid-template-columns: repeat(2, 4px);
+  grid-auto-rows: 4px;
+  gap: 3px;
+  padding: 4px 2px;
+  opacity: 0.4;
+  transition: opacity var(--m-t-fast);
+  pointer-events: none;
 }
 
-.srv-move-btn:hover:not(:disabled) {
-  color: var(--m-fg);
-  background: var(--m-raised);
+.srv-drag-grip i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  background: var(--m-fg-subtle);
 }
 
-.srv-move-btn:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-
-.srv-move-btn .icon {
-  width: 12px;
-  height: 12px;
+.srv-card:hover .srv-drag-grip {
+  opacity: 0.85;
 }
 
 .srv-card[draggable='true'] {

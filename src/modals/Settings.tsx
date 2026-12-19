@@ -64,8 +64,6 @@ import { fetchSounds, playSound, setSoundMode, soundMode, soundVolume } from '..
 import type { SoundMode } from '../lib/sound'
 import { notifyLevel, setNotifyLevel } from '../state/notifyPrefs'
 import { setDesktopToasts } from '../lib/desktopToast'
-import { setStreakRemind, streakRemindOn } from '../lib/streakReminder'
-import { affordNoticeOn, setAffordNotice } from '../components/shop/packNeed'
 import { autostartOn, setAutostart } from '../lib/autostart'
 import type { NotifyKind, NotifyLevel } from '../state/notifyPrefs'
 import { Slider } from '../components/Slider'
@@ -274,8 +272,6 @@ export function Settings({ on }: { on: boolean }) {
   const [backAfterGame, setBackAfterGame] = useState(restoreOnGameExit)
   const [tray, setTray] = useState(hasTray)
   const [autostart, setAutostartOn] = useState(false)
-  const [streakRemind, setStreakRemindOn] = useState(streakRemindOn)
-  const [afford, setAfford] = useState(affordNoticeOn)
   const [discord, setDiscord] = useState(() => localStorage.getItem('m-discord') !== '0')
   const [musicAuto, setMusicAuto] = useState(musicAutostartOn)
   const [soundMd, setSoundMd] = useState<SoundMode>(soundMode)
@@ -659,28 +655,6 @@ export function Settings({ on }: { on: boolean }) {
                 setOverlay({ ...overlay, toasts: !next })
                 showToast(t('Не получилось — попробуй ещё раз'), 'error', false)
               })
-            }}
-          />
-        </Row>
-        <Row title={t('Подсказка «Теперь хватает»')} hint={t('В магазине, когда рубинов хватает на вещь из «Хочу»')} keys="уведомления магазин хочу хватает рубины">
-          <Toggle
-            label={t('Подсказка «Теперь хватает»')}
-            on={afford}
-            onChange={() => {
-              const next = !afford
-              setAfford(next)
-              setAffordNotice(next)
-            }}
-          />
-        </Row>
-        <Row title={t('Напоминать о серии')} hint={t('Вечером, если сундук не забран')} keys="серия сундук бонус напоминание уведомления">
-          <Toggle
-            label={t('Напоминать о серии')}
-            on={streakRemind}
-            onChange={() => {
-              const next = !streakRemind
-              setStreakRemindOn(next)
-              setStreakRemind(next)
             }}
           />
         </Row>

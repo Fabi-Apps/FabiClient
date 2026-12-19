@@ -1,10 +1,7 @@
 /* ============================================================
-   ТЕМА ЛАУНЧЕРА PLUS / DIAMOND (владелец 06.10.2026, lib/premiumTheme.ts)
-   ------------------------------------------------------------
-   Спокойно: стандартный лаунчер + золотой (синий) акцент, тонкие золотые
-   линии, знак PLUS у ника и очень мягкий неподвижный свет сверху.
-   Без частиц и анимации. Градиент здесь — только свет фона, не кнопки.
-   html[data-ptheme] — включена тема; html[data-sub] — есть подписка.
+   TEMAS DEL LAUNCHER (lib/premiumTheme.ts)
+   Estándar, PLUS, Diamond + The Eminence in Shadow (2),
+   Tensei Shitara Slime Datta Ken (2) y 4 temas adicionales.
    ============================================================ */
 
 html[data-sub='plus'], html[data-ptheme='plus'] {
@@ -14,23 +11,133 @@ html[data-sub='diamond'], html[data-ptheme='diamond'] {
   --m-prem: #4fb8ff; --m-prem-rgb: 79, 184, 255; --m-prem-hi: #d2f1ff; --m-prem-lo: #1d4f94;
 }
 
-/* Мягкий неподвижный свет от верхнего края — во всём окне при теме,
-   в магазине — у любого подписчика. */
+/* The Eminence in Shadow — Shadow Garden */
+html[data-ptheme='shadow-garden'] {
+  --m-bg: #090710;
+  --m-surface: #130e1f;
+  --m-surface-2: #1c152d;
+  --m-raised: #241b39;
+  --m-inset: #0d0917;
+  --m-border: rgba(155, 92, 255, 0.24);
+  --m-border-strong: rgba(183, 133, 255, 0.42);
+  --m-prem: #9b5cff; --m-prem-rgb: 155, 92, 255; --m-prem-hi: #e2ccff; --m-prem-lo: #3b1775;
+  --m-glow-2: 108, 43, 217;
+}
+
+/* The Eminence in Shadow — I Am Atomic */
+html[data-ptheme='atomic'] {
+  --m-bg: #070513;
+  --m-surface: #110b22;
+  --m-surface-2: #1a1132;
+  --m-raised: #241744;
+  --m-inset: #0a0619;
+  --m-border: rgba(224, 64, 251, 0.26);
+  --m-border-strong: rgba(132, 92, 255, 0.46);
+  --m-prem: #e040fb; --m-prem-rgb: 224, 64, 251; --m-prem-hi: #f8c8ff; --m-prem-lo: #5a1280;
+  --m-glow-2: 92, 59, 255;
+}
+
+/* Tensei Shitara Slime Datta Ken — Rimuru Tempest */
+html[data-ptheme='rimuru'] {
+  --m-bg: #07111a;
+  --m-surface: #0e1d2b;
+  --m-surface-2: #14283b;
+  --m-raised: #1a334b;
+  --m-inset: #091520;
+  --m-border: rgba(46, 211, 255, 0.24);
+  --m-border-strong: rgba(158, 234, 255, 0.42);
+  --m-prem: #2ed3ff; --m-prem-rgb: 46, 211, 255; --m-prem-hi: #d8f7ff; --m-prem-lo: #0d5d7a;
+  --m-glow-2: 158, 234, 255;
+}
+
+/* Tensei Shitara Slime Datta Ken — Demon Lord */
+html[data-ptheme='demon-lord'] {
+  --m-bg: #090e1c;
+  --m-surface: #101930;
+  --m-surface-2: #172342;
+  --m-raised: #1e2e54;
+  --m-inset: #0b1224;
+  --m-border: rgba(255, 200, 69, 0.24);
+  --m-border-strong: rgba(63, 169, 255, 0.42);
+  --m-prem: #ffc845; --m-prem-rgb: 255, 200, 69; --m-prem-hi: #fff0b8; --m-prem-lo: #7a4f0a;
+  --m-glow-2: 63, 169, 255;
+}
+
+/* Sakura Night */
+html[data-ptheme='sakura'] {
+  --m-bg: #130a13;
+  --m-surface: #1e101f;
+  --m-surface-2: #29162b;
+  --m-raised: #351d38;
+  --m-inset: #160c17;
+  --m-border: rgba(255, 126, 182, 0.24);
+  --m-border-strong: rgba(255, 161, 202, 0.4);
+  --m-prem: #ff7eb6; --m-prem-rgb: 255, 126, 182; --m-prem-hi: #ffd4e7; --m-prem-lo: #7a214b;
+  --m-glow-2: 255, 79, 147;
+}
+
+/* Cyberpunk */
+html[data-ptheme='cyber'] {
+  --m-bg: #081016;
+  --m-surface: #0f1c24;
+  --m-surface-2: #162833;
+  --m-raised: #1d3544;
+  --m-inset: #09131a;
+  --m-border: rgba(0, 240, 200, 0.22);
+  --m-border-strong: rgba(0, 168, 255, 0.4);
+  --m-prem: #00f0c8; --m-prem-rgb: 0, 240, 200; --m-prem-hi: #c8fff4; --m-prem-lo: #0a685b;
+  --m-glow-2: 0, 168, 255;
+}
+
+/* Carmesí */
+html[data-ptheme='crimson'] {
+  --m-bg: #14090b;
+  --m-surface: #201013;
+  --m-surface-2: #2c161a;
+  --m-raised: #381d22;
+  --m-inset: #170a0d;
+  --m-border: rgba(255, 74, 90, 0.24);
+  --m-border-strong: rgba(255, 117, 130, 0.4);
+  --m-prem: #ff4a5a; --m-prem-rgb: 255, 74, 90; --m-prem-hi: #ffd0d5; --m-prem-lo: #7a1420;
+  --m-glow-2: 184, 29, 58;
+}
+
+/* Esmeralda */
+html[data-ptheme='emerald'] {
+  --m-bg: #07130e;
+  --m-surface: #0d2018;
+  --m-surface-2: #132c21;
+  --m-raised: #1a3a2c;
+  --m-inset: #091711;
+  --m-border: rgba(46, 229, 139, 0.24);
+  --m-border-strong: rgba(101, 240, 171, 0.4);
+  --m-prem: #2ee58b; --m-prem-rgb: 46, 229, 139; --m-prem-hi: #ccfbe3; --m-prem-lo: #0e633c;
+  --m-glow-2: 20, 163, 100;
+}
+
+/* Luz ambiental estática del tema en el borde superior (y secundaria en esquina para temas duales). */
 html[data-ptheme] #win,
 html[data-sub] .content:has(> #s-rubies.on) {
-  background-image: radial-gradient(ellipse 75% 220px at 50% 0, rgba(var(--m-prem-rgb), .10), transparent 100%);
+  background-image:
+    radial-gradient(ellipse 75% 240px at 50% 0, rgba(var(--m-prem-rgb), 0.14), transparent 100%),
+    radial-gradient(ellipse 46% 220px at 90% 100%, rgba(var(--m-glow-2, var(--m-prem-rgb)), 0.08), transparent 100%);
   background-repeat: no-repeat;
 }
 html[data-ptheme] #win { background-color: var(--m-bg); }
 
-/* Тонкие золотые линии: шапка и рамки подложек. */
+/* Alto contraste siempre prioriza negro puro y máximo contraste sobre los temas. */
+html[data-contrast='high'][data-ptheme] #win {
+  background-color: #000000;
+  background-image: none;
+}
+
+/* Líneas sutiles del tema en barra superior y tarjetas. */
 html[data-ptheme] .topbar:not(.is-lobby) { box-shadow: inset 0 -1px 0 rgba(var(--m-prem-rgb), .35); }
-:root:root[data-ptheme] :is(.card, .modal) { --px-ol: rgba(var(--m-prem-rgb), .28); --px-ol-w: 1px; }
+:root:root[data-ptheme] :is(.card, .modal) { --px-ol: rgba(var(--m-prem-rgb), .30); --px-ol-w: 1px; }
 
 /* ---------- Магазин подписчика: акцент только на 3 местах ---------- */
 html[data-sub] #s-rubies .sh-head h2 { color: var(--m-prem-hi); text-shadow: 0 2px 0 var(--m-prem-lo); }
 
-/* Чип подписки в шапке: знак и срок. */
 :root:root .sh-crown.has-mark {
   width: auto; gap: 8px; padding: 0 12px; grid-auto-flow: column;
   background: color-mix(in srgb, var(--m-prem, #f5bd2c) 16%, var(--m-surface-2));
@@ -38,7 +145,6 @@ html[data-sub] #s-rubies .sh-head h2 { color: var(--m-prem-hi); text-shadow: 0 2
 }
 .sh-crown-until { font-size: 13px; font-weight: 800; color: var(--m-prem-hi, #ffe58a); white-space: nowrap; }
 
-/* Плитка подписки у Diamond — синяя (знак DIAMOND, −15 %, «сразу всё»). */
 .pb.is-diamond {
   background: color-mix(in srgb, var(--m-rarity-rare) 26%, #071226);
   --px-ol: var(--m-rarity-rare);
@@ -47,18 +153,145 @@ html[data-sub] #s-rubies .sh-head h2 { color: var(--m-prem-hi); text-shadow: 0 2
 .pb.is-diamond .pb-ribbon { background: var(--m-rarity-rare); color: #04122a; }
 .pb-now { display: inline-flex; align-items: flex-end; gap: 2px; }
 
-/* Знак у ника в шапке лобби. */
 .lb-acc-txt .lb-pmark-badge { margin-top: 3px; }
 
-/* ---------- Настройки → «Тема лаунчера» ---------- */
-.pt-row { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0; }
-.pt-opt {
-  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 0; cursor: pointer;
-  font: inherit; font-size: 14px; font-weight: 800; color: var(--m-fg-muted); background: var(--m-surface-2);
-  --px-n: 5px; clip-path: var(--px-5);
+/* ---------- Ajustes → «Tema del launcher» ---------- */
+.pt-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0 6px;
 }
-@media (hover: hover) and (pointer: fine) { .pt-opt:hover { background: var(--m-raised); color: var(--m-fg); } }
-.pt-opt:active { transform: scale(.97); }
-.pt-opt.on { color: var(--m-fg); box-shadow: inset 0 0 0 2px var(--m-accent); background: var(--m-accent-soft); }
+
+.pt-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pt-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--m-fg-muted);
+  background: var(--m-surface-2);
+  --px-n: 5px;
+  clip-path: var(--px-5);
+  transition: background-color var(--m-t-fast), color var(--m-t-fast), transform var(--m-t-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pt-opt:hover { background: var(--m-raised); color: var(--m-fg); }
+}
+.pt-opt:active { transform: scale(.98); }
+.pt-opt.on {
+  color: var(--m-fg);
+  background: var(--m-accent-soft);
+}
+.pt-opt.on::after,
+.pt-card.on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--m-accent);
+  clip-path: var(--px-ring-5);
+  pointer-events: none;
+}
 .pt-opt svg.icon { width: 14px; height: 14px; color: var(--m-fg-faint); }
-.pt-std { width: 14px; height: 14px; background: #5ec64d; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); }
+.pt-std {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: #5ec64d;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28), inset 0 2px 0 rgba(255, 255, 255, .24);
+}
+
+.pt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.pt-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 11px;
+  border: 0;
+  cursor: pointer;
+  text-align: start;
+  color: var(--m-fg);
+  background: var(--m-surface-2);
+  --px-n: 5px;
+  clip-path: var(--px-5);
+  transition: background-color var(--m-t-fast), transform var(--m-t-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pt-card:hover { background: var(--m-raised); }
+}
+.pt-card:active { transform: scale(.98); }
+.pt-card.on {
+  background: var(--m-accent-soft);
+}
+
+.pt-swatch {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: var(--pt-bg, #111);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.pt-swatch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 38%, var(--pt-glow, #fff) 100%);
+  opacity: 0.45;
+}
+.pt-swatch i {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  background: var(--pt-accent, #5ec64d);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+.pt-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pt-meta b {
+  font: 800 12.5px/1.1 var(--m-font);
+  color: var(--m-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pt-card.on .pt-meta b {
+  color: var(--m-accent);
+}
+.pt-meta small {
+  font: 600 10px/1.1 var(--m-font);
+  color: var(--m-fg-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

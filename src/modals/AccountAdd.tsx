@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { PxIcon } from '../components/PxIcon'
 import { closeModal, showToast, useUi } from '../state/ui'
 import { isOfflineNick, pinnedOfflineNick, useAccounts } from '../state/accounts'
+import { ensureOfflineLicensedSkin } from '../lib/gameProfile'
 import { useGameNick } from '../state/gameNick'
 import { hasMillidaAccount } from '../lib/api'
 import { useAccountAdd, type AccountAddKind } from '../state/accountAdd'
@@ -62,6 +63,7 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
       return
     }
     useAccounts.getState().add({ nick: v, kind: 'offline' })
+    void ensureOfflineLicensedSkin(v, undefined, true)
     if (!useUi.getState().logged) enterApp()
     onDone()
     showToast(t('Аккаунт создан: {nick}', { nick: v }))

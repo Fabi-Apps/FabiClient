@@ -8,6 +8,7 @@ import { LangPicker } from '../components/LangPicker'
 import { tx, useT } from '../i18n'
 import { finishFirstRun, useFirstRun } from '../state/firstRun'
 import { isGameAccountKind, isOfflineNick, useAccounts } from '../state/accounts'
+import { ensureOfflineLicensedSkin } from '../lib/gameProfile'
 import { refreshGameNick } from '../state/gameNick'
 import { openExt } from '../lib/api'
 import { PixelField } from '../components/lobby/PixelField'
@@ -87,6 +88,7 @@ export function Login({ on }: { on: boolean }) {
       return
     }
     useAccounts.getState().add({ nick: v, kind: 'offline' })
+    void ensureOfflineLicensedSkin(v, undefined, true)
     finishFirstRun()
     enterApp()
     showToast(t('Аккаунт создан: {nick}', { nick: v }))

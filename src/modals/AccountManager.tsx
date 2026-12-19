@@ -1,7 +1,7 @@
 import { ModalX } from '../components/ModalX'
 import { useEffect } from 'react'
 import { Icon } from '../components/Icon'
-import { Head } from '../components/Head'
+import { AccountHead } from '../components/AccountHead'
 import { accKindLabel } from '../lib/format'
 import { getMillidaAccount, hasLicenseSession, isMillidaKind, msTokenExpired, useAccounts } from '../state/accounts'
 import type { Account } from '../state/accounts'
@@ -73,7 +73,7 @@ export function AccountManagerModal() {
             list.map((a) => (
               <div key={a.id} className={'vz-am-row' + (a.id === active ? ' on' : '')}>
                 <button type="button" className="vz-am-pick" onClick={() => choose(a)} aria-pressed={a.id === active}>
-                  <Head nick={a.nick} kind={a.kind} src={a.avatar} size={40} style={{ flex: 'none', objectFit: 'cover' }} />
+                  <AccountHead account={a} nick={a.nick} kind={a.kind} src={a.avatar} size={40} style={{ flex: 'none', objectFit: 'cover' }} />
                   <span className="vz-am-name">
                     <b>{a.nick}</b>
                     <span>{lost(a) ? t('Войти заново') : accKindLabel(a.kind)}</span>

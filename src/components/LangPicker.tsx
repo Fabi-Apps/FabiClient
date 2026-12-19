@@ -164,7 +164,7 @@ export function LangPicker({ className = '', variant = 'corner' }: { className?:
         onClick={() => (open ? close(false) : setOpen(true))}
         onKeyDown={onTriggerKey}
       >
-        <Icon id="i-globe" />
+        <PxFlag country={current.flag} className="lang-pick-flag" />
         <span className="lang-pick-name" lang={current.code} dir={current.rtl ? 'rtl' : 'ltr'}>
           {current.native}
         </span>

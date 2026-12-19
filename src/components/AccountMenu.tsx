@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { RefObject } from 'react'
 import { Icon } from './Icon'
-import { Head } from './Head'
+import { AccountHead } from './AccountHead'
 import { accKindLabel } from '../lib/format'
 import { getMillidaAccount, hasLicenseSession, msTokenExpired, useAccounts, type Account } from '../state/accounts'
 import { SECRETS_CHANGED_EVENT } from '../lib/secure'
@@ -111,7 +111,8 @@ export function AccountMenu({
                 onClick={select}
                 onKeyDown={activateOnKey(select)}
               >
-                <Head
+                <AccountHead
+                  account={a}
                   nick={a.nick}
                   kind={a.kind}
                   src={a.avatar}

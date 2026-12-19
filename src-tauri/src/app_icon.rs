@@ -75,6 +75,9 @@ fn apply(app: &AppHandle, id: &str, png: Option<&'static [u8]>) -> Result<(), St
     for (_, window) in app.webview_windows() {
         window.set_icon(icon.clone().ok_or("no default icon")?).map_err(|e| e.to_string())?;
     }
+    if let Some(tray_icon) = icon.clone() {
+        let _ = crate::tray::set_icon(tray_icon);
+    }
     // Ярлыки — в фоне: COM и диск не держат окно, ошибка ярлыка не ломает окно.
     let dir = icon_dir(app);
     let id = id.to_string();
@@ -90,6 +93,13 @@ fn apply(app: &AppHandle, id: &str, png: Option<&'static [u8]>) -> Result<(), St
 /// `set_icon` не меняет Dock на macOS (tauri#2985), поэтому зовём AppKit сами.
 #[cfg(target_os = "macos")]
 fn apply(app: &AppHandle, _id: &str, png: Option<&'static [u8]>) -> Result<(), String> {
+    let tray_icon = match png {
+        Some(bytes) => decode(bytes).ok(),
+        None => app.default_window_icon().cloned(),
+    };
+    if let Some(ti) = tray_icon {
+        let _ = crate::tray::set_icon(ti);
+    }
     app.run_on_main_thread(move || {
         use objc2::{AllocAnyThread, MainThreadMarker};
         use objc2_app_kit::{NSApplication, NSImage, NSWorkspace, NSWorkspaceIconCreationOptions};

@@ -7,6 +7,8 @@ import { getAccount, lookOwner, useAccounts } from '../state/accounts'
 import { wornPlayerKey } from './wornKey'
 import { forgetWorn, noteTexture, noteWorn } from './lookHint'
 import { getLocale } from '../i18n'
+import { mcTextures } from '../ipc/commands'
+import { hasTauri } from '../ipc/tauri'
 
 export type SkinSource = 'millida' | 'mojang'
 
@@ -806,6 +808,104 @@ export async function pullOutfitsFromStore(accountId: string): Promise<{ found: 
   return { found, outfits }
 }
 
+/// Recupera la skin guardada en Supabase (/cosmetics/worn) para cualquier cuenta de la lista.
+export async function pullAccountSkinFromStore(account: {
+  kind?: string | null
+  nick?: string | null
+  uuid?: string | null
+  id?: string | null
+}): Promise<LocalLookPatch | null> {
+  const key = wornPlayerKey(account)
+  if (!key) return null
+  const { found, skin } = await pullWornFromStore(key)
+  if (!found || !skin?.skinUrl) return null
+  return {
+    skinUrl: skin.skinUrl,
+    capeUrl: skin.capeUrl ?? null,
+    model: skin.model || 'classic',
+  }
+}
+
+const offlineLicenseChecked = new Set<string>()
+const offlineLicenseInFlight = new Map<string, Promise<boolean>>()
+
+/**
+ * Cuando se inicia sesión con una cuenta offline sin skin registrada en Supabase:
+ * 1) Primero consulta Supabase (/cosmetics/worn). Si ya tiene skin guardada, la aplica y respeta.
+ * 2) Si NO tiene skin en Supabase, consulta Mojang/Microsoft (licencia) para ese nick.
+ * 3) Si existe skin con licencia, la guarda en Supabase (y localmente para el launcher/juego)
+ *    en lugar de usar Steve o la copia local previa.
+ */
+export function ensureOfflineLicensedSkin(
+  nick?: string,
+  accountId?: string,
+  force = false,
+): Promise<boolean> {
+  const acc = resolveAccountById(accountId)
+  if (!acc || acc.kind !== 'offline') return Promise.resolve(false)
+  const targetNick = (nick || acc.nick || '').trim()
+  if (!targetNick) return Promise.resolve(false)
+  const key = wornKey(acc)
+  if (!key) return Promise.resolve(false)
+  const dedupeKey = `${key}|${targetNick.toLowerCase()}`
+  if (!force && offlineLicenseChecked.has(dedupeKey)) return Promise.resolve(false)
+  const existing = offlineLicenseInFlight.get(dedupeKey)
+  if (existing) return existing
+
+  const job = (async (): Promise<boolean> => {
+    const owner = acc.id === getAccount()?.id ? who() : ''
+    let existingItems: WornCosmetic[] = owner ? loadLocalWorn(owner) : []
+    try {
+      const pulled = await pullWornFromStore(key)
+      if (pulled.found) {
+        if (pulled.items.length) existingItems = pulled.items
+        if (pulled.skin?.skinUrl) {
+          if (owner) {
+            const beforeLook = JSON.stringify(loadLocalLook(owner))
+            applyPulledSkin(owner, pulled.skin, beforeLook)
+          }
+          offlineLicenseChecked.add(dedupeKey)
+          return false
+        }
+      }
+    } catch {
+      // Si no se puede consultar Supabase, no sobreescribir a ciegas.
+      return false
+    }
+
+    if (!hasTauri()) return false
+    offlineLicenseChecked.add(dedupeKey)
+
+    try {
+      const tex = await mcTextures(targetNick)
+      const skinUrl = cleanSkinUrl(tex?.skin)
+      if (!skinUrl) return false
+      const capeUrl = cleanSkinUrl(tex?.cape) ?? null
+      const model = tex?.slim ? 'slim' : 'classic'
+      const lookPatch: LocalLookPatch = { skinUrl, capeUrl, model }
+
+      if (owner) {
+        saveLocalLook(owner, lookPatch)
+        noteTexture({ skinUrl, capeUrl, model }, owner)
+        bumpLook(true)
+      }
+      await pushWornToStore(key, targetNick, existingItems, lookPatch).catch(() => {})
+      void import('./localLook')
+        .then((m) => m.syncLocalLook(skinUrl, capeUrl, !!tex?.slim))
+        .catch(() => {})
+      return true
+    } catch {
+      return false
+    }
+  })()
+
+  offlineLicenseInFlight.set(dedupeKey, job)
+  job.finally(() => {
+    if (offlineLicenseInFlight.get(dedupeKey) === job) offlineLicenseInFlight.delete(dedupeKey)
+  })
+  return job
+}
+
 export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
   const owner = who()
   if (hasLocalWorn(owner)) {
@@ -828,7 +928,12 @@ export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
           applyPulledOutfits(activeId, pulled.outfits)
         }
         bumpLook()
+        if (!pulled.skin?.skinUrl && getAccount()?.kind === 'offline') {
+          void ensureOfflineLicensedSkin(getAccount()?.nick, activeId)
+        }
         return pulled.items
+      } else if (getAccount()?.kind === 'offline') {
+        void ensureOfflineLicensedSkin(getAccount()?.nick, getAccount()?.id)
       }
     } catch {}
   }

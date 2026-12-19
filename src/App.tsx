@@ -68,6 +68,7 @@ import { markMillidaEver, millidaEver, useOnboarding } from './state/onboarding'
 import { useEverTrue } from './lib/everTrue'
 import { initAccent } from './lib/accent'
 import { initDensity } from './lib/density'
+import { syncAppIcon } from './lib/appIcon'
 import { refreshGameNick } from './state/gameNick'
 import { warmHeads } from './lib/heads'
 import { Guard } from './components/Guard'
@@ -189,6 +190,7 @@ export function App() {
     void initAccent()
     void initDensity()
     initTray()
+    void syncAppIcon()
     initMusic()
     initSounds()
     initUiTracking(

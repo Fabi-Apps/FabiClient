@@ -1,44 +1,128 @@
-/* High contrast: text at full white on black surfaces, a solid white edge on everything that can be
-   pressed and a yellow ring on the keyboard focus. Pixel buttons are cut with clip-path, which also
-   cuts an outside outline, so every edge here is drawn inside the shape: the stepped frame through
-   --px-ol and a plain outline with a negative offset for elements without the frame. */
+/* High contrast: pure black surfaces, crisp white text, clean stepped white edges on pixel
+   controls (without fighting clip-path corners with rectangular outlines), and a bold yellow
+   accent for active/selected states and keyboard focus. */
 :root[data-contrast="high"] {
   --m-bg: #000000;
   --m-surface: #000000;
-  --m-surface-2: #161616;
-  --m-raised: #1c1c1c;
+  --m-surface-2: #121212;
+  --m-raised: #1a1a1a;
   --m-inset: #000000;
-  --m-border: rgba(255, 255, 255, .45);
-  --m-border-strong: rgba(255, 255, 255, .75);
+  --m-border: rgba(255, 255, 255, 0.55);
+  --m-border-strong: #ffffff;
   --m-fg: #ffffff;
-  --m-fg-muted: #ffffff;
-  --m-fg-subtle: rgba(255, 255, 255, .9);
-  --m-fg-faint: rgba(255, 255, 255, .78);
-  --m-accent-soft: rgba(var(--m-accent-rgb), .32);
+  --m-fg-muted: #f4f4f4;
+  --m-fg-subtle: #e4e4e4;
+  --m-fg-faint: #d0d0d0;
+  --m-accent-soft: rgba(var(--m-accent-rgb), 0.34);
   --px-on-accent: #000000;
   --px-btn-ol: #ffffff;
   --px-well-ol: #ffffff;
-  --px-plate-t: rgba(255, 255, 255, .5);
+  --px-plate-t: rgba(255, 255, 255, 0.55);
 }
-:root[data-contrast="high"] :is(button, a[href], [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], select):not(:disabled) {
+
+/* Pixel-clipped controls use --px-ol instead of a square CSS outline so corners stay clean. */
+:root[data-contrast="high"] :is(
+  .btn,
+  .icon-btn,
+  .nav-item,
+  .set-tab,
+  .srv-chip,
+  .srv-pick-btn,
+  .srv-pick-tile,
+  .srv-card,
+  .cl-tab,
+  .pt-opt,
+  .pt-card,
+  .ico-tile,
+  .s2-sw,
+  .s2-dot,
+  .lb-quick-tg,
+  .m-slider-thumb,
+  [role="switch"],
+  [role="tab"],
+  [role="radio"]
+):not(:disabled) {
   --px-ol: #ffffff !important;
   --px-ol-w: 2px !important;
-  outline: 2px solid #ffffff;
-  outline-offset: -2px;
+  outline: none;
 }
-:root:root[data-contrast="high"] :is(.btn.primary, .nav-item.active, .set-tab.on, [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):not(:disabled) {
-  --px-ol: var(--m-warning) !important;
-  outline-color: var(--m-warning);
+
+/* Non-clipped form fields and links get a crisp white border/underline. */
+:root[data-contrast="high"] :is(input, select, textarea) {
+  color: #ffffff;
+  border-color: #ffffff;
 }
-:root[data-contrast="high"] :is(button, a[href], [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], input, select, textarea):focus-visible {
-  --px-ol: var(--m-warning) !important;
+
+:root[data-contrast="high"] .m-slider-track {
+  background: rgba(255, 255, 255, 0.38);
+}
+
+:root[data-contrast="high"] .m-slider-thumb {
+  background: #ffffff;
+  --px-ol: var(--m-warning, #ffd040) !important;
+  --px-ol-w: 2px !important;
+}
+
+/* Active / selected / primary states stand out in bold yellow. */
+:root:root[data-contrast="high"] :is(
+  .btn.primary,
+  .nav-item.active,
+  .set-tab.on,
+  .srv-chip.on,
+  .cl-tab.on,
+  .pt-opt.on,
+  .pt-card.on,
+  .ico-tile.on,
+  [aria-checked="true"],
+  [aria-selected="true"],
+  [aria-pressed="true"]
+):not(:disabled) {
+  --px-ol: var(--m-warning, #ffd040) !important;
+  --px-ol-w: 2px !important;
+  box-shadow: inset 0 0 0 2px var(--m-warning, #ffd040);
+}
+:root:root[data-contrast="high"] :is(.pt-opt.on, .pt-card.on) {
+  box-shadow: none;
+}
+:root:root[data-contrast="high"] :is(.pt-opt.on, .pt-card.on)::after {
+  background: var(--m-warning, #ffd040);
+}
+
+/* Active toggle switches stay unmistakably bright and legible. */
+:root:root[data-contrast="high"] [role="switch"][aria-checked="true"] {
+  background: var(--m-accent);
+}
+
+/* Clear yellow keyboard focus ring on every interactive control. */
+:root[data-contrast="high"] :is(
+  button,
+  a[href],
+  [role="button"],
+  [role="tab"],
+  [role="radio"],
+  [role="switch"],
+  [role="checkbox"],
+  input,
+  select,
+  textarea,
+  .m-slider
+):focus-visible {
+  --px-ol: var(--m-warning, #ffd040) !important;
   --px-ol-w: 3px !important;
-  outline: 3px solid var(--m-warning);
+  outline: 3px solid var(--m-warning, #ffd040);
   outline-offset: -3px;
 }
-:root[data-contrast="high"] :is(button, [role="button"]):disabled {
-  opacity: .6;
+
+:root[data-contrast="high"] :is(.card, .modal, .s2-plate, .srv-create-card, .cl-card, .mk-menu) {
+  border-color: rgba(255, 255, 255, 0.72);
+  --px-ol: rgba(255, 255, 255, 0.72);
 }
+
+:root[data-contrast="high"] :is(button, [role="button"]):disabled {
+  opacity: 0.6;
+}
+
 :root[data-contrast="high"] a[href] {
   text-decoration: underline;
+  color: var(--m-warning, #ffd040);
 }

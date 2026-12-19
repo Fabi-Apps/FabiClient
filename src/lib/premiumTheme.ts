@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { usePlus } from '../state/plus'
-import { useUi } from '../state/ui'
 import { computeAccent, paintAccent, saveAccent, withColorFade, type AccentVars } from './accent'
 import { hydratePrefs, readPref, writePref, type PrefKey } from './prefs'
 import type { ShopTier } from './rubies'
@@ -8,22 +7,132 @@ import { loadPlus, type PlusTier } from './gameProfile'
 import { hasMillidaAccount } from './api'
 import { t } from '../i18n'
 
-/**
- * Тема лаунчера (владелец 06.10.2026): «Стандартная» · «PLUS» · «Diamond».
- * Премиум-тема — тот же лаунчер, спокойно: золотой (или синий) акцент, тонкие
- * золотые линии, знак PLUS у ника и очень мягкий неподвижный свет сверху. Без
- * частиц и анимированных сцен. Доступна, пока идёт подписка; Diamond — только
- * у Diamond.
- *
- * Тема = акцент (`--m-accent*`, lib/accent) + `data-ptheme` на <html>
- * (styles/pixel/premium-theme.css). `data-sub` — сама подписка: магазин
- * подписчика с тем же мягким светом даже в стандартной теме.
- *
- * После оплаты тема включается сама один раз (прежний акцент запоминается;
- * «Стандартная» его возвращает). Подписка кончилась — возврат к прежнему.
- */
+export type PremiumTheme =
+  | 'off'
+  | 'plus'
+  | 'diamond'
+  | 'shadow-garden'
+  | 'atomic'
+  | 'rimuru'
+  | 'demon-lord'
+  | 'sakura'
+  | 'cyber'
+  | 'crimson'
+  | 'emerald'
 
-export type PremiumTheme = 'off' | 'plus' | 'diamond'
+export interface LauncherThemeDef {
+  id: Exclude<PremiumTheme, 'off'>
+  name: string
+  series?: string
+  accent: string
+  hover: string
+  soft: string
+  bg: string
+  glow: string
+}
+
+export const LAUNCHER_THEMES: readonly LauncherThemeDef[] = [
+  {
+    id: 'plus',
+    name: 'PLUS',
+    accent: '#F5BD2C',
+    hover: '#FFD45C',
+    soft: 'rgba(245,189,44,.15)',
+    bg: '#161718',
+    glow: '#F5BD2C',
+  },
+  {
+    id: 'diamond',
+    name: 'Diamond',
+    accent: '#4FB8FF',
+    hover: '#7CCBFF',
+    soft: 'rgba(79,184,255,.15)',
+    bg: '#10161e',
+    glow: '#4FB8FF',
+  },
+  {
+    id: 'shadow-garden',
+    name: 'Shadow Garden',
+    series: 'Eminence in Shadow',
+    accent: '#9B5CFF',
+    hover: '#B785FF',
+    soft: 'rgba(155,92,255,.18)',
+    bg: '#090710',
+    glow: '#6C2BD9',
+  },
+  {
+    id: 'atomic',
+    name: 'I Am Atomic',
+    series: 'Eminence in Shadow',
+    accent: '#E040FB',
+    hover: '#EC78FF',
+    soft: 'rgba(224,64,251,.18)',
+    bg: '#070513',
+    glow: '#5C3BFF',
+  },
+  {
+    id: 'rimuru',
+    name: 'Rimuru Tempest',
+    series: 'Tensei Shitara Slime',
+    accent: '#2ED3FF',
+    hover: '#6CE2FF',
+    soft: 'rgba(46,211,255,.17)',
+    bg: '#07111A',
+    glow: '#9EEAFF',
+  },
+  {
+    id: 'demon-lord',
+    name: 'Demon Lord',
+    series: 'Tensei Shitara Slime',
+    accent: '#FFC845',
+    hover: '#FFD875',
+    soft: 'rgba(255,200,69,.16)',
+    bg: '#090E1C',
+    glow: '#3FA9FF',
+  },
+  {
+    id: 'sakura',
+    name: 'Sakura Night',
+    series: 'Especial',
+    accent: '#FF7EB6',
+    hover: '#FFA1CA',
+    soft: 'rgba(255,126,182,.17)',
+    bg: '#130A13',
+    glow: '#FF4F93',
+  },
+  {
+    id: 'cyber',
+    name: 'Cyberpunk',
+    series: 'Especial',
+    accent: '#00F0C8',
+    hover: '#4DFFE0',
+    soft: 'rgba(0,240,200,.15)',
+    bg: '#081016',
+    glow: '#00A8FF',
+  },
+  {
+    id: 'crimson',
+    name: 'Carmesí',
+    series: 'Especial',
+    accent: '#FF4A5A',
+    hover: '#FF7582',
+    soft: 'rgba(255,74,90,.16)',
+    bg: '#14090B',
+    glow: '#B81D3A',
+  },
+  {
+    id: 'emerald',
+    name: 'Esmeralda',
+    series: 'Especial',
+    accent: '#2EE58B',
+    hover: '#65F0AB',
+    soft: 'rgba(46,229,139,.15)',
+    bg: '#07130E',
+    glow: '#14A364',
+  },
+]
+
+const THEME_IDS = new Set<string>(['off', ...LAUNCHER_THEMES.map((x) => x.id)])
 
 /** Лишний цвет в палитре «Цвет кнопок» — только у подписчика. */
 export const PREMIUM_ACCENTS: { id: string; name: string; c: string; h: string; s: string; tier: PlusTier }[] = [
@@ -33,18 +142,11 @@ export const PREMIUM_ACCENTS: { id: string; name: string; c: string; h: string; 
 
 const KEY: PrefKey = 'm-ptheme'
 const PREV_KEY: PrefKey = 'm-ptheme-prev'
-/** Тариф, для которого тема уже включалась сама: второй раз не навязываем. */
 const AUTO_KEY: PrefKey = 'm-ptheme-auto'
-/**
- * Игрок сам выбрал тему или цвет кнопок: дальше лаунчер их не трогает, пока не
- * случится новая оплата. Без этой отметки ложное «подписка кончилась» на старте
- * снимало «уже включали», и следом «есть PLUS» снова красило лаунчер в золото
- * поверх выбранного зелёного — при каждом запуске (владелец 12.10.2026).
- */
 const CHOICE_KEY: PrefKey = 'm-ptheme-user'
 export const PLUS_BOUGHT_EVENT = 'm-plus-bought'
 
-/** Можно ли включить тему при этом тарифе (в FabiClient все темы открыты). */
+/** En FabiClient todos los temas están abiertos. */
 export const allowed = (_t: PremiumTheme, _tier: ShopTier): boolean => true
 
 const read = (k: PrefKey, d = ''): string => {
@@ -55,8 +157,8 @@ const read = (k: PrefKey, d = ''): string => {
   }
 }
 
-const isTheme = (v: string | null): v is PremiumTheme => v === 'off' || v === 'plus' || v === 'diamond'
-const isPremiumAccent = (json: string) => /"id":"premium-/.test(json)
+const isTheme = (v: string | null): v is PremiumTheme => !!v && THEME_IDS.has(v)
+const isThemeAccent = (json: string) => /"id":"(?:premium|theme)-/.test(json)
 
 function demoParam(name: string): string | null {
   if (!import.meta.env.DEV) return null
@@ -79,17 +181,16 @@ function paintSub(tier: ShopTier) {
   else delete root.dataset.sub
 }
 
-/** Запомнить обычный акцент — только если сейчас стоит не премиум-цвет. */
 function rememberAccent() {
   const cur = read('m-accent')
-  if (!isPremiumAccent(cur)) writePref(PREV_KEY, cur)
+  if (!isThemeAccent(cur)) writePref(PREV_KEY, cur)
 }
 
 function restoreAccent() {
   let a: AccentVars | null = null
   try {
     const p = JSON.parse(read(PREV_KEY) || 'null')
-    if (p && typeof p.c === 'string' && !isPremiumAccent(JSON.stringify(p))) a = p
+    if (p && typeof p.c === 'string' && !isThemeAccent(JSON.stringify(p))) a = p
   } catch {}
   const back = a || computeAccent({ id: 'green', c: '#5EC64D', h: '#70D55F', s: 'rgba(94,198,77,.13)' })
   paintAccent(back, true)
@@ -97,17 +198,10 @@ function restoreAccent() {
   writePref(PREV_KEY, '')
 }
 
-/** Выбор игрока руками (тема или цвет кнопок) — лаунчер его больше не перекрашивает. */
 export function markThemeChoice() {
   writePref(CHOICE_KEY, '1')
 }
 
-/**
- * Тема PLUS/Diamond — это золотой (синий) цвет кнопок вместе с золотыми линиями рамок и
- * светом сверху. Выбрал обычный цвет кнопок — значит, хочешь обычный лаунчер: тема
- * выключается, а выбранный цвет остаётся (владелец 12.10.2026: зелёные кнопки, а рамки
- * и фон всё равно золотые — «везде золотоватое»). Прежний цвет не возвращаем: его только что выбрали.
- */
 export function leavePremiumLook() {
   if (usePremiumTheme.getState().theme === 'off') return
   writePref(KEY, 'off')
@@ -115,12 +209,10 @@ export function leavePremiumLook() {
   paintAttrs('off')
 }
 
-/** Тема премиума при обычном цвете кнопок — остаток выбора до этого правила. */
 function settleLook() {
-  if (usePremiumTheme.getState().theme !== 'off' && !isPremiumAccent(read('m-accent'))) leavePremiumLook()
+  if (usePremiumTheme.getState().theme !== 'off' && !isThemeAccent(read('m-accent'))) leavePremiumLook()
 }
 
-/** Премиум-цвет акцента без смены темы (палитра «Цвет кнопок»). */
 export function applyPremiumAccent(id: string) {
   const p = PREMIUM_ACCENTS.find((a) => a.id === id)
   if (!p) return
@@ -133,13 +225,24 @@ export function applyPremiumAccent(id: string) {
   })
 }
 
+function accentForTheme(tId: Exclude<PremiumTheme, 'off'>): AccentVars | null {
+  if (tId === 'plus') {
+    const p = PREMIUM_ACCENTS[0]
+    return computeAccent({ id: p.id, c: p.c, h: p.h, s: p.s })
+  }
+  if (tId === 'diamond') {
+    const p = PREMIUM_ACCENTS[1]
+    return computeAccent({ id: p.id, c: p.c, h: p.h, s: p.s })
+  }
+  const def = LAUNCHER_THEMES.find((x) => x.id === tId)
+  if (!def) return null
+  return computeAccent({ id: 'theme-' + def.id, c: def.accent, h: def.hover, s: def.soft })
+}
+
 interface PremiumState {
   theme: PremiumTheme
-  /** Тариф по последнему ответу сервера (null — нет подписки). */
   tier: ShopTier
-  /** Ответ о подписке уже был: до него «нет подписки» не значит «кончилась». */
   known: boolean
-  /** Закрытый вариант в настройках: открыть окно покупки в магазине. */
   wantPlus: PlusTier | null
   setTheme: (t: PremiumTheme) => void
   requestPlus: (t: PlusTier) => void
@@ -153,40 +256,36 @@ export const usePremiumTheme = create<PremiumState>((set, get) => ({
   tier: null,
   known: false,
   wantPlus: null,
-  setTheme: (t) => {
+  setTheme: (tId) => {
     const s = get()
-    if (!allowed(t, s.tier) || t === s.theme) return
+    if (!allowed(tId, s.tier) || tId === s.theme) return
     withColorFade(() => {
-      if (t === 'off') restoreAccent()
+      if (tId === 'off') restoreAccent()
       else {
         rememberAccent()
-        const p = PREMIUM_ACCENTS[t === 'diamond' ? 1 : 0]
-        const a = computeAccent({ id: p.id, c: p.c, h: p.h, s: p.s })
-        paintAccent(a, true)
-        saveAccent(a)
+        const a = accentForTheme(tId)
+        if (a) {
+          paintAccent(a, true)
+          saveAccent(a)
+        }
       }
-      paintAttrs(t)
+      paintAttrs(tId)
     })
-    writePref(KEY, t)
-    set({ theme: t })
+    writePref(KEY, tId)
+    set({ theme: tId })
   },
-  requestPlus: (t) => {
-    set({ wantPlus: t })
+  requestPlus: (tId) => {
+    set({ wantPlus: tId })
   },
 }))
 
-/** Тема из настроек Стандартная · PLUS · Diamond — выбор игрока. */
-export function chooseTheme(t: PremiumTheme) {
+export function chooseTheme(tId: PremiumTheme) {
   markThemeChoice()
-  usePremiumTheme.getState().setTheme(t)
+  usePremiumTheme.getState().setTheme(tId)
 }
 
 const themeFor = (tier: ShopTier): PremiumTheme => (tier === 'DIAMOND' ? 'diamond' : tier === 'PLUS' ? 'plus' : 'off')
 
-/**
- * Сама включает тему тарифа. `paid` — настоящая оплата только что: тогда тема
- * включается всегда, даже поверх прежнего выбора. Без оплаты выбор игрока важнее.
- */
 function autoApply(tier: ShopTier, paid = false) {
   if (!tier) return
   if (!paid && (read(AUTO_KEY) === tier || read(CHOICE_KEY) === '1')) return
@@ -195,27 +294,20 @@ function autoApply(tier: ShopTier, paid = false) {
   usePremiumTheme.getState().setTheme(themeFor(tier))
 }
 
-/**
- * Выбор, сделанный до отметки CHOICE_KEY: тема подписки включена, а цвет кнопок
- * обычный, или тему уже включали и игрок её выключил. Оба значат «я выбрал сам».
- */
 function inferChoice() {
   if (read(CHOICE_KEY)) return
   const theme = usePremiumTheme.getState().theme
-  const manualAccent = theme !== 'off' && !isPremiumAccent(read('m-accent'))
+  const manualAccent = theme !== 'off' && !isThemeAccent(read('m-accent'))
   const turnedOff = theme === 'off' && !!read(AUTO_KEY)
   if (manualAccent || turnedOff) markThemeChoice()
 }
 
 let started = false
 
-/** Подключается один раз из main.tsx: сразу рисует сохранённую тему, дальше следит за подпиской. */
 export function initPremiumTheme() {
   if (started || typeof document === 'undefined') return
   started = true
   paintAttrs(usePremiumTheme.getState().theme)
-  // Тема прочитана до копии с диска: после выхода через трей localStorage мог
-  // откатиться на прежнюю. Копия с диска главнее.
   void hydratePrefs().then(() => {
     const v = read(KEY, 'off')
     if (isTheme(v) && v !== usePremiumTheme.getState().theme) {
@@ -225,11 +317,8 @@ export function initPremiumTheme() {
     settleLook()
   })
 
-  // Демо: ?plus=plus|diamond включает тему тарифа; &ptheme=off|plus|diamond — любую.
   const demoTheme = demoParam('ptheme')
   const demoPlus = demoParam('plus')
-  // Демо включает тему тарифа один раз за вкладку: иначе каждая перезагрузка
-  // возвращала бы PLUS поверх «Стандартной», выбранной руками.
   let demoFirst = false
   if (demoPlus !== null) {
     try {
@@ -245,13 +334,7 @@ export function initPremiumTheme() {
   }
 
   let bought = false
-  /** Подписка точно кончилась (проверено запросом) — следующая покупка снова включит тему. */
   let ended = false
-  /**
-   * Что было до «подписка кончилась» в этой сессии, если тогда что-то перекрасили.
-   * Подписка вернулась без оплаты — значит, ответы просто разошлись: возвращаем
-   * ровно как было, а не включаем тему заново.
-   */
   let undo: { theme: PremiumTheme; accent: string; auto: string } | null = null
   let checking = false
   const restore = (u: NonNullable<typeof undo>, tier: ShopTier) => {
@@ -273,15 +356,11 @@ export function initPremiumTheme() {
     writePref(AUTO_KEY, u.auto)
   }
   const confirmEnded = async () => {
-    // Гость без входа: подписки нет и спрашивать некого, а 401 от /launcher/plus
-    // ядро читает как конец сессии и выкидывало гостя на экран входа.
     if (checking || !hasMillidaAccount()) return
     checking = true
     const st = await loadPlus().catch(() => null)
     checking = false
     if (!st || st.active) return
-    // Пока ждали ответ, другой источник (магазин, опрос оплаты) сказал «подписка есть»:
-    // это не конец подписки, а разнобой ответов.
     if (usePlus.getState().tier) return
     const s = usePremiumTheme.getState()
     const was = { theme: s.theme, accent: read('m-accent'), auto: read(AUTO_KEY) }
@@ -290,7 +369,7 @@ export function initPremiumTheme() {
     usePremiumTheme.setState({ tier: null, known: true })
     let changed = true
     if (s.theme !== 'off') s.setTheme('off')
-    else if (isPremiumAccent(was.accent)) restoreAccent()
+    else if (isThemeAccent(was.accent)) restoreAccent()
     else changed = false
     undo = changed ? was : null
     writePref(AUTO_KEY, '')
@@ -304,9 +383,6 @@ export function initPremiumTheme() {
     const s = usePremiumTheme.getState()
     const before = s.known ? s.tier : undefined
     if (!tier) {
-      // «Нет подписки» приходит и мельком (магазин отдал пустой тариф, ответ ещё не пришёл):
-      // раньше это сбрасывало «уже включали», и следующий же «есть PLUS» снова красил лаунчер
-      // в золото поверх выбранной зелёной темы (владелец 10.10.2026). Верим только проверке.
       void confirmEnded()
       return
     }
@@ -320,7 +396,6 @@ export function initPremiumTheme() {
       else autoApply(tier)
       return
     }
-    // Покупка: событие из опроса оплаты или переход «нет подписки → есть» за сессию.
     const upgraded = before === 'PLUS' && tier === 'DIAMOND'
     if (bought || upgraded || (before === null && ended)) {
       const paid = bought || upgraded

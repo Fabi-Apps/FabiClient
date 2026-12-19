@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { openCatalogHome, useHubTab } from './playhub/hubTab'
 import { AccountMenu } from './AccountMenu'
-import { Head } from './Head'
+import { AccountHead } from './AccountHead'
 import { accKindLabel } from '../lib/format'
 import { getAccount, isMillidaKind, useAccounts } from '../state/accounts'
 import { useGameNick } from '../state/gameNick'
@@ -165,7 +165,8 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
         onKeyDown={activateOnKey(() => setMenuOpen((v) => !v))}
       >
         <span className="ava">
-          <Head
+          <AccountHead
+            account={acc}
             nick={inGameNick || 'MHF_Steve'}
             kind={acc ? acc.kind : undefined}
             src={acc && acc.avatar}

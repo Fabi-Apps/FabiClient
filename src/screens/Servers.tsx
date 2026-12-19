@@ -40,6 +40,14 @@ function pingOnline(pg: PingResult | null | undefined): boolean {
   return !!(pg && pg.online >= 0 && (pg.max > 0 || pg.online > 0 || pg.version))
 }
 
+function stripMcCodes(raw: string): string {
+  return raw
+    .replace(/§[0-9a-fk-or]/gi, '')
+    .replace(/[^\S\r\n]{2,}/g, ' ')
+    .replace(/^\s+|\s+$/gm, '')
+    .trim()
+}
+
 function msTone(ms: number): string {
   if (ms > 0 && ms < 90) return 'good'
   if (ms >= 90 && ms < 200) return 'mid'
@@ -343,17 +351,6 @@ export function Servers({ on }: { on: boolean }) {
     } finally {
       reorderBusyRef.current = false
     }
-  }
-
-  const moveServerBy = (profileName: string, ip: string, delta: -1 | 1) => {
-    const current = byProfile[profileName] || []
-    const idx = current.findIndex((s) => normIp(s.ip) === normIp(ip))
-    const targetIdx = idx + delta
-    if (idx < 0 || targetIdx < 0 || targetIdx >= current.length) return
-    const next = current.slice()
-    const [item] = next.splice(idx, 1)
-    next.splice(targetIdx, 0, item)
-    void persistOrder(profileName, next, current)
   }
 
   const handleDragStart = (e: DragEvent<HTMLDivElement>, profileName: string, ip: string) => {
@@ -743,7 +740,7 @@ export function Servers({ on }: { on: boolean }) {
                     </div>
                   ) : (
                     <div className="srv-list">
-                      {items.map((srv, idx) => {
+                      {items.map((srv) => {
                         const isEditing =
                           editing?.profile === profile.name &&
                           normIp(editing.oldIp) === normIp(srv.ip)
@@ -841,28 +838,9 @@ export function Servers({ on }: { on: boolean }) {
                             onDragEnd={handleDragEnd}
                           >
                             {canReorder ? (
-                              <div className="srv-move">
-                                <button
-                                  type="button"
-                                  className="srv-move-btn"
-                                  disabled={idx === 0}
-                                  aria-label="Subir servidor"
-                                  title="Subir"
-                                  onClick={() => moveServerBy(profile.name, srv.ip, -1)}
-                                >
-                                  <Icon id="i-chev-u" />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="srv-move-btn"
-                                  disabled={idx === items.length - 1}
-                                  aria-label="Bajar servidor"
-                                  title="Bajar"
-                                  onClick={() => moveServerBy(profile.name, srv.ip, 1)}
-                                >
-                                  <Icon id="i-chev-d" />
-                                </button>
-                              </div>
+                              <span className="srv-drag-grip" aria-hidden="true" title="Arrastra para reordenar">
+                                <i /><i /><i /><i /><i /><i />
+                              </span>
                             ) : null}
 
                             <span className="srv-favicon">
@@ -903,7 +881,7 @@ export function Servers({ on }: { on: boolean }) {
                               </div>
 
                               {online && pg?.motd ? (
-                                <div className="srv-motd">{pg.motd}</div>
+                                <div className="srv-motd">{stripMcCodes(pg.motd) || pg.motd}</div>
                               ) : !hasPing ? (
                                 <div className="srv-motd muted">Comprobando estado y MOTD…</div>
                               ) : online ? (

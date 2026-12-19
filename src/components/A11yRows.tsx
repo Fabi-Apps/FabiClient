@@ -25,10 +25,17 @@ export function A11yRows() {
   const scale = useA11y((s) => s.scale)
   const contrast = useA11y((s) => s.contrast)
   const fits = useFittingScales()
+  const maxFit = fits[fits.length - 1] ?? 100
+  const scaleHint =
+    fits.length < TEXT_SCALES.length
+      ? maxFit === 100
+        ? 'Ventana pequeña: agrándala o maximízala para aumentar'
+        : `En esta ventana solo cabe hasta ${maxFit}% (agrándala para más)`
+      : undefined
   return (
     <Block keys="доступность размер текста шрифт масштаб контраст зрение">
       <Group title={t('Доступность')}>
-        <Row title={t('Размер интерфейса')} keys="размер текста шрифт крупнее масштаб зрение доступность">
+        <Row title={t('Размер интерфейса')} hint={scaleHint} keys="размер текста шрифт крупнее масштаб зрение доступность">
           <Segs<TextScale>
             value={scale}
             options={TEXT_SCALES.map((s) => [s, s + '%'] as [TextScale, string])}

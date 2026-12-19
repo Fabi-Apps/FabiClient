@@ -13,6 +13,11 @@ static READY: AtomicBool = AtomicBool::new(false);
 
 pub fn available() -> bool { READY.load(Ordering::Relaxed) }
 
+pub fn set_icon(icon: tauri::image::Image<'_>) -> Result<(), String> {
+    let Some(tray) = TRAY.get() else { return Ok(()) };
+    tray.set_icon(Some(icon)).map_err(|e| e.to_string())
+}
+
 struct Items {
     open: MenuItem<Wry>,
     play: MenuItem<Wry>,
