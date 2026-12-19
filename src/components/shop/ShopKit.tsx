@@ -451,8 +451,6 @@ export function useShop(on: boolean) {
     // Не хватает рубинов — «Купить · 149 ₽»: одна оплата, служба докупает пакет и сразу покупает вещь (06.12.2026).
     // Пакет на кнопке — тот же, что возьмёт служба; не рубли или старая служба — прежнее окно пакетов.
     const view = (item: ItemRef, price: number, from: ShopSource) => {
-      const pack = null
-      const packSum = pack ? rubyPackPrice(pack.code, pack.kopecks) : null
       return {
       name: item.name,
       art: (
@@ -461,7 +459,7 @@ export function useShop(on: boolean) {
           <PriceRiseTag rise={item.priceRise} corner />
         </>
       ),
-      confirm: pack && packSum ? t('Купить · {sum}', { sum: packSum }) : <BuyLabel price={price} />,
+      confirm: <BuyLabel price={price} />,
       gift: () => doGift(item, from),
       run: async () => {
         if (price > balanceRef.current) {
