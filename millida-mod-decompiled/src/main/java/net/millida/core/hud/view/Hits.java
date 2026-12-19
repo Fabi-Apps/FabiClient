@@ -1,6 +1,3 @@
-/*
- * Decompiled with CFR 0.152.
- */
 package net.millida.core.hud.view;
 
 import java.util.ArrayList;
@@ -8,98 +5,134 @@ import java.util.List;
 import net.millida.core.sound.UiSounds;
 
 final class Hits {
-    private final List<Hit> hits = new ArrayList<Hit>();
+   private final List<Hits.Hit> hits = new ArrayList<>();
 
-    Hits() {
-    }
+   void clear() {
+      this.hits.clear();
+   }
 
-    void clear() {
-        this.hits.clear();
-    }
+   void add(int x, int y, int width, int height, Hits.Action action) {
+      this.hits.add(new Hits.Hit(x, y, width, height, action));
+   }
 
-    void add(int x, int y, int width, int height, Action action) {
-        this.hits.add(new Hit(x, y, width, height, action));
-    }
+   void add(int x, int y, int width, int height, Runnable action) {
+      this.add(x, y, width, height, new Hits.Action() {
+         @Override
+         public void run(int button) {
+            action.run();
+         }
+      });
+   }
 
-    void add(int x, int y, int width, int height, final Runnable action) {
-        this.add(x, y, width, height, new Action(){
+   int size() {
+      return this.hits.size();
+   }
 
-            @Override
-            public void run(int button) {
-                action.run();
-            }
-        });
-    }
+   void truncate(int size) {
+      while (this.hits.size() > Math.max(0, size)) {
+         this.hits.remove(this.hits.size() - 1);
+      }
+   }
 
-    int size() {
-        return this.hits.size();
-    }
+   void clip(int from, int top, int bottom) {
+      for (int i = this.hits.size() - 1; i >= Math.max(0, from); i--) {
+         Hits.Hit hit = this.hits.get(i);
+         int y = Math.max(hit.y, top);
+         int end = Math.min(hit.y + hit.height, bottom);
+         if (end <= y) {
+            this.hits.remove(i);
+         } else if (y != hit.y || end != hit.y + hit.height) {
+            Hits.Hit cut = new Hits.Hit(hit.x, y, hit.width, end - y, hit.action);
+            cut.name = hit.name;
+            this.hits.set(i, cut);
+         }
+      }
+   }
 
-    void truncate(int size) {
-        while (this.hits.size() > Math.max(0, size)) {
-            this.hits.remove(this.hits.size() - 1);
-        }
-    }
+   void addAt(int index, int x, int y, int width, int height, Hits.Action action) {
+      this.hits.add(Math.max(0, Math.min(index, this.hits.size())), new Hits.Hit(x, y, width, height, action));
+   }
 
-    void clip(int from, int top, int bottom) {
-        for (int i = this.hits.size() - 1; i >= Math.max(0, from); --i) {
-            Hit hit = this.hits.get(i);
-            int y = Math.max(hit.y, top);
-            int end = Math.min(hit.y + hit.height, bottom);
-            if (end <= y) {
-                this.hits.remove(i);
-                continue;
-            }
-            if (y == hit.y && end == hit.y + hit.height) continue;
-            this.hits.set(i, new Hit(hit.x, y, hit.width, end - y, hit.action));
-        }
-    }
+   void name(String name) {
+      if (!this.hits.isEmpty()) {
+         this.hits.get(this.hits.size() - 1).name = name;
+      }
+   }
 
-    void addAt(int index, int x, int y, int width, int height, Action action) {
-        this.hits.add(Math.max(0, Math.min(index, this.hits.size())), new Hit(x, y, width, height, action));
-    }
+   void nameAt(int index, String name) {
+      int at = Math.max(0, Math.min(index, this.hits.size() - 1));
+      if (at < this.hits.size()) {
+         this.hits.get(at).name = name;
+      }
+   }
 
-    boolean click(int px, int py, int button) {
-        for (int i = this.hits.size() - 1; i >= 0; --i) {
-            Hit hit = this.hits.get(i);
-            if (px < hit.x || px >= hit.x + hit.width || py < hit.y || py >= hit.y + hit.height) continue;
+   List<Object[]> named() {
+      List<Object[]> out = new ArrayList<>();
+
+      for (Hits.Hit hit : this.hits) {
+         if (hit.name != null) {
+            out.add(new Object[]{hit.name, hit.x, hit.y, hit.width, hit.height});
+         }
+      }
+
+      return out;
+   }
+
+   List<Object[]> all() {
+      List<Object[]> out = new ArrayList<>();
+
+      for (Hits.Hit hit : this.hits) {
+         String name = hit.name != null ? hit.name : "anon@" + hit.x + "," + hit.y + "," + hit.width + "," + hit.height;
+         out.add(new Object[]{name, hit.x, hit.y, hit.width, hit.height});
+      }
+
+      return out;
+   }
+
+   boolean click(int px, int py, int button) {
+      for (int i = this.hits.size() - 1; i >= 0; i--) {
+         Hits.Hit hit = this.hits.get(i);
+         if (px >= hit.x && px < hit.x + hit.width && py >= hit.y && py < hit.y + hit.height) {
             boolean sounds = hit.action.sounds(px, py);
             int mark = UiSounds.mark();
             hit.action.run(button);
             if (sounds) {
-                UiSounds.clickUnlessPlayed(mark);
+               UiSounds.clickUnlessPlayed(mark);
             }
+
             return true;
-        }
-        return false;
-    }
+         }
+      }
 
-    static boolean over(int px, int py, int x, int y, int width, int height) {
-        return px >= x && px < x + width && py >= y && py < y + height;
-    }
+      return false;
+   }
 
-    private static final class Hit {
-        final int x;
-        final int y;
-        final int width;
-        final int height;
-        final Action action;
+   static boolean over(int px, int py, int x, int y, int width, int height) {
+      return px >= x && px < x + width && py >= y && py < y + height;
+   }
 
-        Hit(int x, int y, int width, int height, Action action) {
-            this.x = x;
-            this.y = y;
-            this.width = width;
-            this.height = height;
-            this.action = action;
-        }
-    }
+   interface Action {
+      void run(int var1);
 
-    static interface Action {
-        public void run(int var1);
+      default boolean sounds(int x, int y) {
+         return true;
+      }
+   }
 
-        default public boolean sounds(int x, int y) {
-            return true;
-        }
-    }
+   private static final class Hit {
+      final int x;
+      final int y;
+      final int width;
+      final int height;
+      final Hits.Action action;
+      String name;
+
+      Hit(int x, int y, int width, int height, Hits.Action action) {
+         this.x = x;
+         this.y = y;
+         this.width = width;
+         this.height = height;
+         this.action = action;
+      }
+   }
 }
-

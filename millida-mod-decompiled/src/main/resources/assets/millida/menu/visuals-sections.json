@@ -1,0 +1,295 @@
+{
+ "about": "Where each module stands in the visuals window: its section and its tab (designer's sections-map.json of visuals-ui-final v2, 15.12.2026). A module not listed stays in the section of its group.",
+ "sections": {
+  "visuals": {
+   "tabs": [
+    {
+     "id": "self",
+     "modules": [
+      "old_animations",
+      "trails",
+      "jump_circles",
+      "custom_hand",
+      "aura",
+      "sonar",
+      "custom_glint",
+      "hand_shaders",
+      "weapon_models",
+      "pickup_burst",
+      "eating_animation",
+      "effect_particles",
+      "voxel_particles",
+      "baby_mode",
+      "item_physics",
+      "animations",
+      "third_person_anims",
+      "first_person_body",
+      "living_animations",
+      "skin_layers_3d",
+      "wavey_cape",
+      "live_cosmetics",
+      "hide_armor",
+      "graffiti",
+      "custom_font",
+      "elytra_effects",
+      "live_inventory",
+      "footprints",
+      "colored_hearts",
+      "effect_bars",
+      "swing_trail",
+      "step_effects",
+      "rare_flare",
+      "armor_color",
+      "chinese_hat"
+     ]
+    },
+    {
+     "id": "target",
+     "modules": [
+      "own_nametag",
+      "target_marker",
+      "body_glow",
+      "hitboxes",
+      "nametag_style",
+      "health_bars",
+      "drop_labels",
+      "arrow_tags"
+     ]
+    },
+    {
+     "id": "world",
+     "modules": [
+      "block_outline",
+      "fullbright",
+      "motion_blur",
+      "no_bobbing",
+      "weather",
+      "atmosphere",
+      "sky",
+      "world_particles",
+      "chunk_fade",
+      "aspect_ratio",
+      "no_fluid_overlay",
+      "fov_changer",
+      "chunk_borders",
+      "particle_changer",
+      "color_saturation",
+      "menu_blur",
+      "menu_scene",
+      "menu_style",
+      "loading_screen",
+      "light_level",
+      "fov_dynamic",
+      "water_splashes",
+      "cave_dust",
+      "fireflies",
+      "falling_leaves",
+      "dynamic_light",
+      "camera_tilt",
+      "cinema_mode",
+      "photo_mode",
+      "session_card",
+      "cinematic_transitions",
+      "block_animations",
+      "clouds_fog",
+      "sun_rays",
+      "graphics",
+      "shoulder_camera",
+      "color_filter",
+      "film_look",
+      "ambient_sounds",
+      "speclook"
+     ]
+    },
+    {
+     "id": "combat",
+     "modules": [
+      "damage_tint",
+      "hit_color",
+      "low_fire",
+      "low_shield",
+      "no_hurt_cam",
+      "hit_particles",
+      "kill_effect",
+      "totem_animation",
+      "end_crystals",
+      "hit_sounds",
+      "skin_totem",
+      "death_moments",
+      "trajectory",
+      "explosions",
+      "hit_stop",
+      "crit_ring",
+      "killcam",
+      "shield_status",
+      "pop_ghost",
+      "impact_frames"
+     ]
+    }
+   ]
+  },
+  "hud": {
+   "tabs": [
+    {
+     "id": "fight",
+     "modules": [
+      "combo",
+      "reach_display",
+      "target_hud",
+      "attack_cooldown",
+      "crosshair",
+      "totem_tracker",
+      "hit_markers",
+      "damage_direction",
+      "attack_indicator",
+      "damage_numbers",
+      "kill_feed",
+      "kill_streak",
+      "fall_damage",
+      "totem_pops",
+      "crystal_rate",
+      "shield_hud"
+     ]
+    },
+    {
+     "id": "gear",
+     "modules": [
+      "armor_status",
+      "item_counter",
+      "potion_effects",
+      "item_cooldowns",
+      "inventory_hud",
+      "saturation",
+      "potion_counter",
+      "armor_alert",
+      "pickup_log",
+      "boss_bar",
+      "new_item_mark",
+      "hotbar_keys",
+      "rarity_slots",
+      "xp_color",
+      "potion_slots"
+     ]
+    },
+    {
+     "id": "counters",
+     "modules": [
+      "fps",
+      "cps",
+      "ping",
+      "coordinates",
+      "direction",
+      "clock",
+      "memory",
+      "server_address",
+      "day_counter",
+      "playtime",
+      "speed",
+      "keystrokes",
+      "music_player",
+      "hotkeys",
+      "tnt_timer",
+      "death_point",
+      "waila",
+      "server_events"
+     ]
+    },
+    {
+     "id": "ui",
+     "modules": [
+      "dynamic_island",
+      "watermark",
+      "module_list",
+      "scoreboard",
+      "scoreboard_look",
+      "pack_display",
+      "titles",
+      "action_bar",
+      "autohide_hud",
+      "better_f1",
+      "minimap",
+      "tooltip_frame",
+      "sticky_notes",
+      "tier_tags"
+     ]
+    }
+   ]
+  },
+  "utilities": {
+   "tabs": [
+    {
+     "id": "move",
+     "modules": [
+      "toggle_sprint",
+      "auto_reconnect",
+      "auto_respawn",
+      "command_safe",
+      "leave_guard"
+     ]
+    },
+    {
+     "id": "camera",
+     "modules": [
+      "zoom",
+      "freelook",
+      "streamer_mode",
+      "tape_mouse",
+      "gui_zoom"
+     ]
+    },
+    {
+     "id": "chat",
+     "modules": [
+      "chat",
+      "millida_chat",
+      "party",
+      "chat_heads",
+      "chat_history",
+      "chat_tabs",
+      "chat_emoji",
+      "autotext",
+      "macros",
+      "speech_bubbles",
+      "gg_key"
+     ]
+    },
+    {
+     "id": "inventory",
+     "modules": [
+      "waypoints",
+      "lock_slot",
+      "sound_controller",
+      "ui_sounds",
+      "container_preview",
+      "tooltip_info",
+      "inventory_search",
+      "quick_outfits",
+      "sound_physics",
+      "footsteps",
+      "ping_marks",
+      "slot_sweep",
+      "inventory_sort",
+      "control_hub",
+      "milli"
+     ]
+    }
+   ]
+  },
+  "optimization": {
+   "tabs": [
+    {
+     "id": "all",
+     "modules": [
+      "optimization",
+      "upscaling",
+      "frame_generation",
+      "culling",
+      "light_entities",
+      "unfocused_fps",
+      "windowed_fullscreen"
+     ]
+    }
+   ]
+  }
+ }
+}

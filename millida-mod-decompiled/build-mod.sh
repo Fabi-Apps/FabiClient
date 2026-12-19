@@ -234,27 +234,10 @@ if [ -d "$SCRIPT_DIR/stubs/java" ]; then
   CLASSPATH="$CLASSPATH:$STUBS_CLASSES"
 fi
 
-# --- 6c. Jar original filtrado (clases nunca decompiladas, sin sociales) ------
-# El decompile no incluye todas las clases del mod original (WorldProbe, Sight,
-# VoicePhrases, etc.). Se usan las del jar original, EXCLUYENDO los paquetes
-# sociales (duo/friends/hosting/irc/party/pass/social y UI de salas): el mismo
-# filtro sirve para compilar y para el jar final.
-ORIGIN_JAR="$SCRIPT_DIR/origin/millida-mod-fabric-$MC_VERSION-0.3.35.jar"
-if [ ! -f "$ORIGIN_JAR" ]; then
-  ORIGIN_FALLBACK="$SCRIPT_DIR/origin/millida-mod-fabric-1.21.11-0.3.35.jar"
-  if [ -f "$ORIGIN_FALLBACK" ]; then
-    ORIGIN_JAR="$ORIGIN_FALLBACK"
-    echo "AVISO: no hay jar original para $MC_VERSION; se usa el de 1.21.11 para compilar (clases intermediary)" >&2
-  fi
-fi
-SOCIAL_FREE_JAR="$SCRIPT_DIR/build/origin-social-free-$MC_VERSION.jar"
-if [ -f "$ORIGIN_JAR" ]; then
-  echo ">> generando jar del original sin clases sociales ($MC_VERSION)"
-  ORIGIN_JAR="$ORIGIN_JAR" SOCIAL_FREE_OUT="$SOCIAL_FREE_JAR" python3 "$SCRIPT_DIR/make_social_free_jar.py"
-  CLASSPATH="$CLASSPATH:$SOCIAL_FREE_JAR"
-else
-  echo "AVISO: no hay jar original en origin/; solo compilarán las fuentes locales" >&2
-fi
+# --- 6c. (eliminado) — el árbol de fuentes del fork es COMPLETO: las clases que
+# antes se tomaban del jar del autor (mod/, mixins, WorldProbe, Sight,
+# VoicePhrases, duo glue mínimo...) viven ahora en src/main/java. El build no
+# necesita ningún artefacto de Millida: solo Mojang/Fabric/Maven Central.
 
 # --- 7. Compilar --------------------------------------------------------------
 CLASSES_DIR="$OUT_DIR/classes"
@@ -269,19 +252,14 @@ find "$SRC_DIR/java" -name '*.java' > "$OUT_DIR/sources.txt"
   @$OUT_DIR/sources.txt
 
 # --- 8. Empaquetar -------------------------------------------------------------
-# Fusiona: clases compiladas (purgadas) + recursos del repo + clases no-sociales
-# del jar original. Las clases compiladas tienen prioridad sobre las del original.
+# 100% fuente: clases compiladas + recursos del repo (sin merges del original).
 mkdir -p "$OUT_DIR/jars"
 JAR_NAME="fabiclient-$MC_VERSION-sin-social-$(python3 -c "
 import json
 print(json.load(open('$SRC_DIR/resources/fabric.mod.json'))['version'])
 ").jar"
-echo ">> empaquetando jar fusionado sin clases sociales"
-if [ -f "$ORIGIN_JAR" ]; then
-  ORIGIN_JAR="$ORIGIN_JAR" SOCIAL_FREE_OUT="$SOCIAL_FREE_JAR" python3 "$SCRIPT_DIR/make_social_free_jar.py" --final "$OUT_DIR/jars/$JAR_NAME"
-else
-  cp -r "$SRC_DIR/resources/." "$CLASSES_DIR/"
-  "$JAR" --create --file "$OUT_DIR/jars/$JAR_NAME" --manifest /dev/null -C "$CLASSES_DIR" .
-fi
+echo ">> empaquetando jar fuente-limpio"
+cp -r "$SRC_DIR/resources/." "$CLASSES_DIR/"
+"$JAR" --create --file "$OUT_DIR/jars/$JAR_NAME" --manifest /dev/null -C "$CLASSES_DIR" .
 
 echo ">> OK: $OUT_DIR/jars/$JAR_NAME"
