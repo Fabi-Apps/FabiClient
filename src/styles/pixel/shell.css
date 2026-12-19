@@ -161,7 +161,7 @@
 }
 :root:root :is(.acc-item img, .acc-item canvas, .acc-opt-ic, .ava) {
   border-radius: 0;
-  --px-n: 4px; clip-path: var(--px-4);
+  --px-n: 5px; clip-path: var(--px-5);
 }
 :root:root .ava.is-plus { box-shadow: inset 0 0 0 2px var(--m-accent); --px-ol: var(--m-accent); --px-ol-w: 2px; --px-ft: transparent; --px-fb: transparent; --px-fl: transparent; --px-fr: transparent; }
 :root:root .acc-item.on,

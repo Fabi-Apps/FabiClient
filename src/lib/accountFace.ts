@@ -18,7 +18,8 @@ export interface AccountFaceSource {
   uuid?: string | null
 }
 
-const FACE_SIZE = 64
+const MIN_FACE_SIZE = 8
+const MAX_FACE_SIZE = 32
 const REMOTE_TTL_MS = 60_000
 
 const faceByUrl = new Map<string, string>()
@@ -54,18 +55,20 @@ export function cropSkinFace(skinUrl: string): Promise<string | null> {
   const task = loadImg(url)
     .then((img) => {
       if (img.naturalWidth < 16 || img.naturalHeight < 16) return null
+      const unit = Math.max(1, Math.floor(img.naturalWidth / 64))
+      const outSize = Math.min(MAX_FACE_SIZE, Math.max(MIN_FACE_SIZE, 8 * unit))
       const canvas = document.createElement('canvas')
-      canvas.width = FACE_SIZE
-      canvas.height = FACE_SIZE
+      canvas.width = outSize
+      canvas.height = outSize
       const ctx = canvas.getContext('2d')
       if (!ctx) return null
       ctx.imageSmoothingEnabled = false
-      ctx.clearRect(0, 0, FACE_SIZE, FACE_SIZE)
-      // Base head face (8x8 at x=8, y=8)
-      ctx.drawImage(img, 8, 8, 8, 8, 0, 0, FACE_SIZE, FACE_SIZE)
-      // Hat/outer layer (8x8 at x=40, y=8)
-      if (img.naturalWidth >= 48 && img.naturalHeight >= 16) {
-        ctx.drawImage(img, 40, 8, 8, 8, 0, 0, FACE_SIZE, FACE_SIZE)
+      ctx.clearRect(0, 0, outSize, outSize)
+      // Base head face (8x8 at x=8, y=8 in 64px skin coordinates)
+      ctx.drawImage(img, 8 * unit, 8 * unit, 8 * unit, 8 * unit, 0, 0, outSize, outSize)
+      // Hat/outer layer (8x8 at x=40, y=8 in 64px skin coordinates)
+      if (img.naturalWidth >= 48 * unit && img.naturalHeight >= 16 * unit) {
+        ctx.drawImage(img, 40 * unit, 8 * unit, 8 * unit, 8 * unit, 0, 0, outSize, outSize)
       }
       const dataUrl = canvas.toDataURL('image/png')
       faceByUrl.set(url, dataUrl)

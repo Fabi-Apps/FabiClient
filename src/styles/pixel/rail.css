@@ -288,7 +288,15 @@ span.tb-rubies { cursor: default; }
 .topbar.is-lobby .lb-heads .lb-head { width: 32px; height: 32px; }
 .topbar.is-lobby .lb-txt b { font-size: 18px; }
 .topbar.is-lobby .lb-btn.lb-acc { padding: 0 12px 0 5px; }
-.topbar.is-lobby .lb-btn.lb-acc .ava { width: 46px; height: 46px; }
+:root:root .topbar.is-lobby .lb-btn.lb-acc .ava {
+  width: 48px;
+  height: 48px;
+  clip-path: polygon(
+    6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%,
+    6px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 6px 6px
+  );
+}
 .topbar.is-lobby .lb-acc .acc-nick { font-size: 16px; }
 /* Быстрый звук под шестерёнкой: карточка прижата к правому краю окна. */
 :root .lb-vol .lb-quick-pop { left: auto; right: 0; transform: none; }

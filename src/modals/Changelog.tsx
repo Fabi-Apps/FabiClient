@@ -30,7 +30,7 @@ const REPO_RELEASES_PAGE = 'https://github.com/Fabi-Apps/FabiClient/releases'
 const CACHE_KEY = 'fabi-changelog-cache'
 const CACHE_TTL_MS = 5 * 60 * 1000
 const MOD_VERSION = '0.3.39'
-const DEFAULT_LAUNCHER_VERSION = '2.33.0'
+const DEFAULT_LAUNCHER_VERSION = '2.33.1'
 
 function classifyRelease(tag: string, name: string): 'launcher' | 'mod' {
   if (/^mod[-_]/i.test(tag) || /\bmod\b/i.test(tag) || /fabiclient\s+mod/i.test(name)) {
