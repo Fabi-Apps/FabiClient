@@ -491,6 +491,7 @@ jobs:
       - publish-linux
       - publish-macos-intel
       - publish-macos-arm
+      - publish-supabase
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -526,27 +527,36 @@ jobs:
 
           if [ -n "$PREV_TAG" ] && git rev-parse "${PREV_TAG}^{commit}" >/dev/null 2>&1 && git rev-parse "${TAG}^{commit}" >/dev/null 2>&1; then
             echo "Comparando $PREV_TAG..$TAG"
-            COMMITS=$(git log "${PREV_TAG}..${TAG}" --pretty=format:"- %s" | head -n 80)
-            DIFF_STAT=$(git diff --stat "${PREV_TAG}..${TAG}" | head -n 50)
+            COMMIT_DETAILS=$(git log "${PREV_TAG}..${TAG}" --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 14000)
+            FILES_BY_AREA=$(git diff --name-status "${PREV_TAG}..${TAG}" | head -n 120)
           else
             echo "Sin tag previo comparable; usando últimos 15 commits"
-            COMMITS=$(git log -n 15 --pretty=format:"- %s")
-            DIFF_STAT=""
+            COMMIT_DETAILS=$(git log -n 15 "${TAG}" --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 14000)
+            FILES_BY_AREA=$(git diff --name-status "${TAG}~15..${TAG}" 2>/dev/null | head -n 120 || true)
           fi
 
           cat <<EOF > prompt.txt
-          Genera la descripción del release ${TAG} de FabiClient en español, en Markdown limpio y breve.
-          Usa secciones como Novedades, Mejoras y Correcciones solo si aplican. No inventes cambios que no estén aquí. Sin saludos ni despedidas.
+          Eres el redactor de releases de FabiClient.
+          Genera las notas del release ${TAG} en español, en Markdown limpio, corto y específico.
 
-          Commits desde el release anterior:
-          ${COMMITS}
+          Reglas obligatorias:
+          - No escribas un resumen genérico de 1 o 2 líneas; separa los cambios reales por viñetas.
+          - Si mencionas archivos, usa SOLO el nombre del archivo (ej: tauri.conf.json, updater.rs), nunca la ruta completa.
+          - Agrupa en secciones solo si aplican: **Novedades**, **UI / Visual**, **Actualizador**, **Correcciones**, **Build**.
+          - Pon el cambio de versión en una línea corta al final bajo **Versión**.
+          - Al final, agrega **Archivos** con máximo 6 nombres de archivos en una sola línea separados por coma.
+          - No inventes nada que no esté en el contexto. Sin saludos ni despedidas.
 
-          Archivos modificados (diff --stat):
-          ${DIFF_STAT}
+          Commits y estadísticas (${PREV_TAG:-inicio} -> ${TAG}):
+          ${COMMIT_DETAILS}
+
+          Archivos modificados (A/M/D):
+          ${FILES_BY_AREA}
           EOF
 
           jq -n --rawfile text prompt.txt '{
-            contents: [{ parts: [{ text: $text }] }]
+            contents: [{ parts: [{ text: $text }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 1800 }
           }' > payload.json
 
           RESPONSE=$(curl -sS --max-time 30 -X POST \
