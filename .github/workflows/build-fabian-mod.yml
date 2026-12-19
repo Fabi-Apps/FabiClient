@@ -1,12 +1,19 @@
-name: Build FabiClient Mod (1.7.10–1.21.11)
+name: Build FabiClient Mod (por variante, 1.7.10–1.21.11)
 
-# Pipeline multi-versión en 3 fases:
-#   1. universal: compila millida-mod-decompiled/src/main para Minecraft 1.21.11
-#      (target intermediary con VersionGate + compat-map.json) mediante build-mod.sh.
-#   2. matrix: reempaqueta el jar universal por cargador en paralelo
-#      (7 Legacy Fabric 1.7.10–1.13.2, 22 Fabric 1.14.4–1.21.11, 22 Quilt 1.14.4–1.21.11 = 51 jars)
-#      con nombres fabianclient-mod-<loader>-<mc>-<version>.jar compatibles con fabi.rs.
-#   3. release: genera variants.json con las 51 entradas y actualiza el release mod-latest.
+# Pipeline en 3 fases:
+#   1. origin (matriz): un job por VARIANTE del catálogo del CDN — fabric+quilt
+#      (1.15.2–1.21.11), forge (1.7.10–1.21.11) y neoforge (1.20.4–1.21.11).
+#      Cada jar se construye desde el ORIGIN de esa versión (make_fabiclient_version.py):
+#      bytecode nativo por era (Java 8 en 1.7.10–1.16.5, Java 17 en 1.17.1–1.20.4,
+#      Java 21 en 1.20.6+), mixins propios de cada versión y la dependencia java
+#      correcta — corrige el crash «necesita java 21» que daba el jar universal en
+#      1.15/1.16 con Java 8. Social/salas/hosting/telemetría fuera; referencias
+#      restantes cubiertas con stubs inertes. Serie 26.x excluida.
+#   2. universal (opcional): jar fuente-limpio compilado contra 1.21.11
+#      (VersionGate + compat-map.json), para quien quiera un único jar en
+#      toda la familia 1.21.x con Java 21.
+#   3. release: variants.json corregido (mismo formato que el catálogo del autor,
+#      modId fabiclient) + release mod-latest con todos los jars.
 
 on:
   workflow_dispatch:
@@ -15,23 +22,80 @@ permissions:
   contents: write
 
 jobs:
-  universal:
-    name: Compilar target 1.21.11 (universal)
+  plan:
+    name: Leer catálogo del CDN
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    outputs:
+      variants: ${{ steps.list.outputs.variants }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar catálogo
+        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
+      - name: Listar variantes (1.7.10 → 1.21.11, sin 26.x)
+        id: list
+        run: |
+          VARIANTS="$(python3 millida-mod-decompiled/tools/plan_variants.py catalog.json)"
+          echo "variants=$VARIANTS" >> "$GITHUB_OUTPUT"
+
+  origin:
+    name: Variante nativa ${{ matrix.variant }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup JDK 21
+      - name: Setup JDK 21 (compila y ejecuta SocialStubs)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
+      - name: Descargar catálogo
+        run: curl -fsSL -o "$GITHUB_WORKSPACE/catalog.json" https://cdn.millida.net/mod/variants.json
+
+      - name: Construir variante ${{ matrix.variant }} desde su origin
+        working-directory: millida-mod-decompiled
+        run: |
+          bash build-all-versions.sh \
+            --mode origin \
+            --version "${{ matrix.variant }}" \
+            --catalog "$GITHUB_WORKSPACE/catalog.json" \
+            --out "$GITHUB_WORKSPACE/out-jars"
+
+      - name: Verificar variante
+        run: |
+          ls -lh "$GITHUB_WORKSPACE/out-jars/"
+          python3 millida-mod-decompiled/tools/verify_meta.py "$GITHUB_WORKSPACE/out-jars"
+
+      - name: Subir jar y meta
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars-origin-${{ matrix.variant }}
+          path: |
+            out-jars/*.jar
+            out-jars/*.meta.json
+          if-no-files-found: error
+          retention-days: 7
+
+  universal:
+    name: Compilar universal 1.21.11 (fuente-limpio, opcional)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
       - name: Compilar el mod base (1.21.11)
         working-directory: millida-mod-decompiled
         run: bash build-mod.sh
-
       - name: Subir jar universal
         uses: actions/upload-artifact@v4
         with:
@@ -40,15 +104,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  matrix:
-    name: Empaquetar ${{ matrix.loader }}
-    needs: universal
+  release:
+    name: variants.json corregido y release mod-latest
+    needs: [plan, origin, universal]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        loader: [legacyfabric, fabric, quilt]
     steps:
       - uses: actions/checkout@v4
 
@@ -56,6 +116,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Descargar jars por variante
+        uses: actions/download-artifact@v4
+        with:
+          pattern: jars-origin-*
+          merge-multiple: true
+          path: all-jars
 
       - name: Descargar jar universal
         uses: actions/download-artifact@v4
@@ -63,85 +130,35 @@ jobs:
           name: universal-jar
           path: universal-jar
 
-      - name: Generar jars para ${{ matrix.loader }}
-        run: |
-          UNIVERSAL="$(find "$GITHUB_WORKSPACE/universal-jar" -maxdepth 1 -name '*.jar' | sort | head -n1)"
-          if [ -z "$UNIVERSAL" ]; then
-            echo "ERROR: no se encontró el jar universal en $GITHUB_WORKSPACE/universal-jar" >&2
-            exit 1
-          fi
-          bash "$GITHUB_WORKSPACE/millida-mod-decompiled/build-all-versions.sh" \
-            --loader "${{ matrix.loader }}" \
-            --universal "$UNIVERSAL" \
-            --out "$GITHUB_WORKSPACE/out-jars" \
-            --skip-manifest
-          ls -lh "$GITHUB_WORKSPACE/out-jars/"
+      - name: Descargar catálogo
+        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
 
-      - name: Subir jars de ${{ matrix.loader }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: jars-${{ matrix.loader }}
-          path: out-jars/*.jar
-          if-no-files-found: error
-          retention-days: 7
-
-  release:
-    name: Generar variants.json y publicar mod-latest
-    needs: [universal, matrix]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Descargar todos los jars de la matriz
-        uses: actions/download-artifact@v4
-        with:
-          pattern: jars-*
-          merge-multiple: true
-          path: all-jars
-
-      - name: Generar variants.json completo
+      - name: Generar variants.json corregido
         id: ver
         run: |
-          python3 "$GITHUB_WORKSPACE/millida-mod-decompiled/make_version_jar.py" manifest \
-            --jars-dir "$GITHUB_WORKSPACE/all-jars" \
-            --out "$GITHUB_WORKSPACE/all-jars/variants.json"
-          VERSION="$(python3 -c "import json; print(json.load(open('$GITHUB_WORKSPACE/all-jars/variants.json'))['version'])")"
-          COUNT="$(python3 -c "import json; print(len(json.load(open('$GITHUB_WORKSPACE/all-jars/variants.json'))['variants']))")"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          python3 millida-mod-decompiled/make_corrected_catalog.py \
+            --catalog catalog.json \
+            --jars-dir all-jars \
+            --out all-jars/variants.json
+          COUNT="$(python3 -c "import json; print(len(json.load(open('all-jars/variants.json'))['variants']))")"
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
 
-      - name: Verificar salida
+      - name: Preparar contenido del release (solo jars + catálogo)
         run: |
-          echo "Total de variantes: ${{ steps.ver.outputs.count }}"
-          head -n 40 "$GITHUB_WORKSPACE/all-jars/variants.json"
-          ls -lh "$GITHUB_WORKSPACE/all-jars/" | head -n 60
+          mkdir -p release-assets
+          cp all-jars/variants.json release-assets/
+          cp all-jars/*.jar release-assets/
+          cp universal-jar/*.jar release-assets/
+          ls -lh release-assets/ | head -40
 
-      - name: Subir catálogo y jars como artefacto
-        uses: actions/upload-artifact@v4
-        with:
-          name: fabiclient-mod-all-1.7.10-1.21.11
-          path: all-jars/
-          if-no-files-found: error
-          retention-days: 14
-
-      # Release fijo «mod-latest»: se borra y se vuelve a crear en cada build.
-      # El launcher (fabi.rs) lee variants.json y descarga el jar de la variante
-      # que encaja con el cargador y la versión de Minecraft de la instancia.
       - name: Actualizar release mod-latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.ver.outputs.version }}
           COUNT: ${{ steps.ver.outputs.count }}
         run: |
           gh release delete mod-latest --yes --cleanup-tag || true
           gh release create mod-latest \
-            --title "FabiClient Mod (1.7.10–1.21.11, última compilación)" \
-            --notes "FabiClient Mod $VERSION ($COUNT variantes: Legacy Fabric 1.7.10–1.13.2, Fabric 1.14.4–1.21.11 y Quilt 1.14.4–1.21.11) compilado desde fuentes locales por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json" \
+            --title "FabiClient Mod 0.3.40 (por variante 1.7.10–1.21.11, última compilación)" \
+            --notes "FabiClient 0.3.40 — $COUNT variantes fabric+quilt/forge/neoforge construidas desde el origin de cada versión: bytecode nativo por era (Java 8 en 1.7.10–1.16.5, Java 17 en 1.17.1–1.20.4, Java 21 en 1.20.6+), mixins propios por versión y dependencia java correcta — corrige el crash «necesita java 21» en 1.15/1.16 con Java 8. Sin social/salas/hosting/telemetría. Incluye además el universal fuente-limpio para 1.21.x con Java 21. Compilado por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json" \
             --latest \
-            "$GITHUB_WORKSPACE/all-jars/variants.json" "$GITHUB_WORKSPACE/all-jars/"*.jar
+            release-assets/*
