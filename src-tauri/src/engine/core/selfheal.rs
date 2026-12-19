@@ -16,6 +16,8 @@ use super::selfupdate::{fallback_latest, fallback_stage, is_newer, run_installer
 // Must exceed the slowest frontend boot: firing on a healthy launcher is worse
 // than a missed recovery.
 const BOOT_GRACE: Duration = Duration::from_secs(60);
+/// After the quiet reload: how long the page gets to report ready before the in-window restart button appears.
+const RELOAD_GRACE: Duration = Duration::from_secs(20);
 const UNOPENED_LOOKUP: Duration = Duration::from_secs(10);
 const MAX_ATTEMPTS: u32 = 3;
 const DOWNLOAD_PAGE: &str = "https://millida.net/launcher";
@@ -68,6 +70,67 @@ fn frontend_ready() -> bool {
     FRONTEND_UP.load(Ordering::SeqCst)
 }
 
+/// What the blank-window path does next, given how many quiet reloads were made and whether the page came up.
+#[derive(Debug, PartialEq)]
+enum BlankStep {
+    Done,
+    QuietReload,
+    RestartButton,
+}
+
+fn next_blank_step(reloads_done: u32, page_up: bool) -> BlankStep {
+    if page_up {
+        BlankStep::Done
+    } else if reloads_done == 0 {
+        BlankStep::QuietReload
+    } else {
+        BlankStep::RestartButton
+    }
+}
+
+/// Reloads the page once and waits for its ready signal. `true`: the page came up.
+async fn quiet_reload(app: &AppHandle) -> bool {
+    use tauri::Manager;
+    if next_blank_step(0, frontend_ready()) != BlankStep::QuietReload {
+        return frontend_ready();
+    }
+    let Some(window) = app.get_webview_window("main") else { return false };
+    if window.reload().is_err() {
+        return false;
+    }
+    let deadline = tokio::time::Instant::now() + RELOAD_GRACE;
+    while tokio::time::Instant::now() < deadline {
+        if frontend_ready() {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    frontend_ready()
+}
+
+// Plain DOM and inline styles: it has to work where the bundle and its translations did not load.
+const RESTART_OVERLAY_JS: &str = r#"(function(){
+if(document.getElementById('m-blank-restart'))return;
+var ru=/^ru|^uk|^be/i.test(navigator.language||'');
+var box=document.createElement('div');box.id='m-blank-restart';
+box.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#14161a;color:#fff;font:600 18px system-ui,sans-serif';
+var t=document.createElement('div');t.textContent=ru?'Не открылось':'Did not open';
+var b=document.createElement('button');b.textContent=ru?'Перезапустить':'Restart';
+b.style.cssText='padding:10px 22px;border:0;border-radius:0;clip-path:polygon(5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px),0 5px,5px 5px);background:#4ade80;color:#0b0d10;font:700 15px system-ui,sans-serif;cursor:pointer';
+b.onclick=function(){try{window.__TAURI_INTERNALS__.invoke('plugin:process|restart')}catch(e){}};
+box.appendChild(t);box.appendChild(b);document.documentElement.appendChild(box);
+var w=setInterval(function(){var r=document.getElementById('root');if(r&&r.childElementCount>0){clearInterval(w);box.remove()}},1000);
+})()"#;
+
+/// In-window «did not open · restart». `false`: no window to put it in.
+fn show_restart_overlay(app: &AppHandle) -> bool {
+    use tauri::Manager;
+    if frontend_ready() {
+        return true;
+    }
+    app.get_webview_window("main").is_some_and(|w| w.eval(RESTART_OVERLAY_JS).is_ok())
+}
+
 pub fn arm_selfheal(app: &AppHandle) {
     // Flatpak updates itself; in dev the frontend is served by Vite; autotests
     // never open the frontend at all.
@@ -88,6 +151,10 @@ pub fn arm_selfheal(app: &AppHandle) {
             if frontend_ready() {
                 return;
             }
+            // One quiet reload of the page first: most blank windows are a chunk or a script that failed once.
+            if quiet_reload(&app).await {
+                return;
+            }
         }
         match heal(&app, unopened.is_some()).await {
             // The installer needs this process gone: otherwise it hits locked
@@ -97,6 +164,8 @@ pub fn arm_selfheal(app: &AppHandle) {
             Err(_) if frontend_ready() => {}
             Err(e) => match unopened {
                 Some(reason) => tell_unopened(&app, reason).await,
+                // The window exists: say it inside it, with one button. A native dialog only if even that cannot be shown.
+                None if show_restart_overlay(&app) => {}
                 None if crate::webview_health::page_steps_spent() => tell_page_failed(&app, e).await,
                 None => offer_manual_download(&e).await,
             },
@@ -213,5 +282,24 @@ async fn offer_manual_download(reason: &str) {
     };
     if go {
         let _ = crate::engine::open_external(DOWNLOAD_PAGE);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_blank_is_a_quiet_reload_then_the_button() {
+        assert_eq!(next_blank_step(0, false), BlankStep::QuietReload);
+        assert_eq!(next_blank_step(1, false), BlankStep::RestartButton);
+        assert_eq!(next_blank_step(0, true), BlankStep::Done);
+        assert_eq!(next_blank_step(3, true), BlankStep::Done);
+    }
+
+    #[test]
+    fn the_overlay_restarts_through_the_allowed_plugin_command() {
+        assert!(RESTART_OVERLAY_JS.contains("plugin:process|restart"));
+        assert!(!RESTART_OVERLAY_JS.contains("fetch("), "no network from the failure screen");
     }
 }
