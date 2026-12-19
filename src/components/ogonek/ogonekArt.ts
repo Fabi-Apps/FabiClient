@@ -20,7 +20,7 @@ const ART = art as Art
  * Использует точные ключи палитры из `ogonek.json`: I (основной цвет), H/N/L (тени, карман, блики),
  * G/M (контур), J (шнурки). Цвет `#0a0a0e` намеренно не используется (проверка в тесте `stand`).
  */
-const PALETTE_OVERRIDES: Partial<Record<string, string>> = {
+const PALETTE_OVERRIDES: Record<string, string> = {
   I: '#000000',
   H: '#16161c',
   N: '#23232d',
