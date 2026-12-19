@@ -7545,5 +7545,7 @@
   "Активен аккаунт: {nick}": "Cuenta activa: {nick}",
   "Удалить аккаунт {nick}?": "¿Eliminar la cuenta {nick}?",
   "Microsoft или офлайн": "Microsoft u offline",
-  "?????????? ??? ????????": "Mostrar servidores top"
+  "?????????? ??? ????????": "Mostrar servidores top",
+  "Сборка для твоей системы ещё не опубликована в этом обновлении": "La compilación para tu sistema aún no se ha publicado en esta actualización",
+  "Сервер моделей 3D требует авторизацию для: {items}": "El servidor de modelos 3D requiere autorización para mostrar: {items}"
 }

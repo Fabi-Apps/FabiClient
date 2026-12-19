@@ -274,7 +274,10 @@ pub async fn fallback_latest(app: &AppHandle) -> Result<Option<FallbackUpdate>, 
 async fn fetch_manifest(app: &AppHandle, require_newer: bool) -> Result<Option<FallbackUpdate>, String> {
     let keys = platform_keys()?;
     let current = app.package_info().version.to_string();
-    let found = channel_manifest(endpoints(app), &keys).await?;
+    let check_cur = require_newer.then_some(current.as_str());
+    let Some(found) = channel_manifest_for(endpoints(app), &keys, check_cur).await? else {
+        return Ok(None);
+    };
     if !update_acceptable(&found.version, &current, require_newer) {
         return Ok(None);
     }
@@ -282,7 +285,14 @@ async fn fetch_manifest(app: &AppHandle, require_newer: bool) -> Result<Option<F
 }
 
 async fn channel_manifest(urls: Vec<String>, keys: &[String]) -> Result<FallbackUpdate, String> {
+    channel_manifest_for(urls, keys, None)
+        .await?
+        .ok_or_else(|| "нет ни одного источника обновления".to_string())
+}
+
+async fn channel_manifest_for(urls: Vec<String>, keys: &[String], current: Option<&str>) -> Result<Option<FallbackUpdate>, String> {
     let mut last = "нет ни одного источника обновления".to_string();
+    let mut saw_up_to_date = false;
     // Beta sits in front of its own stable sibling, and only that pair is
     // compared: the scan still stops at the first stable manifest that works, so
     // a manifest signed by another key never competes with this one.
@@ -310,6 +320,13 @@ async fn channel_manifest(urls: Vec<String>, keys: &[String]) -> Result<Fallback
             (!link.is_empty() && !signature.is_empty()).then(|| (link, signature, mirror, critical, selfdelta::parse_offer(&e["delta"])))
         };
         let Some((link, signature, mirror, critical, delta)) = keys.iter().find_map(|k| entry(k.as_str())) else {
+            if current.is_some_and(|cur| !is_newer(&version, cur)) {
+                saw_up_to_date = true;
+                if !beta {
+                    break;
+                }
+                continue;
+            }
             last = format!("{}: в манифесте нет сборки для {}", url, keys.join(" / "));
             continue;
         };
@@ -331,7 +348,13 @@ async fn channel_manifest(urls: Vec<String>, keys: &[String]) -> Result<Fallback
             break;
         }
     }
-    best.ok_or(last)
+    if best.is_some() {
+        return Ok(best);
+    }
+    if saw_up_to_date {
+        return Ok(None);
+    }
+    Err(last)
 }
 
 fn parse_revoked(doc: &serde_json::Value) -> Result<Vec<String>, String> {

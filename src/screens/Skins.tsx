@@ -125,6 +125,7 @@ import {
   TURN_PER_PIXEL,
   between,
   cosmeticModel,
+  cosmeticModelAuthBlocked,
   releaseEngine,
   tagBox,
 } from '../lib/characterStage'
@@ -1740,15 +1741,33 @@ export function Skins({ on }: { on: boolean }) {
       // который двигает самого игрока. Модель им всё равно нужна.
       .filter((c): c is CosmeticItem => Boolean(c && c.model && (textureOf(c) || c.slot === 'EMOTE')))
     setFitLoading(shown.filter((item) => !MODEL_CACHE.has(item.model as string)).map((item) => item.id))
-    void Promise.all(shown.map((item) => cosmeticModel(item.model as string).then((file) => ({ item, file })))).then(
+    void Promise.all(
+      shown.map(async (item) => {
+        const [file, particles] = await Promise.all([
+          cosmeticModel(item.model as string),
+          hasParticles(item.slot) ? particlesOf(item.model) : Promise.resolve(null),
+        ])
+        return { item, file, particles }
+      }),
+    ).then(
       (loaded) => {
         if (!alive) return
         setFitLoading([])
-        const lost = loaded.filter((got) => !got.file).map((got) => got.item.name)
+        const lost = loaded.filter((got) => !got.file && !got.particles)
         if (lost.length) {
+          const names = lost.map((got) => got.item.name).join(', ')
+          const authOnly = lost.every((got) => cosmeticModelAuthBlocked(got.item.model as string))
           // Молчаливая пустота на фигуре читается как «примерка не работает».
           // Лучше честно сказать, что вещь не приехала, чем оставить гадать.
-          showToast(t('Не удалось показать на фигуре: {items}', { items: lost.join(', ') }), 'error')
+          showToast(
+            t(
+              authOnly
+                ? 'Сервер моделей 3D требует авторизацию для: {items}'
+                : 'Не удалось показать на фигуре: {items}',
+              { items: names },
+            ),
+            'error',
+          )
         }
         // Эмоция двигает самого игрока, а не вещь: её клип идёт вместо покоя.
         const emote = loaded.find((got) => got.item.slot === 'EMOTE' && got.file?.animations)
@@ -1789,35 +1808,35 @@ export function Skins({ on }: { on: boolean }) {
         const emoteProps: { object: { parent: { remove(o: unknown): void } | null } }[] = []
         const still = particlesStill(liteOn())
         for (const got of loaded) {
-          if (!got.file) continue
           const skin = textureOf(got.item)
           if (!skin) continue
-          const geometry = variant === 'slim' && got.file.geometrySlim ? got.file.geometrySlim : got.file.geometry
-          try {
-            for (const piece of buildCosmetic(
-              geometry,
-              skin,
-              got.item.slot,
-              got.file.animations,
-              got.item.animation,
-              got === emote && playing && sequence ? { sequence, clock: () => playing.progress } : undefined,
-              pieceCover(dressed, got.item),
-              glowOf(got.item),
-            )) {
-              engine.attachCosmetic(piece.anchor, piece.object)
-              if (got === emote) emoteProps.push(piece as unknown as (typeof emoteProps)[number])
+          const geometry = got.file ? (variant === 'slim' && got.file.geometrySlim ? got.file.geometrySlim : got.file.geometry) : null
+          if (got.file) {
+            try {
+              for (const piece of buildCosmetic(
+                geometry,
+                skin,
+                got.item.slot,
+                got.file.animations,
+                got.item.animation,
+                got === emote && playing && sequence ? { sequence, clock: () => playing.progress } : undefined,
+                pieceCover(dressed, got.item),
+                glowOf(got.item),
+              )) {
+                engine.attachCosmetic(piece.anchor, piece.object)
+                if (got === emote) emoteProps.push(piece as unknown as (typeof emoteProps)[number])
+              }
+            } catch {
+              // Кривая модель не должна гасить весь экран: вещь просто не
+              // покажется на фигуре, картинка в каталоге у неё остаётся.
             }
-          } catch {
-            // Кривая модель не должна гасить весь экран: вещь просто не
-            // покажется на фигуре, картинка в каталоге у неё остаётся.
           }
-          if (!hasParticles(got.item.slot)) continue
-          const { item } = got
-          void particlesOf(item.model).then((raw) => {
-            if (!alive) return
-            const show = wearParticles(raw, geometry, skin, item.animation, { still }, (anchor, object) => engine.attachCosmetic(anchor, object))
+          if (hasParticles(got.item.slot) && got.particles) {
+            const show = wearParticles(got.particles, geometry, skin, got.item.animation, { still }, (anchor, object) =>
+              engine.attachCosmetic(anchor, object),
+            )
             if (show) shows.push(show)
-          })
+          }
         }
         // Кадр движок держит по телу — примерка персонажа не сдвигает; пересчёт
         // нужен только нику, чтобы встать над новой шляпой.

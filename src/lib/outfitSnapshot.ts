@@ -420,24 +420,26 @@ async function shoot(a: ShotAsk, mode: 'first' | 'loop'): Promise<Shot | null> {
     all.forEach((r, i) => {
       const file = files[i]
       const texture = r.variant?.texture ?? r.item.texture
-      if (!file || !texture) return
+      if (!texture || (!file && !packs[i])) return
       const isEmote = r === emoteRef
-      if (!isEmote && file.animations) {
+      if (file && !isEmote && file.animations) {
         const clip = pickClip(readAnimations(file.animations), r.item.animation)
         if (clip && clip.length > clipSeconds) clipSeconds = clip.length
       }
       try {
-        const geometry = slim && file.geometrySlim ? file.geometrySlim : file.geometry
-        const pieces = buildCosmetic(
-          geometry,
-          texture,
-          r.item.slot,
-          file.animations,
-          r.item.animation,
-          isEmote && playing && sequence ? { sequence, clock: () => playing.progress } : undefined,
-          pieceCover(isEmote ? [...items, r.item] : items, r.item),
-          r.variant?.emissive ?? r.item.emissive,
-        )
+        const geometry = file ? (slim && file.geometrySlim ? file.geometrySlim : file.geometry) : null
+        const pieces = file
+          ? buildCosmetic(
+              geometry,
+              texture,
+              r.item.slot,
+              file.animations,
+              r.item.animation,
+              isEmote && playing && sequence ? { sequence, clock: () => playing.progress } : undefined,
+              pieceCover(isEmote ? [...items, r.item] : items, r.item),
+              r.variant?.emissive ?? r.item.emissive,
+            )
+          : []
         for (const piece of pieces) e.attachCosmetic(piece.anchor, piece.object)
         const objects: import('three').Object3D[] = pieces.map((p) => p.object)
         const show = packs[i]

@@ -110,18 +110,32 @@ const DUO_MODEL = 'geometry.duo'
 
 const MODEL_RETRY_MS = 1500
 
+const MODEL_AUTH_BLOCKED = new Set<string>()
+const NO_RETRY_MODEL_RE = /unauthorized|\bhttp\s*(401|403|404)\b/i
+const AUTH_MODEL_RE = /unauthorized|\bhttp\s*(401|403)\b/i
+
+export function cosmeticModelAuthBlocked(modelId: string): boolean {
+  return MODEL_AUTH_BLOCKED.has(modelId)
+}
+
 // The API sheds load with a 503 for a few seconds; one late retry keeps a try-on from failing on a blip.
+// Deterministic 401/403/404 responses are not retried so the UI does not stall before reporting.
 function storedModelRetried(modelId: string): Promise<CosmeticModelFile> {
-  return storedModel(modelId).catch(() => new Promise<void>((ok) => setTimeout(ok, MODEL_RETRY_MS)).then(() => storedModel(modelId)))
+  return storedModel(modelId).catch((err) => {
+    if (NO_RETRY_MODEL_RE.test(String(err ?? ''))) throw err
+    return new Promise<void>((ok) => setTimeout(ok, MODEL_RETRY_MS)).then(() => storedModel(modelId))
+  })
 }
 
 export function cosmeticModel(modelId: string): Promise<CosmeticModelFile | null> {
   const ready = MODEL_CACHE.get(modelId)
   if (ready) return ready
+  MODEL_AUTH_BLOCKED.delete(modelId)
   // Неудачу не держим: сорванный запрос иначе запоминал бы вещь как пустую до
   // перезапуска, и примерка у неё не работала бы весь вечер.
   const asked = (import.meta.env.DEV && devModels() ? devModel(modelId).then((m) => m ?? storedModel(modelId)) : storedModelRetried(modelId))
-    .catch(() => {
+    .catch((err) => {
+      if (AUTH_MODEL_RE.test(String(err ?? ''))) MODEL_AUTH_BLOCKED.add(modelId)
       MODEL_CACHE.delete(modelId)
       return null
     })

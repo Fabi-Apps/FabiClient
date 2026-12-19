@@ -878,28 +878,30 @@ export function LobbyCharacter({
             emoteShowMs(sequence.intro?.length ?? 0, sequence.main.length),
           )
       }
-      if (!got.file || !got.texture) {
+      if (!got.texture) {
         if (dressed) dressedCount += 1
         return
       }
-      const geometry = look.slim && got.file.geometrySlim ? got.file.geometrySlim : got.file.geometry
-      try {
-        for (const piece of buildCosmetic(
-          geometry,
-          got.texture,
-          got.item.slot,
-          got.file.animations,
-          got.item.animation,
-          emote?.playing && emote.sequence ? { sequence: emote.sequence, clock: () => emote!.playing!.progress } : undefined,
-          pieceCover(outfit, got.item),
-          got.glow,
-        )) {
-          engine.attachCosmetic(piece.anchor, piece.object)
-          if (emote?.playing) emoteProps.push(piece)
-          dressed = true
+      const geometry = got.file ? (look.slim && got.file.geometrySlim ? got.file.geometrySlim : got.file.geometry) : null
+      if (got.file) {
+        try {
+          for (const piece of buildCosmetic(
+            geometry,
+            got.texture,
+            got.item.slot,
+            got.file.animations,
+            got.item.animation,
+            emote?.playing && emote.sequence ? { sequence: emote.sequence, clock: () => emote!.playing!.progress } : undefined,
+            pieceCover(outfit, got.item),
+            got.glow,
+          )) {
+            engine.attachCosmetic(piece.anchor, piece.object)
+            if (emote?.playing) emoteProps.push(piece)
+            dressed = true
+          }
+        } catch {
+          // Кривая модель не гасит главную: вещь просто не покажется.
         }
-      } catch {
-        // Кривая модель не гасит главную: вещь просто не покажется.
       }
       if (hasParticles(got.item.slot)) {
         const raw = await particlesOf(got.item.model)

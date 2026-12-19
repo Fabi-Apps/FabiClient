@@ -363,15 +363,25 @@ async function pluginGaveUp(): Promise<boolean> {
   return true
 }
 
-async function probeFallback(): Promise<FallbackUpdate | null> {
-  if (!(await updatesReady())) return null
+const MISSING_PLATFORM_RE = /fallback platforms.*were found|platform .* was not found/i
+
+function formatUpdateError(e: unknown): string {
+  const msg = String(e ?? '')
+  if (MISSING_PLATFORM_RE.test(msg)) {
+    return t('Сборка для твоей системы ещё не опубликована в этом обновлении')
+  }
+  return tx(e)
+}
+
+async function probeFallbackResult(): Promise<{ ok: boolean; update: FallbackUpdate | null }> {
+  if (!(await updatesReady())) return { ok: false, update: null }
   lastProbe = Date.now()
   const t0 = performance.now()
   try {
     const upd = await updateFallbackCheck()
     lastCheckMs = Math.round(performance.now() - t0)
     checkWorked('core', lastCheckMs, !!upd, !!upd?.critical)
-    if (!upd) return null
+    if (!upd) return { ok: true, update: null }
     if (!fallback || fallback.version !== upd.version) {
       fallback = upd
       if (fallbackFileVersion !== upd.version) {
@@ -384,12 +394,16 @@ async function probeFallback(): Promise<FallbackUpdate | null> {
     useUpdate.getState().set({ version: upd.version, staged: !!fallbackFile, manual: true, failed: false })
     // Downloaded in the background once nothing else is going on; a critical release is staged by bootUpdate itself.
     if (!upd.critical) afterQuiet(() => void stageFallback().catch((e) => console.warn('[updater] background staging failed', e)))
-    return upd
+    return { ok: true, update: upd }
   } catch (e) {
     lastCheckMs = Math.round(performance.now() - t0)
     updateFailed('updater-fallback', e)
-    return null
+    return { ok: false, update: null }
   }
+}
+
+async function probeFallback(): Promise<FallbackUpdate | null> {
+  return (await probeFallbackResult()).update
 }
 
 function stageFallback(skipDelta = false): Promise<string | null> {
@@ -903,10 +917,14 @@ async function runCheck(loud: () => boolean): Promise<UpdateInfo | null> {
     })
     return pending
   } catch (e) {
+    const fb = await probeFallbackResult()
+    if (fb.update) return pending
+    if (fb.ok) {
+      if (loud()) showToast(t('Установлена последняя версия'))
+      return null
+    }
     updateFailed('updater', e)
-    const f = await probeFallback()
-    if (f) return pending
-    if (loud()) showToast(t('Не удалось проверить обновления: {error}', { error: tx(e) }), 'error')
+    if (loud()) showToast(t('Не удалось проверить обновления: {error}', { error: formatUpdateError(e) }), 'error')
     return null
   }
 }

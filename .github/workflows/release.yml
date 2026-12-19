@@ -121,23 +121,6 @@ jobs:
           done
           find release-assets -maxdepth 1 -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Publicar en Supabase
-        env:
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          INPUT_TAG_NAME: ${{ inputs.tag_name }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: |
-          [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
-          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
-          if [ -z "$KEY_TRIMMED" ]; then
-            echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
-            exit 0
-          fi
-          TAG="${INPUT_TAG_NAME:-}"
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
-          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
-          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform windows-x86_64 --notes "FabiClient ${TAG}"
-
   # ==================== LINUX ====================
   build-linux:
     runs-on: ubuntu-22.04
@@ -242,23 +225,6 @@ jobs:
           done
           find artifacts -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Publicar en Supabase
-        env:
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          INPUT_TAG_NAME: ${{ inputs.tag_name }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: |
-          [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
-          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
-          if [ -z "$KEY_TRIMMED" ]; then
-            echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
-            exit 0
-          fi
-          TAG="${INPUT_TAG_NAME:-}"
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
-          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
-          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform linux-x86_64 --notes "FabiClient ${TAG}"
-
   # ==================== MACOS INTEL (x86_64) ====================
   build-macos-intel:
     name: build-macos-intel
@@ -354,23 +320,6 @@ jobs:
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG - FabiClient" --notes-file notes.md && break || sleep 2
           done
           find artifacts -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
-
-      - name: Publicar en Supabase
-        env:
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          INPUT_TAG_NAME: ${{ inputs.tag_name }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: |
-          [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && exit 0
-          KEY_TRIMMED="$(printf '%s' "${TAURI_SIGNING_PRIVATE_KEY:-}" | tr -d '[:space:]')"
-          if [ -z "$KEY_TRIMMED" ]; then
-            echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
-            exit 0
-          fi
-          TAG="${INPUT_TAG_NAME:-}"
-          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
-          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
-          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform darwin-x86_64 --notes "FabiClient ${TAG}"
 
   # ==================== MACOS ARM (aarch64) ====================
   build-macos-arm:
@@ -468,6 +417,50 @@ jobs:
           done
           find artifacts -type f -print0 | xargs -0 -P 4 -n 1 gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber
 
+  # ==================== SUPABASE (UNIFICADO) ====================
+  publish-supabase:
+    name: Publicar manifiesto en Supabase
+    if: ${{ !cancelled() }}
+    needs:
+      - publish-windows
+      - publish-linux
+      - publish-macos-intel
+      - publish-macos-arm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src-tauri/tauri.conf.json
+            scripts/publish-release.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: upload-windows-x86_64
+          path: artifacts/windows-x86_64
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: upload-linux-x86_64
+          path: artifacts/linux-x86_64
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: upload-darwin-x86_64
+          path: artifacts/darwin-x86_64
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: upload-darwin-aarch64
+          path: artifacts/darwin-aarch64
+
       - name: Publicar en Supabase
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -480,10 +473,14 @@ jobs:
             echo "::warning::Sin TAURI_SIGNING_PRIVATE_KEY; se omite publish-release.mjs (requiere .sig)."
             exit 0
           fi
+          if [ ! -d artifacts ] || [ -z "$(find artifacts -type f -print -quit)" ]; then
+            echo "::warning::No se descargó ningún artefacto para publicar en Supabase."
+            exit 0
+          fi
           TAG="${INPUT_TAG_NAME:-}"
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
           if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
-          bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform darwin-aarch64 --notes "FabiClient ${TAG}"
+          bun run scripts/publish-release.mjs --artifacts-dir artifacts --notes "FabiClient ${TAG}"
 
   # ==================== DESCRIPCIÓN CON GEMINI ====================
   actualizar-descripcion-gemini:

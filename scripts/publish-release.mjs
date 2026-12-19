@@ -152,6 +152,8 @@ function* walk(dir) {
   }
 }
 
+const platformFilter = argOf("--platform")?.trim().toLowerCase();
+
 const artifacts = [];
 const skipped = [];
 for (const file of walk(artifactsDir)) {
@@ -162,6 +164,9 @@ for (const file of walk(artifactsDir)) {
   const info = classify(relative(artifactsDir, file), file);
   if (!info) {
     skipped.push(relative(REPO, file));
+    continue;
+  }
+  if (platformFilter && info.platform !== platformFilter && !info.platform.startsWith(`${platformFilter}-`)) {
     continue;
   }
   artifacts.push({ file, ...info });
