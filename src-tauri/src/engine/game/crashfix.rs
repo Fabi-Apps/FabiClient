@@ -752,7 +752,6 @@ pub fn diagnose(profile: &str, reason: &str, tail: &str, log_text: &str) -> Cras
     );
     let windows_blocked = reason == APP_CONTROL_REASON;
     let mut found = if windows_blocked { vec![] } else { finding_actions(&findings, &|name: &str| file_for_mod(profile, name), &has_source) };
-    let loader_named = !found.is_empty() && named_by_loader(&findings);
     let java_verdict = low.contains("java") && (low.contains("верси") || low.contains("нужна"));
     let elsewhere = low.contains("оператив")
         || low.contains("памяти")
