@@ -60,7 +60,6 @@ public final class WardrobeView {
     private static final float ZOOM_LEAST = 0.6f;
     private static final float ZOOM_MOST = 3.0f;
     private static final float ZOOM_STEP = 1.15f;
-    private static final String SKINS_URL = "https://fabiapps.us.ci/skins";
     private static float previewZoom = 1.0f;
     private final Wardrobe wardrobe;
     private final List<Hit> hits = new ArrayList<Hit>();
@@ -885,15 +884,6 @@ public final class WardrobeView {
                 out.add(card);
             }
         }
-        Card order = new Card();
-        order.action = true;
-        order.fallbackIcon = "ws-skin";
-        order.name = WardrobeView.t("millida.wardrobe.order_skin", "\u0417\u0430\u043a\u0430\u0437\u0430\u0442\u044c \u0441\u0432\u043e\u0439 \u0441\u043a\u0438\u043d", new Object[0]);
-        order.status = "fabiapps.us.ci";
-        order.click = () -> {
-            this.pendingLink = SKINS_URL;
-        };
-        out.add(order);
         return out;
     }
 

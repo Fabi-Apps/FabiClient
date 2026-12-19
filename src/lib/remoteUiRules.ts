@@ -24,7 +24,7 @@ export interface RemoteUiBridge {
     item: { section: string; slug: string; name?: string; source?: 'millida' | 'modrinth' | 'curseforge'; pid?: string; cfid?: number },
     target?: { kind: 'build' | 'server'; id?: string },
   ): Promise<void>
-  /** The rating screen also sends the server's card (slug, pictures, license) so the lobby can show it. */
+  /** The website screen sends the server's card (slug, pictures, license) so the lobby can show it. */
   join(server: RemoteJoinServer): Promise<void>
   openExternal(url: string): void
   toast(message: string, kind?: 'info' | 'success' | 'error'): void
@@ -33,11 +33,11 @@ export interface RemoteUiBridge {
 }
 
 // Website screens may only reach these API sections; everything else (wallet, account, chats) stays closed.
-const API_ALLOW = [/^\/catalog\//, /^\/rating\//, /^\/forum\/articles\/[\w-]+\/(?:review|like)$/]
+const API_ALLOW = [/^\/catalog\//, /^\/forum\/articles\/[\w-]+\/(?:review|like)$/]
 // Paid packs: the showcase and a pack's access card (read), checkout links for a subscription or a one-time buy (create).
 const API_PREMIUM_READ = [/^\/launcher\/premium(?:\/[\w-]+)?$/]
 const API_PREMIUM_POST = [/^\/launcher\/premium\/subscribe$/, /^\/launcher\/premium\/[\w-]+\/buy$/]
-// Read-only: public audience counters of the rating head, the day's exchange rate of the price list,
+// Read-only: public presence counters, the day's exchange rate of the price list,
 // the material's article and reviews, the Modrinth and CurseForge search proxies, the pack launch check.
 const API_READ = [/^\/presence\/active$/, /^\/launcher\/stats$/, /^\/pricing\?lang=[a-z]{2}$/, /^\/forum\/articles\/[\w-]+(?:\/reviews)?$/, /^\/launcher\/mr\/v2\/search\?/, /^\/launcher\/cf\/v1\/mods\/search\?/, /^\/launcher\/pack-health\?/]
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])

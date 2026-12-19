@@ -7,7 +7,7 @@ describe('preloadPlan', () => {
   const none = new Set<ScreenId>()
 
   it('начинает с самых частых экранов и без текущего', () => {
-    expect(preloadPlan('play', false, none).slice(0, 4)).toEqual(['playhub', 'skins', 'settings', 'hosting'])
+    expect(preloadPlan('play', false, none).slice(0, 4)).toEqual(['playhub', 'skins', 'settings', 'servers'])
   })
 
   it('на слабом ПК — только два следующих', () => {
@@ -23,7 +23,7 @@ describe('preloadPlan', () => {
     expect(preloadPlan('skins', false, none).slice(0, 3)).toEqual(['play', 'playhub', 'settings'])
   })
 
-  it('в порядке все 8 экранов ровно по разу', () => {
-    expect(new Set(PRELOAD_ORDER).size).toBe(8)
+  it('в порядке все 7 экранов ровно по разу', () => {
+    expect(new Set(PRELOAD_ORDER).size).toBe(7)
   })
 })

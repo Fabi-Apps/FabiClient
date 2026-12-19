@@ -18,7 +18,6 @@ import net.millida.core.wardrobe.Outfits;
 import net.millida.core.wardrobe.Rarity;
 
 final class WdTiles {
-    static final String SKINS_URL = "https://fabiapps.us.ci/skins";
     private final WardrobeSource source;
     private final MenuApp app;
 
@@ -67,19 +66,6 @@ final class WdTiles {
                 out.add(tile);
             }
         }
-        Tile order = new Tile();
-        order.action = true;
-        order.icon = "ws-skin";
-        order.name = this.t("wd.order_skin");
-        order.status = "fabiapps.us.ci";
-        order.click = new Runnable(){
-
-            @Override
-            public void run() {
-                ((WdTiles)WdTiles.this).app.host.openLink(WdTiles.SKINS_URL);
-            }
-        };
-        out.add(order);
         return out;
     }
 

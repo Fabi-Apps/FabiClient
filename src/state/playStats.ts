@@ -2,8 +2,6 @@ import { create } from 'zustand'
 import { getPlayStats, labelServer } from '../ipc/commands'
 import type { PlayStats } from '../ipc/commands'
 import { hasTauri } from '../ipc/tauri'
-import { api, hasMillidaAccount } from '../lib/api'
-import { useServers } from './servers'
 import { canonAddr } from '../lib/serverAddr'
 import { privacySettings, usePrivacy } from '../lib/privacy'
 import { statsSyncDue } from '../lib/presence'
@@ -26,15 +24,14 @@ const EMPTY: PlayStats = {
 export const statsShared = (): boolean => privacySettings().showPlaytime
 
 // Смена showPlaytime приезжает и из лаунчера, и с сайта: реагируем на сам факт
-// изменения, а не на клик по тумблеру. Выключили — просим сервер убрать уже
-// синхронизированную статистику, включили — заливаем её заново.
+// изменения, а не на клик по тумблеру. Fabi account stats sync is removed, so
+// only the local counters are refreshed.
 let lastShared = statsShared()
 usePrivacy.subscribe((s) => {
   const now = s.settings.showPlaytime
   if (now === lastShared) return
   lastShared = now
   if (now) void refreshPlayStats()
-  else void api('/friends/stats/hide', { method: 'POST' }).catch(() => {})
 })
 
 interface State {
@@ -111,14 +108,12 @@ export const buildStat = (build: string) =>
 
 export { canonAddr }
 
-/** Имя сервера для адреса: сначала то, что уже знает ядро, затем рейтинг. */
+/** Имя сервера для адреса: то, что уже знает ядро. */
 export function serverNameFor(addr: string): string {
   const key = canonAddr(addr)
   if (!key) return ''
   const known = usePlayStats.getState().stats.servers.find((s) => canonAddr(s.key) === key)
-  if (known && known.label) return known.label
-  const rated = useServers.getState().list.find((s) => canonAddr(s.ip) === key)
-  return (rated && rated.name) || ''
+  return (known && known.label) || ''
 }
 
 export function rememberServerName(addr: string, name: string) {
@@ -126,36 +121,8 @@ export function rememberServerName(addr: string, name: string) {
   void labelServer(addr, name).catch(() => {})
 }
 
-const cut = (v: string | null | undefined) => (v ? v.slice(0, 64) : undefined)
-
 let syncedAt = 0
 
-async function syncPlayStats(stats: PlayStats) {
-  if (!hasMillidaAccount() || !statsShared() || !stats.total_seconds) return
-  try {
-    await api('/friends/stats', {
-      method: 'POST',
-      body: JSON.stringify({
-        totalSeconds: stats.total_seconds,
-        sessions: stats.sessions,
-        // Служба режет строки на 64 символа (PlayStatsDto) и отбрасывает всё тело с 400.
-        lastBuild: cut(stats.last_build),
-        lastServer: cut(stats.last_server),
-        lastServerName: cut(stats.last_server_name),
-        lastPlayedAt: stats.last_at ? stats.last_at * 1000 : undefined,
-        builds: stats.builds.slice(0, 5).map((b) => ({
-          name: cut(b.key) || '?',
-          seconds: b.seconds,
-          last: b.last * 1000,
-        })),
-        servers: stats.servers.slice(0, 5).map((s) => ({
-          addr: cut(s.key) || '?',
-          name: cut(s.label),
-          seconds: s.seconds,
-          last: s.last * 1000,
-        })),
-      }),
-    })
-    syncedAt = Date.now()
-  } catch {}
+async function syncPlayStats(_stats: PlayStats) {
+  // Fabi account friend-stats upload is removed: local playtime stays local.
 }

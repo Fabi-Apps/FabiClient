@@ -4,7 +4,6 @@
 package net.millida.core.menu;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -14,7 +13,6 @@ import net.millida.core.http.HttpTransport;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
 import net.millida.core.menu.MenuApi;
-import net.millida.core.menu.ServerRow;
 import net.minecraft.class_1299;
 import net.minecraft.class_1792;
 import net.minecraft.class_2248;
@@ -55,15 +53,6 @@ public final class MenuFeeds {
 
     public boolean signedIn() {
         return this.api != null && this.api.signedIn();
-    }
-
-    /** Kept empty while the network menu's separate server-list lane is removed. */
-    public List<ServerRow> autoAdd() {
-        return Collections.emptyList();
-    }
-
-    public void loadAutoAdd() {
-        // Featured-server feed has been removed.
     }
 
     void testWallet(int rubies, int shards) {

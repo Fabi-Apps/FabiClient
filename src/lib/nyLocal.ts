@@ -355,7 +355,7 @@ export async function nyLocalAnswer<T>(pathname: string, opts: RequestInit | und
       ? { code: 'ny-month', title: 'Демо: предложение декабря', rubies: 3200, kopecks: 49_900, oneTime: true, endsAt: toReal(EVENT.seasonEnd, now), item: refFrom(items, 'REINDEER', 'Демо: Олень Бубенчик', 'LEGENDARY') }
       : s.monthOffer ?? null
     // Ярмарка: шесть карточек из витрины дня со скидками ярмарки, последняя — золотая −50 %.
-    const pool = [...s.day.items, ...s.day.forYou].filter((c) => !c.owned).slice(0, 6)
+    const pool = s.day.items.filter((c) => !c.owned).slice(0, 6)
     const fair = between(now, EVENT.fairStart, EVENT.end) && pool.length
       ? { endsAt: toReal(EVENT.end, now), theme: 'fair', cards: pool.map((c, i) => { const pct = i === pool.length - 1 ? 50 : 30 + (i % 3) * 5; return { ...c, discountPct: pct, price: Math.round((c.basePrice * (100 - pct)) / 100) } }) }
       : s.nightMarket

@@ -25,7 +25,6 @@ const DURABLE = [
   'm-onb-done',
   'm-tour-done',
   'm-mil-ever',
-  'm-hint-hosting',
   'm-seen-cosmetics',
   'm-notify-msg',
   'm-notify-play',

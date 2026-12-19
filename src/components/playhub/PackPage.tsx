@@ -19,7 +19,6 @@ import { showToast } from '../../state/ui'
 import { track } from '../../lib/telemetry'
 import { actionSource } from '../../lib/uiTrack'
 import { keyCatalogPack, keyMrModpack } from '../../lib/installKeys'
-import type { SnapshotServer } from '../../lib/snapshot'
 import { PackKeyField } from '../PackKeyModal'
 import { ONEBLOCK_ART } from './modeIcon'
 import { ONEBLOCK_PACK } from '../../lib/ownServer'
@@ -316,20 +315,16 @@ interface Fact {
 
 export function PackPage({
   pack,
-  server,
   onBack,
   onPlay,
   onPlayBuild,
-  onServer,
 }: {
   pack: HubPack
-  server: SnapshotServer | null
   onBack: () => void
   /** Запуск: имя установленной сборки на компьютере. */
   onPlay: (build: string) => void
   /** Starts exactly this local build, not the pack the page shows: Arcania 1.4.3 from the 2.0 page. */
   onPlayBuild: (build: string) => void
-  onServer: (s: SnapshotServer) => void
 }) {
   const t = useT()
   const locale = useLocale()
@@ -464,7 +459,6 @@ export function PackPage({
   if (mods) facts.push({ value: fmtN(mods), label: t('модов') })
   if (mcVersion) facts.push({ value: mcVersion, label: loader || t('версия') })
   if (typeof full.online === 'number' && full.online > 0) facts.push({ value: fmtN(full.online), label: t('играют сейчас') })
-  else if (server && server.isOnline) facts.push({ value: fmtN(server.online), label: t('онлайн сервера') })
   if (downloads) facts.push({ value: fmtN(downloads), label: t('скачиваний') })
   if (project?.followers) facts.push({ value: fmtN(project.followers), label: t('подписчиков') })
   if (client && client.size > 0) facts.push({ value: gb(client.size), label: t('скачать') })
@@ -563,25 +557,7 @@ export function PackPage({
   // Квадратный значок сборки; обложка в квадрат не лезет — буквы баннера обрезались (владелец 12.10.2026).
   const icon = ownIcon || borrowed.icon || borrowed.cover || (mr ? null : blockIcon(slug || full.title))
 
-  // The main action stays in the header; a featured community server may appear underneath.
-  const heroOf = (main: ReactNode) => (
-    <div className="pp-hero-cta">
-      {main}
-      {server ? (
-        <div className="pp-hero-sub">
-          <button className="btn sm secondary" data-track="pack_server" data-src="pack_page" onClick={() => onServer(server)}>
-            <Icon id="i-server" /> {t('Сервер сборки')}
-            {server.isOnline ? (
-              <span className="ph-hero-srv-n">
-                <span className="ph-dot" aria-hidden="true"></span>
-                {fmtN(server.online)}
-              </span>
-            ) : null}
-          </button>
-        </div>
-      ) : null}
-    </div>
-  )
+  const heroOf = (main: ReactNode) => <div className="pp-hero-cta">{main}</div>
   const heroCta = heroOf(cta)
 
   if (isArcania2(slug, arc2Live)) {

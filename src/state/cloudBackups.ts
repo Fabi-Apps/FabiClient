@@ -12,7 +12,6 @@ import {
   type CloudBackupsStatus,
 } from '../ipc/worldBackups'
 import { hasTauri } from '../ipc/tauri'
-import { hasMillidaAccount } from '../lib/api'
 import { DEMO_WORLD_BACKUPS, demoCloudBackups } from '../lib/demo'
 import { showToast } from './ui'
 import { t, tx } from '../i18n'
@@ -38,7 +37,7 @@ const cancelled = new Set<string>()
 let listening = false
 let seq = 0
 
-const accountRequired = () => hasTauri() && !hasMillidaAccount()
+const accountRequired = () => true
 
 function listen() {
   if (listening || !hasTauri()) return

@@ -2,12 +2,9 @@ import { showToast } from './ui'
 import { t } from '../i18n'
 import { deliverPendingInvite, inviteServer, loadMyServers, queueInvites, sendServerInvite, usePlayInvite } from './playInvite'
 import type { InviteTarget } from './playInvite'
-import { openHostingPlans } from './hostingEntry'
 
 /**
- * «Создать свой сервер и позвать» одной кнопкой (29.11.2026): сервер есть — приглашения уходят сразу;
- * нет — открывается выбор тарифа (платные первыми, бесплатный внизу), а приглашения уходят, когда у
- * созданного сервера появится адрес (владелец 09.12.2026: бесплатный сервер сам не создаём).
+ * "Create server and invite" by one button (29.11.2026): hosting is no longer available.
  */
 export async function createAndInvite(targets: InviteTarget[]): Promise<void> {
   if (!targets.length) return
@@ -24,14 +21,13 @@ export async function createAndInvite(targets: InviteTarget[]): Promise<void> {
     showToast(t('Сервер запускается — позовём, как будет готов'))
     return
   }
-  // Без сервера — выбор тарифа (платные первыми, бесплатный внизу); приглашения ждут адрес нового сервера.
-  watchForServer()
-  openHostingPlans('invite_create')
+  // Without a server - hosting is no longer available; show toast.
+  showToast(t('Хостинг серверов временно недоступен'))
 }
 
-/** Плитка «Играть с друзьями» у новичка без сервера: выбор тарифа, платные первыми. */
+/** Плита "Играть с друзьями" для новичков без сервера — хостинг больше не доступен. */
 export function quickFreeServer(src: string): Promise<void> {
-  openHostingPlans(src)
+  showToast(t('Хостинг серверов временно недоступен'))
   return Promise.resolve()
 }
 

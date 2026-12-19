@@ -3,10 +3,8 @@
  */
 package net.millida.core.menu;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.millida.core.menu.Motd;
@@ -17,8 +15,6 @@ public final class ServerRow {
     public final String name;
     public volatile String address;
     public final int savedIndex;
-    public final List<String> tags = new ArrayList<String>();
-    public volatile int points;
     public volatile int online = -1;
     public volatile int max = -1;
     public volatile int pingMillis = -1;
@@ -42,10 +38,6 @@ public final class ServerRow {
         return this.name;
     }
 
-    public boolean paid() {
-        return this.points > 0;
-    }
-
     public int bars() {
         if (!this.checked || this.failed || this.pingMillis < 0) {
             return 0;
@@ -58,12 +50,7 @@ public final class ServerRow {
     }
 
     public static enum Source {
-        MILLIDA,
-        SAVED,
-        TOP,
-        SPONSORED,
-        HEADER;
-
+        SAVED;
     }
 }
 

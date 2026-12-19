@@ -1,5 +1,5 @@
-import { api, forgetSharedGets, hasMillidaAccount } from './api'
-import { MILLIDA_USER_KEY, useAccounts } from '../state/accounts'
+import { forgetSharedGets } from './api'
+import { MILLIDA_USER_KEY } from '../state/accounts'
 import { syncAuth } from '../state/auth'
 import { refreshPlayStats } from '../state/playStats'
 import { refreshProfiles } from '../state/profiles'
@@ -10,7 +10,6 @@ import { millidaLogout } from '../ipc/commands'
 import { refreshSessionState } from './secure'
 import { playSound } from './sound'
 import { maybeStartOnboarding } from '../state/onboarding'
-import { noteAppRun } from '../state/navHint'
 import { usePrivacy } from './privacy'
 import { track } from './telemetry'
 import { errorText } from './errorReport'
@@ -24,22 +23,10 @@ export interface MillidaProfile {
 
 export let MILLIDA_PROFILE: MillidaProfile | null = null
 
+/// Fabi/Millida profile login is removed: there is no account profile to fetch.
 export async function loadMillidaProfile(): Promise<MillidaProfile | null> {
-  if (!hasMillidaAccount()) return null
-  try {
-    const me = await api<MillidaProfile>('/users/me')
-    MILLIDA_PROFILE = me
-    const { list, save } = useAccounts.getState()
-    const i = list.findIndex((x) => x.kind === 'millida' || x.kind === 'tg')
-    if (i >= 0 && me.nickname) {
-      const l = list.slice()
-      l[i] = { ...l[i], nick: me.nickname }
-      save(l)
-    }
-    return me
-  } catch {
-    return null
-  }
+  MILLIDA_PROFILE = null
+  return null
 }
 
 export function enterApp(again = false) {
@@ -48,16 +35,10 @@ export function enterApp(again = false) {
   useUi.getState().setLogged(true)
   syncAuth()
   void refreshProfiles()
-  void loadMillidaProfile()
   void refreshPlayStats()
   void refreshGameNick()
   if (!again) void maybeStartOnboarding()
   if (useLoginWhy.getState().why === 'party') useLoginWhy.setState({ why: null })
-  if (useLoginWhy.getState().why === 'hosting') {
-    useLoginWhy.setState({ why: null })
-    void import('../state/hostingEntry').then((m) => m.resumeHosting('login_hosting'))
-  }
-  if (!again) noteAppRun()
 }
 
 function forgetSessionView() {
@@ -88,14 +69,14 @@ function dropMillidaSession() {
   )
 }
 
-export type LoginReason = 'button' | 'fresh' | 'start-no-session' | 'start-no-account' | 'expired' | 'back-online' | 'hosting' | 'party'
+export type LoginReason = 'button' | 'fresh' | 'start-no-session' | 'start-no-account' | 'expired' | 'back-online' | 'party'
 
 export const noAccountReason = (everSignedIn: boolean): LoginReason => (everSignedIn ? 'start-no-account' : 'fresh')
 
-const UNTRACKED_REASONS: LoginReason[] = ['button', 'fresh', 'hosting', 'party']
+const UNTRACKED_REASONS: LoginReason[] = ['button', 'fresh', 'party']
 
 export function showLogin(reason: LoginReason = 'button') {
-  useLoginWhy.setState({ why: reason === 'hosting' || reason === 'party' ? reason : null })
+  useLoginWhy.setState({ why: reason === 'party' ? reason : null })
   if (!UNTRACKED_REASONS.includes(reason)) track('error', { where: 'session_lost', code: reason }, { ok: false })
   if (reason === 'expired') {
     forgetSessionView()
@@ -107,10 +88,6 @@ export function showLogin(reason: LoginReason = 'button') {
 
 export function signOut() {
   dropMillidaSession()
-  const acc = useAccounts.getState()
-  acc.list
-    .filter((a) => a.kind === 'millida' || a.kind === 'tg')
-    .forEach((a) => acc.remove(a.id))
   showLogin()
   track('error', { where: 'session_lost', code: 'user' }, { ok: false })
   void refreshGameNick()

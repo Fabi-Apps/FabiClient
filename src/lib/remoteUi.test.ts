@@ -104,10 +104,10 @@ describe('site off-switch', () => {
 })
 
 describe('the chunk a screen starts from', () => {
-  const m = { version: 'v1', chunks: ['c-rating-entry-DOccvqnS.js', 'c-rating-formula-info-D1234567.js', 'c-rating-BTfni6Vo.js', 'ui-ext.css'].map((f) => ({ file: 'v1/' + f, sha256: '0'.repeat(64) })) } as unknown as RemoteUiManifest
+  const m = { version: 'v1', chunks: ['c-catalog-entry-DOccvqnS.js', 'c-catalog-formula-info-D1234567.js', 'c-catalog-BTfni6Vo.js', 'ui-ext.css'].map((f) => ({ file: 'v1/' + f, sha256: '0'.repeat(64) })) } as unknown as RemoteUiManifest
 
   it('is the screen itself, not a longer name with the same start', () => {
-    expect(screenChunk(m, 'rating')?.file).toBe('v1/c-rating-BTfni6Vo.js')
-    expect(screenChunk(m, 'catalog')).toBeNull()
+    expect(screenChunk(m, 'catalog')?.file).toBe('v1/c-catalog-BTfni6Vo.js')
+    expect(screenChunk(m, 'shop')).toBeNull()
   })
 })

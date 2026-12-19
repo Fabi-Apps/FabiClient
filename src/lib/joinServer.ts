@@ -3,7 +3,6 @@ import { addServer, pingServer } from '../ipc/commands'
 import { getAccount } from '../state/accounts'
 import { ensureMsAuth } from '../state/msLogin'
 import { useProfiles } from '../state/profiles'
-import { useServers } from '../state/servers'
 import { setNewBuildPreset } from '../state/newBuild'
 import type { JoinIntent } from '../state/newBuild'
 import { rememberServerName } from '../state/playStats'
@@ -50,13 +49,6 @@ async function versionsFromPing(ip: string): Promise<string[]> {
   const out = pingVersions(reported)
   if (out.length) pingedVersions.set(key, out)
   return out
-}
-
-function versionsForAddr(ip: string): string[] {
-  const key = addrKey(ip)
-  if (!key) return []
-  const hit = useServers.getState().list.find((s) => addrKey(s.ip) === key)
-  return serverVersions(hit ? hit.versions : null)
 }
 
 function offerBuild(version: string, join: JoinIntent) {
@@ -195,7 +187,7 @@ export async function quickJoin(ip: string, name: string, licensed?: boolean, ve
   if (pack === SKIP_JOIN) return
   const own = pack ?? (await (await import('./serverMods')).serverModsBuild(ip, name))
   if (own === SKIP_JOIN) return
-  let wanted = versions && versions.length ? serverVersions(versions) : versionsForAddr(ip)
+  let wanted = versions && versions.length ? serverVersions(versions) : []
   if (!wanted.length && !own) wanted = await versionsFromPing(ip)
   // Millida SMP: только своя чистая сборка «Millida PvP 26.2».
   // Владелец 12.10.2026: поиск пати зашёл туда его сборкой с Essential и

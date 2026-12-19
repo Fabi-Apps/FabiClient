@@ -54,7 +54,6 @@ final class NetView {
         this.scroll = 0.0f;
         this.scrollTo = 0.0f;
         this.selected = null;
-        this.app.feeds.loadAutoAdd();
         this.reload();
     }
 
@@ -88,7 +87,7 @@ final class NetView {
     }
 
     boolean emptyHint() {
-        return (this.tab == Tab.MINE || this.tab == Tab.ALL) && this.saved.isEmpty();
+        return this.saved.isEmpty();
     }
 
     boolean escape() {
@@ -181,28 +180,7 @@ final class NetView {
     }
 
     private List<ServerRow> rows() {
-        ArrayList<ServerRow> out = new ArrayList<ServerRow>();
-        if (this.tab == Tab.TOP) {
-            out.addAll(this.app.feeds.autoAdd());
-            return out;
-        }
-        if (this.tab == Tab.MINE) {
-            out.addAll(this.saved);
-            return out;
-        }
-        if (this.hasTop()) {
-            out.add(NetView.header("menu23.tab.top"));
-            out.addAll(this.app.feeds.autoAdd());
-            if (!this.saved.isEmpty()) {
-                out.add(NetView.header("menu23.net.mine"));
-            }
-        }
-        out.addAll(this.saved);
-        return out;
-    }
-
-    private static ServerRow header(String key) {
-        return new ServerRow(ServerRow.Source.HEADER, MenuLang.text(key), "", -1);
+        return new ArrayList<ServerRow>(this.saved);
     }
 
     void render(Ds d) {
@@ -231,7 +209,7 @@ final class NetView {
         hits.clip(0.0f, viewTop, w, viewHeight);
         List<ServerRow> shown = this.rows();
         this.ease();
-        this.maxScroll = this.servers.render(d, shown, this.selected, left, column, viewTop, viewHeight, this.scroll, this.tab == Tab.TOP ? false : false, new ServerRows.Pick(){
+        this.maxScroll = this.servers.render(d, shown, this.selected, left, column, viewTop, viewHeight, this.scroll, new ServerRows.Pick(){
 
             @Override
             public void pick(ServerRow row) {
@@ -251,36 +229,22 @@ final class NetView {
         this.bottom(d, left, column, h, shown);
     }
 
-    private boolean hasTop() {
-        return !this.app.feeds.autoAdd().isEmpty();
-    }
-
     private void tabs(Ds d, float w, float walletWidth) {
-        Tab[] tabArray;
-        if (!(this.hasTop() || this.tab != Tab.TOP && this.tab != Tab.MINE)) {
-            this.tab = Tab.ALL;
-        }
+        this.tab = Tab.ALL;
         this.boxes.clear();
         if (walletWidth > 0.0f) {
             this.boxes.add(new float[]{w - 48.0f - walletWidth, 48.0f, walletWidth, 56.0f});
         }
         float gap = 10.0f;
-        boolean top = this.hasTop();
-        if (top) {
-            tabArray = new Tab[]{Tab.ALL, Tab.MINE, Tab.TOP};
-        } else {
-            tabArray = new Tab[]{Tab.ALL};
-        }
-        Tab[] order = tabArray;
+        Tab[] order = new Tab[]{Tab.ALL};
         int count = order.length;
         String[] names = new String[count];
         String[] icons = new String[count];
         for (int i = 0; i < order.length; ++i) {
             names[i] = MenuLang.text("menu23.tab." + order[i].name().toLowerCase(Locale.ROOT));
-            icons[i] = order[i] == Tab.ALL ? "list" : (order[i] == Tab.MINE ? "server" : "star");
+            icons[i] = "list";
         }
-        float separator = top ? 26.0f : 0.0f;
-        float fixed = (float)(count - 1) * gap + separator;
+        float fixed = (float)(count - 1) * gap;
         float[] widths = new float[count];
         float natural = fixed;
         for (int i = 0; i < count; ++i) {
@@ -348,9 +312,6 @@ final class NetView {
         this.scroll = 0.0f;
         this.scrollTo = 0.0f;
         this.grab = -1.0f;
-        if (next == Tab.TOP) {
-            this.app.feeds.loadAutoAdd();
-        }
     }
 
     private void choose(ServerRow row) {
@@ -431,20 +392,13 @@ final class NetView {
             @Override
             public void run() {
                 NetView.this.reload(true);
-                ((NetView)NetView.this).app.feeds.loadAutoAdd();
             }
         });
         Kit.button(d, hits, x + 3.0f * (four + 12.0f), row2, four, 52.0f, MenuLang.text("menu23.btn.back"), "arrow-l", Kit.Look.DARK, true, back);
     }
 
-    static float pulse() {
-        return 0.55f + 0.45f * (float)Math.abs(Math.sin((double)System.nanoTime() / 1.2E9 * Math.PI));
-    }
-
     static enum Tab {
-        ALL,
-        MINE,
-        TOP;
+        ALL;
 
     }
 }

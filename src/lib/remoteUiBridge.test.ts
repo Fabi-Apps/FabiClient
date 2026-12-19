@@ -9,7 +9,6 @@ describe('remote ui bridge', () => {
     expect(remoteApiAllowed('/me/money', 'GET')).toBe(false)
     expect(remoteApiAllowed('/rubies/buy', 'POST')).toBe(false)
     expect(remoteApiAllowed('/catalog/sections', 'GET')).toBe(true)
-    expect(remoteApiAllowed('/rating/servers', 'GET')).toBe(true)
     expect(remoteApiAllowed('/hosting/../me', 'GET')).toBe(false)
     expect(remoteApiAllowed('/hosting/servers/me', 'TRACE')).toBe(false)
   })
@@ -40,7 +39,7 @@ describe('remote ui bridge', () => {
   })
 
   it('opens only site-relative paths on millida.net', () => {
-    expect(sitePath('/rating')).toBe('https://millida.net/rating')
+    expect(sitePath('/catalog/sodium')).toBe('https://millida.net/catalog/sodium')
     expect(sitePath('//evil.example')).toBe(null)
     expect(sitePath('https://evil.example')).toBe(null)
   })

@@ -3,12 +3,13 @@ import { shopCards } from './wish'
 import type { ShopDay } from '../../lib/rubies'
 
 describe('shopCards', () => {
-  test('featured/deal = null (пустой пул витрины) не роняет магазин', () => {
+  test('витрина дня и ночного рынка — без категорий featured/deal/forYou', () => {
     const card = { item: { code: 'A' } } as never
+    const night = { item: { code: 'B' } } as never
     const day = {
-      day: { featured: null, deal: null, items: [card], forYou: [], refreshAt: '' },
-      nightMarket: null,
+      day: { items: [card], refreshAt: '' },
+      nightMarket: { endsAt: '', cards: [night] },
     } as unknown as ShopDay
-    expect(shopCards(day).map(([, s]) => s)).toEqual(['day'])
+    expect(shopCards(day).map(([, s]) => s)).toEqual(['day', 'night'])
   })
 })

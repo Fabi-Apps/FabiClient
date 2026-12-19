@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import type { MouseEvent as ReactMouseEvent } from 'react'
 import { Icon } from './Icon'
 import { openCatalogHome, useHubTab } from './playhub/hubTab'
 import { AccountMenu } from './AccountMenu'
@@ -7,19 +6,15 @@ import { Head } from './Head'
 import { accKindLabel } from '../lib/format'
 import { getAccount, isMillidaKind, useAccounts } from '../state/accounts'
 import { useGameNick } from '../state/gameNick'
-import { showToast, useUi } from '../state/ui'
-import { hideNavHint, noteHostingOpen, restoreNavHint, useNavHint } from '../state/navHint'
-import { useNewHint } from '../state/newHint'
+import { useUi } from '../state/ui'
 import type { ScreenId } from '../state/ui'
-import type { HintStage } from '../state/navHint'
 import { PL_STAGES, cancelPrelaunch } from '../lib/launch'
 import { preloadScreen } from '../screens/registry'
 import { t, tx, useT } from '../i18n'
 import { activateOnKey } from '../lib/a11yActions'
 
-const NAV: { id: ScreenId; icon: string; label: string; pill?: string; hub?: boolean }[] = [
+const NAV: { id: ScreenId; icon: string; label: string; hub?: boolean }[] = [
   { id: 'play', icon: 'i-play', get label() { return t('Играть') } },
-  { id: 'hosting', icon: 'i-server', get label() { return t('Мои серверы') } },
   { id: 'playhub', icon: 'i-box2', get label() { return t('Мои сборки') }, hub: false },
   { id: 'playhub', icon: 'i-blocks', get label() { return t('Каталог') }, hub: true },
   { id: 'servers', icon: 'i-server', get label() { return t('Серверы') } },
@@ -28,30 +23,10 @@ const NAV: { id: ScreenId; icon: string; label: string; pill?: string; hub?: boo
 
 const NAV_BOTTOM: { id: ScreenId; icon: string; label: string }[] = [{ id: 'settings', icon: 'i-settings', get label() { return t('Настройки') } }]
 
-function pillOf(
-  id: ScreenId,
-  pill: string | undefined,
-  hosting: HintStage,
-  cosmeticsSeen: boolean,
-): string | undefined {
-  if (!pill) return undefined
-  if (id === 'hosting' && hosting === 'off') return undefined
-  if (id === 'skins' && cosmeticsSeen) return undefined
-  return pill
-}
-
-function dismissHint(e: ReactMouseEvent) {
-  e.preventDefault()
-  hideNavHint()
-  showToast(t('Подсказка убрана'), 'ok', false, { label: t('Вернуть'), run: restoreNavHint })
-}
-
 export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
   const t = useT()
   const screen = useUi((s) => s.screen)
   const prelaunch = useUi((s) => s.prelaunch)
-  const hostingHint = useNavHint((s) => s.hosting)
-  const cosmeticsSeen = useNewHint((s) => s.cosmeticsSeen)
   useAccounts()
   const acc = getAccount()
   const gameName = useGameNick((s) => s.name)
@@ -119,13 +94,9 @@ export function ClassicSidebar({ onNav }: { onNav: (s: ScreenId) => void }) {
               else if (n.hub !== undefined) useHubTab.getState().setAll(n.hub)
               onNav(n.id)
             }}
-            onContextMenu={pillOf(n.id, n.pill, hostingHint, cosmeticsSeen) ? dismissHint : undefined}
           >
             <Icon id={n.icon} />
             <span className="nav-label">{n.label}</span>
-            {pillOf(n.id, n.pill, hostingHint, cosmeticsSeen) ? (
-              <span className={'nav-pill' + (hostingHint === 'quiet' ? ' quiet' : '')}>{n.pill}</span>
-            ) : null}
           </button>
         ))}
       </nav>

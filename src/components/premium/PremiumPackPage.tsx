@@ -3,10 +3,8 @@ import type { ReactNode } from 'react'
 import { Icon } from '../Icon'
 import { openImage } from '../lightboxStore'
 import { mirrorAsset } from '../../lib/api'
-import { fmtN } from '../../lib/format'
 import { untilText } from '../../lib/premium'
 import type { PremiumPackDetail, PremiumPlan, PremiumSubscription } from '../../lib/premium'
-import type { SnapshotServer } from '../../lib/snapshot'
 import { PremiumAccessCard, PremiumPrimaryAction } from './PremiumBuy'
 import { gb } from './packView'
 import type { PackView } from './packView'
@@ -70,8 +68,6 @@ export interface PremiumPackModel {
   onPlay: (build: string) => void
   /** Доступ появился (оплата, ключ): перечитать деталь. */
   onOwned: () => void
-  server: SnapshotServer | null
-  onServer: (s: SnapshotServer) => void
   /** Есть куда поставить на хостинг. */
   onHost?: () => void
   /** «Назад» к списку сборок. */
@@ -315,7 +311,6 @@ export function PremiumPackPage(m: PremiumPackModel) {
     onPlay: m.onPlay,
     onOwned: m.onOwned,
   }
-  const server = m.server
   const [pickId, setPickId] = useState<string | null>(null)
   const heroCta = <PremiumPrimaryAction {...access} pickId={pickId} />
 
@@ -441,17 +436,6 @@ export function PremiumPackPage(m: PremiumPackModel) {
               onPickId={setPickId}
               onHost={m.onHost}
               slots={{
-                server: server ? (
-                  <button className="btn sm secondary" data-track="pack_server" data-src="pack_page" onClick={() => m.onServer(server)}>
-                    <Icon id="i-server" /> {t('Сервер сборки')}
-                    {server.isOnline ? (
-                      <span className="ph-hero-srv-n">
-                        <span className="ph-dot" aria-hidden="true"></span>
-                        {fmtN(server.online)}
-                      </span>
-                    ) : null}
-                  </button>
-                ) : null,
                 extra: <Hours build={m.installed} />,
               }}
             />

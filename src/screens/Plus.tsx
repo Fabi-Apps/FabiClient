@@ -20,7 +20,6 @@ import { useDaily } from '../state/daily'
 import { onRealtime } from '../lib/realtime'
 import { liveInterval } from '../lib/liveInterval'
 import { openProductGift } from '../components/shop/giftPick'
-import { GiftPickerHost } from '../components/shop/giftPickerHost'
 import { BadgeGlyph } from '../components/premium/StatusCompare'
 import { useFestive } from '../lib/festiveStore'
 
@@ -299,6 +298,20 @@ export function Plus({ on }: { on: boolean }) {
             ))}
           </div>
         </div>
+        {shop.length ? (
+          <div className="lp-shop">
+            {shop.map((s) => (
+              <div key={s.id} className="lp-shop-item">
+                <img src={s.preview} alt="" draggable={false} loading="lazy" />
+                <span className="lp-shop-name">{s.name}</span>
+                <span className="lp-shop-price">
+                  <Ruby size={14} />
+                  {n(s.price)}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       {/* Рубины */}
@@ -325,6 +338,20 @@ export function Plus({ on }: { on: boolean }) {
             <small>{t('бесплатная строка остаётся')}</small>
           </div>
         </div>
+        {shop.length ? (
+          <div className="lp-shop">
+            {shop.map((s) => (
+              <div key={s.id} className="lp-shop-item">
+                <img src={s.preview} alt="" draggable={false} loading="lazy" />
+                <span className="lp-shop-name">{s.name}</span>
+                <span className="lp-shop-price">
+                  <Ruby size={14} />
+                  {n(s.price)}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {shop.length ? (
           <div className="lp-shop">
             {shop.map((s) => (
@@ -407,14 +434,7 @@ export function Plus({ on }: { on: boolean }) {
                   </div>
                 </div>
               ) : null}
-              {extras.includes('server') ? (
-                <div className="lp-aiex-card">
-                  <b>{t('Сборка на сервер')}</b>
-                  <small>
-                    <strong>{t('Одной кнопкой')}</strong> · {t('на Millida Hosting')}
-                  </small>
-                </div>
-              ) : null}
+
               {deep ? (
                 <div className="lp-aiex-card">
                   <b>{t('Думает дольше')}</b>
@@ -471,6 +491,20 @@ export function Plus({ on }: { on: boolean }) {
             </small>
           </div>
         </div>
+        {shop.length ? (
+          <div className="lp-shop">
+            {shop.map((s) => (
+              <div key={s.id} className="lp-shop-item">
+                <img src={s.preview} alt="" draggable={false} loading="lazy" />
+                <span className="lp-shop-name">{s.name}</span>
+                <span className="lp-shop-price">
+                  <Ruby size={14} />
+                  {n(s.price)}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </Block>
 
       {/* Значок в игре */}
@@ -518,6 +552,20 @@ export function Plus({ on }: { on: boolean }) {
             <img key={shown} className="lp-mc-body" src={API + '/heads/body3d/' + encodeURIComponent(shown) + '.webp?size=384'} alt={t('Скин игрока {nick}', { nick: shown })} draggable={false} />
           </div>
         </div>
+        {shop.length ? (
+          <div className="lp-shop">
+            {shop.map((s) => (
+              <div key={s.id} className="lp-shop-item">
+                <img src={s.preview} alt="" draggable={false} loading="lazy" />
+                <span className="lp-shop-name">{s.name}</span>
+                <span className="lp-shop-price">
+                  <Ruby size={14} />
+                  {n(s.price)}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="lp-where">
           <span>
             <Badge size={16} />{t('В табе')}
@@ -648,7 +696,6 @@ export function Plus({ on }: { on: boolean }) {
           ))}
         </div>
       </Block>
-      {on ? <GiftPickerHost /> : null}
     </section>
   )
 }

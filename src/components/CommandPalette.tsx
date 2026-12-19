@@ -6,8 +6,6 @@ import { realLaunch } from '../lib/launch'
 import { openSettings, setScreen, type ScreenId, type SettingsTab } from '../state/ui'
 import { useProfiles } from '../state/profiles'
 import { useLobby } from '../state/lobbyMode'
-import { useServers } from '../state/servers'
-import { openServerDetail } from '../state/serverDetail'
 import { openBuildSettings } from '../state/instance'
 import { openMcNews } from './mcNewsStore'
 import { t, useT } from '../i18n'
@@ -19,7 +17,6 @@ function screens(): PaletteItem[] {
     ['playhub', t('Мои сборки'), t('библиотека каталог режимы')],
     ['servers', t('Серверы'), t('рейтинг мультиплеер')],
     ['skins', t('Скины'), t('плащ гардероб косметика')],
-    ['hosting', t('Мои серверы'), 'servidores guardados servers.dat ip'],
   ]
   const items: PaletteItem[] = list.map(([id, title, words]) => ({ id: 'screen:' + id, kind: 'screen', title, words, run: () => setScreen(id) }))
   items.push({ id: 'screen:mc-news', kind: 'screen', title: t('Новости Minecraft'), words: t('mojang обновления игры снапшоты'), run: openMcNews })
@@ -59,7 +56,6 @@ export function CommandPalette() {
   const [active, setActive] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const profiles = useProfiles((s) => s.profiles)
-  const servers = useServers((s) => s.list)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -84,9 +80,8 @@ export function CommandPalette() {
       { id: 'play:' + p.name, kind: 'build', title: t('Играть: {name}', { name: p.name }), words: p.version, run: () => (useLobby.getState().pick({ kind: 'build', name: p.name }), realLaunch(p.name)) },
       { id: 'build:' + p.name, kind: 'build', title: t('Сборка: {name}', { name: p.name }), words: p.version, run: () => openBuildSettings(p.name) },
     ])
-    const svs: PaletteItem[] = servers.map((sv) => ({ id: 'server:' + sv.slug, kind: 'server', title: sv.name, run: () => openServerDetail(sv) }))
-    return [...builds, ...screens(), ...svs, ...settings()]
-  }, [open, profiles, servers, t])
+    return [...builds, ...screens(), ...settings()]
+  }, [open, profiles, t])
 
   const shown = useMemo(() => rankItems(items, query), [items, query])
 

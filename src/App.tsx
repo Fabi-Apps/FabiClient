@@ -11,7 +11,6 @@ import { LaunchToast, Toast } from './components/Toast'
 import {
   Builds,
   ClassicHome,
-  Hosting,
   Mods,
   PlayHub,
   Play,
@@ -47,12 +46,9 @@ import {
   LiveLog,
   ModpackVersionsOverlay,
   MoveBuildsModal,
-  PackCodeHost,
-  PackKeyHost,
   PixelTip,
   PlayhubBar,
   ScreenshotsOverlay,
-  ServerDetail,
   Tour,
   LagCard,
   LobbyKeeper,
@@ -79,7 +75,6 @@ import { openBuildSettings } from './state/instance'
 import { modalToClose, openLayers } from './lib/escClose'
 import { installModalFocus } from './lib/modalFocus'
 import { useWallpaper } from './state/wallpaper'
-import { loadLiveRating } from './state/servers'
 import { refreshPlayStats, rememberServerName, serverNameFor, watchPlaytimeWhileRunning } from './state/playStats'
 import { claimJoin, watchJoinClaims } from './lib/joinClaim'
 import { findProfile, refreshProfiles } from './state/profiles'
@@ -307,7 +302,6 @@ export function App() {
       if (restoreAccounts() || fromCore) void refreshSessionState()
       decide(check, 0)
       void refreshProfiles()
-      loadLiveRating()
       warmHeads(useAccounts.getState().list.filter((x) => !x.avatar).map((x) => x.nick))
       void import('./components/catalog/siteStore').then((m) => m.warmCatalog()).catch(() => {})
       void refreshGameNick()
@@ -445,7 +439,6 @@ export function App() {
     void import('./lib/lagHelp').then((m) => m.startLagHelp())
     void import('./lib/worldAutoBackupToast').then((m) => m.watchWorldAutoBackups())
     startLiveLog()
-    let offHostWatch = () => {}
     const stopJoinClaims = watchJoinClaims()
     void listenGameWindow(gameWindowShown)
     void listenGameStuck((profile) => void import('./lib/gameStuck').then((m) => m.gameStuck(profile)))
@@ -526,7 +519,6 @@ export function App() {
       window.removeEventListener('millida-game-started', onGameStarted)
       if (unlisten) unlisten()
       stopJoinClaims()
-      offHostWatch()
       if (unServer) unServer()
       if (unCrash) unCrash()
       if (unPackAccess) unPackAccess()
@@ -617,11 +609,6 @@ export function App() {
                   <Skins on />
                 </Guard>
               )}
-              {screen === 'hosting' && (
-                <Guard what="Mis servidores">
-                  <Hosting on />
-                </Guard>
-              )}
               {screen === 'playhub' && (
                 <Guard what="Библиотека">
                   <PlayHub on />
@@ -661,15 +648,12 @@ export function App() {
         <ModpackVersionsOverlay />
         <MigrateBuildModal />
         <BuildPicker />
-        <PackKeyHost />
         <DepPlanModal />
         <ServerModsModal />
-        <PackCodeHost />
         <CrashModal />
         <BisectWizard />
         <LagCard />
         <LiveLog />
-        <ServerDetail />
         {/* Mounted last: it asks on top of any other modal, and DOM order breaks
             ties between equal z-index values. */}
         <McNewsModal />

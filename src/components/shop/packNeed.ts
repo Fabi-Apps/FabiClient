@@ -64,7 +64,7 @@ export const leftAfter = (held: number, option: PickOption, target: number) => h
 
 /**
  * Вещь, под которую показывать нехватку: 1) из «Хочу» с самой маленькой
- * нехваткой; 2) вещь/сделка дня; 3) самая дешёвая вещь витрины дороже баланса.
+ * нехваткой; 2) самая дешёвая вещь витрины дороже баланса.
  * Только вещи, которые дороже баланса и которых ещё нет.
  */
 export function shortfallItem(day: ShopDay): { card: ShopCard; source: ShopSource } | null {
@@ -77,8 +77,6 @@ export function shortfallItem(day: ShopDay): { card: ShopCard; source: ShopSourc
     const best = wished.reduce((a, b) => (b[0].price - bal < a[0].price - bal ? b : a))
     return { card: best[0], source: best[1] }
   }
-  const deal = inShop.find(([, s]) => s === 'deal' || s === 'featured')
-  if (deal) return { card: deal[0], source: deal[1] }
   const cheap = inShop.reduce((a, b) => (b[0].price < a[0].price ? b : a))
   return { card: cheap[0], source: cheap[1] }
 }
@@ -190,7 +188,7 @@ export function nowAffordable(day: ShopDay, was: number): { card: ShopCard; sour
   const inShop = shopCards(day).filter(([c]) => !c.owned && c.price > was && c.price <= bal)
   if (!inShop.length) return null
   const wished = inShop.filter(([c]) => want.has(c.item.code))
-  const pool = wished.length ? wished : inShop.filter(([, s]) => s === 'deal' || s === 'featured')
+  const pool = wished.length ? wished : inShop
   const list = pool.length ? pool : inShop
   const best = list.reduce((a, b) => (b[0].price > a[0].price ? b : a))
   return { card: best[0], source: best[1] }

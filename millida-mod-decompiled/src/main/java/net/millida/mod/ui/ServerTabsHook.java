@@ -63,11 +63,6 @@ import net.minecraft.class_2248;
 import com.mojang.authlib.properties.PropertyMap;
 
 public final class ServerTabsHook {
-    private static final int TAB_HEIGHT = 20;
-    private static final long RETRY_MILLIS = 15000L;
-    private static final int HEADER_HEIGHT = 13;
-    private static final int EMPTY_HEIGHT = 28;
-    private static final int ICON = 32;
     private static final Map<class_437, Integer> TAB = new WeakHashMap<class_437, Integer>();
 
     private ServerTabsHook() {
@@ -119,7 +114,6 @@ public final class ServerTabsHook {
         private int baseTop;
         private int baseHeight;
         private int appliedStrip = Integer.MIN_VALUE;
-        private long retryAt;
         private final int[] iconX = new int[ServerTabs.TAB_KEYS.length];
         private final String[] tipped = new String[ServerTabs.TAB_KEYS.length];
         private final Object[] icons = new Object[ServerTabs.TAB_KEYS.length];
@@ -273,8 +267,6 @@ public final class ServerTabsHook {
         }
 
         private void content() {
-            int state;
-            boolean refilled;
             long now = System.currentTimeMillis();
             if (this.tab == ServerTabs.MINE) {
                 if (this.ours != null) {
@@ -283,15 +275,11 @@ public final class ServerTabsHook {
                 }
                 return;
             }
-            boolean bl = refilled = this.ours == null || this.list.method_25396().size() != this.ours.size() || !this.ours.isEmpty() && this.list.method_25396().get(0) != this.ours.get(0);
+            boolean refilled = this.ours == null || this.list.method_25396().size() != this.ours.size() || !this.ours.isEmpty() && this.list.method_25396().get(0) != this.ours.get(0);
             if (!refilled && now - this.checked < 400L) {
                 return;
             }
             this.checked = now;
-            int n = state = 0;
-            if (state == 2 && now >= this.retryAt) {
-                this.retryAt = now + 15000L;
-            }
             List<ServerTabs.Row> rows = ServerTabs.rows(this.tab);
             class_641 servers = this.screen.method_2529();
             String signature = this.signature(rows, servers);
@@ -306,14 +294,8 @@ public final class ServerTabsHook {
                 lan.add((class_4267.class_504)each);
             }
             ArrayList<class_4267.class_504> made = new ArrayList<class_4267.class_504>();
-            for (ServerTabs.Row row : rows) {
-                if (row.kind == 0) {
-                    made.add((class_4267.class_504)new Label(this.list, this.screen, (class_2561)class_2561.method_43471((String)row.key), true));
-                    continue;
-                }
-                for (int i = 0; i < servers.method_2984(); ++i) {
-                    made.add((class_4267.class_504)new Tile(this.list, this.screen, servers.method_2982(i)));
-                }
+            for (int i = 0; i < servers.method_2984(); ++i) {
+                made.add((class_4267.class_504)new Tile(this.list, this.screen, servers.method_2982(i)));
             }
             made.addAll(lan);
             List<class_4267.class_504> old = this.ours;
@@ -327,19 +309,7 @@ public final class ServerTabsHook {
         }
 
         private void buttons() {
-            boolean friends;
-            boolean foreign;
-            class_4267.class_504 selected = (class_4267.class_504)this.list.method_25334();
-            boolean bl = foreign = selected instanceof Label;
-            if (foreign) {
-                if (this.edit != null) {
-                    this.edit.field_22763 = false;
-                }
-                if (this.delete != null) {
-                    this.delete.field_22763 = false;
-                }
-            }
-            boolean bl2 = friends = this.tab == ServerTabs.MINE;
+            boolean friends = this.tab == ServerTabs.MINE;
             if (this.refresh != null) {
                 this.refresh.field_22764 = !friends;
                 this.ownServer.method_46421(this.refresh.method_46426());
@@ -352,7 +322,7 @@ public final class ServerTabsHook {
         }
 
         private class_4267.class_504 match(class_4267.class_504 selected) {
-            if (!(selected instanceof class_4267.class_4270) || selected instanceof Label) {
+            if (!(selected instanceof class_4267.class_4270)) {
                 return null;
             }
             class_642 data = ((class_4267.class_4270)selected).method_20133();
@@ -368,8 +338,6 @@ public final class ServerTabsHook {
             StringBuilder out = new StringBuilder().append(this.tab).append('|').append(servers.method_2984());
             for (ServerTabs.Row row : rows) {
                 out.append('|').append(row.kind).append(row.key);
-                if (row.server == null) continue;
-                out.append(row.server.address).append(row.server.name).append(row.server.hosting).append(row.server.players);
             }
             for (int i = 0; i < servers.method_2984(); ++i) {
                 out.append('|').append(System.identityHashCode(servers.method_2982(i)));
@@ -389,7 +357,7 @@ public final class ServerTabsHook {
                 return;
             }
             for (class_4267.class_504 each : entries) {
-                if (!(each instanceof Tile) && !(each instanceof Label)) continue;
+                if (!(each instanceof Tile)) continue;
                 each.close();
             }
         }
@@ -399,46 +367,6 @@ public final class ServerTabsHook {
         }
 
         protected void method_47399(class_6382 output) {
-        }
-    }
-
-    private static final class Label
-    extends class_4267.class_4270 {
-        private final class_2561 text;
-        private final boolean header;
-
-        Label(class_4267 list, class_500 screen, class_2561 text, boolean header) {
-            list.super(screen, new class_642("", "", class_642.class_8678.field_45611));
-            this.text = header ? text.method_27661().method_27692(class_124.field_1067) : text;
-            this.header = header;
-        }
-
-        public void method_73383(int height) {
-            super.method_73383(this.header ? 13 : 28);
-        }
-
-        public void method_25343(class_332 graphics, int mouseX, int mouseY, boolean hovered, float delta) {
-            class_327 font = class_310.method_1551().field_1772;
-            if (this.header) {
-                graphics.method_51439(font, this.text, this.method_73380(), this.method_73382() + 1, -5725542, false);
-            } else {
-                graphics.method_51439(font, this.text, this.method_73388() - font.method_27525((class_5348)this.text) / 2, this.method_73385() - 4, -5725542, true);
-            }
-        }
-
-        public boolean method_25402(class_11909 event, boolean doubleClick) {
-            return false;
-        }
-
-        public boolean method_25404(class_11908 event) {
-            return false;
-        }
-
-        public void method_74043() {
-        }
-
-        public class_2561 method_37006() {
-            return this.text;
         }
     }
 

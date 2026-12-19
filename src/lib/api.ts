@@ -2,8 +2,7 @@
 // the token itself. The direct fetch below has no token, it is a fallback for the browser in development. The Modrinth catalog goes through our API (/launcher/mr).
 import { hasTauri } from '../ipc/tauri'
 import { millidaApi, openUrl, type ApiMarket } from '../ipc/commands'
-import { getLocale, getMarket } from '../i18n'
-import { hasMillidaSession } from './secure'
+import { getLocale } from '../i18n'
 import { sellsPaidPacks } from './paidPacks'
 import { shortfallMarker } from './money'
 import { webviewTimeZone } from './timeZone'
@@ -76,17 +75,17 @@ export function langHeaders(): Record<string, string> {
   return { 'Accept-Language': lang, 'X-Lang': lang, ...(tz ? { 'X-Tz': tz } : {}) }
 }
 
-/// The API keeps a separate server rating per market and picks it by header, the
-/// same way cobblo.net asks for the English one. The CIS reads the Russian-speaking one. The premium shelf follows the
-/// paid-pack market: abroad it holds only the packs of worldwide partners.
+/// The premium shelf follows the paid-pack market: abroad it holds only the packs of worldwide partners.
 export function marketFor(pathname: string): ApiMarket | undefined {
   if (pathname.startsWith('/launcher/premium')) return sellsPaidPacks() ? undefined : 'EN'
-  if (!pathname.startsWith('/rating/')) return undefined
-  return getMarket() === 'INTL' ? 'EN' : undefined
+  return undefined
 }
 
+/// Fabi/Millida accounts are gone from the launcher: no call site may treat a
+/// legacy Fabi session as a signed-in account. Kept as an export so gates in
+/// screens that are not part of this change stay closed.
 export function hasMillidaAccount(): boolean {
-  return hasMillidaSession()
+  return false
 }
 
 /// Signalled by event rather than calling session.ts directly, which would be a circular import.

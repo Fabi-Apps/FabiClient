@@ -40,7 +40,9 @@ ASM_VERSION="9.9"
 JCEF_API_VERSION="jcef-17e805a+cef-152.0.6+g708dc14+chromium-152.0.7977.83"
 JNA_VERSION="5.19.1"
 ANNOTATIONS_VERSION="26.0.2"
-JAVA_RELEASE="21"
+# Compilar con target Java 8 para compatibilidad con Minecraft 1.7.10–1.16.5.
+# El metadata por versión se ajusta en make_version_jar.py (_java_requirement_for_mc).
+JAVA_RELEASE="8"
 
 MAVEN_FABRIC="https://maven.fabricmc.net"
 MAVEN_CENTRAL="https://repo1.maven.org/maven2"

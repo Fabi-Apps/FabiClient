@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import { api, hasMillidaAccount, openExt } from './api'
+import { api, openExt } from './api'
 import { t, useI18n, useLocale } from '../i18n'
 import { showToast } from '../state/ui'
 import {
@@ -9,7 +9,6 @@ import {
   formatCompactMoney,
   formatMoney,
   goodsQuote,
-  isMoneyView,
   isPriceList,
   moneyShortfall,
   quoteText,
@@ -32,9 +31,8 @@ export const useMoneyStore = create<MoneyState>(() => ({ view: null, prices: nul
 const RETRY_AFTER_MS = 30_000
 
 const fetchView = async (): Promise<MoneyView | null> => {
-  if (!hasMillidaAccount()) return null
-  const v = await api<unknown>('/me/money').catch(() => null)
-  return isMoneyView(v) ? v : null
+  // The account balance belongs to the removed Fabi/Millida account.
+  return null
 }
 
 export async function loadMoney(): Promise<void> {
@@ -92,9 +90,6 @@ export const plusQuote = (tier: 'PLUS' | 'DIAMOND'): Quote | null => prices()?.p
 export const rubyQuote = (code: string): Quote | null =>
   prices()?.rubies.find((r) => r.code === code || (code.startsWith('month-') && r.code === 'month'))?.quote ?? null
 
-export const hostingQuote = (code: string | null | undefined): Quote | null =>
-  code ? (prices()?.hosting.find((h) => h.code === code)?.quote ?? null) : null
-
 export const catalogQuote = (rubKopecks: number, line?: 'RUB'): Quote | null =>
   goodsQuote(rubKopecks, accountCurrency(), view()?.rubPerUsd ?? prices()?.rubPerUsd ?? null, line)
 
@@ -107,8 +102,6 @@ export const rubyPackPrice = (code: string, packKopecks?: number): string | null
 
 export const rubyPackWas = (code: string, packKopecks: number, wasKopecks: number): string | null =>
   quoteText(scaleQuote(rubyQuote(code), packKopecks, wasKopecks))
-
-export const hostingPlanPrice = (code: string | null | undefined): string | null => quoteText(hostingQuote(code))
 
 export const catalogPrice = (rubKopecks: number, line?: 'RUB'): string | null => quoteText(catalogQuote(rubKopecks, line))
 

@@ -1,4 +1,4 @@
-// "Share log": on the player's button, sends the chosen log to logs.millida.net and returns the public link.
+// "Share log": on the player's button, sends the chosen log to logs.fabiapps.us.ci and returns the public link.
 // Before sending, the home folder and the --accessToken value are cut out of the text. Only .log and .txt from logs/ and crash-reports/ of the modpack are taken.
 use crate::engine::*;
 use serde_json::Value;
@@ -18,10 +18,11 @@ pub(crate) const EMPTY_LOG: &str = "Лог пустой";
 /// in bytes means the tail, where the crash is, always arrives as the launcher sent it.
 pub(crate) const SHARE_LOG_MAX_BYTES: usize = 1_900_000;
 
-const SHARE_ENDPOINT: &str = "https://logs.millida.net/v2/logs";
-const SHARE_HOST: &str = "logs.millida.net";
-const SHARE_SOURCE: &str = "millida-launcher";
-const SHARE_REJECTED: &str = "logs.millida.net отклонил лог";
+/// Endpoint and host for the Fabi log viewer (replaces logs.millida.net).
+const SHARE_ENDPOINT: &str = "https://logs.fabiapps.us.ci/api/logs";
+const SHARE_HOST: &str = "logs.fabiapps.us.ci";
+const SHARE_SOURCE: &str = "fabi-launcher";
+const SHARE_REJECTED: &str = "logs.fabiapps.us.ci отклонил лог";
 const SHARE_TOO_OFTEN: &str = "Слишком часто — попробуй позже";
 
 pub async fn share_log(profile: String, name: String) -> Result<String, String> {
@@ -57,7 +58,7 @@ pub async fn share_log(profile: String, name: String) -> Result<String, String> 
 }
 
 /// The tail of the file as text the service accepts. A Windows log can hold cp1251 bytes, which
-/// `read_to_string` refused outright, and a crash report can hold NUL: logs.millida.net answers
+/// `read_to_string` refused outright, and a crash report can hold NUL: the log service answers
 /// that with 500 «Внутренняя ошибка сервера» (checked 26.11.2026), so NUL is dropped here.
 pub(crate) fn shareable_text(bytes: &[u8]) -> String {
     let tail = &bytes[bytes.len().saturating_sub(SHARE_LOG_MAX_BYTES)..];
@@ -69,6 +70,7 @@ pub(crate) fn shareable_text(bytes: &[u8]) -> String {
 
 /// The link is opened in the browser, so only an https page on the service itself is accepted.
 fn share_url(body: &Value) -> Option<String> {
+    // Validates that the returned URL is on logs.fabiapps.us.ci (was logs.millida.net).
     let raw = body["url"].as_str()?;
     let url = url::Url::parse(raw).ok()?;
     let trusted = url.scheme() == "https" && url.host_str() == Some(SHARE_HOST) && url.port().is_none();
@@ -85,7 +87,7 @@ fn rejection_message(body: &Value) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-/// Лог уходит на публичную страницу logs.millida.net: домашняя папка (в ней имя пользователя)
+/// Лог уходит на публичную страницу logs.fabiapps.us.ci: домашняя папка (в ней имя пользователя)
 /// заменяется на «~», а значение --accessToken вырезается (аудит 24.09.2026, R8).
 pub(crate) fn redact_log(content: &str, home: Option<&str>) -> String {
     let mut out = content.to_string();
@@ -326,11 +328,11 @@ mod redact_tests {
     #[test]
     fn only_a_service_page_is_handed_to_the_browser() {
         let cases: [(serde_json::Value, Option<&str>, &str); 6] = [
-            (json!({ "url": "https://logs.millida.net/aB3xK9qLm2" }), Some("https://logs.millida.net/aB3xK9qLm2"), "the documented answer"),
-            (json!({ "url": "http://logs.millida.net/aB3xK9qLm2" }), None, "plain http would leak the link on the way"),
-            (json!({ "url": "https://logs.millida.net.evil.example/x" }), None, "a lookalike host must not be opened"),
-            (json!({ "url": "https://logs.millida.net:8443/x" }), None, "a foreign port is not the public page"),
-            (json!({ "raw": "https://logs.millida.net/x/raw" }), None, "without url there is no link to show"),
+            (json!({ "url": "https://logs.fabiapps.us.ci/aB3xK9qLm2" }), Some("https://logs.fabiapps.us.ci/aB3xK9qLm2"), "the documented answer"),
+            (json!({ "url": "http://logs.fabiapps.us.ci/aB3xK9qLm2" }), None, "plain http would leak the link on the way"),
+            (json!({ "url": "https://logs.fabiapps.us.ci.evil.example/x" }), None, "a lookalike host must not be opened"),
+            (json!({ "url": "https://logs.fabiapps.us.ci:8443/x" }), None, "a foreign port is not the public page"),
+            (json!({ "raw": "https://logs.fabiapps.us.ci/x/raw" }), None, "without url there is no link to show"),
             (json!({ "url": "not a url" }), None, "garbage must not reach openUrl"),
         ];
         for (body, want, why) in cases {

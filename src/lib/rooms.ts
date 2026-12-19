@@ -2,15 +2,14 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 
 /**
- * Комнаты, как в Goose Goose Duck: живые серверы — наши (Millida SMP, Анархия MCRU) и серверы клиентов
- * хостинга Millida на платном тарифе, которые включили «Показывать сервер в комнатах». Клик по строке —
- * сразу в игре на этом сервере. Отдаёт `GET /v2/rooms` → `{rooms, total}` (millida-services, hosting-rooms).
+ * Комнаты, как в Goose Goose Duck: список живых серверов. Клик по строке —
+ * сразу в игре на этом сервере. Отдаёт `GET /v2/rooms` → `{rooms, total}`.
  */
 export interface Room {
   id: string
   /** Закрытая комната: вход по коду, адрес не отдаётся. */
   private: boolean
-  source: 'millida' | 'hosting'
+  source: 'millida'
   name: string
   address: string
   online: number
@@ -89,7 +88,7 @@ export function parseRooms(raw: unknown): Room[] {
     out.push({
       id,
       private: priv,
-      source: o.source === 'hosting' ? 'hosting' : 'millida',
+      source: 'millida',
       name,
       address,
       online: int(o.online),
@@ -115,7 +114,7 @@ export function parseRooms(raw: unknown): Room[] {
       ping: Number.isFinite(ping) && ping > 0 ? Math.round(ping) : null,
     })
   }
-  return out.sort((a, b) => (a.source === b.source ? b.online - a.online : a.source === 'millida' ? -1 : 1))
+  return out.sort((a, b) => b.online - a.online)
 }
 
 /** Перед входом спросить: в сборке моды, которых нет ни в Millida, ни на Modrinth. */
@@ -126,7 +125,7 @@ export function roomErrorCode(e: unknown): string {
   const err = e as { code?: unknown; message?: unknown } | null
   if (err && typeof err.code === 'string' && err.code) return err.code
   const raw = String(err?.message ?? e ?? '')
-  const m = /\b(ROOM_[A-Z_]+|CHAT_[A-Z_]+|INVITE_[A-Z_]+|FREE_PLAN_UNAVAILABLE|TRIAL_USED|WIZARD_NO_PLAN|PARTY_SHOWCASE_PAID_ONLY)\b/.exec(raw)
+  const m = /\b(ROOM_[A-Z_]+|CHAT_[A-Z_]+|INVITE_[A-Z_]+)\b/.exec(raw)
   return m ? m[1]! : ''
 }
 

@@ -129,10 +129,44 @@ def artifact_name(entry: dict[str, Any], mod_version: str) -> str:
     return f"fabianclient-mod-{entry['loader_key']}-{entry['mc']}-{mod_version}.jar"
 
 
+def _java_requirement_for_mc(mc_version: str) -> str:
+    """Devuelve la dependencia Java apropiada para una versión de Minecraft."""
+    # 1.7.10–1.16.5: Java 8
+    # 1.17–1.17.1: Java 16
+    # 1.18–1.20.4: Java 17
+    # 1.20.5+: Java 21
+    major_minor = mc_version.split(".")[:2]
+    if len(major_minor) < 2:
+        return ">=8"
+    major = int(major_minor[0])
+    minor = int(major_minor[1])
+    if major == 1:
+        if minor <= 16:
+            return ">=8"
+        elif minor == 17:
+            return ">=16"
+        elif minor <= 20:
+            # 1.18–1.20.4
+            if minor == 20:
+                # 1.20.x - check patch
+                parts = mc_version.split(".")
+                if len(parts) >= 3:
+                    patch = int(parts[2])
+                    if patch >= 5:
+                        return ">=21"
+                return ">=17"
+            return ">=17"
+        else:
+            # 1.21+
+            return ">=21"
+    return ">=8"
+
+
 def build_fabric_mod_json(base_fmj: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]:
     fmj = json.loads(json.dumps(base_fmj))
     depends = dict(fmj.get("depends") or {})
     depends["minecraft"] = f">={entry['from']} <{entry['to']}"
+    depends["java"] = _java_requirement_for_mc(entry["mc"])
 
     if entry["loader_key"] == "legacyfabric":
         # Legacy Fabric no publica fabric-api estándar; el mod queda inerte pre-1.14
@@ -157,6 +191,7 @@ def build_quilt_mod_json(base_fmj: dict[str, Any], entry: dict[str, Any]) -> dic
     authors = {str(a): "Author" for a in (base_fmj.get("authors") or ["FabiClient"])}
     entrypoints = base_fmj.get("entrypoints") or {}
     mc_range = f">={entry['from']} <{entry['to']}"
+    java_req = _java_requirement_for_mc(entry["mc"])
 
     qmj: dict[str, Any] = {
         "schema_version": 1,
@@ -177,7 +212,7 @@ def build_quilt_mod_json(base_fmj: dict[str, Any], entry: dict[str, Any]) -> dic
             "depends": [
                 {"id": "quilt_loader", "versions": ">=0.20.0"},
                 {"id": "minecraft", "versions": mc_range},
-                {"id": "java", "versions": ">=21"},
+                {"id": "java", "versions": java_req},
             ],
             "jars": [j["file"] for j in (base_fmj.get("jars") or []) if isinstance(j, dict) and j.get("file")],
         },

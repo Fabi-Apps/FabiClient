@@ -1,7 +1,7 @@
 import { api } from './api'
 import { hasTauri } from '../ipc/tauri'
 import { quickJoin } from './joinServer'
-import { loadRooms, roomErrorCode, type Room } from './rooms'
+import { loadRooms, type Room } from './rooms'
 import { showToast } from '../state/ui'
 import { useRoomHold } from '../state/roomHold'
 import { t } from '../i18n'
@@ -34,18 +34,7 @@ export function cancelPlay() {
  */
 export async function playRoom(r: Room, onHold: (until: number) => void = () => {}, address = r.address): Promise<boolean> {
   cancelFlag = false
-  let until = Date.now() + RESERVE_MS
-  if (r.source === 'hosting') {
-    try {
-      until = await reserveSeat(r.id)
-    } catch (e) {
-      const why = roomErrorCode(e)
-      if (why === 'ROOM_FULL' || why === 'ROOM_QUEUE_FULL') showToast(t('Комната полная — попробуй позже'), 'error')
-      else if (why === 'ROOM_BANNED') showToast(t('Ты забанен в этой комнате'), 'error')
-      if (why === 'ROOM_FULL' || why === 'ROOM_QUEUE_FULL' || why === 'ROOM_BANNED') return false
-    }
-    heldId = r.id
-  }
+  const until = Date.now() + RESERVE_MS
   onHold(until)
   useRoomHold.getState().hold({ id: r.id, name: r.name }, until)
   // В браузере загрузки нет — показываем отсчёт брони, как в приложении.
@@ -62,8 +51,6 @@ export async function playRoom(r: Room, onHold: (until: number) => void = () => 
       useRoomHold.getState().fail(msg === 'no-profile' ? t('сборка не выбрана') : msg || t('неизвестная ошибка'))
     }
     return false
-  } finally {
-    if (r.source === 'hosting' && heldId === r.id) void releaseSeat(r.id)
   }
 }
 

@@ -1,18 +1,9 @@
 import { create } from 'zustand'
-import { api, hasMillidaAccount } from '../lib/api'
-import { encodeInvite } from '../lib/invite'
-import { openChat, openRoomChat } from './friends'
-import { showToast } from './ui'
-import { openHosting } from './hostingEntry'
 import { t } from '../i18n'
 
 /**
- * «Позвать играть» (владелец 24.09.2026, 13:33): есть свой сервер Millida —
- * приглашение уходит сразу; нет — человек попадает в создание сервера, а
- * приглашение ждёт и уходит само, как только у нового сервера появится адрес.
- *
- * Отдельной ручки приглашения у сервера нет: приглашение — сообщение в чат
- * формата lib/invite (карточка «Зайти» у получателя), как и из «Хостинга».
+ * «Позвать играть»: Fabi account hosting/chat backend is removed, so the
+ * server list and chat invitations are disabled; local pending targets stay.
  */
 export interface MyServer {
   id: string
@@ -32,8 +23,6 @@ export interface InviteTarget {
 interface PlayInviteState {
   servers: MyServer[] | null
   at: number
-  /// Кого позвать, когда сервер будет готов. Живёт до перезапуска лаунчера:
-  /// через час «позови Кирпича» уже ничего не значит.
   pending: (InviteTarget & { at: number })[]
 }
 
@@ -50,15 +39,7 @@ export function noteMyServers(list: MyServer[]) {
 export async function loadMyServers(maxAgeMs = 60_000): Promise<MyServer[]> {
   const s = usePlayInvite.getState()
   if (s.servers && Date.now() - s.at < maxAgeMs) return s.servers
-  if (!hasMillidaAccount()) return []
-  try {
-    const r = await api<MyServer[]>('/hosting/servers/me')
-    const list = Array.isArray(r) ? r : []
-    usePlayInvite.setState({ servers: list, at: Date.now() })
-    return list
-  } catch {
-    return s.servers || []
-  }
+  return []
 }
 
 /** Куда звать: запущенный сервер с адресом, иначе любой с адресом. */
@@ -67,34 +48,15 @@ export const inviteServer = (list: MyServer[]): MyServer | null =>
 
 export const serverTitle = (s: MyServer) => s.name || t('Мой сервер')
 
-async function postInvite(t: InviteTarget, s: MyServer) {
-  const text = encodeInvite(s.address || '', serverTitle(s).slice(0, 48), s.version)
-  const path = t.room
-    ? '/friends/rooms/' + encodeURIComponent(t.id) + '/chat'
-    : '/friends/chat/' + encodeURIComponent(t.id)
-  await api(path, { method: 'POST', body: JSON.stringify({ text }) })
-}
-
-const openTarget = (t: InviteTarget) => void (t.room ? openRoomChat(t.id, t.nick) : openChat(t.id, t.nick))
-
 export async function sendServerInvite(target: InviteTarget, s: MyServer): Promise<boolean> {
-  try {
-    await postInvite(target, s)
-  } catch {
-    showToast(t('Приглашение не ушло — попробуй ещё раз'), 'error')
-    return false
-  }
-  showToast(t('Позвали {nick} на «{server}»', { nick: target.nick, server: serverTitle(s) }), 'ok', undefined, {
-    label: t('Открыть чат'),
-    run: () => openTarget(target),
-  })
-  return true
+  void target
+  void s
+  return false
 }
 
-/** Своего сервера нет — в создание, приглашение подождёт. */
+/** Своего сервера нет — приглашение подождёт; хостинг отключён. */
 export function inviteViaNewServer(t: InviteTarget) {
   queueInvites([t])
-  openHosting('invite_new_server')
 }
 
 export function queueInvites(targets: InviteTarget[]) {

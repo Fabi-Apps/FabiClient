@@ -25,8 +25,6 @@ import {
 import '../styles/pixel/login.css'
 import { useLoginWhy } from '../state/loginWhy'
 
-const SAFETY_URL = 'https://fabiapps.us.ci/'
-
 function GameAccountStep() {
   const t = useT()
   const [kind, setKind] = useState<GameAccountKind | null>(null)
@@ -43,9 +41,6 @@ function GameAccountStep() {
   return (
     <div className="login-form lg2-card">
       <LangPicker className="lg2-lang" />
-      <div className="login-logo">
-        <img src="/fabiclient-logo.png" alt="FabiClient" width={56} height={56} />
-      </div>
       <h1>{t('Игровой аккаунт')}</h1>
       <p className="sub">{t('Как будешь играть?')}</p>
       {kind ? (
@@ -106,11 +101,8 @@ export function Login({ on }: { on: boolean }) {
         ) : (
         <div className="login-form lg2-card">
           <LangPicker className="lg2-lang" />
-          <div className="login-logo">
-            <img src="/fabiclient-logo.png" alt="FabiClient" width={56} height={56} />
-          </div>
-          <h1>FabiClient</h1>
-          <p className="sub">{why === 'hosting' ? t('Свой сервер') : why === 'party' ? t('Играть с людьми — после входа') : t('Как будешь играть?')}</p>
+          <h1>{t('Вход')}</h1>
+          <p className="sub">{why === 'party' ? t('Играть с людьми — после входа') : t('Как будешь играть?')}</p>
 
           <div className="lg2-down" style={{ marginTop: 0 }}>
             <b>{t('Офлайн')}</b>
@@ -193,7 +185,7 @@ export function Login({ on }: { on: boolean }) {
             <button
               className="btn md secondary"
               style={{ marginTop: 12, width: '100%' }}
-              data-track="login_hosting_back"
+              data-track="login_party_back"
               onClick={() => {
                 useLoginWhy.setState({ why: null })
                 useUi.getState().setLogged(true)
@@ -205,7 +197,7 @@ export function Login({ on }: { on: boolean }) {
 
           <div className="trust">
             <Icon id="i-shield" />
-            <span>FabiClient · Minecraft</span>
+            <span>Minecraft Launcher</span>
           </div>
         </div>
         )}

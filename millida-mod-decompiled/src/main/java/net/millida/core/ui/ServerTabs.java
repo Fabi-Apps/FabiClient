@@ -9,7 +9,7 @@ import java.util.Locale;
 /** Small presentation helpers for the vanilla server list and the player's saved servers. */
 public final class ServerTabs {
     public static final int ALL = 0;
-    /** Reserved state for the separate "my servers" button; it is not a ranking tab. */
+    /** Reserved state for the separate "my servers" button. */
     public static final int MINE = 1;
     public static final int TABS = 2;
     public static final String[] TAB_ICONS = new String[]{"textures/gui/servers/all.png"};

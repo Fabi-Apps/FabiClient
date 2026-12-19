@@ -15,7 +15,6 @@ const loaders = {
   servers: () => import('./Servers'),
   mods: () => import('./Mods'),
   skins: () => import('./Skins'),
-  hosting: () => import('./MyServers'),
   playhub: () => import('./PlayHub'),
   settings: () => import('../modals/Settings'),
 } satisfies Record<ScreenId, () => Promise<unknown>>
@@ -38,8 +37,6 @@ export const Builds = lazy(() => open('builds').then((m) => ({ default: m.Builds
 export const Servers = lazy(() => open('servers').then((m) => ({ default: m.Servers })))
 export const Mods = lazy(() => open('mods').then((m) => ({ default: m.Mods })))
 export const Skins = lazy(() => open('skins').then((m) => ({ default: m.Skins })))
-export const MyServers = lazy(() => open('hosting').then((m) => ({ default: m.MyServers })))
-export const Hosting = MyServers
 export const PlayHub = lazy(() => open('playhub').then((m) => ({ default: m.PlayHub })))
 export const Settings = lazy(() => open('settings').then((m) => ({ default: m.Settings })))
 
@@ -53,7 +50,6 @@ export const PRELOAD_ORDER: readonly ScreenId[] = [
   'playhub',
   'skins',
   'settings',
-  'hosting',
   'servers',
   'mods',
   'builds',

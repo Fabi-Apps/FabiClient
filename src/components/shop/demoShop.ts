@@ -81,7 +81,6 @@ const HOUR = 3_600_000
 
 /** Зеркало economy-plan службы: шаги скидки дня и скидка предмета дня. */
 const DAY_DISCOUNT_STEPS = [10, 15, 20, 25, 30]
-const FEATURED_DISCOUNT_PCT = 20
 const hashStr = (t: string) => {
   let h = 2166136261
   for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0
@@ -250,20 +249,17 @@ async function build(catalog: DemoCatalogItem[], wallet: { balance: number }, pa
     }
   }
 
-  const featured = take(shop, (x) => ['WINGS', 'PET', 'BACK', 'EFFECT'].includes(x.slot) && rarity(x) === 'LEGENDARY')
-  const deal = take(shop, (x) => rarity(x) === 'EPIC' && ['HAT', 'FULL_BODY', 'WINGS', 'PET'].includes(x.slot))
   // Восемь вещей: ровная сетка 4 или 8 в ряд (правка владельца 23.09.2026).
   const items = [
     take(shop, top),
     ...Array.from({ length: 7 }, (_, i) => take(shop, (x) => (i < 2 ? rarity(x) === 'RARE' : !top(x)))),
   ]
-  const forYou = Array.from({ length: 4 }, () => take(shop, (x) => !owned.has(x.id)))
   // Шесть редкостей на одной витрине: первая вещь дня — мифическая (демо события).
   MYTHIC_DEMO.add(items[0]!.id)
   // Фрагменты: начатые вещи витрины — только не флагманы (из сундука их фрагментов не бывает).
   if (p.get('frags') !== '0') {
     const shares = [0.35, 0.7, 0.5, 0.2]
-    ;[...items, deal, ...forYou]
+    items
       .filter((x) => !FLAGSHIP_SLOTS.includes(x.slot) && FRAGMENTS_NEED[ref(x).rarity] > 0)
       .slice(0, shares.length)
       .forEach((x, i) => frags.set(x.id, Math.max(1, Math.round(FRAGMENTS_NEED[ref(x).rarity] * shares[i]!))))
@@ -365,11 +361,8 @@ async function build(catalog: DemoCatalogItem[], wallet: { balance: number }, pa
       shards: 640,
       plus: false,
       day: {
-        // Скидки дня (служба 2036ecc8d): предмет дня −20%, у остальных своя 10–30% от дня и кода.
-        featured: card(featured, refresh, FEATURED_DISCOUNT_PCT),
-        deal: card(deal, refresh, 25),
+        // Скидка дня (служба 2036ecc8d): у каждой вещи своя 10–30% от дня и кода.
         items: items.map((x) => card(x, refresh, dayDiscount(dayKey, x.id))),
-        forYou: forYou.map((x) => card(x, refresh, dayDiscount(dayKey, x.id))),
         refreshAt: new Date(refresh).toISOString(),
       },
       bundle: {
@@ -505,7 +498,7 @@ function priceBundle(s: State) {
 }
 
 function syncOwned(s: State) {
-  const all = [s.shop.day.featured, s.shop.day.deal, ...s.shop.day.items, ...s.shop.day.forYou, ...(s.shop.nightMarket?.cards || [])].filter((c): c is ShopCard => !!c)
+  const all = [s.shop.day.items, ...(s.shop.nightMarket?.cards || [])].filter((c): c is ShopCard => !!c)
   all.forEach((c) => (c.owned = s.owned.has(c.item.code)))
   s.workshop.workshop.items.forEach((w) => (w.owned = s.owned.has(w.item.code)))
   priceBundle(s)
@@ -556,7 +549,7 @@ export function demoEconomy(deps: {
     // Скидка подписки: у подписчика цена уже со скидкой (старая зачёркнута), у остальных — полная цена (plusPrice в ответе, на экран не выводится).
     const tier = demoTier()
     const pct = tierPct(tier)
-    const all: ShopCard[] = [out.day.featured, out.day.deal, ...out.day.items, ...out.day.forYou, ...(out.nightMarket?.cards || []), ...(out.bundle?.items || [])].filter((c): c is ShopCard => !!c)
+    const all: ShopCard[] = [out.day.items, ...(out.nightMarket?.cards || []), ...(out.bundle?.items || [])].filter((c): c is ShopCard => !!c)
     for (const c of all) {
       if (c.owned) continue
       if (pct) c.price = subPrice(c.price, pct)
@@ -567,7 +560,7 @@ export function demoEconomy(deps: {
 
   const buy = async (body: { code?: string; source?: string; bundleId?: string }) => {
     const s = await get()
-    const cards = [s.shop.day.featured, s.shop.day.deal, ...s.shop.day.items, ...s.shop.day.forYou, ...(s.shop.nightMarket?.cards || [])].filter((c): c is ShopCard => !!c)
+    const cards = [s.shop.day.items, ...(s.shop.nightMarket?.cards || [])].filter((c): c is ShopCard => !!c)
     if (body.source === 'bundle') {
       const b = s.shop.bundle
       if (!b || b.id !== body.bundleId) return fail('bundle gone')
@@ -720,10 +713,7 @@ export function demoEconomy(deps: {
     const s = await get()
     syncOwned(s)
     const cards: [ShopCard, WishEntry['source']][] = [
-      ...(s.shop.day.featured ? [[s.shop.day.featured, 'featured'] as [ShopCard, WishEntry['source']]] : []),
-      ...(s.shop.day.deal ? [[s.shop.day.deal, 'deal'] as [ShopCard, WishEntry['source']]] : []),
       ...s.shop.day.items.map((c) => [c, 'day'] as [ShopCard, WishEntry['source']]),
-      ...s.shop.day.forYou.map((c) => [c, 'forYou'] as [ShopCard, WishEntry['source']]),
       ...(s.shop.nightMarket?.cards || []).map((c) => [c, 'night'] as [ShopCard, WishEntry['source']]),
     ]
     const hash = (code: string) => [...code].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7)

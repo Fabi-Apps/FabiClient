@@ -20,7 +20,6 @@ import net.millida.core.music.MusicText;
 import net.millida.core.sound.UiSounds;
 
 final class MainView {
-    static final String DISCORD_URL = "https://fabiapps.us.ci/account";
     static final String TOP_UP_URL = "millida://shop/rubies";
     private static final float COLUMN = 440.0f;
     private float column = 440.0f;

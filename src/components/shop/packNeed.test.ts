@@ -13,12 +13,12 @@ const card = (code: string, price: number, owned = false): ShopCard => ({
   leavesAt: '',
 })
 
-const day = (balance: number, items: ShopCard[], wishlist: string[], deal: ShopCard | null = null): ShopDay =>
+const day = (balance: number, items: ShopCard[], wishlist: string[]): ShopDay =>
   ({
     balance,
     shards: 0,
     plus: false,
-    day: { featured: null, deal, items, forYou: [], refreshAt: '2026-11-19' },
+    day: { items, refreshAt: '2026-11-19' },
     bundle: null,
     nightMarket: null,
     xray: null,
@@ -45,9 +45,9 @@ describe('shortfallItem — что предложить при нехватке'
     const d = day(345, [card('cheap', 350), card('far', 900)], ['far', 'cheap'])
     expect(shortfallItem(d)?.card.item.code).toBe('cheap')
   })
-  test('нет желаний — берётся сделка дня', () => {
-    const d = day(100, [card('x', 500)], [], card('deal1', 400))
-    expect(shortfallItem(d)?.card.item.code).toBe('deal1')
+  test('нет желаний — самая дешёвая вещь дня', () => {
+    const d = day(100, [card('x', 500)], [])
+    expect(shortfallItem(d)?.card.item.code).toBe('x')
   })
   test('купленное и доступное по балансу не предлагается', () => {
     const d = day(500, [card('owned', 400, true), card('affordable', 450)], [])

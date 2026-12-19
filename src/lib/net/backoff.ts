@@ -159,7 +159,6 @@ const BACKGROUND_ROUTES: readonly BackgroundRoute[] = [
   route('GET', '/friends', 20_000),
   route('GET', '/friends/requests', 20_000),
   route('GET', '/friends/rooms', 20_000),
-  route('GET', '/rating/servers', 15_000),
   route('GET', '/cosmetics/catalog', 15_000),
   route('GET', /^\/friends\/chat\/[^/]+$/, 10_000),
   route('GET', /^\/friends\/rooms\/[^/]+\/chat$/, 10_000),

@@ -1,7 +1,4 @@
 import { create } from 'zustand'
-import { api, hasMillidaAccount } from '../lib/api'
-import { warmHeads } from '../lib/heads'
-import { coalesce } from '../lib/coalesce'
 
 export interface RoomMember {
   userId: string
@@ -58,21 +55,10 @@ export const useRooms = create<RoomsState>((set, get) => ({
   },
 }))
 
-const fetchRooms = coalesce(async () => {
-  const set = useRooms.setState
-  if (!hasMillidaAccount()) {
-    set({ rooms: [], loaded: true })
-    return
-  }
-  try {
-    const r = await api<{ me?: string; rooms?: Room[] }>('/friends/rooms')
-    const rooms = r.rooms || []
-    set({ me: r.me || useRooms.getState().me, rooms, loaded: true })
-    warmHeads(rooms.flatMap((room) => room.members.map((m) => m.nickname)))
-  } catch {
-    set({ loaded: true })
-  }
-})
+const fetchRooms = async () => {
+  // Fabi social rooms are a removed account feature: no request is made.
+  useRooms.setState({ me: '', rooms: [], loaded: true })
+}
 
 export const loadRooms = () => fetchRooms()
 
@@ -91,12 +77,6 @@ export function nickInRooms(userId: string): string {
 export const roomsUnreadTotal = (rooms: Room[]): number =>
   rooms.reduce((n, r) => n + (r.unread || 0), 0)
 
-function replaceRoom(room: Room) {
-  const s = useRooms.getState()
-  const known = s.rooms.some((r) => r.id === room.id)
-  s.set({ rooms: known ? s.rooms.map((r) => (r.id === room.id ? { ...r, ...room } : r)) : s.rooms.concat([room]) })
-}
-
 export function clearRoomUnread(roomId: string) {
   const s = useRooms.getState()
   if (!s.rooms.some((r) => r.id === roomId && r.unread)) return
@@ -114,40 +94,32 @@ export function bumpRoom(roomId: string, ts: number, unread: boolean) {
   })
 }
 
+function fabiRequired(): never {
+  throw new Error('Fabi account is required for rooms')
+}
+
 export async function createRoom(title: string, memberIds: string[]): Promise<Room> {
-  const room = await api<Room>('/friends/rooms', {
-    method: 'POST',
-    body: JSON.stringify({ title, memberIds }),
-  })
-  replaceRoom(room)
-  return room
+  void title
+  void memberIds
+  return fabiRequired()
 }
 
 export async function inviteToRoom(roomId: string, memberIds: string[]): Promise<Room> {
-  const room = await api<Room>('/friends/rooms/' + encodeURIComponent(roomId) + '/invite', {
-    method: 'POST',
-    body: JSON.stringify({ memberIds }),
-  })
-  replaceRoom(room)
-  return room
+  void roomId
+  void memberIds
+  return fabiRequired()
 }
 
 export async function renameRoom(roomId: string, title: string): Promise<Room> {
-  const room = await api<Room>('/friends/rooms/' + encodeURIComponent(roomId), {
-    method: 'POST',
-    body: JSON.stringify({ title }),
-  })
-  replaceRoom(room)
-  return room
+  void roomId
+  void title
+  return fabiRequired()
 }
 
 export async function kickFromRoom(roomId: string, userId: string): Promise<Room> {
-  const room = await api<Room>('/friends/rooms/' + encodeURIComponent(roomId) + '/kick', {
-    method: 'POST',
-    body: JSON.stringify({ userId }),
-  })
-  replaceRoom(room)
-  return room
+  void roomId
+  void userId
+  return fabiRequired()
 }
 
 export const openRoomManage = (roomId: string) => useRooms.getState().set({ manageId: roomId })
@@ -155,7 +127,6 @@ export const openRoomManage = (roomId: string) => useRooms.getState().set({ mana
 export const openRoomCreate = () => useRooms.getState().set({ createOpen: true })
 
 export async function leaveRoom(roomId: string): Promise<void> {
-  await api('/friends/rooms/' + encodeURIComponent(roomId) + '/leave', { method: 'POST' })
-  const s = useRooms.getState()
-  s.set({ rooms: s.rooms.filter((r) => r.id !== roomId) })
+  void roomId
+  fabiRequired()
 }

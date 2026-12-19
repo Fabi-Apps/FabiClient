@@ -1,6 +1,5 @@
 import { create } from 'zustand'
-import { hasMillidaAccount } from '../lib/api'
-import { loadGiftHistory, type GiftHistory, type ReceivedGift } from '../lib/gifts'
+import type { GiftHistory, ReceivedGift } from '../lib/gifts'
 
 interface GiftsState {
   history: GiftHistory | null
@@ -12,28 +11,13 @@ interface GiftsState {
   hideGift: () => void
 }
 
-let seq = 0
-
 export const useGifts = create<GiftsState>((set, get) => ({
   history: null,
   failed: false,
   opening: null,
   load: async () => {
-    if (!hasMillidaAccount()) {
-      seq += 1
-      set({ history: null, failed: false })
-      return
-    }
-    const mine = ++seq
-    try {
-      const history = await loadGiftHistory()
-      if (mine !== seq) return
-      set({ history, failed: false })
-    } catch (err) {
-      if (mine !== seq) return
-      console.warn('[gifts] history', err)
-      set({ failed: true })
-    }
+    // Fabi account gifts are removed: no history request is made.
+    set({ history: null, failed: false })
   },
   markOpened: (gift) => {
     const history = get().history

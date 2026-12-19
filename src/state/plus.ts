@@ -1,6 +1,4 @@
 import { create } from 'zustand'
-import { loadPlus } from '../lib/gameProfile'
-import { hasMillidaAccount } from '../lib/api'
 import type { ShopTier } from '../lib/rubies'
 
 interface PlusState {
@@ -24,14 +22,6 @@ export const usePlus = create<PlusState>((set) => ({
     seq++
     set((s) => ({ active, tier: active ? s.tier ?? 'PLUS' : null, diamond: active ? s.diamond : false }))
   },
-  load: async () => {
-    const mine = ++seq
-    const status = await loadPlus().catch(() => null)
-    if (mine !== seq || !status) return
-    set({
-      active: status.active,
-      tier: status.active ? status.tier ?? 'PLUS' : null,
-      diamond: status.active && status.tier === 'DIAMOND',
-    })
-  },
+  // Fabi/Plus subscription is account-bound and removed; no status request is made.
+  load: async () => {},
 }))

@@ -113,7 +113,6 @@ function Tile({ card, source, acts, timer, i = 0, fair }: { card: ShopCard; sour
       role="listitem"
       className={
         'sh-card sv-card td-card' +
-        (source === 'featured' ? ' is-gold' : '') +
         // Ярмарка (ТЗ нового года, раздел 10): карточка-подарок, золотая — со скидкой 50%.
         (fair ? ' is-fair' + (card.discountPct >= 50 ? ' is-top' : '') : '')
       }
@@ -126,12 +125,11 @@ function Tile({ card, source, acts, timer, i = 0, fair }: { card: ShopCard; sour
       <button className="sv-card-pick" aria-label={card.item.name} disabled={acts.busy === card.item.code} data-track={'shop_pick_' + source} onClick={() => (requestTry(card.item.code) ? undefined : buy())}>
         <ItemShot item={card.item} />
         <span className="sv-corner">{card.discountPct > 0 && !card.owned ? <OffBadge pct={card.discountPct} /> : null}</span>
-        {timer && card.leavesAt && source !== 'forYou' ? (
+        {timer && card.leavesAt ? (
           <span className="td-left">
             <DayClock to={card.leavesAt} />
           </span>
         ) : null}
-        {source === 'forYou' ? <span className="td-you">{t('для тебя')}</span> : null}
       </button>
       <b className="sv-card-name">{card.item.name}</b>
       {/* Начатая вещь: сколько фрагментов собрано — отсюда и цена «дособрать» (полная зачёркнута на кнопке). */}
@@ -229,10 +227,7 @@ export function TodaySection({ day, acts, onEnd }: { day: ShopDay; acts: TodayAc
   const wishTotal = wishes.reduce((sum, [c]) => sum + (c.price ?? 0), 0)
   const wishShort = wishTotal > day.balance
   const cards: [ShopCard, ShopSource][] = [
-    ...(d.featured ? [[d.featured, 'featured'] as [ShopCard, ShopSource]] : []),
-    ...(d.deal ? [[d.deal, 'deal'] as [ShopCard, ShopSource]] : []),
     ...d.items.map((c) => [c, 'day'] as [ShopCard, ShopSource]),
-    ...d.forYou.map((c) => [c, 'forYou'] as [ShopCard, ShopSource]),
   ]
   return (
     <>

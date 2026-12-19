@@ -33,7 +33,7 @@ import { t } from '../i18n'
 import { normalizePartyCode, partyCodeOk } from './party'
 import { joinPartyByCode } from '../state/party'
 import { noted } from './noted'
-import { openRoomByCode, openRoomWizard } from './roomLink'
+import { openRoomByCode } from './roomLink'
 
 function handle(raw: string) {
   let url: URL
@@ -66,10 +66,6 @@ function handle(raw: string) {
       rememberServerName(addr, name)
       void quickJoin(addr, name, q.get('licensed') === '1', q.getAll('version')).catch(() => {})
     })
-    return
-  }
-  if (action === 'hosting') {
-    setScreen('hosting')
     return
   }
   if (action === 'play') {
@@ -172,8 +168,7 @@ function handle(raw: string) {
   }
   if (action === 'room') {
     const what = (rest.split('/')[1] || q.get('code') || '').trim()
-    if (what.toLowerCase() === 'new') openRoomWizard()
-    else void openRoomByCode(what)
+    if (what) void openRoomByCode(what)
     return
   }
   if (action === 'skins') {

@@ -155,20 +155,15 @@ export function ShowCard({ item, foot, className = '' }: { item: ItemRef; foot?:
  * крупная карточка и плашка «−25%» говорят сами.
  */
 export function Showcase({
-  featured,
-  deal,
   items,
   refreshAt,
   onTry,
   onEnd,
   ...p
-}: { featured: ShopCard | null; deal: ShopCard | null; items: ShopCard[]; refreshAt: string; onTry: () => void; onEnd?: () => void } & BuyProps) {
-  // featured/deal бывают null (пустой пул витрины) — карточку просто не рисуем.
+}: { items: ShopCard[]; refreshAt: string; onTry: () => void; onEnd?: () => void } & BuyProps) {
   const t = useT()
-  const f = featured?.item
-  const d = deal?.item
-  // Показ витрины дня — для CTR карточек: предмет дня, скидка, ряд вещей.
-  const shown = [...(f ? [f.code] : []), ...(d ? [d.code] : []), ...byRarity(items).map((c) => c.item.code)]
+  // Показ витрины дня — для CTR карточек: ряд вещей.
+  const shown = byRarity(items).map((c) => c.item.code)
   const shownKey = shown.join(',')
   useEffect(() => {
     trackImpression('storefront', shown, 'rubies')
@@ -180,59 +175,10 @@ export function Showcase({
       </Head>
       <div className="sh-grid sh-hero has-gift">
         <FreeDaily />
-        {featured && f ? (
-        <div className="sh-feat sh-shine" style={toneStyle(f)} data-rar={f.rarity} data-kind="offer" data-id={f.code} data-pos={0}>
-          <RarityFx />
-          <span className="sh-feat-stage">
-            <ItemArt item={f} size="lg" />
-            {!featured.owned ? <WishBtn code={f.code} wishlist={p.wishlist} onWish={p.onWish} /> : null}
-          </span>
-          <span className="sh-feat-body">
-            <b className="sh-feat-name">{f.name}</b>
-            <span className="sh-card-meta">
-              <RarityPlate rarity={f.rarity} />
-              {cosmeticSlotName(f.slot)}
-            </span>
-            {featured.fragments && !featured.owned ? (
-              <FragBar have={featured.fragments.have} need={featured.fragments.need} rarity={f.rarity} />
-            ) : null}
-            <Price price={featured.price} base={featured.basePrice} big />
-            <span className="sh-feat-acts">
-              <BuyBtn card={featured} source="featured" balance={p.balance} busy={p.busy} onBuy={p.onBuy} size="md" />
-              <button className="btn md secondary" data-track="try_on" onClick={onTry}>
-                {t('Примерить')}
-              </button>
-            </span>
-          </span>
-        </div>
-        ) : null}
-        {deal && d ? (
-        <div
-          className="sh-deal sh-shine"
-          style={{ ...toneStyle(d), ['--i' as string]: 1 }}
-          data-rar={d.rarity}
-          data-kind="offer"
-          data-id={d.code}
-          data-pos={1}
-        >
-          <RarityFx />
-          <span className="sh-off big">−{deal.discountPct}%</span>
-          {!deal.owned ? <WishBtn code={d.code} wishlist={p.wishlist} onWish={p.onWish} /> : null}
-          <ItemArt item={d} />
-          <b className="sh-card-name">{d.name}</b>
-          {deal.fragments && !deal.owned ? (
-            <FragBar have={deal.fragments.have} need={deal.fragments.need} rarity={d.rarity} />
-          ) : null}
-          <span className="sh-card-foot">
-            <Price price={deal.price} base={deal.basePrice} />
-            <BuyBtn card={deal} source="deal" balance={p.balance} busy={p.busy} onBuy={p.onBuy} />
-          </span>
-        </div>
-        ) : null}
       </div>
       <div className="sh-grid sh-row2 is-fit" style={gridCols(items.length)}>
         {byRarity(items).map((c, i) => (
-          <ItemCard key={c.item.code} card={c} source="day" i={i + 2} {...p} />
+          <ItemCard key={c.item.code} card={c} source="day" i={i} {...p} />
         ))}
       </div>
     </div>
@@ -316,24 +262,21 @@ export function BundleCard({
   )
 }
 
-/** «Для тебя»: рентген-кейс — герой-карточка на полряда той же сетки, рядом четыре личные карточки. */
-export function ForYou({ lead, cards, refreshAt, ...p }: { lead: ReactNode; cards: ShopCard[]; refreshAt: string } & BuyProps) {
+/** Simplified grid for items - removed personalized ForYou section */
+export function SimpleGrid({ items, refreshAt, ...p }: { items: ShopCard[]; refreshAt: string } & BuyProps) {
   const t = useT()
-  const shownKey = byRarity(cards)
-    .map((c) => c.item.code)
-    .join(',')
+  const shownKey = byRarity(items).map((c) => c.item.code).join(',')
   useEffect(() => {
-    trackImpression('shop_foryou', shownKey.split(','), 'rubies')
+    trackImpression('shop_grid', shownKey.split(','), 'rubies')
   }, [shownKey])
   return (
-    <div className="card sh-block" data-section="shop_foryou">
-      <Head title={t('Для тебя')}>
-        <Timer to={refreshAt} label={t('Новые через')} />
+    <div className="card sh-block" data-section="shop_grid">
+      <Head title={t('Витрина дня')}>
+        <Timer to={refreshAt} label={t('Новая через')} />
       </Head>
-      <div className={'sh-grid' + (lead ? ' sh-foryou' : ' is-fit')} style={lead ? undefined : gridCols(cards.length)}>
-        {lead ? <div className="sh-lead-bare sh-span-hero">{lead}</div> : null}
-        {byRarity(cards).map((c, i) => (
-          <ItemCard key={c.item.code} card={c} source="forYou" i={i} {...p} />
+      <div className="sh-grid is-fit" style={gridCols(items.length)}>
+        {byRarity(items).map((c, i) => (
+          <ItemCard key={c.item.code} card={c} source="day" i={i} {...p} />
         ))}
       </div>
     </div>

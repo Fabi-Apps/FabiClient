@@ -8,6 +8,7 @@ import { accountsLoad, accountsSync, msSessionForget } from '../ipc/commands'
 import { hasAccountSession, refreshSessionState } from '../lib/secure'
 import { writePref } from '../lib/prefs'
 
+
 export interface Account {
   id: string
   nick: string
@@ -32,6 +33,10 @@ const isHeadAvatar = (v?: string, from?: string): boolean =>
 
 export const isMillidaKind = (kind: string) => kind === 'millida' || kind === 'tg'
 
+/// Legacy Fabi/Millida account rows are never loaded, persisted or sent to the
+/// core: the launcher only plays with Microsoft or offline accounts now.
+const dropLegacyFabi = (list: Account[]): Account[] => list.filter((a) => !a || !isMillidaKind(String(a.kind || '')))
+
 /// A licence or an offline nick is what the first-run screen offers to play with,
 /// so such an account opens the launcher without a Millida sign-in.
 export const isGameAccountKind = (kind: string) => kind === 'microsoft' || kind === 'offline'
@@ -40,18 +45,31 @@ function readAccounts(): Account[] {
   try {
     const list = JSON.parse(localStorage.getItem('m-accounts') || 'null') || []
     return Array.isArray(list)
-      ? list.map((a: Account & { token?: string }) => {
-          const { token: _drop, avatar, avatarFrom, ...rest } = a
-          return (isHeadAvatar(avatar, avatarFrom) ? { ...rest, avatar, avatarFrom } : rest) as Account
-        })
+      ? dropLegacyFabi(
+          list.map((a: Account & { token?: string }) => {
+            const { token: _drop, avatar, avatarFrom, ...rest } = a
+            return (isHeadAvatar(avatar, avatarFrom) ? { ...rest, avatar, avatarFrom } : rest) as Account
+          }),
+        )
       : []
   } catch {
     return []
   }
 }
 
+function rawAccountsCount(): number {
+  try {
+    const list = JSON.parse(localStorage.getItem('m-accounts') || 'null')
+    return Array.isArray(list) ? list.length : 0
+  } catch {
+    return 0
+  }
+}
+
 function persist(list: Account[]) {
-  const clean = list.map((a) => (isHeadAvatar(a.avatar, a.avatarFrom) ? a : { ...a, avatar: undefined, avatarFrom: undefined }))
+  const clean = dropLegacyFabi(list).map((a) =>
+    isHeadAvatar(a.avatar, a.avatarFrom) ? a : { ...a, avatar: undefined, avatarFrom: undefined },
+  )
   const json = JSON.stringify(clean)
   localStorage.setItem('m-accounts', json)
   // И на диск ядра (lib/prefs): хранилище вебвью и хранилище токенов живут в разных папках, и
@@ -66,7 +84,7 @@ function readActive(): string {
 
 /// A row as the core keeps it: no face (the longest part, drawn again here), the core cuts the rest down to its whitelist.
 export const coreRows = (list: Account[]): Omit<Account, 'avatar' | 'avatarFrom'>[] =>
-  list.map(({ avatar: _avatar, avatarFrom: _from, ...row }) => row)
+  dropLegacyFabi(list).map(({ avatar: _avatar, avatarFrom: _from, ...row }) => row)
 
 // Writes reach the core one after another: two quick changes must not land in reverse.
 let coreQueue: Promise<void> = Promise.resolve()
@@ -74,6 +92,11 @@ let coreQueue: Promise<void> = Promise.resolve()
 function syncCore(list: Account[], active: string) {
   if (!hasTauri()) return
   const rows = coreRows(list)
+  if (rows.some((a) => a.id === active)) {
+    // keep active
+  } else {
+    active = rows[0]?.id ?? ''
+  }
   coreQueue = coreQueue
     .then(() => accountsSync(rows, active))
     .catch((e: unknown) => console.warn('[accounts] the core did not take the list', e))
@@ -91,9 +114,15 @@ export function adoptCoreBook(
   core: CoreBook | null | undefined,
   local: { list: Account[]; active: string },
 ): { list: Account[]; active: string; push: boolean } {
-  const rows = core && Array.isArray(core.accounts) ? core.accounts.filter((a) => a && a.id && a.nick && a.kind) : null
-  if (!rows || (!rows.length && local.list.length)) return { list: local.list, active: local.active, push: local.list.length > 0 }
-  const mine = new Map(local.list.map((a) => [a.id, a]))
+  const rows =
+    core && Array.isArray(core.accounts)
+      ? core.accounts.filter((a) => a && a.id && a.nick && a.kind && !isMillidaKind(String(a.kind)))
+      : null
+  const localList = dropLegacyFabi(local.list)
+  const localActive = localList.some((a) => a.id === local.active) ? local.active : (localList[0]?.id ?? '')
+  if (!rows || (!rows.length && localList.length))
+    return { list: localList, active: localActive, push: localList.length > 0 }
+  const mine = new Map(localList.map((a) => [a.id, a]))
   const list = rows.map((row) => {
     const had = mine.get(row.id)
     // The face is drawn here and never stored in the core: keep it while it is still the same player.
@@ -101,18 +130,6 @@ export function adoptCoreBook(
   })
   const active = list.some((a) => a.id === core!.active) ? core!.active : (list[0]?.id ?? '')
   return { list, active, push: false }
-}
-
-/// The Millida session lives in one vault slot for the whole launcher, so a second
-/// sign-in replaces the first one instead of adding to it. Rows written before that
-/// was enforced still sit in storage: they all point at the current session and show
-/// its nick, so the list reads as the same account twice.
-function collapseMillida(list: Account[], active: string): { list: Account[]; active: string } {
-  const millida = list.filter((a) => isMillidaKind(a.kind))
-  if (millida.length < 2) return { list, active }
-  const keep = millida.find((a) => a.id === active) || millida[millida.length - 1]
-  const next = list.filter((a) => !isMillidaKind(a.kind) || a.id === keep.id)
-  return { list: next, active: list.some((a) => a.id === active) && !next.some((a) => a.id === active) ? keep.id : active }
 }
 
 const RETIRED_ELYBY = 'elyby'
@@ -145,17 +162,20 @@ export function retireElyby(list: Account[], active: string): { list: Account[];
 export const dropGuests = (list: Account[]): Account[] => list.filter((a) => a.kind !== 'guest')
 
 export function loadState(): { list: Account[]; active: string } {
+  const beforeRaw = rawAccountsCount()
   const stored = readAccounts()
   const migrated = retireElyby(dropGuests(stored), readActive())
-  const state = collapseMillida(migrated.list, migrated.active)
-  if (migrated.retired.length || state.list.length !== stored.length) {
-    persist(state.list)
-    localStorage.setItem('m-active', state.active)
+  const list = dropLegacyFabi(migrated.list)
+  let active = migrated.active
+  if (!list.some((a) => a.id === active)) active = list[0]?.id ?? ''
+  if (migrated.retired.length || list.length !== beforeRaw || active !== readActive()) {
+    persist(list)
+    localStorage.setItem('m-active', active)
   }
   if (migrated.retired.length && hasTauri())
     for (const id of migrated.retired)
       void msSessionForget(id).catch((e: unknown) => console.warn('[accounts] stale Ely.by session was not removed', e))
-  return state
+  return { list, active }
 }
 
 interface AccountsState {
@@ -181,13 +201,10 @@ export const useAccounts = create<AccountsState>((set, get) => ({
     const l = get().list.slice()
     const acc: Account = { ...(input as Account) }
     acc.id = acc.id || 'acc' + Date.now() + Math.floor(Math.random() * 1000)
-    const i = isMillidaKind(acc.kind)
-      ? l.findIndex((x) => isMillidaKind(x.kind))
-      : l.findIndex((x) => x.nick === acc.nick && x.kind === acc.kind)
+    if (isMillidaKind(String(acc.kind || ''))) return acc
+    const i = l.findIndex((x) => x.nick === acc.nick && x.kind === acc.kind)
     if (i >= 0) {
-      // A Millida row is replaced, not merged: keeping the previous balance, avatar
-      // or uuid would show one user's facts under another user's login.
-      l[i] = isMillidaKind(acc.kind) ? { ...acc, id: l[i].id } : Object.assign(l[i], acc)
+      l[i] = Object.assign(l[i], acc)
       acc.id = l[i].id
     } else {
       l.push(acc)
@@ -214,9 +231,10 @@ export const useAccounts = create<AccountsState>((set, get) => ({
     syncCore(l, active)
   },
   save: (list) => {
-    persist(list)
-    set({ list: list.slice() })
-    syncCore(list, get().active)
+    const safe = dropLegacyFabi(list)
+    persist(safe)
+    set({ list: safe.slice() })
+    syncCore(safe, get().active)
   },
 }))
 
@@ -285,8 +303,7 @@ export function lookOwner(account: Account | null = getAccount()): string {
 }
 
 export function getMillidaAccount(): Account | null {
-  const { list } = useAccounts.getState()
-  return list.find((a) => isMillidaKind(a.kind)) || null
+  return null
 }
 
 /// The Millida game profile carries its own name, and the game uses that one — the site
@@ -302,17 +319,11 @@ export const PROFILE_SLUG_KEY = 'm-profile-slug'
 export const MILLIDA_USER_KEY = 'm-millida-uid'
 
 export function profileSlug(): string {
-  const a = getAccount()
-  if (!a || !isMillidaKind(a.kind)) return ''
-  return localStorage.getItem(PROFILE_SLUG_KEY) || ''
+  return ''
 }
 
 export function effectiveNick(): string {
   const a = getAccount()
-  if (a && isMillidaKind(a.kind)) {
-    const game = localStorage.getItem(GAME_NICK_KEY) || ''
-    if (game) return game
-  }
   return (a && a.nick) || 'Player' + Math.floor(Math.random() * 9999)
 }
 
@@ -322,27 +333,24 @@ const OFFLINE_NICK = /^[A-Za-z0-9_]{3,16}$/
 
 export const isOfflineNick = (nick: string): boolean => OFFLINE_NICK.test(nick)
 
-export const millidaGameNick = (): string => localStorage.getItem(GAME_NICK_KEY) || ''
+export const millidaGameNick = (): string => ''
 
-/// While a Millida login is present an offline account is created under the
-/// Millida profile name: that name is held by the account on the server, and a
-/// launch under it can carry the Millida session into servers with Millida sign-in.
+/// Fabi/Millida sign-in is removed: an offline account is never pinned to a
+/// legacy profile name, and no launch is routed through the old session.
 export function pinnedOfflineNick(millidaSession: boolean, profileNick: string): string {
-  return millidaSession && isOfflineNick(profileNick) ? profileNick : ''
+  void millidaSession
+  void profileNick
+  return ''
 }
 
-/// A Millida session names the player after the Millida profile, so an offline
-/// account takes it only when its nick is exactly that name: the offline UUID is
-/// derived from the exact spelling, and a new profile's UUID is that same one.
-/// Any other offline nick starts plain offline and keeps its own name.
-/// A server that checks sessions only against our Yggdrasil turns away a licence
-/// and an offline nick alike, so its build always starts on the Millida session.
+/// Microsoft keeps its own licence; every other surviving account (offline or a
+/// legacy Fabi/Millida row read from old storage) starts as a plain offline nick.
 export function launchAuthKind(acc: Account | null, millidaSession: boolean, millidaOnly = false, profileNick = ''): LaunchAuthKind {
-  if (millidaOnly) return millidaSession ? 'millida' : 'offline'
+  void millidaSession
+  void millidaOnly
+  void profileNick
   if (acc && acc.kind === 'microsoft') return 'microsoft'
-  if (acc && acc.kind === 'offline') return millidaSession && !!profileNick && acc.nick === profileNick ? 'millida' : 'offline'
-  if (acc && !isMillidaKind(acc.kind)) return 'offline'
-  return millidaSession ? 'millida' : 'offline'
+  return 'offline'
 }
 
 export function hasLicenseSession(a: Account): boolean {
@@ -367,6 +375,6 @@ localStorage.removeItem('m-nick-override')
 if (!useAccounts.getState().list.length) {
   try {
     const old = JSON.parse(localStorage.getItem('m-account') || 'null')
-    if (old && old.nick) useAccounts.getState().add(old)
+    if (old && old.nick && !isMillidaKind(String(old.kind || ''))) useAccounts.getState().add(old)
   } catch {}
 }

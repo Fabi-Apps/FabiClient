@@ -1,15 +1,8 @@
-// Friends and private chats: all requests to the Millida API (/friends, /friends/chat/*), the core adds the token. Messages are stored on the server.
+// Friends and private chats: Fabi/Millida account backend is removed, so all
+// network requests are disabled while the local store shape stays for the UI.
 import { create } from 'zustand'
-import { api, hasMillidaAccount } from '../lib/api'
-import { coalesce } from '../lib/coalesce'
-import { offPlatformReason } from '../lib/offPlatform'
-import { warmHeads } from '../lib/heads'
-import { trackFailure } from '../lib/telemetry'
-import { getMillidaAccount } from './accounts'
 import { clearRoomUnread } from './rooms'
 import { typingHoldMs, type TypingPush } from '../lib/friendsPush'
-import { withLatestPage } from '../lib/chatGroup'
-import { idbGet, idbSet } from '../lib/idbCache'
 
 export interface Friend {
   userId: string
@@ -195,51 +188,13 @@ export const useFriends = create<FriendsState>((set) => ({
   load: () => loadFriends(),
 }))
 
-/// A failed refresh keeps the last list: refocusing the window reloads friends, and a
-/// transient network error must not flash the "add your first friend" screen.
+/// The Fabi server list is gone: keep any previously shown list cleared.
 let listOwner = ''
-
-type FriendsCopy = Pick<FriendsState, 'friends' | 'reqIn' | 'reqOut'>
-
-const copyKey = (owner: string) => 'friends:' + owner
-
-const listOf = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
-
-/** A launcher started while the API is down shows the account's last list instead of «add your first friend». */
-async function restoreCopy(owner: string): Promise<void> {
-  if (useFriends.getState().friends.length) return
-  const row = await idbGet<FriendsCopy>(copyKey(owner))
-  if (!row || listOwner !== owner || useFriends.getState().friends.length) return
-  // Presence in the copy is from another day: nobody is shown as online or playing.
-  useFriends.setState({
-    friends: listOf<Friend>(row.value?.friends).map((f) => ({ ...f, online: false, playing: false, place: null })),
-    reqIn: listOf<FriendRequest>(row.value?.reqIn),
-    reqOut: listOf<FriendRequest>(row.value?.reqOut),
-  })
+const fetchFriends = async () => {
+  if (listOwner === '') return
+  listOwner = ''
+  useFriends.setState({ friends: [], reqIn: [], reqOut: [], failed: false })
 }
-
-const fetchFriends = coalesce(async () => {
-  const set = useFriends.setState
-  const owner = hasMillidaAccount() ? getMillidaAccount()?.id || '' : ''
-  if (owner !== listOwner) {
-    listOwner = owner
-    set({ friends: [], reqIn: [], reqOut: [], failed: false })
-  }
-  if (!owner) return
-  try {
-    const [f, req] = await Promise.all([api('/friends'), api('/friends/requests')])
-    if (listOwner !== owner) return
-    const fresh: FriendsCopy = { friends: f.friends || [], reqIn: req.incoming || [], reqOut: req.outgoing || [] }
-    set({ ...fresh, failed: false })
-    void idbSet(copyKey(owner), fresh)
-    warmHeads((f.friends || []).filter((x: Friend) => !x.avatarUrl).map((x: Friend) => x.nickname))
-  } catch (e) {
-    trackFailure('friends', e, { step: 'load' })
-    if (listOwner !== owner) return
-    set({ failed: true })
-    await restoreCopy(owner)
-  }
-})
 
 export const loadFriends = () => fetchFriends()
 
@@ -269,10 +224,8 @@ function clearUnread(uid: string) {
 /// Reading is not only the moment a conversation opens: the overlay keeps one
 /// open over the game, and a message that lands in it is read on arrival.
 export function markChatRead(id: string, room: boolean) {
-  const path = room
-    ? '/friends/rooms/' + encodeURIComponent(id) + '/read'
-    : '/friends/chat/' + encodeURIComponent(id) + '/read'
-  void api(path, { method: 'POST' }).catch(() => {})
+  void id
+  void room
 }
 
 export async function openChat(uid: string, nick: string, profileMode?: boolean) {
@@ -303,28 +256,8 @@ export async function openChat(uid: string, nick: string, profileMode?: boolean)
  */
 export async function openChatFromLink(uid: string) {
   const known = () => useFriends.getState().friends.find((f) => f.userId === uid)?.nickname || ''
-  if (!known()) await loadFriends().catch(() => {})
-  const nick = known()
-  await openChat(uid, nick)
-  if (nick) return
-  const p = await api<{ nickname?: string }>('/friends/profile/' + encodeURIComponent(uid)).catch(() => null)
-  const s = useFriends.getState()
-  if (p?.nickname && s.chatWith === uid && !s.chatRoom) s.set({ chatNick: p.nickname })
+  await openChat(uid, known())
 }
-
-/**
- * Открытая переписка одной строкой. Личка адресована человеку, группа —
- * комнате; всё остальное (лента, вложения, правка, реакции) у них общее,
- * поэтому и точки API отличаются только этим корнем.
- */
-function chatBase(state: { chatWith: string; chatRoom: string }): string {
-  return state.chatRoom
-    ? '/friends/rooms/' + encodeURIComponent(state.chatRoom) + '/chat'
-    : '/friends/chat/' + encodeURIComponent(state.chatWith)
-}
-
-/** Ключ открытой переписки: по нему видно, что ответ пришёл уже не туда. */
-const scopeKey = (s: { chatWith: string; chatRoom: string }) => s.chatRoom + '>' + s.chatWith
 
 export async function openRoomChat(roomId: string, title: string) {
   const s = useFriends.getState()
@@ -344,81 +277,22 @@ export async function openRoomChat(roomId: string, title: string) {
   await renderChat()
 }
 
-interface ChatPage {
-  messages?: ChatMessage[]
-  hasMore?: boolean
-  peerReadAt?: number | null
-}
-
 export async function renderChat(append?: boolean) {
-  const scope = scopeKey(useFriends.getState())
-  let page: ChatPage = {}
-  try {
-    page = await api(chatBase(useFriends.getState()))
-  } catch {
-    page = {}
-  }
+  void append
+  // Fabi chat history is not fetched any more; the local empty thread stays.
   const cur = useFriends.getState()
-  // A reply that outlived its request would otherwise drop someone else's
-  // conversation into the open one.
-  if (scopeKey(cur) !== scope) return
-  const msgs = page.messages || []
-  cur.set({
-    chatMsgs: append ? cur.chatMsgs.concat(msgs) : msgs,
-    chatEmpty: append ? cur.chatEmpty : msgs.length === 0,
-    chatHasMore: !!page.hasMore,
-    chatPeerReadAt: page.peerReadAt || 0,
-    chatSeq: cur.chatSeq + 1,
-  })
+  if (!cur.chatMsgs.length) return
+  cur.set({ chatMsgs: [], chatEmpty: false, chatHasMore: false, chatPeerReadAt: 0, chatSeq: cur.chatSeq + 1 })
 }
 
 export async function syncChat() {
-  const s = useFriends.getState()
-  if (!s.chatOpen || (!s.chatWith && !s.chatRoom)) return
-  const scope = scopeKey(s)
-  const page: ChatPage = await api<ChatPage>(chatBase(s)).catch(() => ({}))
-  const cur = useFriends.getState()
-  if (scopeKey(cur) !== scope) return
-  const merged = withLatestPage(cur.chatMsgs, page.messages || [])
-  if (!merged) return
-  cur.set({
-    chatMsgs: merged,
-    chatEmpty: false,
-    chatPeerReadAt: Math.max(cur.chatPeerReadAt, page.peerReadAt || 0),
-    chatSeq: cur.chatSeq + 1,
-  })
+  // Fabi chat server polling is removed.
 }
 
 /// Returns how many messages were prepended so the view can keep the reading
 /// position instead of jumping to the top of the freshly loaded page.
 export async function loadOlderChat(): Promise<number> {
-  const s = useFriends.getState()
-  const oldest = s.chatMsgs.find((m) => m.ts)
-  if (!s.chatHasMore || s.chatOlderBusy || !oldest?.ts) return 0
-  const scope = scopeKey(s)
-  s.set({ chatOlderBusy: true })
-  try {
-    const page: ChatPage = await api(chatBase(s) + '?before=' + oldest.ts)
-    const cur = useFriends.getState()
-    if (scopeKey(cur) !== scope) return 0
-    const older = page.messages || []
-    cur.set({ chatMsgs: older.concat(cur.chatMsgs), chatHasMore: !!page.hasMore })
-    return older.length
-  } catch {
-    return 0
-  } finally {
-    useFriends.getState().set({ chatOlderBusy: false })
-  }
-}
-
-let localSeq = 0
-
-function patchMessage(localId: string, patch: Partial<ChatMessage>) {
-  const s = useFriends.getState()
-  s.set({
-    chatMsgs: s.chatMsgs.map((m) => (m.localId === localId ? { ...m, ...patch } : m)),
-    chatSeq: s.chatSeq + 1,
-  })
+  return 0
 }
 
 /**
@@ -436,46 +310,14 @@ export async function sendChat(
   attachment?: ChatAttachment | null,
   replyTo?: ChatReplyPreview | null,
 ) {
-  const body = text.trim()
-  if (!body && !attachment) return
-  const base = chatBase(useFriends.getState())
-  const localId = 'l' + ++localSeq
-  appendChatMessage({
-    text: body,
-    me: true,
-    ts: Date.now(),
-    attachment: attachment || null,
-    replyTo: replyTo || null,
-    state: 'sending',
-    localId,
-  })
-  try {
-    const r = await api(base, {
-      method: 'POST',
-      body: JSON.stringify({
-        text: body || undefined,
-        attachment: attachment || undefined,
-        replyToId: replyTo?.id,
-      }),
-    })
-    patchMessage(localId, { state: undefined, id: r?.id, ts: r?.ts || Date.now() })
-  } catch (e) {
-    if (offPlatformReason(e)) {
-      const cur = useFriends.getState()
-      cur.set({ chatMsgs: cur.chatMsgs.filter((m) => m.localId !== localId), chatSeq: cur.chatSeq + 1 })
-      throw e
-    }
-    patchMessage(localId, { state: 'failed' })
-    throw e
-  }
+  void text
+  void attachment
+  void replyTo
+  // Fabi chat sending is removed: do not queue a local bubble that can never be delivered.
 }
 
 export async function retryChat(localId: string) {
-  const s = useFriends.getState()
-  const msg = s.chatMsgs.find((m) => m.localId === localId)
-  if (!msg || msg.state !== 'failed') return
-  s.set({ chatMsgs: s.chatMsgs.filter((m) => m.localId !== localId) })
-  await sendChat(msg.text, msg.attachment, msg.replyTo)
+  void localId
 }
 
 /// Ответ сервера — целое сообщение: правка, удаление и реакция возвращают его
@@ -502,18 +344,12 @@ export function applyChatMessage(view: ChatMessage, fromEdit = false) {
 }
 
 export async function editChatMessage(id: string, text: string) {
-  const body = text.trim()
-  if (!body) return
-  applyChatMessage(await api('/friends/chat/message/' + encodeURIComponent(id) + '/edit', {
-    method: 'POST',
-    body: JSON.stringify({ text: body }),
-  }), true)
+  void id
+  void text
 }
 
 export async function deleteChatMessage(id: string) {
-  applyChatMessage(
-    await api('/friends/chat/message/' + encodeURIComponent(id) + '/delete', { method: 'POST' }),
-  )
+  void id
   const s = useFriends.getState()
   if (s.chatReplyTo?.id === id) s.set({ chatReplyTo: null })
   if (s.chatEditing?.id === id) s.set({ chatEditing: null })
@@ -522,29 +358,8 @@ export async function deleteChatMessage(id: string) {
 /// Реакция рисуется сразу: ответ сервера приходит следом и правит счётчик, если
 /// собеседник нажал ту же в тот же момент.
 export async function toggleChatReaction(id: string, emoji: string) {
-  const s = useFriends.getState()
-  const msg = s.chatMsgs.find((m) => m.id === id)
-  if (!msg) return
-  const cur = msg.reactions || []
-  const mine = cur.find((r) => r.emoji === emoji)?.mine
-  const optimistic = cur
-    .map((r) =>
-      r.emoji === emoji ? { ...r, count: r.count + (mine ? -1 : 1), mine: !mine } : r,
-    )
-    .filter((r) => r.count > 0)
-  if (!mine && !cur.some((r) => r.emoji === emoji)) optimistic.push({ emoji, count: 1, mine: true })
-  applyChatMessage({ ...msg, reactions: optimistic })
-  try {
-    applyChatMessage(
-      await api('/friends/chat/message/' + encodeURIComponent(id) + '/react', {
-        method: 'POST',
-        body: JSON.stringify({ emoji }),
-      }),
-    )
-  } catch (e) {
-    applyChatMessage({ ...msg, reactions: cur })
-    throw e
-  }
+  void id
+  void emoji
 }
 
 export function dropFailedChat(localId: string) {
@@ -552,18 +367,9 @@ export function dropFailedChat(localId: string) {
   s.set({ chatMsgs: s.chatMsgs.filter((m) => m.localId !== localId), chatSeq: s.chatSeq + 1 })
 }
 
-let typingSentAt = 0
-
 /// One ping per few seconds is enough: the server keeps the flag alive for six.
 export function pingTyping() {
-  const now = Date.now()
-  if (now - typingSentAt < 3000) return
-  typingSentAt = now
-  const s = useFriends.getState()
-  const url = s.chatRoom
-    ? '/friends/rooms/' + encodeURIComponent(s.chatRoom) + '/typing'
-    : '/friends/chat/' + encodeURIComponent(s.chatWith) + '/typing'
-  void api(url, { method: 'POST' }).catch(() => {})
+  // Fabi typing pings are not sent.
 }
 
 let typingShownTimer: ReturnType<typeof setTimeout> | undefined
@@ -598,29 +404,6 @@ export async function openFriendProfile(uid: string, nick: string) {
     chatMsgs: [],
     chatEmpty: false,
   })
-  let p: (Partial<FriendProfile> & { text?: string; nickname?: string }) | null = null
-  try {
-    p = await api('/friends/profile/' + encodeURIComponent(uid))
-  } catch {}
-  const s = useFriends.getState()
-  if (s.chatWith !== uid) return
-  if (p) {
-    s.set({
-      chatHeader: {
-        nick: resolved || p.nickname || '',
-        text: p.text || '',
-        online: p.online,
-        playing: p.playing,
-        serverIp: p.serverIp || null,
-        serverName: p.serverName || null,
-        build: p.build || null,
-        stats: p.stats || null,
-        place: p.place === 'game' || p.place === 'launcher' || p.place === 'web' ? p.place : null,
-        friendsSince: typeof p.friendsSince === 'number' && p.friendsSince > 0 ? p.friendsSince : null,
-      },
-    })
-  }
-  await renderChat(true)
 }
 
 export function appendChatMessage(m: ChatMessage) {

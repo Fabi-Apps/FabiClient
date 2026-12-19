@@ -113,7 +113,7 @@ export function KindPanel({ kind, onBack, onDone, onSafety, backless = false }: 
               }}
             />
           </div>
-          {carriesMillida ? <p className="faint-note">{t('Ник аккаунта FabiClient: позволяет входить на серверы совместимые с FabiClient')}</p> : null}
+          {carriesMillida ? <p className="faint-note">{t('Ник сохранён, но соединение с FabiClient отключено. Лаунчер больше не использует эту учётную запись.')}</p> : null}
           <button className="btn md primary" style={{ width: '100%', marginTop: '12px' }} onClick={createOffline}>
             {t('Создать')}
           </button>

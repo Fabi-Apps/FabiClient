@@ -1,16 +1,16 @@
-import { api, hasMillidaAccount } from './api'
-import { getAccount, isMillidaKind, millidaGameNick, type Account } from '../state/accounts'
+import type { Account } from '../state/accounts'
 import { useGame } from '../state/game'
 
 /// The control plane keeps a claim for at most a minute, so it is renewed a little earlier.
 export const CLAIM_EVERY_MS = 50_000
 
-/// Only a nick the Millida login owns is vouched for: the server takes the name from
-/// the account's game profile, so an offline nick counts only when it is exactly that name.
+/// Joining with a claimed nick relied on the removed Fabi/Millida game profile;
+/// offline/Microsoft launches no longer send a claim.
 export function claimsJoin(acc: Account | null, millidaSession: boolean, profileNick: string): boolean {
-  if (!acc || !millidaSession) return false
-  if (isMillidaKind(acc.kind)) return true
-  return acc.kind === 'offline' && !!profileNick && acc.nick === profileNick
+  void acc
+  void millidaSession
+  void profileNick
+  return false
 }
 
 /// The claim names the server the game connects to; the control plane drops the port
@@ -25,12 +25,10 @@ let target = ''
 
 /// A claim is good for one login, so each connection needs its own: the launch and every
 /// server the game reports re-arm it, and the timer keeps the last one alive for a reconnect.
-/// A reserve check that never hears from us only turns the player away as it would without
-/// the claim, so an unreachable API is not worth telling the player about.
+/// Claims are disabled with the Fabi account: no request is sent.
 export async function claimJoin(server?: string | null): Promise<void> {
   if (server !== undefined) target = claimHost(server)
-  if (!target || !claimsJoin(getAccount(), hasMillidaAccount(), millidaGameNick())) return
-  await api('/hosting/auth-fallback/claim', { method: 'POST', body: JSON.stringify({ host: target }) }).catch(() => undefined)
+  void target
 }
 
 export function watchJoinClaims(): () => void {

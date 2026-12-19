@@ -347,7 +347,7 @@ mod tls_roots_tests {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let status = rt.block_on(async {
             super::client()
-                .get("https://api.fabiapps.us.ci/v2/rating/servers?limit=1&offset=0&sort=rating")
+                .get("https://api.fabiapps.us.ci/v2/heads/skin/Steve")
                 .send()
                 .await
                 .map(|r| r.status().as_u16())

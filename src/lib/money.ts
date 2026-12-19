@@ -33,7 +33,6 @@ export interface PriceList {
   displayCurrency: MoneyCurrency
   rubPerUsd: number
   plus: { tier: 'PLUS' | 'DIAMOND'; quote: Quote }[]
-  hosting: { code: string; ramMb: number; quote: Quote }[]
   rubies: { code: string; quote: Quote }[]
 }
 
@@ -81,7 +80,7 @@ export function isMoneyView(v: unknown): v is MoneyView {
 
 export function isPriceList(v: unknown): v is PriceList {
   const p = v as Partial<PriceList> | null
-  return !!p && isCurrency(p.displayCurrency) && isAmount(p.rubPerUsd) && Array.isArray(p.plus) && Array.isArray(p.hosting) && Array.isArray(p.rubies)
+  return !!p && isCurrency(p.displayCurrency) && isAmount(p.rubPerUsd) && Array.isArray(p.plus) && Array.isArray(p.rubies)
 }
 
 /// The language only formats; the currency is the one the server quoted.
@@ -191,7 +190,7 @@ export function shortfallOf(q: Quote | null | undefined, view: MoneyView | null)
 }
 
 const MONEY_PATHS =
-  /^\/(me\/money|pricing|launcher\/(plus(\/.*)?|pay\/.+)|rubies\/(rules|packs(\/.*)?|shop\/packs(\/.*)?|topup)|hosting\/plans(\/.*)?|hosting\/servers(\/[^/?]+\/plan(\/.*)?)?|catalog\/(purchases\/quotes|items\/[^/?]+\/(access|buy|subscribe)))(\?.*)?$/
+  /^\/(me\/money|pricing|launcher\/(plus(\/.*)?|pay\/.+)|rubies\/(rules|packs(\/.*)?|shop\/packs(\/.*)?|topup)|catalog\/(purchases\/quotes|items\/[^/?]+\/(access|buy|subscribe)))(\?.*)?$/
 
 /// The server prices by the interface language (Russian in rubles, any other in dollars),
 /// so every request that shows or charges a price names it; other requests stay as they were.

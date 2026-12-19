@@ -52,11 +52,7 @@ export const kopecksFor = (rubies: number) => Math.ceil(rubies * RUBY_KOPECKS)
 /** Карточки магазина дня с их источником покупки. */
 export function shopCards(day: ShopDay): [ShopCard, ShopSource][] {
   return [
-    // featured/deal служба шлёт null, когда пул витрины пуст (ruby-showcase.service).
-    ...(day.day.featured ? [[day.day.featured, 'featured'] as [ShopCard, ShopSource]] : []),
-    ...(day.day.deal ? [[day.day.deal, 'deal'] as [ShopCard, ShopSource]] : []),
     ...day.day.items.map((c) => [c, 'day'] as [ShopCard, ShopSource]),
-    ...day.day.forYou.map((c) => [c, 'forYou'] as [ShopCard, ShopSource]),
     ...(day.nightMarket?.cards ?? []).map((c) => [c, 'night'] as [ShopCard, ShopSource]),
   ]
 }

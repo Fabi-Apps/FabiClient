@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { api } from '../lib/api'
 
 export const ANARCHY_ID = 'MCRU_ANARCHY'
-export const FOR_YOU_CARDS = ['hosting', ANARCHY_ID, 'ONEBLOCK'] as const
+export const FOR_YOU_CARDS = [ANARCHY_ID, 'ONEBLOCK'] as const
 export type ForYouCard = (typeof FOR_YOU_CARDS)[number]
 
 export interface ServerPromo {
@@ -39,7 +39,7 @@ export interface Promo {
 export const DEFAULT_PROMO: Promo = {
   anarchy: {},
   lobby: ANARCHY_ID,
-  forYou: ['hosting', ANARCHY_ID, 'ONEBLOCK'],
+  forYou: [ANARCHY_ID, 'ONEBLOCK'],
   modesLead: ANARCHY_ID,
   serverList: [],
   arcania2: false,
@@ -77,6 +77,14 @@ function readForYou(v: unknown): readonly ForYouCard[] {
   if (!Array.isArray(v)) return DEFAULT_PROMO.forYou
   const cards = FOR_YOU_CARDS.filter((c) => v.includes(c))
   return [...cards].sort((a, b) => v.indexOf(a) - v.indexOf(b))
+}
+
+// Helper to remove 'hosting' from promotional cards (R7: FabiClient rebranding)
+export function removeHostingFromPromo(promo: Promo): Promo {
+  return {
+    ...promo,
+    forYou: promo.forYou.filter((card) => card !== 'hosting' as ForYouCard),
+  }
 }
 
 function readServerList(v: unknown): readonly ListedServer[] {

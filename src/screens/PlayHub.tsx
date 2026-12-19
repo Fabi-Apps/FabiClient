@@ -268,11 +268,9 @@ export function PlayHub({ on }: { on?: boolean }) {
       <PackPage
         key={page.id}
         pack={page}
-        server={null}
         onBack={() => setPageId(null)}
         onPlay={(build) => launch(page.origin === 'millida' ? premiumMode(page) : { kind: 'build', name: build })}
         onPlayBuild={(build) => launch({ kind: 'build', name: build })}
-        onServer={() => {}}
       />,
     )
 

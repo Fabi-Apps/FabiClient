@@ -13,6 +13,7 @@ import { fmtN } from '../../lib/format'
 import { joinRoom, loadRooms, openRoom, usePartyStore } from '../../state/party'
 import { PartyInviteList } from './PartyInviteMenu'
 import { showToast } from '../../state/ui'
+import { t } from '../../i18n'
 import '../../styles/pixel/party-invite.css'
 import { t, useMarketOffers, useT } from '../../i18n'
 import { liveInterval } from '../../lib/liveInterval'
@@ -354,7 +355,7 @@ export function PartyRoomsMenu({ start, close }: { start: 'join' | 'friends'; cl
                     disabled={!!busy}
                     onClick={() => {
                       close()
-                      openHostingPlans('party_room_host')
+                      showToast(t('Хостинг серверов временно недоступен'))
                     }}
                   >
                     <Icon id="i-plus" />

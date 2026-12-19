@@ -4,13 +4,11 @@ import { getLocale, type Locale } from '../i18n'
 import { packFacts } from '../lib/format'
 import { pickGoneWith } from '../lib/buildPick'
 import type { PremiumPack } from '../lib/premium'
-import { licenseRequired } from './servers'
-import type { SnapshotServer } from '../lib/snapshot'
 
 /**
  * «Что играем сегодня» — режим главной, как выбор режима в Brawl Stars или
  * плейлиста в Fortnite. Кнопка «Играть» всегда запускает выбранное: свою
- * сборку, премиум-сборку или сервер рейтинга.
+ * сборку, премиум-сборку или наш сервер.
  *
  * Выбор помнится между запусками целиком, с картинкой и подписью: главная
  * рисует его на первом кадре, не дожидаясь каталога.
@@ -69,17 +67,6 @@ export const premiumMode = (p: PremiumPack): LobbyMode => ({
   title: p.title,
   cover: p.coverUrl ?? null,
   meta: packFacts(p),
-})
-
-export const serverMode = (s: SnapshotServer): LobbyMode => ({
-  kind: 'server',
-  slug: s.slug,
-  name: s.name,
-  ip: s.ip,
-  logo: s.logo ?? null,
-  banner: s.banner ?? null,
-  versions: s.versions,
-  licensed: licenseRequired(s.lic),
 })
 
 export const sameMode = (a: LobbyMode | null, b: LobbyMode | null): boolean => {

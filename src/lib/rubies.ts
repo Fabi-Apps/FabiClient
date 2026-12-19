@@ -568,7 +568,7 @@ export interface ShopCard {
   plusPrice?: number
 }
 
-export type ShopSource = 'day' | 'deal' | 'featured' | 'forYou' | 'night' | 'bundle' | 'wardrobe'
+export type ShopSource = 'day' | 'night' | 'bundle' | 'wardrobe'
 
 export interface ShopBundle {
   id: string
@@ -654,7 +654,7 @@ export interface ShopDay {
   balance: number
   shards: number
   plus: boolean
-  day: { featured: ShopCard | null; deal: ShopCard | null; items: ShopCard[]; forYou: ShopCard[]; refreshAt: string }
+  day: { items: ShopCard[]; refreshAt: string }
   bundle: ShopBundle | null
   /** `theme: 'fair'` — новогодняя ярмарка (14.12–10.01). */
   nightMarket: { endsAt: string; cards: ShopCard[]; theme?: string } | null
@@ -728,7 +728,7 @@ export interface Achievement {
    */
   reward?: { kind: 'SHARDS'; amount: number } | { kind: 'ITEM'; item: ItemRef; exclusive?: boolean }
   /** Точка интереса: какой экран лаунчера открывает «Перейти». */
-  go?: 'play' | 'servers' | 'friends' | 'builds' | 'mods' | 'skins' | 'hosting'
+  go?: 'play' | 'servers' | 'friends' | 'builds' | 'mods' | 'skins'
   /** Достижение события (`newyear`): свой блок в магазине и свои сроки. */
   group?: string
   startsAt?: string

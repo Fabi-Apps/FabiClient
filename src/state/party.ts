@@ -1,11 +1,6 @@
 import { create } from 'zustand'
-import { api, hasMillidaAccount } from '../lib/api'
-import { setDemoPartyPoke } from '../lib/demo'
 import { apiErrorText } from '../lib/apiError'
 import { copyText } from '../lib/clipboard'
-import { warmHeads } from '../lib/heads'
-import { isRealtimeLive, onRealtime } from '../lib/realtime'
-import { partyPollEveryMs, staleParty } from '../lib/realtimePace'
 import {
   normalizePartyCode,
   seatFor,
@@ -31,16 +26,6 @@ export interface PartyHere {
   people: number
   roomId: string | null
   members: { userId: string; nickname: string; avatarUrl: string | null }[]
-}
-
-interface PartyReply {
-  party: Party | null
-}
-
-interface PartyLoad extends PartyReply {
-  me: string
-  invites: PartyInvite[]
-  safety: PartySafety
 }
 
 /** Yes or no, and the sha512 of every own jar of the author the player approved. */
@@ -99,70 +84,15 @@ export const usePartyStore = create<PartyState>((set) => ({
 
 const st = () => usePartyStore.getState()
 
-/** Only the newest answer may land: a slow reply to an old request must not roll the party back. */
-let loadSeq = 0
-
-const isPlain = (v: unknown): v is Record<string, unknown> =>
-  !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype
-
-/**
- * The previous value wherever the reply carries the same data, down to each member and chat line.
- * Polls and realtime pokes mostly bring nothing new: a fresh object every time re-rendered the
- * whole lobby and rebuilt the party's 3D seats on each of them.
- */
-function keepEqual<T>(prev: T, next: T): T {
-  if (Object.is(prev, next)) return prev
-  if (Array.isArray(prev) && Array.isArray(next)) {
-    let same = prev.length === next.length
-    const out = next.map((v: unknown, i) => {
-      const kept = keepEqual(prev[i], v)
-      if (kept !== prev[i]) same = false
-      return kept
-    })
-    return (same ? prev : out) as T
-  }
-  if (isPlain(prev) && isPlain(next)) {
-    const keys = Object.keys(next)
-    let same = keys.length === Object.keys(prev).length
-    const out: Record<string, unknown> = {}
-    for (const k of keys) {
-      const kept = keepEqual(prev[k], next[k])
-      out[k] = kept
-      if (kept !== prev[k] || !(k in prev)) same = false
-    }
-    return (same ? prev : out) as T
-  }
-  return next
-}
-
-function applyParty(party: Party | null) {
-  if (party) warmHeads(party.members.map((m) => m.nickname))
-  st().set({ party: keepEqual(st().party, party) })
-}
-
 export async function loadParty(): Promise<void> {
-  if (!hasMillidaAccount()) return
-  const seq = ++loadSeq
-  const r = await api<PartyLoad>('/party')
-  if (seq !== loadSeq || staleParty(st().party, r.party || null)) return
-  const cur = st()
-  cur.set({
-    me: r.me || '',
-    invites: keepEqual(cur.invites, Array.isArray(r.invites) ? r.invites : []),
-    safety: keepEqual(cur.safety, r.safety || { ageBracket: null, newAccount: false }),
-    loaded: true,
-  })
-  applyParty(r.party || null)
+  // Fabi account party API is removed: no request is made.
 }
 
 async function partyCall(path: string, body?: unknown): Promise<Party | null> {
-  const seq = ++loadSeq
-  const r = await api<PartyReply>('/party' + path, {
-    method: 'POST',
-    body: JSON.stringify(body ?? {}),
-  })
-  if (seq === loadSeq && !staleParty(st().party, r.party ?? null)) applyParty(r.party ?? null)
-  return r.party ?? null
+  void path
+  void body
+  // Fabi account party API is removed: no request is made.
+  return null
 }
 
 /** Each action reports its own failure in words and returns null; success is returned, never assumed. */
@@ -216,9 +146,6 @@ export async function leaveParty(): Promise<void> {
   try {
     await partyCall('/leave')
   } catch (e) {
-    // The server may have already taken us out — a kick or a disband the lobby
-    // had not caught up to. Resync, and when we really are still in a party a
-    // genuine failure keeps us there and explains itself.
     await loadParty().catch(() => {})
     if (st().party) {
       ownLeave = false
@@ -226,11 +153,6 @@ export async function leaveParty(): Promise<void> {
       return
     }
   }
-  // We asked to leave and the server removed us. `partyCall` drops its own
-  // update when a 15s poll or a realtime refresh races its seq guard, which left
-  // the figures standing and made the button look dead. Bump the guard so no
-  // in-flight refresh can put the pre-leave party back, and clear it for certain.
-  loadSeq++
   st().set({ party: null })
 }
 
@@ -258,10 +180,8 @@ export const answerPartyProposal = (id: string, yes: boolean) =>
 
 /** Открытые комнаты моей возрастной группы; своя в список не входит. */
 export async function loadRooms(): Promise<PartyRoom[]> {
-  const r = await api<{ rooms: PartyRoom[]; seeking?: { rooms?: number; people?: number } }>('/party/rooms')
-  const people = Number(r?.seeking?.people)
-  usePartyStore.setState({ seeking: Number.isFinite(people) && people > 0 ? Math.floor(people) : 0 })
-  return Array.isArray(r?.rooms) ? r.rooms : []
+  usePartyStore.setState({ seeking: 0 })
+  return []
 }
 
 /** Собрать комнату: объявить, куда идём, и открыть её для всех или только для своих. */
@@ -289,22 +209,16 @@ async function makeSeat(): Promise<boolean> {
 }
 
 export async function inviteToParty(userId: string): Promise<boolean> {
+  void userId
   if (!st().party && !(await createParty())) return false
   if (!(await makeSeat())) return false
-  const ok = await attempt(
-    () => api('/party/invite', { method: 'POST', body: JSON.stringify({ userId }) }),
-    t('Приглашение не ушло'),
-  )
-  return ok !== null
+  return false
 }
 
 export async function partyInviteCode(): Promise<{ code: string; url: string; expiresAt: number } | null> {
   if (!st().party && !(await createParty())) return null
   if (!(await makeSeat())) return null
-  return attempt(
-    () => api<{ code: string; url: string; expiresAt: number }>('/party/code', { method: 'POST', body: '{}' }),
-    t('Не удалось получить код'),
-  )
+  return null
 }
 
 export const joinPartyByCode = (raw: string) =>
@@ -317,21 +231,13 @@ export async function acceptPartyInvite(id: string): Promise<Party | null> {
 }
 
 export async function declinePartyInvite(id: string): Promise<void> {
-  const ok = await attempt(
-    () => api('/party/invites/' + encodeURIComponent(id) + '/decline', { method: 'POST', body: '{}' }),
-    t('Не удалось отклонить'),
-  )
-  if (ok !== null) st().set({ invites: st().invites.filter((i) => i.id !== id) })
+  void id
+  // Fabi account party API is removed.
 }
 
 export async function setAgeBracket(ageBracket: AgeBracket): Promise<boolean> {
-  const r = await attempt(
-    () => api<{ ageBracket: AgeBracket }>('/party/safety', { method: 'POST', body: JSON.stringify({ ageBracket }) }),
-    t('Не удалось сохранить возраст'),
-  )
-  if (!r) return false
-  st().set({ safety: { ...st().safety, ageBracket: r.ageBracket } })
-  return true
+  void ageBracket
+  return false
 }
 
 export type ReportReason = 'spam' | 'abuse' | 'cheating' | 'inappropriate' | 'scam' | 'other'
@@ -343,56 +249,23 @@ export async function reportPlayer(
   context: ReportContext,
   opts: { refId?: string; block?: boolean } = {},
 ): Promise<boolean> {
-  const r = await attempt(
-    () =>
-      api('/party/report', {
-        method: 'POST',
-        body: JSON.stringify({ userId, reason, context, refId: opts.refId, block: !!opts.block }),
-      }),
-    t('Жалоба не отправилась'),
-  )
-  if (r === null) return false
-  showToast(opts.block ? t('Жалоба отправлена, игрок заблокирован') : t('Жалоба отправлена'))
-  if (opts.block) void loadParty().catch((e) => console.error('[party] reload', e))
-  return true
+  void userId
+  void reason
+  void context
+  void opts
+  return false
 }
-
-let started = false
 
 /** Server-side party survives restarts: the launcher restores it on start and follows pushes after. */
 export function initParty(onChange: () => void): () => void {
-  if (started) return () => {}
-  started = true
-  let last = Date.now()
-  const refresh = () => {
-    last = Date.now()
-    void loadParty()
-      .then(onChange)
-      .catch((e) => console.error('[party] load', e))
-  }
-  refresh()
-  if (import.meta.env.DEV) setDemoPartyPoke(refresh)
-  const off = onRealtime('party', refresh)
-  const timer = setInterval(() => {
-    const busy = !!st().party || st().invites.length > 0
-    const every = partyPollEveryMs(isRealtimeLive(), busy, document.hidden)
-    if (every === null || Date.now() - last < every) return
-    refresh()
-  }, 5000)
-  return () => {
-    started = false
-    off()
-    clearInterval(timer)
-  }
+  void onChange
+  return () => {}
 }
 
 /** Только счётчик «ищут» для бейджа в лобби: лёгкая ручка с кэшем на сервере, без списка комнат. */
 export async function loadSeeking(): Promise<number> {
-  const r = await api<{ people?: number }>('/party/seeking')
-  const people = Number(r?.people)
-  const n = Number.isFinite(people) && people > 0 ? Math.floor(people) : 0
-  usePartyStore.setState({ seeking: n })
-  return n
+  usePartyStore.setState({ seeking: 0 })
+  return 0
 }
 
 /** Размер пати для телеметрии: 0, если играем не в пати. */
@@ -403,37 +276,14 @@ export const partySizeNow = (): number => {
 
 /** Счётчик «ищут» и комнаты на цель («Сегодня играем») одним лёгким запросом. */
 export async function loadHere(key: string): Promise<void> {
-  const r = await api<{
-    people?: number
-    here?: { rooms?: number; people?: number; roomId?: string; members?: PartyHere['members'] }
-  }>('/party/seeking?target=' + encodeURIComponent(key))
-  const people = Number(r?.people)
-  const h = r?.here
-  const rooms = Number(h?.rooms)
-  usePartyStore.setState({
-    seeking: Number.isFinite(people) && people > 0 ? Math.floor(people) : 0,
-    here:
-      h && Number.isFinite(rooms) && rooms > 0
-        ? {
-            key,
-            rooms: Math.floor(rooms),
-            people: Math.max(1, Math.floor(Number(h.people) || 1)),
-            roomId: h.roomId || null,
-            members: Array.isArray(h.members) ? h.members.slice(0, 4) : [],
-          }
-        : null,
-  })
+  void key
+  usePartyStore.setState({ seeking: 0, here: null })
 }
 
 /** «Найти компанию»: сесть в открытую комнату на цель или открыть свою и ждать. */
 export async function quickParty(target: PartyTarget): Promise<{ party: Party | null; joined: boolean } | null> {
-  const seq = ++loadSeq
-  return attempt(async () => {
-    const r = await api<PartyReply & { joined?: boolean }>('/party/quick', { method: 'POST', body: JSON.stringify({ target }) })
-    if (seq === loadSeq && !staleParty(st().party, r.party ?? null)) applyParty(r.party ?? null)
-    usePartyStore.setState({ here: null })
-    return { party: r.party ?? null, joined: !!r.joined }
-  }, t('Не удалось найти компанию'))
+  void target
+  return null
 }
 
 /** Ссылка-приглашение в пати: копируется в буфер. */

@@ -17,7 +17,7 @@ import { festiveActive, useFestive } from '../lib/festiveStore'
 import { HubTile } from '../components/lobby/HubTile'
 import { ServersTile } from '../components/lobby/ServersTile'
 import { useHeroWallpaper } from '../components/HeroWallpaper'
-import { LOADER_NAME, fmtN, fmtPlaytime } from '../lib/format'
+import { LOADER_NAME, fmtPlaytime } from '../lib/format'
 import { VIDEOS } from '../lib/wallpaper'
 import { hasTauri } from '../ipc/tauri'
 import { useProfiles } from '../state/profiles'
@@ -99,7 +99,6 @@ export function Play({ on }: { on: boolean }) {
   const t = useT()
   const profiles = useProfiles((s) => s.profiles)
   const picked = useLobby((s) => s.picked)
-  const lobbyServers = useLobby((s) => s.servers)
   const loadLobby = useLobby((s) => s.load)
   const locale = useLocale()
   const wp = useWallpaper()
@@ -152,7 +151,6 @@ export function Play({ on }: { on: boolean }) {
   const cardKind = mode ? (premiumBuild ? 'premium' : mode.kind) : null
   const btn = playButtonState({ modeKind: mode ? mode.kind : null, selected: sel ? sel.name : null, running, prelaunch })
   const selHours = sel ? hoursOf(sel.name) : null
-  const liveServer = mode && mode.kind === 'server' ? lobbyServers.find((s) => s.slug === mode.slug) || null : null
 
   const modeId =
     mode?.kind === 'build'
@@ -200,11 +198,6 @@ export function Play({ on }: { on: boolean }) {
       'Fabric'
     ) : mode?.kind === 'premium' ? (
       mode.meta
-    ) : mode?.kind === 'server' && liveServer ? (
-      <span className="hero-num">
-        <Icon id="i-users" />
-        <b>{fmtN(liveServer.online)}</b>
-      </span>
     ) : null
   const modeTag =
     mode?.kind === 'premium' || premiumBuild ? (

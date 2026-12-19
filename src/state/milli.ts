@@ -1,36 +1,21 @@
 import { create } from 'zustand'
 import {
   MILLI_PLANS,
-  milliEnhancedOn,
   milliError,
-  milliCancel,
   milliGreeting,
   milliLimits,
-  milliPackById,
-  milliPc,
-  milliProgress,
-  milliSend,
-  milliSession,
-  milliSessions,
-  milliStatus,
-  refineMilliError,
-  withPreset,
   setMilliAccountTierSource,
 } from '../lib/milli'
 import type { MilliError, MilliGreeting, MilliGreetingChip, MilliMessage, MilliPack, MilliPlans, MilliProgressEvent, MilliSendAction, MilliSessionHead, MilliStatus } from '../lib/milli'
-import { benchBuildId, benchSettled, setBenchProgress, useBench } from './milliBench'
+import { setBenchProgress, useBench } from './milliBench'
 import type { BenchStage } from './milliBench'
 import type { AiPreset } from '../lib/aiBuilder'
 import type { MilliMode } from '../components/milli/milliMascot'
-import { emotionFor, milliEmote, milliHear } from '../components/milli/milliEmotions'
-import { hasMillidaAccount } from '../lib/api'
-import { newRequestId } from '../lib/rubies'
-import { track } from '../lib/telemetry'
 
 /*
- * Чат с Милли: одно состояние на весь лаунчер — кнопка в каталоге и панель
- * чата читают его. Запросы без входа в аккаунт
- * Millida не уходят: панель показывает «Войди в аккаунт».
+ * Чат с Милли: Fabi/Millida account backend is removed, so sending, history,
+ * session loading and status requests are disabled; the panel shows the auth
+ * error and only public plans/greeting still load.
  */
 
 export type MilliView = 'chat' | 'history'
@@ -96,28 +81,12 @@ export const useMilli = create<MilliState>(() => ({
 const set = useMilli.setState
 const get = useMilli.getState
 
-let moodTimer: ReturnType<typeof setTimeout> | undefined
-
 export function setMilliEnhanced(v: boolean) {
   try {
     if (v) localStorage.setItem(ENHANCED_KEY, '1')
     else localStorage.removeItem(ENHANCED_KEY)
   } catch {}
   set({ enhanced: v })
-}
-
-/** Ответ пришёл: Милли говорит ~2 с, со сборкой — потом радуется. */
-function react(withPack: boolean) {
-  clearTimeout(moodTimer)
-  set({ mood: 'talk' })
-  moodTimer = setTimeout(() => {
-    if (!withPack) {
-      set({ mood: 'idle' })
-      return
-    }
-    set({ mood: 'happy' })
-    moodTimer = setTimeout(() => set({ mood: 'idle' }), 2600)
-  }, 2000)
 }
 
 let plansLoaded = false
@@ -133,8 +102,6 @@ export async function refreshMilliPlans(force = false): Promise<void> {
   }
 }
 
-// Подписка аккаунта загрузилась или сменилась (купил PLUS / Diamond) — статус Милли заново:
-// иначе в шапке висело «×10 с PLUS» у того, у кого PLUS уже есть.
 // Подписка — из state/daily лениво: статический импорт тянул аккаунты (localStorage) при
 // загрузке модуля, и тесты Милли падали без браузера.
 let plusSeen: unknown = undefined
@@ -156,16 +123,8 @@ if (typeof localStorage !== 'undefined')
     .catch(() => {})
 
 export async function refreshMilliStatus(): Promise<MilliStatus | null> {
-  if (!hasMillidaAccount()) return null
-  try {
-    const status = await milliStatus()
-    set({ status })
-    // Тарифная сетка могла смениться (новый сервер, смена тарифа) — перечитываем вместе со статусом.
-    void refreshMilliPlans(true)
-    return status
-  } catch {
-    return null
-  }
+  // Fabi/Millida account status API is removed.
+  return null
 }
 
 /** `src` — откуда открыли; клики и так считает data-track, здесь только для чтения кода. */
@@ -191,18 +150,12 @@ export function newMilliChat() {
   pendingLocal = null
   stopProgress()
   useBench.getState().setHead(null)
-  clearTimeout(moodTimer)
   set((s) => ({ view: 'chat', sessionId: null, messages: [], error: null, failedText: '', failedAction: null, pending: false, mood: 'idle', focusSeq: s.focusSeq + 1 }))
 }
 
 export async function showMilliHistory() {
-  set({ view: 'history', historyFailed: false })
-  try {
-    const r = await milliSessions()
-    set({ history: Array.isArray(r?.items) ? r.items : [] })
-  } catch {
-    set({ historyFailed: true })
-  }
+  // Fabi/Millida account history API is removed.
+  set({ view: 'history', historyFailed: false, history: [] })
 }
 
 /** Голова сессии: полный пакет из сообщений или отдельным запросом (у старых сообщений — stub). */
@@ -213,27 +166,10 @@ export function sessionHead(messages: MilliMessage[], head?: string): MilliPack 
 }
 
 export async function openMilliSession(id: string) {
-  set({ view: 'chat', pending: true, error: null, messages: [], sessionId: id, mood: 'think' })
+  // Fabi/Millida account session API is removed.
+  void id
   useBench.getState().setHead(null)
-  try {
-    const s = await milliSession(id)
-    if (get().sessionId !== id) return
-    const messages = s.messages ?? []
-    set({ messages, pending: false, mood: 'idle' })
-    const head = sessionHead(messages, s.head)
-    if (head) useBench.getState().setHead(head)
-    else if (s.head) {
-      const want = s.head
-      void milliPackById(want)
-        .then((p) => {
-          if (get().sessionId === id && !useBench.getState().head) useBench.getState().setHead(p)
-        })
-        .catch(() => {})
-    }
-  } catch (e) {
-    if (get().sessionId !== id) return
-    set({ pending: false, mood: 'idle', error: milliError(e), sessionId: null })
-  }
+  set({ view: 'chat', pending: false, error: milliError('http 401'), messages: [], sessionId: null, mood: 'idle' })
 }
 
 /** Приветствие пустого чата (без модели); null — сервер не умеет или сбой, тогда запасной текст. */
@@ -252,26 +188,14 @@ export async function pickMilliGreeting(chip: MilliGreetingChip) {
   await sendMilli(text)
 }
 
-let localSeq = 0
 /** Номер текущего хода: отмена его сдвигает, и опоздавший ответ отбрасывается. */
 let turnSeq = 0
 let pendingLocal: { id: string; text: string } | null = null
-/** Ход, чей запрос реально ушёл на сервер: только его «Стоп» отменяет и там. */
-let sentTurn = 0
 /** The key of a turn that failed after reaching the server: «Повторить» reuses it, so a lost answer is not paid twice. */
 let failedTurn: { text: string; sessionId: string | null; requestId: string } | null = null
 
 /** Запомненный размер сборки (ставит MilliSizePick, ключ общий с FE-tabs). */
 export const MILLI_SIZE_KEY = 'm-milli-size'
-
-function savedSize(): number | null {
-  try {
-    const n = Number(localStorage.getItem(MILLI_SIZE_KEY))
-    return Number.isFinite(n) && n >= 10 && n <= 400 ? Math.round(n) : null
-  } catch {
-    return null
-  }
-}
 
 export interface SendMilliOpts {
   /** Размер из чипа «Сколько модов взять?» — главнее запомненного. */
@@ -284,119 +208,21 @@ export async function sendMilli(raw: string, opts: SendMilliOpts = {}) {
   const text = raw.trim()
   const st = get()
   if (!text || st.pending) return
-  if (!hasMillidaAccount()) {
-    set({ error: milliError('http 401'), failedText: text, failedAction: opts.action ?? null })
-    return
-  }
-  const first = !st.sessionId && !st.messages.length
-  const sent = first ? withPreset(text, st.preset) : text
-  const local: MilliMessage = {
-    id: 'local-' + ++localSeq,
-    role: 'user',
-    text: sent,
-    createdAt: new Date().toISOString(),
-    pack: null,
-    suggestions: [],
-  }
-  clearTimeout(moodTimer)
-  set((s) => ({ messages: [...s.messages, local], pending: true, error: null, failedText: '', failedAction: null, mood: 'think' }))
-  // Милли откликается на тон игрока (спасибо → сердечки, «вылетает» → сочувствие), потом думает.
-  milliHear(text)
-  // Только длина — сам текст не уходит.
-  track('catalog_search', { section: 'milli', len: text.length, first: first ? 1 : 0 })
-  const sid = st.sessionId
-  const turn = ++turnSeq
-  const requestId = opts.requestId ?? newRequestId()
-  failedTurn = null
-  pendingLocal = { id: local.id, text }
-  startProgress(sid, turn)
-  try {
-    // Клики верстака сначала доезжают до сервера: Милли правит то, что видит игрок.
-    await benchSettled()
-    if (turn !== turnSeq || get().sessionId !== sid) return
-    const buildId = sid ? benchBuildId() : null
-    // Размер — только для новой сборки: правку существующей Милли делает по её составу.
-    const size = opts.size ?? (buildId ? null : savedSize())
-    // Запомненный размер — лишь привычка: «на оптимизацию» или «для слабого ПК» в тексте сервер ставит выше.
-    const sizeSaved = opts.size == null && size != null
-    const pc = await milliPc()
-    // Факты о выбранной сборке (графика, бэкапы, дневник, доктор); сбой — без них.
-    const facts = await import('../lib/milliLocal')
-      .then(async (m) => m.gatherFacts((await import('./profiles')).selectedProfile()))
-      .catch(() => null)
-    if (turn !== turnSeq || get().sessionId !== sid) return
-    sentTurn = turn
-    // Сбой связи или модели — тихо повторяем (игрок видит только «печатает»); ошибка — после 3 попыток.
-    let r: Awaited<ReturnType<typeof milliSend>> | null = null
-    for (let attempt = 0; ; attempt++) {
-      try {
-        r = await milliSend(sent, sid, milliEnhancedOn(get().status, get().enhanced), { buildId, size, sizeSaved, pc, local: facts, action: opts.action, requestId })
-        break
-      } catch (e) {
-        const kind = milliError(e).kind
-        if (attempt >= 2 || (kind !== 'failed' && kind !== 'offline' && kind !== 'busy')) throw e
-        await new Promise((res) => setTimeout(res, 1200 * (attempt + 1)))
-        if (turn !== turnSeq || get().sessionId !== sid) return
-      }
-    }
-    if (turn !== turnSeq || get().sessionId !== sid) return
-    pendingLocal = null
-    stopProgress()
-    if (r.reply.pack && !r.reply.pack.stub) useBench.getState().setHead(r.reply.pack)
-    set((s) => ({
-      sessionId: r.sessionId,
-      messages: [...s.messages.filter((m) => m.id !== local.id), r.user, r.reply],
-      status: r.status ?? s.status,
-      pending: false,
-      preset: null,
-    }))
-    react(!!r.reply.pack)
-    // Сборка готова или поправлена — Милли радуется по-своему (танец / гордость), после «говорит».
-    if (r.reply.pack && !r.reply.pack.stub) {
-      const emo = emotionFor({ intent: buildId ? 'edit' : 'build', outcome: 'ok' })
-      window.setTimeout(() => milliEmote(emo), 2200)
-    }
-  } catch (e) {
-    if (turn !== turnSeq || get().sessionId !== sid) return
-    pendingLocal = null
-    stopProgress()
-    let error = milliError(e)
-    const status = error.kind === 'auth' ? null : await refreshMilliStatus()
-    error = refineMilliError(error, status)
-    if (sentTurn === turn) failedTurn = { text, sessionId: sid, requestId }
-    // Вопрос остаётся на экране; «Повторить» уберёт его и спросит заново.
-    set({
-      pending: false,
-      error,
-      failedText: text,
-      failedAction: opts.action ?? null,
-      failedId: local.id,
-      mood: 'idle',
-    })
-    track('catalog_search', { section: 'milli', err: error.kind }, { ok: false })
-  }
+  // Fabi/Millida account is required for Milli chat: no server request is made.
+  set({ error: milliError('http 401'), failedText: text, failedAction: opts.action ?? null })
 }
 
 /**
  * «Стоп» во время сборки: вопрос уходит из ленты обратно в поле ввода, ответ,
- * если всё же придёт, отбрасывается, сервер отменяет ход и возвращает попытку
- * (`/messages/cancel`; старый API — 404, это не ошибка).
+ * если всё же придёт, отбрасывается. Серверный запрос отмены отключён вместе с
+ * аккаунтом Fabi/Millida.
  */
 export function cancelMilli() {
   if (!get().pending) return
-  // Запрос ещё не ушёл (ждали клики верстака) — отмена только здесь: серверный
-  // cancel без идущего хода удалил бы прошлый сохранённый ответ.
-  const sent = sentTurn === turnSeq
   turnSeq++
   const back = pendingLocal
   pendingLocal = null
   stopProgress()
-  if (sent) {
-    void milliCancel(get().sessionId)
-      .then(() => refreshMilliStatus())
-      .catch(() => {})
-  }
-  clearTimeout(moodTimer)
   set((s) => ({
     pending: false,
     mood: 'idle',
@@ -404,7 +230,6 @@ export function cancelMilli() {
     restore: back ? { text: back.text, seq: s.restore.seq + 1 } : s.restore,
     focusSeq: s.focusSeq + 1,
   }))
-  track('catalog_search', { section: 'milli', cancel: 1 })
 }
 
 export function retryMilli() {
@@ -417,16 +242,10 @@ export function retryMilli() {
 
 /** The player paid for more requests, so the message the limit stopped goes out without retyping. */
 export async function afterMilliCredits(): Promise<void> {
-  await refreshMilliStatus()
-  if (get().error?.kind !== 'limit') return
-  set({ error: null })
-  retryMilli()
+  // Fabi/Millida account status API is removed.
 }
 
 // ─── Прогресс хода: long-poll /progress ──────────────────────────────────────
-
-/** Ход, для которого идёт опрос (0 — нет). */
-let progressTurn = 0
 
 /** События → этапы: последнее состояние каждого ключа, в порядке появления. */
 export function mergeStages(stages: BenchStage[], events: MilliProgressEvent[]): BenchStage[] {
@@ -445,39 +264,7 @@ export function mergeStages(stages: BenchStage[], events: MilliProgressEvent[]):
   return out
 }
 
-function startProgress(sid: string | null, turn: number) {
-  progressTurn = turn
-  setBenchProgress([])
-  void (async () => {
-    let after = 0
-    let fails = 0
-    let stages: BenchStage[] = []
-    // Первый вопрос — не сразу: короткий ход обходится без опроса.
-    await new Promise((r) => setTimeout(r, 250))
-    while (progressTurn === turn && fails < 3) {
-      const started = Date.now()
-      try {
-        const r = await milliProgress(get().sessionId ?? sid ?? '', after)
-        if (progressTurn !== turn) return
-        fails = 0
-        const evs = Array.isArray(r?.events) ? r.events : []
-        if (evs.length) {
-          after = Math.max(after, ...evs.map((e) => e.seq))
-          stages = mergeStages(stages, evs)
-          setBenchProgress(stages)
-        }
-      } catch {
-        fails++
-      }
-      // Long-poll отвечает сам; на мгновенный ответ (старый API, демо) — пауза.
-      const spent = Date.now() - started
-      if (spent < 400) await new Promise((r) => setTimeout(r, 400 - spent))
-    }
-  })()
-}
-
 function stopProgress() {
-  progressTurn = 0
   setBenchProgress([])
 }
 

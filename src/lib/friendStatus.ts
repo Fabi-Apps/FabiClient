@@ -1,7 +1,5 @@
 import type { Friend, FoundUser } from '../state/friends'
-import { useServers } from '../state/servers'
-import { canonAddr } from './serverAddr'
-import { formatRelative, getLocale, t } from '../i18n'
+import { formatRelative, t } from '../i18n'
 
 export const friendServer = (f: Friend): string | undefined =>
   f.serverIp ||
@@ -9,9 +7,7 @@ export const friendServer = (f: Friend): string | undefined =>
   (f as { serverAddress?: string }).serverAddress
 
 export function shownServerName(name: string | null | undefined, addr: string | null | undefined): string {
-  const key = getLocale() === 'ru' ? '' : canonAddr(addr || '')
-  const rated = key ? useServers.getState().list.find((s) => canonAddr(s.ip) === key)?.name : ''
-  return rated || name || addr || ''
+  return name || addr || ''
 }
 
 export const seenAgo = (lastSeen?: number | null, now?: number): string =>

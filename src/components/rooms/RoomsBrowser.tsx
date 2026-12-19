@@ -10,8 +10,6 @@ import { useFriends } from '../../state/friends'
 import { RoomChat } from './RoomChat'
 import { RoomSelect } from './RoomSelect'
 import { cleanName, roomErrorCode, roomFull, roomMatches, roomRisky, type Room } from '../../lib/rooms'
-import { hostPlanFacts, type HostPlanLite } from '../hosting/HostRoads'
-import { hostingPlanPrice } from '../../lib/useMoney'
 import { useRoomQueue } from '../../state/roomQueue'
 import { showToast } from '../../state/ui'
 import { useLocale, useT } from '../../i18n'
@@ -37,8 +35,6 @@ const baseLang = (l: string) => l.toLowerCase().split('-')[0] || 'ru'
 /** «Больше не спрашивать для этой комнаты» и скрытые жалобой — на этом компьютере. */
 const TRUST_KEY = 'm-rooms-trust'
 const HIDDEN_KEY = 'm-rooms-hidden'
-const JOINED_KEY = 'm-rooms-joined'
-const NUDGE_KEY = 'm-rooms-nudged'
 const readSet = (key: string): Set<string> => {
   try {
     const v = JSON.parse(localStorage.getItem(key) || '[]')
@@ -130,37 +126,6 @@ function usePings(rooms: Room[]): Record<string, Live> {
   return pings
 }
 
-/** Нижняя строка через 20 минут в чужой комнате: мягко про свою. */
-function useNudge(): { show: boolean; price: string | null; hide: () => void } {
-  const [show, setShow] = useState(false)
-  const [price, setPrice] = useState<string | null>(null)
-  useEffect(() => {
-    let joined: { at?: number } = {}
-    try {
-      joined = JSON.parse(localStorage.getItem(JOINED_KEY) || '{}')
-    } catch {}
-    const at = Number(joined.at) || 0
-    const ago = Date.now() - at
-    if (!at || ago < 20 * 60_000 || ago > 12 * 3_600_000 || localStorage.getItem(NUDGE_KEY) === String(at)) return
-    setShow(true)
-    api<HostPlanLite[] | { plans?: HostPlanLite[] }>('/hosting/plans?brand=millida')
-      .then((r) => {
-        const plans = Array.isArray(r) ? r : r?.plans || []
-        const cheapest = hostPlanFacts(plans).cheapest
-        setPrice(cheapest ? hostingPlanPrice(cheapest.code) : null)
-      })
-      .catch(() => {})
-  }, [])
-  const hide = () => {
-    try {
-      const at = JSON.parse(localStorage.getItem(JOINED_KEY) || '{}').at
-      localStorage.setItem(NUDGE_KEY, String(at))
-    } catch {}
-    setShow(false)
-  }
-  return { show, price, hide }
-}
-
 /**
  * Браузер комнат один в один по устройству Goose Goose Duck: сверху большие кнопки «Быстрая игра», «Создать комнату»,
  * вход по коду и «Обновить»; под ними фильтры (язык, режим, версия, скрыть полные и закрытые, порядок, поиск);
@@ -171,16 +136,12 @@ export function RoomsBrowser({
   onManage,
   failed,
   reload,
-  onCreate,
-  onBuy,
   close,
 }: {
   rooms: Room[] | null
   onManage: (r: Room) => void
   failed: boolean
   reload: () => void
-  onCreate: () => void
-  onBuy: () => void
   close: () => void
 }) {
   const t = useT()
@@ -196,11 +157,10 @@ export function RoomsBrowser({
   const [chat, setChat] = useState<Room | null>(null)
   const [sel, setSel] = useState('')
   const friends = useFriends((s) => s.friends)
-  const [sheet, setSheet] = useState<{ room: Room; kind: 'join' | 'report' } | null>(null)
+  const [sheet, setSheet] = useState<Room | null>(null)
   const [hidden, setHidden] = useState(() => readSet(HIDDEN_KEY))
   const codeRef = useRef<HTMLInputElement>(null)
   const queue = useRoomQueue()
-  const nudge = useNudge()
 
   const all = useMemo(() => (rooms || []).filter((r) => !hidden.has(r.id)), [rooms, hidden])
   const pings = usePings(all)
@@ -234,16 +194,8 @@ export function RoomsBrowser({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all, lang, mode, version, q, friends])
 
-  const remember = (r: Room) => {
-    if (r.source !== 'hosting') return
-    try {
-      localStorage.setItem(JOINED_KEY, JSON.stringify({ at: Date.now(), id: r.id }))
-    } catch {}
-  }
-
   const go = (r: Room, address = r.address) => {
     if (busy || !address) return
-    remember(r)
     // Окно комнат закрываем сразу: вопросы запуска (версия, сборка, лицензия) и ход загрузки не должны прятаться под ним.
     void playRoom(r, () => {}, address)
     setSheet(null)
@@ -269,7 +221,7 @@ export function RoomsBrowser({
     }
     if (roomFull(r)) return waitSeat(r)
     if (!roomRisky(r) || readSet(TRUST_KEY).has(r.id)) return go(r)
-    setSheet({ room: r, kind: 'join' })
+    setSheet(r)
   }
 
   const quick = () => {
@@ -289,7 +241,7 @@ export function RoomsBrowser({
       setBusy('')
       if (!res?.address) return setCodeErr(t('Нет комнаты с таким кодом'))
       setCodeOpen(false)
-      go(known || ({ id: res.roomId || c, name: t('Комната {code}', { code: c.toUpperCase() }), source: 'hosting' } as Room), res.address)
+      go(known || ({ id: res.roomId || c, name: t('Комната {code}', { code: c.toUpperCase() }), source: 'millida' } as Room), res.address)
     } catch (e) {
       setBusy('')
       const why = roomErrorCode(e)
@@ -297,18 +249,6 @@ export function RoomsBrowser({
       else if (why === 'ROOM_QUEUE_FULL' || why === 'ROOM_FULL') setCodeErr(t('Комната полная — попробуй позже'))
       else setCodeErr(t('Нет комнаты с таким кодом'))
     }
-  }
-
-  const report = async (r: Room, reason: string) => {
-    setBusy('report')
-    try {
-      await api('/rooms/' + encodeURIComponent(r.id) + '/report', { method: 'POST', body: JSON.stringify({ reason }) })
-    } catch {}
-    addToSet(HIDDEN_KEY, r.id)
-    setHidden(readSet(HIDDEN_KEY))
-    setSheet(null)
-    setBusy('')
-    showToast(t('Жалоба отправлена, комнату скрыли'))
   }
 
   const modes: [Mode, string][] = [
@@ -331,10 +271,6 @@ export function RoomsBrowser({
         <button className="btn primary rooms-big" data-track="rooms_quick" disabled={!!busy || !rooms} onClick={quick}>
           <Icon id="i-zap" />
           {t('Быстрая игра')}
-        </button>
-        <button className="btn secondary rooms-big" data-track="rooms_create" onClick={onCreate}>
-          <Icon id="i-plus" />
-          {t('Создать комнату')}
         </button>
         <button className="btn secondary rooms-big" data-track="rooms_code_open" onClick={() => {
           setCodeErr('')
@@ -438,10 +374,6 @@ export function RoomsBrowser({
                     {t('Ещё раз')}
                   </button>
                 ) : null}
-                <button className="btn primary" data-track="rooms_empty_create" onClick={onCreate}>
-                  <Icon id="i-plus" />
-                  {all.length ? t('Создать свою') : t('Создай первую комнату')}
-                </button>
               </div>
               {ours.length ? (
                 <div className="rooms-empty-ours">
@@ -479,12 +411,6 @@ export function RoomsBrowser({
                     {t('Управление')}
                   </button>
                 ) : null}
-                {r?.source === 'hosting' ? (
-                  <button className="btn md secondary" onClick={() => setSheet({ room: r, kind: 'report' })}>
-                    <Icon id="i-flag" />
-                    {t('Пожаловаться')}
-                  </button>
-                ) : null}
               </>
             )
           })()}
@@ -497,25 +423,6 @@ export function RoomsBrowser({
           <b>{t('Очередь в «{name}»: {n}-й', { name: queue.room.name, n: queue.position })}</b>
           <button className="btn secondary" onClick={queue.leave}>
             {t('Выйти из очереди')}
-          </button>
-        </div>
-      ) : nudge.show ? (
-        <div className="rooms-strip nudge">
-          <Icon id="i-server" />
-          <b>{t('Хочешь свою комнату?')}</b>
-          {nudge.price ? <span>{t('Хостинг от {price}', { price: nudge.price })}</span> : null}
-          <button
-            className="btn primary"
-            data-track="rooms_nudge"
-            onClick={() => {
-              nudge.hide()
-              onBuy()
-            }}
-          >
-            {t('Своя комната')}
-          </button>
-          <button className="pim-x" aria-label={t('Скрыть')} onClick={nudge.hide}>
-            <Icon id="i-x" />
           </button>
         </div>
       ) : null}
@@ -566,59 +473,29 @@ export function RoomsBrowser({
 
       {chat ? <RoomChat room={chat} close={() => setChat(null)} /> : null}
 
-      {sheet ? <RoomSheet {...sheet} busy={!!busy} close={() => setSheet(null)} join={(trust) => {
-        if (trust) addToSet(TRUST_KEY, sheet.room.id)
-        go(sheet.room)
-      }} report={(why) => void report(sheet.room, why)} /> : null}
+      {sheet ? <RoomSheet room={sheet} busy={!!busy} close={() => setSheet(null)} join={(trust) => {
+        if (trust) addToSet(TRUST_KEY, sheet.id)
+        go(sheet)
+      }} /> : null}
     </div>
   )
 }
 
-/** Окно поверх списка: вход в комнату со сборкой (размер, предупреждение) или жалоба. */
+/** Окно поверх списка: вход в комнату со сборкой (размер, предупреждение). */
 function RoomSheet({
   room,
-  kind,
   busy,
   close,
   join,
-  report,
 }: {
   room: Room
-  kind: 'join' | 'report'
   busy: boolean
   close: () => void
   join: (trust: boolean) => void
-  report: (reason: string) => void
 }) {
   const t = useT()
   const [trust, setTrust] = useState(false)
   const risky = roomRisky(room)
-  if (kind === 'report') {
-    const reasons: [string, string][] = [
-      ['name', t('Мат в названии')],
-      ['cheats', t('Читы или вред')],
-      ['scam', t('Обман')],
-      ['other', t('Другое')],
-    ]
-    return (
-      <div className="rooms-sheet-back" onPointerDown={close}>
-        <div className="rooms-sheet" role="dialog" aria-modal="true" aria-label={t('Жалоба')} onPointerDown={(e) => e.stopPropagation()}>
-          <b className="rooms-sheet-h">{t('Что не так с «{name}»?', { name: cleanName(room.name) })}</b>
-          <div className="rooms-sheet-list">
-            {reasons.map(([k, label]) => (
-              <button key={k} className="btn secondary" disabled={busy} onClick={() => report(k)}>
-                <Icon id="i-flag" />
-                {label}
-              </button>
-            ))}
-          </div>
-          <button className="btn secondary" onClick={close}>
-            {t('Отмена')}
-          </button>
-        </div>
-      </div>
-    )
-  }
   const size = room.packSize ? t('Скачать {mb} МБ и войти', { mb: mb(room.packSize) }) : t('Войти')
   return (
     <div className="rooms-sheet-back" onPointerDown={close}>

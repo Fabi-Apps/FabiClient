@@ -12,7 +12,6 @@ export type ScreenId =
   | 'servers'
   | 'mods'
   | 'skins'
-  | 'hosting'
   | 'playhub'
   | 'settings'
 export type ModalId =

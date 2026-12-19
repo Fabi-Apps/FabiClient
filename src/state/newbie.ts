@@ -1,19 +1,13 @@
 import { create } from 'zustand'
 import { noteBareSkin, useBareSkin } from './bareSkin'
-import { api, hasMillidaAccount } from '../lib/api'
-import { apiErrorText } from '../lib/apiError'
 import { readPref, writePref } from '../lib/prefs'
-import { getMillidaAccount } from './accounts'
 import { partyWithOthers, usePartyStore } from './party'
 import { useFriends } from './friends'
 import { gameSession } from '../lib/launch'
-import { showToast } from './ui'
-import { t } from '../i18n'
 
 /**
- * Путь новичка: смени скин -> добавь друга -> зайди на сервер с другом -> забери награду.
- * Контракт службы: docs/NEWBIE-QUESTS.md. Пока ручек нет (404), карточка не рисуется —
- * без службы нечем платить осколки, а обещать нельзя.
+ * Путь новичка: Fabi/Millida account service is removed, so the server-backed
+ * quests are disabled and the local state stays empty.
  */
 export type NewbieId = 'skin' | 'friend' | 'server' | 'claim'
 export const NEWBIE_IDS: readonly NewbieId[] = ['skin', 'friend', 'server', 'claim']
@@ -32,7 +26,7 @@ interface NewbieAnswer {
 }
 
 interface NewbieState {
-  /** Ответ службы; null — ручки нет или ещё не ответила. */
+  /** Ответ службы; null — ручки нет или ещё не отвечает. */
   server: NewbieAnswer | null
   busy: NewbieId | ''
   hidden: boolean
@@ -51,22 +45,8 @@ export const useNewbie = create<NewbieState>(() => ({
 
 export { noteBareSkin, useBareSkin }
 
-const isMissing = (e: unknown) => /\bhttp 404\b|^cannot (get|post) /i.test(String((e as { message?: string } | null)?.message ?? e ?? '').trim())
-
-let asked = ''
-
 export async function loadNewbie(force = false): Promise<void> {
-  if (!hasMillidaAccount()) return
-  const who = getMillidaAccount()?.id || 'millida'
-  if (!force && asked === who) return
-  asked = who
-  try {
-    const r = await api<NewbieAnswer>('/launcher/newbie')
-    useNewbie.setState({ server: r && Array.isArray(r.steps) ? r : null })
-  } catch (e) {
-    useNewbie.setState({ server: null })
-    if (!isMissing(e)) asked = ''
-  }
+  void force
 }
 
 /** Что игрок сделал на нашей стороне: служба получает отчёт только про сервер. */
@@ -94,7 +74,6 @@ export function checkServerWithFriend(): void {
   if (!withParty && !withFriend) return
   writePref(SERVER_KEY, '1')
   useNewbie.setState({ serverSeen: true })
-  // Служба сама видит игровую сессию после награды за друга: отчёта не нужно, карточка перечитает.
   void loadNewbie(true)
 }
 
@@ -112,20 +91,6 @@ export function startNewbieWatch(): void {
 export const SHARDS_CHANGED_EVENT = 'm-shards-changed'
 
 export async function claimNewbie(id: NewbieId): Promise<boolean> {
-  if (useNewbie.getState().busy) return false
-  useNewbie.setState({ busy: id })
-  try {
-    const r = await api<{ granted: boolean; shards: number }>('/launcher/newbie/claim', { method: 'POST', body: JSON.stringify({ step: id }) })
-    if (r?.granted) {
-      window.dispatchEvent(new Event(SHARDS_CHANGED_EVENT))
-      showToast(t('+{n} осколков', { n: r.shards }))
-    }
-    await loadNewbie(true)
-    return !!r?.granted
-  } catch (e) {
-    showToast(apiErrorText(e, t('Не получилось, попробуй ещё раз')), 'error')
-    return false
-  } finally {
-    useNewbie.setState({ busy: '' })
-  }
+  void id
+  return false
 }

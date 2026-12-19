@@ -27,7 +27,6 @@ const TONE: Record<ScreenId, [string, string]> = {
   mods: ['#155f2a', '#3fbf5c'],
   servers: ['#155f2a', '#3fbf5c'],
   skins: ['#1c5a8f', '#4cb8f5'],
-  hosting: ['#0f5a3a', '#35d49a'],
   settings: ['#23272b', '#5d6670'],
 }
 

@@ -1,6 +1,6 @@
 // The "logged in to Millida" flag for the UI. It does not store the token.
+// Fabi/Millida account login is removed from the launcher, so the flag is always false.
 import { create } from 'zustand'
-import { hasMillidaAccount } from '../lib/api'
 import { SECRETS_CHANGED_EVENT } from '../lib/secure'
 
 interface AuthState {
@@ -9,10 +9,9 @@ interface AuthState {
 }
 
 export const useAuth = create<AuthState>((set) => ({
-  millida: hasMillidaAccount(),
+  millida: false,
   sync: () => {
-    const millida = hasMillidaAccount()
-    set((s) => (s.millida === millida ? s : { ...s, millida }))
+    set((s) => (s.millida ? { ...s, millida: false } : s))
   },
 }))
 
