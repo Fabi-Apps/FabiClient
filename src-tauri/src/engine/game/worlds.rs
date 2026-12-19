@@ -58,9 +58,8 @@ fn read_json_servers(profile: &str) -> Vec<ServerEntry> {
 
 fn read_dat_servers(profile: &str) -> Vec<ServerRecord> {
     let path = profile_dir(profile).join("servers.dat");
-    let raw = std::fs::read(&path).unwrap_or_default();
-    if raw.is_empty() { return vec![]; }
-    read_servers(&raw)
+    let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    load_server_file(&path).ok().flatten().unwrap_or_default()
 }
 
 pub fn list_servers(profile: &str) -> Vec<ServerEntry> {
@@ -118,24 +117,27 @@ pub fn edit_server(profile: &str, old_ip: String, name: String, ip: String) -> V
     write_json_quiet(&servers_file(profile), &json);
 
     let dat_path = profile_dir(profile).join("servers.dat");
-    let raw = std::fs::read(&dat_path).unwrap_or_default();
-    let mut dat = read_servers(&raw);
-    if !dat.is_empty() || raw.is_empty() {
-        let mut found_dat = false;
-        for rec in &mut dat {
-            if norm_server_ip(&rec.ip) == old_key {
-                rec.name = name.clone();
-                rec.ip = ip.clone();
-                found_dat = true;
-                break;
+    {
+        let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if let Ok(Some(mut dat)) = load_server_file(&dat_path) {
+            let mut found_dat = false;
+            for rec in &mut dat {
+                if norm_server_ip(&rec.ip) == old_key {
+                    rec.name = name.clone();
+                    rec.ip = ip.clone();
+                    found_dat = true;
+                    break;
+                }
             }
-        }
-        if !found_dat && !dat.is_empty() {
-            dat.insert(0, ServerRecord::new(&name, &ip));
-        }
-        if !dat.is_empty() {
-            if let Some(par) = dat_path.parent() { std::fs::create_dir_all(par).ok(); }
-            let _ = write_bytes_atomic(&dat_path, &write_servers(&dat));
+            if !found_dat && !dat.is_empty() {
+                dat.insert(0, ServerRecord::new(&name, &ip));
+            }
+            if !dat.is_empty() {
+                if let Some(par) = dat_path.parent() { std::fs::create_dir_all(par).ok(); }
+                if let Ok(bytes) = write_servers(&dat) {
+                    let _ = write_bytes_atomic(&dat_path, &bytes);
+                }
+            }
         }
     }
 
@@ -149,12 +151,16 @@ pub fn remove_server(profile: &str, ip: &str) -> Vec<ServerEntry> {
     write_json_quiet(&servers_file(profile), &all);
 
     let dat_path = profile_dir(profile).join("servers.dat");
-    if let Ok(raw) = std::fs::read(&dat_path) {
-        let mut dat = read_servers(&raw);
-        let before = dat.len();
-        dat.retain(|s| norm_server_ip(&s.ip) != key);
-        if dat.len() != before {
-            let _ = write_bytes_atomic(&dat_path, &write_servers(&dat));
+    {
+        let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if let Ok(Some(mut dat)) = load_server_file(&dat_path) {
+            let before = dat.len();
+            dat.retain(|s| norm_server_ip(&s.ip) != key);
+            if dat.len() != before {
+                if let Ok(bytes) = write_servers(&dat) {
+                    let _ = write_bytes_atomic(&dat_path, &bytes);
+                }
+            }
         }
     }
 
@@ -182,24 +188,26 @@ pub fn reorder_servers(profile: &str, ips: Vec<String>) -> Vec<ServerEntry> {
     }
 
     let dat_path = profile_dir(profile).join("servers.dat");
-    let raw = std::fs::read(&dat_path).unwrap_or_default();
-    let mut dat = read_servers(&raw);
-    if !dat.is_empty() || raw.is_empty() {
-        let mut seen: std::collections::HashSet<String> = dat
-            .iter()
-            .map(|r| norm_server_ip(&r.ip))
-            .filter(|k| !k.is_empty())
-            .collect();
-        for s in &json {
-            let key = norm_server_ip(&s.ip);
-            if !key.is_empty() && seen.insert(key) {
-                dat.push(ServerRecord::new(&s.name, &s.ip));
-            }
-        }
+    {
+        let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut dat = load_server_file(&dat_path).ok().flatten().unwrap_or_default();
         if !dat.is_empty() {
+            let mut seen: std::collections::HashSet<String> = dat
+                .iter()
+                .map(|r| norm_server_ip(&r.ip))
+                .filter(|k| !k.is_empty())
+                .collect();
+            for s in &json {
+                let key = norm_server_ip(&s.ip);
+                if !key.is_empty() && seen.insert(key) {
+                    dat.push(ServerRecord::new(&s.name, &s.ip));
+                }
+            }
             dat.sort_by_key(|r| order.get(&norm_server_ip(&r.ip)).copied().unwrap_or(usize::MAX));
             if let Some(par) = dat_path.parent() { std::fs::create_dir_all(par).ok(); }
-            let _ = write_bytes_atomic(&dat_path, &write_servers(&dat));
+            if let Ok(bytes) = write_servers(&dat) {
+                let _ = write_bytes_atomic(&dat_path, &bytes);
+            }
         }
     }
 
@@ -211,14 +219,8 @@ pub fn reorder_servers(profile: &str, ips: Vec<String>) -> Vec<ServerEntry> {
 pub fn pin_server_dat(profile: &str, name: &str, ip: &str) -> Result<(), String> {
     if ip.trim().is_empty() { return Ok(()); }
     let path = profile_dir(profile).join("servers.dat");
-    let raw = std::fs::read(&path).unwrap_or_default();
-    let mut list = read_servers(&raw);
-    // A non-empty file that yields no servers is a format we failed to read,
-    // not an empty list. Writing our single entry over it would erase every
-    // server the player added by hand; not getting pinned is the lesser harm.
-    if list.is_empty() && !raw.is_empty() {
-        return Ok(());
-    }
+    let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list = load_server_file(&path)?.unwrap_or_default();
     // Same reason as in add_server: the address changes with the entry the
     // server is routed through, the name does not.
     let prev = list
@@ -231,7 +233,7 @@ pub fn pin_server_dat(profile: &str, name: &str, ip: &str) -> Result<(), String>
         .unwrap_or_else(|| ServerRecord::new(name, ip));
     list.insert(0, pinned);
     if let Some(par) = path.parent() { std::fs::create_dir_all(par).ok(); }
-    write_bytes_atomic(&path, &write_servers(&list))
+    write_bytes_atomic(&path, &write_servers(&list)?)
 }
 
 /// Removes servers.dat entries the launcher itself pinned (paid auto-add that
@@ -239,13 +241,13 @@ pub fn pin_server_dat(profile: &str, name: &str, ip: &str) -> Result<(), String>
 pub fn unpin_server_dat(profile: &str, ips: &[String]) -> Result<(), String> {
     if ips.is_empty() { return Ok(()); }
     let path = profile_dir(profile).join("servers.dat");
-    let raw = match std::fs::read(&path) { Ok(b) => b, Err(_) => return Ok(()) };
-    let mut list = read_servers(&raw);
+    let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(mut list) = load_server_file(&path)? else { return Ok(()) };
     if list.is_empty() { return Ok(()); }
     let before = list.len();
     list.retain(|s| !ips.iter().any(|ip| ip == &s.ip));
     if list.len() == before { return Ok(()); }
-    write_bytes_atomic(&path, &write_servers(&list))
+    write_bytes_atomic(&path, &write_servers(&list)?)
 }
 
 /// Quick Play (MC 1.20+): launch straight into a world or server.
