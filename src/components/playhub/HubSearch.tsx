@@ -78,7 +78,7 @@ export function HubSearch({
         <Icon id="i-search" />
         <input
           value={q}
-          placeholder={placeholder ?? t('??????, ?????? ??? ?????')}
+          placeholder={placeholder ?? t('Сервер, сборка или режим')}
           maxLength={80}
           onChange={(e) => {
             setQ(e.target.value)
@@ -91,13 +91,13 @@ export function HubSearch({
           }}
         />
         {q ? (
-          <button type="button" className="hs-clear" aria-label={t('????????')} data-track="search_clear" onClick={() => setQ('')}>
+          <button type="button" className="hs-clear" aria-label={t('Очистить')} data-track="search_clear" onClick={() => setQ('')}>
             <Icon id="i-x" />
           </button>
         ) : null}
         {addr ? (
           <button type="button" className="btn md primary hs-go" data-sound="open" data-track="join_address" data-kind="address" data-src="server_search" onClick={() => pick(() => onServer(addrMode(addr)))}>
-            <Icon id="i-play" /> {t('?????')}
+            <Icon id="i-play" /> {t('Зайти')}
           </button>
         ) : null}
       </label>
@@ -106,7 +106,7 @@ export function HubSearch({
           {addr ? (
             <button className="hs-row" role="option" aria-selected={false} data-track="join_address" data-kind="address" onClick={() => pick(() => onServer(addrMode(addr)))}>
               <span className="hs-ic"><Icon id="i-server" /></span>
-              <b>{t('????? ?? {addr}', { addr })}</b>
+              <b>{t('Зайти на {addr}', { addr })}</b>
             </button>
           ) : null}
           {foundPacks.map((p, i) => (
@@ -123,10 +123,10 @@ export function HubSearch({
             >
               <span className="hs-ic">{p.coverUrl ? <img src={p.coverUrl} alt="" draggable={false} /> : <Icon id="i-box2" />}</span>
               <b>{p.title}</b>
-              <span className="hs-kind">{t('??????')}</span>
+              <span className="hs-kind">{t('Сервер')}</span>
             </button>
           ))}
-          {nothing ? <span className="hs-none"><Icon id="i-search" /> {t('?????? ?? ?????')}</span> : null}
+          {nothing ? <span className="hs-none"><Icon id="i-search" /> {t('Ничего не нашли')}</span> : null}
         </div>
       ) : null}
     </div>

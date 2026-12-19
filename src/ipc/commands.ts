@@ -149,6 +149,8 @@ export interface ProfileSettings {
   javaVendor?: JavaVendorId
   /** Jars the imported archive carried as plain files; cleared once the player looked. */
   embeddedJars?: string[] | null
+  /** Audit warnings the player hid on the build's mods page. */
+  ignoredIssues?: string[] | null
 }
 
 export type GpuPref = 'auto' | 'discrete' | 'integrated'
@@ -354,6 +356,9 @@ export const installDepItems = (profile: string, kind: string, items: PlanItem[]
   invoke<DepReport>('install_dep_items', { profile, kind, items })
 
 export const auditDeps = (profile: string) => invoke<DepAudit>('audit_deps', { profile })
+
+export const setIgnoredIssues = (profile: string, issues: string[]) =>
+  invoke<void>('set_ignored_issues', { profile, issues })
 
 export const cfInstall = (
   modId: number,

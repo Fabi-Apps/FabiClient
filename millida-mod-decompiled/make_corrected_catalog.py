@@ -23,7 +23,7 @@ PARKED_26 = ('26.1', '26.2', '26.3')
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--catalog', default='/home/z/my-project/FabiClient/cdn/variants.json')
+    ap.add_argument('--catalog', default='variants.json')
     ap.add_argument('--jars-dir', default=None)
     ap.add_argument('--out', default='variants.json')
     ap.add_argument('--version', default='0.3.40')

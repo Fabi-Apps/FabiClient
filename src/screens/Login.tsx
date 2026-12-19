@@ -127,7 +127,7 @@ export function Login({ on }: { on: boolean }) {
               />
             </div>
             <button className="btn md primary" data-track="login_offline" onClick={playOffline}>
-              {t('Играть')}
+              {t('Войти')}
             </button>
           </div>
 

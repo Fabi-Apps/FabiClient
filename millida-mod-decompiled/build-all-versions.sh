@@ -78,7 +78,7 @@ if [ "$MODE" = "origin" ]; then
   # todas las variantes del catálogo (1.7.10 → 1.21.11, 3 loaders)
   for id in $(python3 - "$CATALOG" <<'PY'
 import json, sys, re
-cat = sys.argv[1] or '/home/z/my-project/FabiClient/cdn/variants.json'
+cat = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else 'variants.json'
 ids = []
 for v in json.load(open(cat))['variants']:
     m = re.match(r'^millida-mod-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])

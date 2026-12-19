@@ -2,12 +2,12 @@ import { showToast } from '../state/ui'
 import { t } from '../i18n'
 
 /**
- * Pagos deshabilitados en esta build de FabiClient.
- * La tienda y el premium quedan en modo demo: los botones de compra
- * avisan en vez de abrir un checkout real.
+ * Оплата отключена в этой сборке FabiClient.
+ * Магазин и премиум работают в демо-режиме: кнопки покупки
+ * показывают уведомление вместо открытия настоящей кассы.
  */
 export function openPaymentUrl(url: string | null | undefined): boolean {
   if (!url) return false
-  showToast(t('Pagos no disponibles'), 'error')
+  showToast(t('Оплата недоступна'), 'error')
   return false
 }

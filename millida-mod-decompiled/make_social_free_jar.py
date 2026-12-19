@@ -108,7 +108,7 @@ def merge_jar(out_path, classes_dir=None):
 if __name__ == '__main__':
     if '--final' in sys.argv:
         idx = sys.argv.index('--final')
-        merge_jar(sys.argv[idx + 1] if idx + 1 < len(sys.argv) else '/home/z/my-project/download/fabiclient-1.21.11.jar',
+        merge_jar(sys.argv[idx + 1] if idx + 1 < len(sys.argv) else 'fabiclient-1.21.11.jar',
                   classes_dir=str(BUILD / 'classes'))
     else:
         out = Path(os.environ.get('SOCIAL_FREE_OUT') or BUILD / 'origin-social-free.jar')

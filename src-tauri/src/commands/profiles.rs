@@ -714,6 +714,20 @@ pub fn dismiss_embedded_jars(profile: String) {
     engine::dismiss_embedded_jars(&profile)
 }
 
+/// Warnings the player hid on the build's mods page. The audit keeps reporting
+/// them; the page leaves them out of the counter until the player restores them.
+#[tauri::command(async)]
+pub fn set_ignored_issues(profile: String, issues: Vec<String>) {
+    let issues: Vec<String> = issues
+        .into_iter()
+        .filter(|s| !s.is_empty() && s.len() <= 200)
+        .take(500)
+        .collect();
+    let mut patch = serde_json::Map::new();
+    patch.insert("ignoredIssues".into(), serde_json::json!(issues));
+    engine::merge_settings(&profile, patch);
+}
+
 #[tauri::command]
 pub async fn pick_backups_root() -> Result<Option<String>, String> {
     engine::pick_backups_root().await

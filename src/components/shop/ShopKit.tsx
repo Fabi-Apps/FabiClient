@@ -823,7 +823,7 @@ export function useShop(on: boolean) {
         setBusy(pack.code)
         const from = balance
         try {
-          showToast(t('Pagos no disponibles'), 'error')
+          showToast(t('Оплата недоступна'), 'error')
           result(false, 'cancel')
           return null
         } catch (e) {

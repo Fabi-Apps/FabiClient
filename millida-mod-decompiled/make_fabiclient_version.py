@@ -27,6 +27,7 @@ Uso:
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import struct
@@ -39,11 +40,38 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 CDN = 'https://cdn.millida.net/mod/'
 ASM_CANDIDATES = [
-    Path('/home/z/my-project/FabiClient/cdn/tools-jar'),
-    Path(__file__).resolve().parent.parent / 'cdn/tools-jar',
-    BASE / 'tools-jar',
+    BASE / 'tools-jar',                                        # repo (CI descarga aquí)
+    Path(__file__).resolve().parent.parent / 'cdn/tools-jar',  # sandbox
+    Path('/home/z/my-project/FabiClient/cdn/tools-jar'),       # sandbox (ruta legacy)
 ]
-ASM_CP = next((str(p) for p in ASM_CANDIDATES if (p / 'asm-9.9.jar').exists()), ASM_CANDIDATES[0])
+ASM_MAVEN = ('https://repo1.maven.org/maven2/org/ow2/asm/asm/9.9/asm-9.9.jar',
+             'https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar')
+
+
+def _resolve_asm_dir():
+    """localiza asm-9.9.jar + asm-tree-9.9.jar en rutas conocidas; si no están
+    (p. ej. el runner de CI), los descarga de Maven Central a BASE/tools-jar."""
+    for p in ASM_CANDIDATES:
+        if all((p / u.rsplit('/', 1)[1]).exists() for u in ASM_MAVEN):
+            return p
+    dest = ASM_CANDIDATES[0]
+    dest.mkdir(parents=True, exist_ok=True)
+    for url in ASM_MAVEN:
+        out = dest / url.rsplit('/', 1)[1]
+        if not (out.exists() and out.stat().st_size > 0 and zipfile.is_zipfile(out)):
+            print(f'>> descargando {url}')
+            for attempt in range(3):
+                try:
+                    urllib.request.urlretrieve(url, out)
+                    break
+                except Exception as e:
+                    out.unlink(missing_ok=True)
+                    if attempt == 2:
+                        raise SystemExit(f'!! descarga de {url} falló 3 veces: {e}')
+    return dest
+
+
+ASM_CP = str(_resolve_asm_dir())
 
 # --- lista social (make_social_free_jar.py) ----------------------------------
 SOCIAL_PKG = re.compile(
@@ -146,7 +174,7 @@ def main():
     mc = args.mc_version
     cat = None
     if args.variant:
-        cat_path = Path(args.catalog) if args.catalog else ASM_CANDIDATES[0].parent / 'variants.json'
+        cat_path = Path(args.catalog) if args.catalog else BASE.parent / 'variants.json'
         cat = json.loads(cat_path.read_text(encoding='utf-8'))
         cand = [v for v in cat['variants'] if v['id'] == args.variant]
         if not cand:
@@ -167,7 +195,7 @@ def main():
     origin = Path(args.origin_jar) if args.origin_jar else None
     if origin is None:
         if cat is None:
-            cat_path = Path(args.catalog) if args.catalog else ASM_CANDIDATES[0].parent / 'variants.json'
+            cat_path = Path(args.catalog) if args.catalog else BASE.parent / 'variants.json'
             cat = json.loads(cat_path.read_text(encoding='utf-8'))
         if args.variant:
             cand = [v for v in cat['variants'] if v['id'] == args.variant]
@@ -226,10 +254,15 @@ def main():
         javac = shutil.which('javac') or str(Path(shutil.which('java') or 'java').parent / 'javac')
         subprocess.run([javac, '-cp', f'{ASM_CP}/asm-9.9.jar:{ASM_CP}/asm-tree-9.9.jar',
                         str(BASE / 'tools' / 'SocialStubs.java')], check=True, cwd=str(BASE / 'tools'))
-    java = Path(sys.executable).parent / 'java'
-    if not java.exists():
+    # java de preferencia JAVA_HOME (setup-java en CI): el MISMO JDK que compila
+    # SocialStubs (si el runner usara el java del sistema sería antiguo y no
+    # cargaría bytecode 65). Fallback: PATH, luego el java junto a python.
+    jh = os.environ.get('JAVA_HOME')
+    java = None
+    if jh and (Path(jh) / 'bin/java').exists():
+        java = Path(jh) / 'bin/java'
+    if java is None:
         java = shutil.which('java') or 'java'
-    env_javahome = Path(sys.executable).resolve().parents[1]
     cp = f'{BASE}/tools:{ASM_CP}/asm-9.9.jar:{ASM_CP}/asm-tree-9.9.jar'
     proc = subprocess.run([str(java), '-cp', cp, 'SocialStubs', str(origin), str(refs_path),
                            str(social_path), str(stubs_dir), str(report_path)], capture_output=True, text=True)

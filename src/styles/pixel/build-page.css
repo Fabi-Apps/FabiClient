@@ -96,6 +96,10 @@
 .bpg-problem-t { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; flex: 1 1 auto; min-width: 0; }
 .bpg-problem-t b { font-size: 13.5px; }
 .bpg-problem-t small { flex-basis: 100%; font-size: 12px; color: var(--m-fg-muted); }
+.bpg-problem > .btn { flex: none; }
+.bpg-problems-hidden { margin-top: 8px; }
+.bpg-problems-hidden > .bpg-problems-list { margin-top: 4px; }
+.bpg-hidden-toggle { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ── Список ── */
 .bpg-list { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 120px; }

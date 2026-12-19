@@ -692,6 +692,7 @@ pub fn run() {
             commands::content::set_content_tags,
             commands::content::content_tags,
             commands::profiles::dismiss_embedded_jars,
+            commands::profiles::set_ignored_issues,
             commands::profiles::list_build_files,
             commands::profiles::reveal_build_file,
             commands::profiles::reveal_saved_file,

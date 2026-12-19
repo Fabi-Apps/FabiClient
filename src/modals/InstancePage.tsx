@@ -90,6 +90,7 @@ import {
   ramCheck,
   scanContent,
   setFpsBoost,
+  setIgnoredIssues,
   scanContentLocal,
   setProfileGroup,
   setProfileIcon,
@@ -140,6 +141,7 @@ import { AUTO_LOADER_VERSION, hasLoaderVersions, useLoaderBuilds } from '../lib/
 import { loaderPinFollowsGame, useCoreUpdate } from '../lib/coreUpdate'
 import { incompatibleWith } from '../lib/compat'
 import { fixItems, issueInstall, missingKindLabel } from '../lib/deps'
+import { addIgnored, issueKey, removeIgnored, splitIssues, visibleAudit } from '../lib/auditIgnore'
 import { installExtras } from '../lib/install'
 import { ensureMcVersionList, useMcVersionList, versionOptions } from '../state/mcVersionList'
 import { useGuarded, useProfiles } from '../state/profiles'
@@ -331,6 +333,9 @@ export function InstancePage() {
   const [scanLabel, setScanLabel] = useState(t('Сканировать'))
   const [audit, setAudit] = useState<DepAudit | null>(null)
   const [auditBusy, setAuditBusy] = useState(false)
+  const [ignored, setIgnored] = useState<string[]>([])
+  const [ignoredOpen, setIgnoredOpen] = useState(false)
+  const ignoredRef = useRef<string[]>([])
   const [noticeList, setNoticeList] = useState('')
   const [playtime, setPlaytime] = useState('')
   const [ram, setRam] = useState(0)
@@ -636,7 +641,7 @@ export function InstancePage() {
           setAuditBusy(false)
           setAudit(r)
           if (!fix || autoRound.current >= AUTO_FIX_ROUNDS) return
-          const items = fixItems(r)
+          const items = fixItems(visibleAudit(r, ignoredRef.current))
           if (!items.length) return
           autoRound.current += 1
           installExtras(profile, 'mod', items, () => {
@@ -654,6 +659,18 @@ export function InstancePage() {
 
   const runAuditRef = useRef(runAudit)
   runAuditRef.current = runAudit
+
+  const persistIgnored = useCallback(
+    (next: string[]) => {
+      setIgnored(next)
+      ignoredRef.current = next
+      if (!profile || !hasTauri()) return
+      void setIgnoredIssues(profile, next).catch((e) =>
+        showToast(t('Не удалось сохранить настройку: {error}', { error: tx(e) }), 'error'),
+      )
+    },
+    [profile],
+  )
 
   useEffect(() => {
     if (!modal.open || !profile || !hasTauri()) {
@@ -786,6 +803,9 @@ export function InstancePage() {
     setPackRam({ min: 0, max: 0 })
     setAuthorLocked(false)
     setEmbedded([])
+    setIgnored([])
+    ignoredRef.current = []
+    setIgnoredOpen(false)
     try {
       setNote(localStorage.getItem('m-note-' + profile) || '')
     } catch {
@@ -831,6 +851,11 @@ export function InstancePage() {
           setCds(cfg.cds === true && cfg.cdsBroken !== true)
           setAuthorLocked(cfg.authorLocked === true)
           setEmbedded(Array.isArray(cfg.embeddedJars) ? cfg.embeddedJars : [])
+          const ig = Array.isArray(cfg.ignoredIssues)
+            ? cfg.ignoredIssues.filter((k): k is string => typeof k === 'string')
+            : []
+          setIgnored(ig)
+          ignoredRef.current = ig
         })
         .catch(() => {})
       detectJava()
@@ -1537,6 +1562,9 @@ export function InstancePage() {
     )
   }
 
+  const { active: activeIssues, hidden: hiddenIssues } = splitIssues(audit ? audit.issues : [], ignored)
+  const currentAudit = audit ? { ...audit, issues: activeIssues } : null
+
   return (
     <div
       className={'modal-bg instance-page' + (modal.open ? ' open' : '') + (modal.vis ? ' vis' : '')}
@@ -1839,53 +1867,102 @@ export function InstancePage() {
               ) : null}
 
               {/* Проблемы совместимости — только когда они есть, с починкой в один клик. */}
-              {kind === 'mod' && audit && audit.issues.length ? (
-                <div className="bx-audit bad bpg-problems">
+              {kind === 'mod' && audit && (activeIssues.length || hiddenIssues.length) ? (
+                <div className={'bx-audit bpg-problems' + (activeIssues.length ? ' bad' : '')}>
                   <div className="bx-audit-row">
-                    <Icon id="i-alert" />
+                    <Icon id={activeIssues.length ? 'i-alert' : 'i-shield'} />
                     <span className="bx-audit-text">
-                      {t('Проблем: {n} — сборка может не запуститься', { n: audit.issues.length })}
+                      {activeIssues.length
+                        ? t('Проблем: {n} — сборка может не запуститься', { n: activeIssues.length })
+                        : t('Все предупреждения скрыты')}
                     </span>
                     <span style={{ flex: 1 }}></span>
-                    {fixItems(audit).length ? (
+                    {activeIssues.length ? (
+                      <button className="btn sm ghost" onClick={() => persistIgnored(addIgnored(ignored, activeIssues.map(issueKey)))}>
+                        {t('Игнорировать все')}
+                      </button>
+                    ) : null}
+                    {fixItems(currentAudit).length ? (
                       <button
                         className="btn sm primary"
                         onClick={() =>
-                          installExtras(profile!, 'mod', fixItems(audit), () => {
+                          installExtras(profile!, 'mod', fixItems(currentAudit), () => {
                             loadMods('mod')
                             runAuditRef.current(false)
                           })
                         }
                       >
-                        {t('Доустановить ({n})', { n: fixItems(audit).length })}
+                        {t('Доустановить ({n})', { n: fixItems(currentAudit).length })}
                       </button>
                     ) : null}
                   </div>
-                  <div className="bpg-problems-list">
-                    {audit.issues.map((it: AuditIssue, i) => (
-                      <div className="bpg-problem" key={it.kind + it.title + it.detail + i}>
-                        <Icon id={it.kind === 'missing' ? 'i-download' : 'i-alert'} />
-                        <span className="bpg-problem-t">
-                          <b>{it.title}</b>
-                          <span className={'bpg-tag' + (it.kind === 'missing' ? '' : ' bad')}>{missingKindLabel(it) ?? auditLabel()[it.kind]}</span>
-                          <small>{tx(it.detail)}</small>
-                        </span>
-                        {issueInstall(it) ? (
+                  {activeIssues.length ? (
+                    <div className="bpg-problems-list">
+                      {activeIssues.map((it: AuditIssue, i) => (
+                        <div className="bpg-problem" key={issueKey(it) + i}>
+                          <Icon id={it.kind === 'missing' ? 'i-download' : 'i-alert'} />
+                          <span className="bpg-problem-t">
+                            <b>{it.title}</b>
+                            <span className={'bpg-tag' + (it.kind === 'missing' ? '' : ' bad')}>{missingKindLabel(it) ?? auditLabel()[it.kind]}</span>
+                            <small>{tx(it.detail)}</small>
+                          </span>
+                          {issueInstall(it) ? (
+                            <button
+                              className="btn sm secondary"
+                              onClick={() =>
+                                installExtras(profile!, 'mod', [issueInstall(it)!], () => {
+                                  loadMods('mod')
+                                  runAuditRef.current(false)
+                                })
+                              }
+                            >
+                              {t('Поставить')}
+                            </button>
+                          ) : null}
                           <button
-                            className="btn sm secondary"
-                            onClick={() =>
-                              installExtras(profile!, 'mod', [issueInstall(it)!], () => {
-                                loadMods('mod')
-                                runAuditRef.current(false)
-                              })
-                            }
+                            type="button"
+                            className="btn sm ghost"
+                            onClick={() => persistIgnored(addIgnored(ignored, [issueKey(it)]))}
                           >
-                            {t('Поставить')}
+                            {t('Игнорировать')}
                           </button>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  {hiddenIssues.length ? (
+                    <div className="bpg-problems-hidden">
+                      <button
+                        type="button"
+                        className="btn sm ghost bpg-hidden-toggle"
+                        aria-expanded={ignoredOpen}
+                        onClick={() => setIgnoredOpen((v) => !v)}
+                      >
+                        <Icon id={ignoredOpen ? 'i-chev-d' : 'i-chev-r'} /> {t('Скрытые: {n}', { n: hiddenIssues.length })}
+                      </button>
+                      {ignoredOpen ? (
+                        <div className="bpg-problems-list">
+                          {hiddenIssues.map((it: AuditIssue, i) => (
+                            <div className="bpg-problem" key={'hidden-' + issueKey(it) + i}>
+                              <Icon id={it.kind === 'missing' ? 'i-download' : 'i-alert'} />
+                              <span className="bpg-problem-t">
+                                <b>{it.title}</b>
+                                <span className={'bpg-tag' + (it.kind === 'missing' ? '' : ' bad')}>{missingKindLabel(it) ?? auditLabel()[it.kind]}</span>
+                                <small>{tx(it.detail)}</small>
+                              </span>
+                              <button
+                                type="button"
+                                className="btn sm secondary"
+                                onClick={() => persistIgnored(removeIgnored(ignored, issueKey(it)))}
+                              >
+                                {t('Вернуть')}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1956,7 +2033,7 @@ export function InstancePage() {
                     {kind === 'mod' ? (
                       <button
                         type="button"
-                        className={'bpg-status' + (auditBusy ? ' busy' : audit && audit.issues.length ? ' bad' : audit ? ' ok' : '')}
+                        className={'bpg-status' + (auditBusy ? ' busy' : audit && activeIssues.length ? ' bad' : audit ? ' ok' : '')}
                         disabled={auditBusy}
                         data-tip={t('Проверить совместимость ещё раз')}
                         onClick={() => {
@@ -1968,8 +2045,8 @@ export function InstancePage() {
                           runAudit(false, true)
                         }}
                       >
-                        {auditBusy ? <span className="mr-spin" aria-hidden="true" /> : <Icon id={audit && audit.issues.length ? 'i-alert' : 'i-shield'} />}
-                        {auditBusy ? t('Проверяем…') : !audit ? t('Проверить совместимость') : audit.issues.length ? t('Проблем: {n}', { n: audit.issues.length }) : t('Всё совместимо')}
+                        {auditBusy ? <span className="mr-spin" aria-hidden="true" /> : <Icon id={audit && activeIssues.length ? 'i-alert' : 'i-shield'} />}
+                        {auditBusy ? t('Проверяем…') : !audit ? t('Проверить совместимость') : activeIssues.length ? t('Проблем: {n}', { n: activeIssues.length }) : t('Всё совместимо')}
                       </button>
                     ) : null}
                     {updCount ? (
