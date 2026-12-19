@@ -5,7 +5,7 @@ name: Build FabiClient Mod (1.7.10–1.21.11)
 #      (target intermediary con VersionGate + compat-map.json) mediante build-mod.sh.
 #   2. matrix: reempaqueta el jar universal por cargador en paralelo
 #      (7 Legacy Fabric 1.7.10–1.13.2, 22 Fabric 1.14.4–1.21.11, 22 Quilt 1.14.4–1.21.11 = 51 jars)
-#      con nombres fabianclient-mod-<loader>-<mc>-<version>.jar compatibles con velo.rs.
+#      con nombres fabianclient-mod-<loader>-<mc>-<version>.jar compatibles con fabi.rs.
 #   3. release: genera variants.json con las 51 entradas y actualiza el release mod-latest.
 
 on:
@@ -131,7 +131,7 @@ jobs:
           retention-days: 14
 
       # Release fijo «mod-latest»: se borra y se vuelve a crear en cada build.
-      # El launcher (velo.rs) lee variants.json y descarga el jar de la variante
+      # El launcher (fabi.rs) lee variants.json y descarga el jar de la variante
       # que encaja con el cargador y la versión de Minecraft de la instancia.
       - name: Actualizar release mod-latest
         env:

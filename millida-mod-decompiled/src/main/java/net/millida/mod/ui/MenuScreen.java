@@ -38,7 +38,7 @@ extends class_437 {
     private boolean faulted;
 
     public MenuScreen(MenuApp app) {
-        super((class_2561)class_2561.method_43470((String)"Millida"));
+        super((class_2561)class_2561.method_43470((String)"FabiClient"));
         this.app = app;
     }
 
@@ -79,7 +79,7 @@ extends class_437 {
         catch (RuntimeException broken) {
             if (!this.faulted) {
                 this.faulted = true;
-                Millida.platform().logger().warn("Millida menu page failed: " + String.valueOf(broken));
+                Millida.platform().logger().warn("FabiClient menu page failed: " + String.valueOf(broken));
             }
             this.app.open(MenuApp.Page.MAIN);
         }

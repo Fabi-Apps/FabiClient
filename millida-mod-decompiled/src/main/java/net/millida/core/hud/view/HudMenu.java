@@ -76,7 +76,7 @@ import net.minecraft.class_2248;
 import net.minecraft.class_339;
 
 final class HudMenu {
-    static final String BRAND = "Millida";
+    static final String BRAND = "FabiClient";
     static final int MAX_WIDTH = 640;
     static final int MAX_HEIGHT = 380;
     static final int BRAND_HEIGHT = 20;

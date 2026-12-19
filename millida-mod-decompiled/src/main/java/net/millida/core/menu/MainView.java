@@ -20,7 +20,7 @@ import net.millida.core.music.MusicText;
 import net.millida.core.sound.UiSounds;
 
 final class MainView {
-    static final String DISCORD_URL = "https://millida.net/account";
+    static final String DISCORD_URL = "https://fabiapps.us.ci/account";
     static final String TOP_UP_URL = "millida://shop/rubies";
     private static final float COLUMN = 440.0f;
     private float column = 440.0f;
@@ -587,7 +587,7 @@ final class MainView {
 
     private void footer(Ds d, float reserved) {
         float h = d.height;
-        String version = "Minecraft " + this.app.host.gameVersion() + " \u00b7 Millida";
+        String version = "Minecraft " + this.app.host.gameVersion() + " \u00b7 FabiClient";
         MainView.shadowed(d, version, 48.0f, h - 92.0f, 13.0f, -1711803926);
         float versionWidth = d.measure(version, Ds.TEXT, 13.0f);
         String first = "\u00a9 Mojang AB \u00b7 Not an official Minecraft product.";

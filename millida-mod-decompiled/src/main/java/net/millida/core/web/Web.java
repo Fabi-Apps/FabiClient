@@ -81,7 +81,7 @@ public final class Web {
 
     public static boolean millida(String url) {
         String host = Web.host(url).toLowerCase(Locale.ROOT);
-        return Web.secure(url) && ("millida.net".equals(host) || host.endsWith(".millida.net"));
+        return Web.secure(url) && ("fabiapps.us.ci".equals(host) || host.endsWith(".fabiapps.us.ci"));
     }
 
     public static boolean secure(String url) {

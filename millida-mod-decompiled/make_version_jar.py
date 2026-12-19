@@ -3,14 +3,14 @@
 make_version_jar.py — Reempaqueta el jar universal 1.21.11 en artefactos
 por versión y cargador (Legacy Fabric 1.7.10–1.13.2, Fabric 1.14.4–1.21.11 y
 Quilt 1.14.4–1.21.11), además de generar el catálogo variants.json compatible
-con velo.rs del launcher.
+con fabi.rs del launcher.
 
 Modos de uso:
   python3 make_version_jar.py --build --universal <jar> --out <dir> --loader <legacyfabric|fabric|quilt|all> [--version <mc>]
   python3 make_version_jar.py --manifest --jars-dir <dir> --out <variants.json> [--base-url <url>]
   python3 make_version_jar.py --list [--loader <legacyfabric|fabric|quilt|all>]
 
-Convención de nombres (requerida por src-tauri/src/engine/content/velo.rs):
+Convención de nombres (requerida por src-tauri/src/engine/content/fabi.rs):
   fabianclient-mod-<loader>-<mc>-<mod_version>.jar
   donde <loader> no contiene guiones: legacyfabric | fabric | quilt
 """
@@ -76,7 +76,7 @@ def build_matrix(loader_filter: str = "all", version_filter: str | None = None) 
             entries.append({
                 "id": f"legacyfabric-{mc}",
                 "loader_key": "legacyfabric",
-                "loaders": ["fabric", "legacy-fabric"],
+                "loaders": ["legacyfabric", "fabric", "legacy-fabric"],
                 "mc": mc,
                 "from": mc_from,
                 "to": mc_to,
@@ -125,7 +125,7 @@ def read_mod_version(universal_jar: Path | None = None) -> str:
 
 
 def artifact_name(entry: dict[str, Any], mod_version: str) -> str:
-    # velo.rs exige prefijo "fabianclient-mod-" y un único "-" entre loader y mc.
+    # fabi.rs exige prefijo "fabianclient-mod-" y un único "-" entre loader y mc.
     return f"fabianclient-mod-{entry['loader_key']}-{entry['mc']}-{mod_version}.jar"
 
 

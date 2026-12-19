@@ -27,7 +27,7 @@ public final class SettingsFile {
             return MillidaSettings.fromJson(new String(Files.readAllBytes(file), UTF8));
         }
         catch (IOException e) {
-            System.err.println("Millida: settings file unreadable, defaults used: " + e);
+            System.err.println("FabiClient: settings file unreadable, defaults used: " + e);
             return new MillidaSettings();
         }
     }
@@ -55,7 +55,7 @@ public final class SettingsFile {
         catch (IOException e) {
             boolean bl2;
             try {
-                System.err.println("Millida: " + what + " not saved: " + e);
+                System.err.println("FabiClient: " + what + " not saved: " + e);
                 bl2 = false;
                 if (temp == null) return bl2;
             }
@@ -66,7 +66,7 @@ public final class SettingsFile {
                     throw throwable;
                 }
                 catch (IOException stuck) {
-                    System.err.println("Millida: temporary " + what + " file left behind: " + stuck);
+                    System.err.println("FabiClient: temporary " + what + " file left behind: " + stuck);
                 }
                 throw throwable;
             }
@@ -75,7 +75,7 @@ public final class SettingsFile {
                 return bl2;
             }
             catch (IOException stuck) {
-                System.err.println("Millida: temporary " + what + " file left behind: " + stuck);
+                System.err.println("FabiClient: temporary " + what + " file left behind: " + stuck);
             }
             return bl2;
         }

@@ -62,6 +62,7 @@ import { LoadFail } from '../components/loadfail/LoadFail'
 import { ARCANIA2_SLUG, ARCANIA_SLUG, isArcania2, useArcania2Live, withoutArcaniaLegacy } from '../lib/arcaniaRelease'
 import { enterArcania } from '../components/arcania/transition'
 import { BEDROCK_PLATFORM, useEdition } from '../state/edition'
+import { useViewPrefs } from '../state/viewPrefs'
 
 /**
  * «Во что играем», версия 6 (владелец 30.09.2026, 15:06 — те же блоки и
@@ -333,6 +334,7 @@ export function PlayHub({ on }: { on?: boolean }) {
   const all = useHubTab((s) => s.all)
   const setAll = useHubTab((s) => s.setAll)
   const section = useHubTab((s) => s.section)
+  const showTopServers = useViewPrefs((s) => s.showTopServers)
   const edition = useEdition((s) => s.edition)
   const setEdition = useEdition((s) => s.set)
   // Ушли с экрана — следующий заход снова сверху. Layout-эффект: его
@@ -811,14 +813,16 @@ export function PlayHub({ on }: { on?: boolean }) {
       {/* Плитки режимов с экрана убраны (24.11.2026): наши серверы — в «Рекомендациях», остальные — строками в «Серверах». Код режимов и страницы входа живут: ModePage, pickMode. */}
       {SHOW_MODES ? head('modes', t('Режимы'), modesPane) : null}
       {/* «Серверы» — сразу под рекомендациями: строки рейтинга, как на millida.net/rating (24.11.2026). */}
-      {head(
-        'servers',
-        t('Серверы'),
-        <HubServers on={!!on} />,
-        <button className="btn sm secondary" data-sound="nav" data-track="hub_all_servers" onClick={() => setScreen('servers')}>
-          {t('Все серверы')} <Icon id="i-chev-r" />
-        </button>,
-      )}
+      {showTopServers
+        ? head(
+            'servers',
+            t('Серверы'),
+            <HubServers on={!!on} />,
+            <button className="btn sm secondary" data-sound="nav" data-track="hub_all_servers" onClick={() => setScreen('servers')}>
+              {t('Все серверы')} <Icon id="i-chev-r" />
+            </button>,
+          )
+        : null}
       {/* Полка «Сборки» убрана: каталог — во вкладке «Ресурсы» (17:31). */}
       {/* Играть вдвоём — сборки и карты «С другом» из разных тем, как на сайте. */}
       {head(

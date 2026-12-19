@@ -59,14 +59,14 @@ public final class MenuLogin {
             public void run() {
                 MenuLogin.this.poll(mine);
             }
-        }, "Millida menu login");
+        }, "FabiClient menu login");
         worker.setDaemon(true);
         worker.start();
     }
 
     private void poll(long mine) {
         try {
-            HttpTransport.Reply init = this.api.post("/auth/launcher/init", "{\"clientName\":\"Millida Launcher\"}");
+            HttpTransport.Reply init = this.api.post("/auth/launcher/init", "{\"clientName\":\"FabiClient Launcher\"}");
             if (init == null || !init.success()) {
                 this.state = State.FAILED;
                 return;
@@ -120,7 +120,7 @@ public final class MenuLogin {
         try {
             URI uri = new URI(url);
             String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
-            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getUserInfo() == null && (host.equals("millida.net") || host.endsWith(".millida.net"));
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getUserInfo() == null && (host.equals("fabiapps.us.ci") || host.endsWith(".fabiapps.us.ci"));
         }
         catch (RuntimeException | URISyntaxException bad) {
             return false;

@@ -99,7 +99,7 @@ public final class FsrUpscaler {
                 }
                 GpuTimer.begin(8);
                 Sampler nearest = GpuCompat.sampler(Filter.NEAREST);
-                try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG texel upscale", intermediateView);){
+                try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG texel upscale", intermediateView);){
                     pass.setPipeline(FgPipelines.TEXUP);
                     pass.bindTexture("RawSampler", inputView, nearest);
                     pass.bindTexture("InSampler", measuInput, GpuCompat.sampler(Filter.LINEAR));
@@ -151,7 +151,7 @@ public final class FsrUpscaler {
         }
         GpuTimer.begin(8);
         Sampler nearest = GpuCompat.sampler(Filter.NEAREST);
-        try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG classic upscale", target);){
+        try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG classic upscale", target);){
             pass.setPipeline(snap ? FgPipelines.CLASSIC_SNAP : (edges ? FgPipelines.CLASSIC_EDGES : FgPipelines.CLASSIC));
             pass.bindTexture("InSampler", inputView, GpuCompat.sampler(Filter.LINEAR));
             if (edges) {
@@ -254,7 +254,7 @@ public final class FsrUpscaler {
             lastGrade = grade;
         }
         GpuTimer.begin(7);
-        try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG MCAS", outputView);){
+        try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG MCAS", outputView);){
             pass.setPipeline(FgPipelines.MCAS);
             pass.bindTexture("InSampler", source, nearest);
             pass.bindTexture("CompareSampler", compare != null ? compare : source, compare != null ? GpuCompat.sampler(Filter.LINEAR) : nearest);
@@ -279,7 +279,7 @@ public final class FsrUpscaler {
             GpuCompat.std140(mapped.data()).putVec2(inWidth, inHeight).putVec2(outWidth, outHeight).putVec2(jitterPixX, jitterPixY).putVec2(FgConfig.get().getMeasuEdgeAaPixels(), hasDepth ? 1.0f : 0.0f);
         }
         GpuTimer.begin(8);
-        try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG upscale", intermediateView);){
+        try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG upscale", intermediateView);){
             pass.setPipeline(FgPipelines.MEASU);
             pass.bindTexture("InSampler", inputView, linear);
             pass.bindTexture("DepthSampler", hasDepth ? depthView : inputView, FsrUpscaler.nearestDepth());
@@ -299,7 +299,7 @@ public final class FsrUpscaler {
         try (MappedBuffer mapped = GpuCompat.map(encoder, fxaaInfoBuffer.next());){
             GpuCompat.std140(mapped.data()).putVec4(1.0f / (float)width, 1.0f / (float)height, fxaa.edgeThreshold(), fxaa.subpixelQuality()).putVec4(FgConfig.get().getFxaaSearchStep(), 0.0f, 0.0f, 0.0f);
         }
-        try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG FXAA", output);){
+        try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG FXAA", output);){
             pass.setPipeline(FgPipelines.FXAA);
             pass.bindTexture("InSampler", source, linear);
             pass.setUniform("FxaaInfo", fxaaInfoBuffer.current());

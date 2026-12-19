@@ -231,7 +231,7 @@ public final class WaypointStore {
             return WaypointStore.fromJson(new String(Files.readAllBytes(file), UTF8));
         }
         catch (IOException unreadable) {
-            System.err.println("Millida: waypoints file unreadable, starting empty: " + unreadable);
+            System.err.println("FabiClient: waypoints file unreadable, starting empty: " + unreadable);
             return new WaypointStore();
         }
     }

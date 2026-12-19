@@ -25,7 +25,7 @@ The current workflow does not Authenticode-sign the Windows installer or notariz
 | --- | --- | --- |
 | FabiClient launcher and updates | [FabiClient Releases](https://github.com/Fabi-Apps/FabiClient/releases); version manifests from the FabiClient API/CDN | Updater signature checked with the FabiApps key ([selfupdate.rs](src-tauri/src/engine/core/selfupdate.rs)); no Authenticode signature on the Windows installer |
 | Minecraft, Java, Fabric/Forge/NeoForge/Quilt | Official Mojang, Adoptium/Azul and loader sources | Hashes from their manifests or API responses |
-| FabiClient Mod | `cdn.fabiapps.us.ci/mod`, with a fallback to the `mod-latest` release in [Fabi-Apps/FabiClient](https://github.com/Fabi-Apps/FabiClient/releases) | SHA-256 and exact file size from the variants manifest ([velo.rs](src-tauri/src/engine/content/velo.rs)) |
+| FabiClient Mod | `cdn.fabiapps.us.ci/mod`, with a fallback to the `mod-latest` release in [Fabi-Apps/FabiClient](https://github.com/Fabi-Apps/FabiClient/releases) | SHA-256 and exact file size from the variants manifest ([fabi.rs](src-tauri/src/engine/content/fabi.rs)) |
 | Modrinth content | Modrinth and its CDN | Modrinth file hashes |
 | CurseForge content | The configured catalog path; some legacy proxy integrations do not have a documented FabiClient service | Do not assume that upstream Millida services are operated by FabiClient; see the availability note below |
 | Other upstream-dependent integrations | The original project had catalog-pack, cloud-sync, skin-service and voice-relay integrations | No equivalent FabiClient service is documented for these integrations; treat them as unavailable/unsupported in FabiClient unless a FabiClient release explicitly documents otherwise |

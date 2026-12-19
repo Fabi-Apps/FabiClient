@@ -40,7 +40,7 @@ public final class Folders {
                     }
                     catch (IOException unavailable) {
                         if (logger == null) break block2;
-                        logger.warn("Millida: folder not opened, open it by hand: " + folder.getAbsolutePath() + " (" + unavailable + ")");
+                        logger.warn("FabiClient: folder not opened, open it by hand: " + folder.getAbsolutePath() + " (" + unavailable + ")");
                     }
                 }
             }

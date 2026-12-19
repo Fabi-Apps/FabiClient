@@ -22,7 +22,7 @@ public final class ForeignAnimations {
     public static Outcome yieldToEmotes(Predicate<UUID> emoting, ModLogger logger) {
         Outcome outcome = ForeignAnimations.yieldToEmotes(emoting, ForeignAnimations.apiClass());
         if (outcome == Outcome.FAILED && logger != null) {
-            logger.warn("Millida: Entity Model Features is installed but refused the emote pause; its animations will cover Millida emotes");
+            logger.warn("FabiClient: Entity Model Features is installed but refused the emote pause; its animations will cover FabiClient emotes");
         }
         return outcome;
     }

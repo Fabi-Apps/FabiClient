@@ -19,7 +19,7 @@ import net.millida.core.menu.StatusPing;
 final class NetView {
     static final float ROW = 80.0f;
     static final float PITCH = 92.0f;
-    static final String MILLIDA_ADDRESS = "smp.millida.net";
+    static final String MILLIDA_ADDRESS = "smp.fabiapps.us.ci";
     private static final float TAB_W = 198.0f;
     private static final float TAB_H = 42.0f;
     private static final float TAB_Y = 92.0f;

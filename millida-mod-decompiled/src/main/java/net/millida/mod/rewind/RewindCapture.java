@@ -92,7 +92,7 @@ public final class RewindCapture {
         catch (Throwable failed) {
             broken = true;
             ClipRecorder.available(false);
-            System.err.println("Millida Rewind: reading frames back failed, recording is off: " + String.valueOf(failed));
+            System.err.println("FabiClient Rewind: reading frames back failed, recording is off: " + String.valueOf(failed));
         }
     }
 

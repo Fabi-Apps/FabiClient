@@ -41,6 +41,7 @@ const DURABLE = [
   'm-anim-char',
   'm-anim-bg',
   'm-tab-ms',
+  'm-show-top-servers',
   'm-perf-mode',
   'm-ptheme',
   'm-layout',

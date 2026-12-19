@@ -23,7 +23,7 @@ extends HudModule {
     final BoolSetting progressBar = this.bool("progress_bar", "\u041f\u043e\u043b\u043e\u0441\u0430 \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0438", true);
     final BoolSetting sound = this.bool("sound", "\u0417\u0432\u0443\u043a", false);
     final IntSetting volume = this.slider("volume", "\u0413\u0440\u043e\u043c\u043a\u043e\u0441\u0442\u044c", 0, 100, 5, 60, "%");
-    final BoolSetting branded = this.bool("branded", "\u0417\u0430\u0441\u0442\u0430\u0432\u043a\u0430 Millida", true);
+    final BoolSetting branded = this.bool("branded", "\u0417\u0430\u0441\u0442\u0430\u0432\u043a\u0430 FabiClient", true);
 
     public LoadingScreen() {
         this.volume.visibleWhen(() -> (Boolean)this.sound.get());

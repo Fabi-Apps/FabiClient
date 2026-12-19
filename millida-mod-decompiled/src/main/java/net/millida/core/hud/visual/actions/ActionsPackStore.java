@@ -16,11 +16,11 @@ import java.util.Locale;
 import net.millida.core.http.FallbackTls;
 
 public final class ActionsPackStore {
-    static final String URL = "https://cdn.millida.net/mod/actions/millida-actions-13d8ff26.zip";
+    static final String URL = "https://cdn.fabiapps.us.ci/mod/actions/millida-actions-13d8ff26.zip";
     static final String SHA256 = "13d8ff263eaeba36cda365f7dee1d0343b57519333eedd5c562bdc191286ebb6";
     static final long SIZE = 42598977L;
     private static final String PREFIX = "millida-actions-";
-    private static final String HOST_SUFFIX = ".millida.net";
+    private static final String HOST_SUFFIX = ".fabiapps.us.ci";
     private final File folder;
     private final String userAgent;
     private final String url;
@@ -101,7 +101,7 @@ public final class ActionsPackStore {
                 throw new IOException("HTTP " + connection.getResponseCode());
             }
             if (!ActionsPackStore.trusted(connection.getURL())) {
-                throw new IOException("redirected away from Millida: " + connection.getURL().getHost());
+                throw new IOException("redirected away from FabiClient: " + connection.getURL().getHost());
             }
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             long read = 0L;
@@ -141,7 +141,7 @@ public final class ActionsPackStore {
 
     static boolean trusted(URL at) {
         String host = at.getHost().toLowerCase(Locale.ROOT);
-        return "https".equals(at.getProtocol()) && (host.endsWith(HOST_SUFFIX) || host.equals("millida.net"));
+        return "https".equals(at.getProtocol()) && (host.endsWith(HOST_SUFFIX) || host.equals("fabiapps.us.ci"));
     }
 
     private void removeOthers() {

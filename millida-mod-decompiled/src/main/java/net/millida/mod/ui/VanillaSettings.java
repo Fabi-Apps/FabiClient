@@ -344,7 +344,7 @@ public final class VanillaSettings {
         if ("x".equals(icon)) {
             return "\u00d7";
         }
-        return "m-milli".equals(icon) ? "Millida" : name;
+        return "m-milli".equals(icon) ? "FabiClient" : name;
     }
 
     static void place(class_437 screen, List<class_4185> header) {

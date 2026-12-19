@@ -13,7 +13,7 @@ import net.minecraft.class_1132;
 import net.minecraft.class_310;
 
 public final class HudSocial {
-    static final String PREFIX = "\u00a7a[Millida]\u00a7r ";
+    static final String PREFIX = "\u00a7a[FabiClient]\u00a7r ";
     private static class_1132 seenServer;
     private static volatile boolean commandsHooked;
     private static boolean guardOffered;
@@ -46,7 +46,7 @@ public final class HudSocial {
         if (notice == null) {
             return false;
         }
-        HudSocial.print(class_310.method_1551(), "\u00a7a[Millida]\u00a7r \u00a7e" + notice);
+        HudSocial.print(class_310.method_1551(), "\u00a7a[FabiClient]\u00a7r \u00a7e" + notice);
         return true;
     }
 
@@ -65,7 +65,7 @@ public final class HudSocial {
                     if ("equals".equals(method.getName())) {
                         return proxy == args[0];
                     }
-                    return "hashCode".equals(method.getName()) ? Integer.valueOf(System.identityHashCode(proxy)) : "MillidaChatListener";
+                    return "hashCode".equals(method.getName()) ? Integer.valueOf(System.identityHashCode(proxy)) : "FabiClientChatListener";
                 }
             });
             Class.forName("net.fabricmc.fabric.api.event.Event").getMethod("register", Object.class).invoke(event, listener);
@@ -89,7 +89,7 @@ public final class HudSocial {
                 if ("equals".equals(method.getName())) {
                     return proxy == args[0];
                 }
-                return "hashCode".equals(method.getName()) ? Integer.valueOf(System.identityHashCode(proxy)) : "MillidaCommandGuard";
+                return "hashCode".equals(method.getName()) ? Integer.valueOf(System.identityHashCode(proxy)) : "FabiClientCommandGuard";
             }
         });
         Class.forName("net.fabricmc.fabric.api.event.Event").getMethod("register", Object.class).invoke(event, listener);

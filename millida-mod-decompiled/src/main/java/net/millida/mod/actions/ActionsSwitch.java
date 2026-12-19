@@ -48,7 +48,7 @@ public final class ActionsSwitch {
 
     static synchronized ActionsPackStore store() {
         if (store == null) {
-            store = new ActionsPackStore(new File(new File(class_310.method_1551().field_1697, "millida"), "actions"), "Millida-Mod");
+            store = new ActionsPackStore(new File(new File(class_310.method_1551().field_1697, "millida"), "actions"), "FabiClient-Mod");
         }
         return store;
     }

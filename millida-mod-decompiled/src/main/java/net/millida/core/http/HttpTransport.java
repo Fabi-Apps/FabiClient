@@ -54,7 +54,7 @@ public final class HttpTransport {
 
     public String getTextSigned(String url) {
         byte[] body = this.getBytes(url, 0x800000, true);
-        return body == null ? null : new String(body, UTF8);
+        return body == null ? null : brandText(new String(body, UTF8));
     }
 
     public Reply getTextSignedReply(String url) {
@@ -62,12 +62,12 @@ public final class HttpTransport {
         if (target == null) {
             return new Reply(0, null);
         }
-        return this.exchange(target, "GET", null, 0x800000, true, true, null);
+        return branded(this.exchange(target, "GET", null, 0x800000, true, true, null));
     }
 
     public String getText(String url) {
         byte[] body = this.getBytes(url, 0x800000);
-        return body == null ? null : new String(body, UTF8);
+        return body == null ? null : brandText(new String(body, UTF8));
     }
 
     public Reply getTextReply(String url) {
@@ -75,7 +75,7 @@ public final class HttpTransport {
         if (target == null) {
             return new Reply(0, null);
         }
-        Reply reply = this.exchange(target, "GET", null, 0x800000, false, false, null);
+        Reply reply = branded(this.exchange(target, "GET", null, 0x800000, false, false, null));
         return reply.success() ? reply : new Reply(reply.status(), null);
     }
 
@@ -84,7 +84,7 @@ public final class HttpTransport {
         if (target == null) {
             return new Reply(0, null);
         }
-        return this.exchange(target, "GET", null, 0x800000, false, false, ifNoneMatch, null, true);
+        return branded(this.exchange(target, "GET", null, 0x800000, false, false, ifNoneMatch, null, true));
     }
 
     public byte[] getBytes(String url, int limit) {
@@ -106,7 +106,7 @@ public final class HttpTransport {
             return null;
         }
         byte[] answer = this.send(target, "POST", body == null ? "" : body, 0x800000, signed);
-        return answer == null ? null : new String(answer, UTF8);
+        return answer == null ? null : brandText(new String(answer, UTF8));
     }
 
     public Reply postJsonReply(String url, String body, boolean signed) {
@@ -114,7 +114,7 @@ public final class HttpTransport {
         if (target == null) {
             return new Reply(0, null);
         }
-        return this.exchange(target, "POST", body == null ? "" : body, 0x800000, signed, true, null);
+        return branded(this.exchange(target, "POST", body == null ? "" : body, 0x800000, signed, true, null));
     }
 
     public Reply postJsonOnce(String url, String body) {
@@ -122,7 +122,7 @@ public final class HttpTransport {
         if (target == null) {
             return new Reply(0, null);
         }
-        return this.exchange(target, "POST", body == null ? "" : body, 0x800000, false, true, null, null, false, 1);
+        return branded(this.exchange(target, "POST", body == null ? "" : body, 0x800000, false, true, null, null, false, 1));
     }
 
     public Reply postJsonConditional(String url, String body, String ifNoneMatch) {
@@ -130,7 +130,7 @@ public final class HttpTransport {
         if (target == null) {
             return new Reply(0, null);
         }
-        return this.exchange(target, "POST", body == null ? "" : body, 0x800000, false, false, ifNoneMatch);
+        return branded(this.exchange(target, "POST", body == null ? "" : body, 0x800000, false, false, ifNoneMatch));
     }
 
     public Reply sendJsonReply(String method, String url, String body, String ifMatch) {
@@ -138,7 +138,7 @@ public final class HttpTransport {
         if (target == null) {
             return new Reply(0, null);
         }
-        return this.exchange(target, method, body, 0x800000, true, true, null, ifMatch);
+        return branded(this.exchange(target, method, body, 0x800000, true, true, null, ifMatch));
     }
 
     private byte[] send(URI target, String method, String body, int limit) {
@@ -150,13 +150,46 @@ public final class HttpTransport {
         return reply.success() ? reply.bytes : null;
     }
 
+    /** Rewrites Millida asset/API links in server answers to the FabiClient ones. */
+    public static String brandText(String text) {
+        if (text == null) {
+            return null;
+        }
+        return text
+            .replace("https://cdn.millida.net", "https://cdn.fabiapps.us.ci")
+            .replace("http://cdn.millida.net", "https://cdn.fabiapps.us.ci")
+            .replace("https://cdn.millida.trade", "https://cdn.fabiapps.us.ci")
+            .replace("http://cdn.millida.trade", "https://cdn.fabiapps.us.ci")
+            .replace("https://api.millida.net", "https://api.fabiapps.us.ci")
+            .replace("http://api.millida.net", "https://api.fabiapps.us.ci")
+            .replace("https://www.millida.net", "https://fabiapps.us.ci")
+            .replace("https://millida.net", "https://fabiapps.us.ci")
+            .replace("http://millida.net", "https://fabiapps.us.ci")
+            .replace("cdn.millida.net", "cdn.fabiapps.us.ci")
+            .replace("cdn.millida.trade", "cdn.fabiapps.us.ci")
+            .replace("api.millida.net", "api.fabiapps.us.ci")
+            .replace("millida.trade", "fabiapps.us.ci")
+            .replace("millida.net", "fabiapps.us.ci");
+    }
+
+    private static Reply branded(Reply reply) {
+        if (reply == null || reply.bytes == null) {
+            return reply;
+        }
+        String body = brandText(new String(reply.bytes, UTF8));
+        Reply out = new Reply(reply.status, body.getBytes(UTF8), reply.etag);
+        out.serverDate = reply.serverDate;
+        out.retryAfterMillis = reply.retryAfterMillis;
+        return out;
+    }
+
     static boolean ownHost(URI target) {
         String host;
         String string = host = target.getHost() == null ? "" : target.getHost().toLowerCase(Locale.ROOT);
         if (UrlGuard.selfTestLoopback(target)) {
             return true;
         }
-        return "https".equalsIgnoreCase(target.getScheme()) && (host.equals("millida.net") || host.endsWith(".millida.net") || host.equals("millida.trade") || host.endsWith(".millida.trade") || host.equals("fabiapps.us.ci") || host.endsWith(".fabiapps.us.ci") || host.equals("fabiapps.us.ci") || host.endsWith(".fabiapps.us.ci"));
+        return "https".equalsIgnoreCase(target.getScheme()) && (host.equals("fabiapps.us.ci") || host.endsWith(".fabiapps.us.ci"));
     }
 
     private Reply exchange(URI target, String method, String body, int limit, boolean signed, boolean detailed, String ifNoneMatch) {

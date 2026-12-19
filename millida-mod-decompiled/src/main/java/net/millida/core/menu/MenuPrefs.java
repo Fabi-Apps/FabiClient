@@ -54,7 +54,7 @@ public final class MenuPrefs {
                     this.parse(new String(Files.readAllBytes(this.file), UTF8));
                 }
                 catch (Exception unreadable) {
-                    System.err.println("Millida: menu settings unreadable, defaults used: " + unreadable);
+                    System.err.println("FabiClient: menu settings unreadable, defaults used: " + unreadable);
                 }
             }
         }

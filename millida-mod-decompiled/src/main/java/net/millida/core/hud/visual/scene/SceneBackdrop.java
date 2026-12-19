@@ -233,7 +233,7 @@ public final class SceneBackdrop {
             public void run() {
                 SceneBackdrop.this.lay(wanted);
             }
-        }, "Millida menu scene layout");
+        }, "FabiClient menu scene layout");
         thread.setDaemon(true);
         thread.setPriority(Math.max(1, 3));
         thread.start();

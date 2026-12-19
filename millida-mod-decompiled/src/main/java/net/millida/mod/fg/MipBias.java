@@ -73,14 +73,14 @@ public final class MipBias {
                 lastIrisSignature = irisSig;
                 if (applied == 0) {
                     if (!loggedUnavailable) {
-                        Fg.LOGGER.info("Millida FG: mip-bias \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d (\u043d\u0435 GL backend / \u0441\u044d\u043c\u043f\u043b\u0435\u0440\u044b \u0435\u0449\u0451 \u043d\u0435 \u0441\u043e\u0437\u0434\u0430\u043d\u044b)");
+                        Fg.LOGGER.info("FabiClient FG: mip-bias \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d (\u043d\u0435 GL backend / \u0441\u044d\u043c\u043f\u043b\u0435\u0440\u044b \u0435\u0449\u0451 \u043d\u0435 \u0441\u043e\u0437\u0434\u0430\u043d\u044b)");
                         loggedUnavailable = true;
                     }
                 } else {
                     lastSamplerSet = samplers;
                     lastBias = Float.valueOf(target);
                     lastAnisotropy = Float.valueOf(aniso);
-                    Fg.LOGGER.info("Millida FG: mip-bias {}, \u0430\u043d\u0438\u0437\u043e\u0442\u0440\u043e\u043f\u0438\u044f {}x \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u044b \u043a {} \u0441\u044d\u043c\u043f\u043b\u0435\u0440\u0430\u043c (+{} \u0441\u044d\u043c\u043f\u043b\u0435\u0440\u043e\u0432 \u043b\u0430\u043d\u0434\u0448\u0430\u0444\u0442\u0430 Iris)", new Object[]{Float.valueOf(target), Float.valueOf(aniso), applied, iris});
+                    Fg.LOGGER.info("FabiClient FG: mip-bias {}, \u0430\u043d\u0438\u0437\u043e\u0442\u0440\u043e\u043f\u0438\u044f {}x \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u044b \u043a {} \u0441\u044d\u043c\u043f\u043b\u0435\u0440\u0430\u043c (+{} \u0441\u044d\u043c\u043f\u043b\u0435\u0440\u043e\u0432 \u043b\u0430\u043d\u0434\u0448\u0430\u0444\u0442\u0430 Iris)", new Object[]{Float.valueOf(target), Float.valueOf(aniso), applied, iris});
                 }
             }
         }
@@ -98,7 +98,7 @@ public final class MipBias {
                 max = 1.0f;
             }
             hardwareMaxAnisotropy = max;
-            Fg.LOGGER.info("Millida FG: \u043c\u0430\u043a\u0441\u0438\u043c\u0430\u043b\u044c\u043d\u0430\u044f \u0430\u043d\u0438\u0437\u043e\u0442\u0440\u043e\u043f\u0438\u044f \u0434\u0440\u0430\u0439\u0432\u0435\u0440\u0430 {}x", (Object)Float.valueOf(max));
+            Fg.LOGGER.info("FabiClient FG: \u043c\u0430\u043a\u0441\u0438\u043c\u0430\u043b\u044c\u043d\u0430\u044f \u0430\u043d\u0438\u0437\u043e\u0442\u0440\u043e\u043f\u0438\u044f \u0434\u0440\u0430\u0439\u0432\u0435\u0440\u0430 {}x", (Object)Float.valueOf(max));
         }
         return hardwareMaxAnisotropy;
     }

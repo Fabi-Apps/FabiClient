@@ -43,10 +43,10 @@ import { IconEditor } from '../components/IconEditor'
 import { recallIconRecipe, rememberIconRecipe } from '../lib/iconArt'
 import { uiConfirm } from '../state/confirm'
 import { isOwnModFile, keepAfterOwnModConfirm, skinModOff } from '../lib/millidaModGuard'
+import { isFabiModFile } from '../lib/fabiModGuard'
 import { copyText } from '../lib/clipboard'
 import { hasTauri } from '../ipc/tauri'
-import { MillidaModCard } from '../components/MillidaModCard'
-import { VeloCard } from '../components/VeloCard'
+import { FabiCard } from '../components/FabiCard'
 import { horizonFits } from '../lib/horizon'
 import { listenDragDrop, listenDragState } from '../ipc/events'
 import { followGameLog } from '../lib/gameLogFeed'
@@ -1279,15 +1279,14 @@ export function InstancePage() {
 
 
   const cq = contentQuery.trim().toLowerCase()
-  const ownRow = kind === 'mod' && !!profile && hasTauri()
-  const ownJars = ownRow ? items.filter((i) => isOwnModFile(i.name)) : []
-  const listed = ownJars.length ? items.filter((i) => !isOwnModFile(i.name)) : items
-  const ownCard = ownRow && !cq && !filter && !tagFilter ? <MillidaModCard profile={profile!} jars={ownJars} onChanged={() => loadMods('mod')} /> : null
-  // Velo Client — только на Fabric-подобных сборках и не там, где состав менять нельзя
-  // (сборка под сервером или автор сборки запретил моды).
-  const veloRow = kind === 'mod' && !!profile && hasTauri() && !guarded && !authorLocked
-  const veloCard = veloRow && !cq && !filter && !tagFilter && loaderId(pr) !== 'vanilla' ? (
-    <VeloCard profile={profile!} onChanged={() => loadMods('mod')} />
+  // FabiClient Mod — только на Fabric-подобных сборках и не там, где состав менять нельзя
+  // (сборка под сервером или автор сборки запретил моды). Su jar no se muestra como fila
+  // normal: la tarjeta es su único control y no se puede eliminar, solo desactivar.
+  const fabiRow = kind === 'mod' && !!profile && hasTauri() && !guarded && !authorLocked
+  const fabiShown = fabiRow && loaderId(pr) !== 'vanilla'
+  const listed = fabiShown ? items.filter((i) => !isFabiModFile(i.name)) : items
+  const fabiCard = fabiShown && !cq && !filter && !tagFilter ? (
+    <FabiCard profile={profile!} onChanged={() => loadMods('mod')} />
   ) : null
   const updCount = listed.filter((i) => upd[i.name]).length
   const offCount = listed.filter((i) => !i.enabled).length
@@ -1468,6 +1467,7 @@ export function InstancePage() {
               title={t('Удалить (Shift — без вопроса)')}
               onClick={async (e) => {
                 const quick = e.shiftKey
+                if (kind === 'mod' && isFabiModFile(md.name)) return
                 const deps = kind === 'mod' ? await askDependents(profile!, [md.name], 'delete') : null
                 if (deps === false) return
                 if (kind === 'mod' && isOwnModFile(md.name)) {
@@ -1692,6 +1692,7 @@ export function InstancePage() {
                   onClose={() => setDlOpen(false)}
                   onDone={(demo) => (demo ? setItems((l) => [...demo, ...l.filter((m) => !demo.some((d) => d.name === m.name))]) : loadMods())}
                   onRemove={async (file) => {
+                    if (kind === 'mod' && isFabiModFile(file)) return
                     if (kind === 'mod' && (await askDependents(profile!, [file], 'delete')) === false) return
                     if (kind === 'mod' && isOwnModFile(file) && !(await askOwnModRemoval())) return
                     if (!hasTauri()) {
@@ -2093,8 +2094,7 @@ export function InstancePage() {
               ) : null}
               {thisRunning && items.length ? <p className="faint-note bx-running">{t('Игра запущена — изменения вступят после перезапуска')}</p> : null}
               <div className="bpg-list mod-list-wrap" id="bsMods">
-                {ownCard && (noticeList || emptyList || !listed.length) ? ownCard : null}
-                {veloCard && (noticeList || emptyList || !listed.length) ? veloCard : null}
+                {fabiCard && (noticeList || emptyList || !listed.length) ? fabiCard : null}
                 {dropActive ? (
                   <div className="mod-drop">
                     <Icon id="i-upload" />
@@ -2155,8 +2155,7 @@ export function InstancePage() {
                       <span className="bpg-head-ver">{t('Версия')}</span>
                       <span className="bpg-head-acts">{t('Вкл')}</span>
                     </div>
-                    {ownCard}
-                    {veloCard}
+                    {fabiCard}
                     {mains.map(row)}
                     {libs.length ? (
                       <div className={'bpg-libs' + (libsOpen ? ' open' : '')}>
@@ -2222,7 +2221,9 @@ export function InstancePage() {
                       const deps = kind === 'mod' ? await askDependents(profile!, names, 'delete') : null
                       if (deps === false) return
                       if (deps === null && !(await uiConfirm(t('Удалить из сборки: {n}?', { n: names.length }), { confirmLabel: t('Удалить') }))) return
-                      const go = kind === 'mod' ? await keepAfterOwnModConfirm(names, askOwnModRemoval) : names
+                      const go = kind === 'mod'
+                        ? (await keepAfterOwnModConfirm(names, askOwnModRemoval)).filter((n) => !isFabiModFile(n))
+                        : names
                       void bulk(go, (n) => deleteContent(profile!, kind, n))
                     }}
                   >

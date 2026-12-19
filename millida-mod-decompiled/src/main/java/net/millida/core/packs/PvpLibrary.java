@@ -116,11 +116,11 @@ implements PackCatalog.Fetch {
             File file = new File(this.root, "packs/" + rest);
             return file.isFile() && file.length() <= (long)maxBytes ? Files.readAllBytes(file.toPath()) : null;
         }
-        if (url.startsWith("https://api.millida.net/v2/catalog/listing?")) {
+        if (url.startsWith("https://api.fabiapps.us.ci/v2/catalog/listing?")) {
             return this.listing(PvpLibrary.params(url.substring(url.indexOf(63) + 1))).getBytes("UTF-8");
         }
-        if (url.startsWith("https://api.millida.net/v2/catalog/items/")) {
-            Entry e = this.bySlug.get(url.substring("https://api.millida.net/v2/catalog/items/".length()));
+        if (url.startsWith("https://api.fabiapps.us.ci/v2/catalog/items/")) {
+            Entry e = this.bySlug.get(url.substring("https://api.fabiapps.us.ci/v2/catalog/items/".length()));
             return e == null ? null : this.details(e).getBytes("UTF-8");
         }
         return null;

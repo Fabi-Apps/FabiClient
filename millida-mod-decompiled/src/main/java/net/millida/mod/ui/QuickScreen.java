@@ -36,7 +36,7 @@ extends class_437 {
     private QuickView view;
 
     private QuickScreen(class_437 under) {
-        super((class_2561)class_2561.method_43470((String)"Millida"));
+        super((class_2561)class_2561.method_43470((String)"FabiClient"));
         this.under = under instanceof QuickScreen ? ((QuickScreen)under).under : under;
     }
 

@@ -27,7 +27,7 @@ public final class DisplayResolutionDetector {
         try {
             int[] mode = VersionCompat.primaryDisplayMode();
             if (mode != null && mode[2] > 0) {
-                Fg.LOGGER.info("Millida FG: \u0447\u0430\u0441\u0442\u043e\u0442\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f \u043c\u043e\u043d\u0438\u0442\u043e\u0440\u0430 {} \u0413\u0446", (Object)mode[2]);
+                Fg.LOGGER.info("FabiClient FG: \u0447\u0430\u0441\u0442\u043e\u0442\u0430 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f \u043c\u043e\u043d\u0438\u0442\u043e\u0440\u0430 {} \u0413\u0446", (Object)mode[2]);
                 return mode[2];
             }
         }
@@ -51,7 +51,7 @@ public final class DisplayResolutionDetector {
                 return false;
             }
             boolean low = mode[0] < 2560 || mode[1] < 1440;
-            Fg.LOGGER.info("Millida FG: \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u043c\u043e\u043d\u0438\u0442\u043e\u0440\u0430 {}x{} -> {}", new Object[]{mode[0], mode[1], low ? "<= FullHD (\u043d\u0430\u0434\u0431\u0430\u0432\u043a\u0430 \u043a renderScale)" : ">= QHD (\u0431\u0435\u0437 \u043d\u0430\u0434\u0431\u0430\u0432\u043a\u0438)"});
+            Fg.LOGGER.info("FabiClient FG: \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u043c\u043e\u043d\u0438\u0442\u043e\u0440\u0430 {}x{} -> {}", new Object[]{mode[0], mode[1], low ? "<= FullHD (\u043d\u0430\u0434\u0431\u0430\u0432\u043a\u0430 \u043a renderScale)" : ">= QHD (\u0431\u0435\u0437 \u043d\u0430\u0434\u0431\u0430\u0432\u043a\u0438)"});
             return low;
         }
         catch (Throwable var2) {

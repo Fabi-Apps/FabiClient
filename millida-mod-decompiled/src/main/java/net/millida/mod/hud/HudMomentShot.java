@@ -65,7 +65,7 @@ public final class HudMomentShot {
         catch (Throwable failed) {
             broken = true;
             waiting = false;
-            System.err.println("Millida moments: the game did not give a frame, moments are off: " + String.valueOf(failed));
+            System.err.println("FabiClient moments: the game did not give a frame, moments are off: " + String.valueOf(failed));
         }
     }
 

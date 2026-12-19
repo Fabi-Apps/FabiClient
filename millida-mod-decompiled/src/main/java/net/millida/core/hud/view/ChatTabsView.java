@@ -96,7 +96,7 @@ public final class ChatTabsView {
                 return Lang.tr("chat_tabs.tab.server");
             }
             case MILLIDA: {
-                return "Millida";
+                return "FabiClient";
             }
             case PARTY: {
                 return Lang.tr("chat_tabs.tab.party");

@@ -28,7 +28,7 @@ public final class VoiceLog {
         if (current != null) {
             current.warn(text);
         } else {
-            System.err.println("Millida: " + text);
+            System.err.println("FabiClient: " + text);
         }
         return true;
     }

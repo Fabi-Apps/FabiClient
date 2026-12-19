@@ -307,6 +307,7 @@ export function Settings({ on }: { on: boolean }) {
   const bgAnim = useViewPrefs((s) => s.bgAnim)
   const tabMs = useViewPrefs((s) => s.tabMs)
   const perf = useViewPrefs((s) => s.perf)
+  const showTopServers = useViewPrefs((s) => s.showTopServers)
   const layout = useLayout((s) => s.layout)
   const accounts = useAccounts((s) => s.list)
   const activeAccId = useAccounts((s) => s.active)
@@ -702,7 +703,7 @@ export function Settings({ on }: { on: boolean }) {
 
       <A11yRows />
 
-      <Block keys="анимация движение персонаж танцует фон переход между вкладками скорость плавность оптимизация качество слабый пк производительность лаги fps">
+      <Block keys="анимация движение персонаж танцует фон переход между вкладками скорость плавность оптимизация качество слабый пк производительность лаги fps топ серверы сервера главная скрыть показать">
         <Group title={t('Анимация')}>
           <Row title={t('Оптимизация')} keys="оптимизация качество слабый пк производительность лаги fps плавность">
             <Segs<PerfMode>
@@ -720,6 +721,9 @@ export function Settings({ on }: { on: boolean }) {
           </Row>
           <Row title={t('Живой фон')} keys="фон анимация сцена лобби волна искры">
             <Toggle label={t('Живой фон')} on={bgAnim} onChange={() => useViewPrefs.getState().setBgAnim(!bgAnim)} />
+          </Row>
+          <Row title={t('Показывать топ серверов')} keys="топ серверы сервера главная скрыть показать">
+            <Toggle label={t('Показывать топ серверов')} on={showTopServers} onChange={() => useViewPrefs.getState().setShowTopServers(!showTopServers)} />
           </Row>
           <AmbienceRows />
           <Row title={t('Переход между вкладками')} keys="переход вкладки скорость длительность плавность анимация">

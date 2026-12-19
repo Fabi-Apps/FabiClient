@@ -17,11 +17,11 @@ import net.millida.core.json.JsonValue;
 import net.millida.core.voice.VoiceSettings;
 
 public final class MillidaSettings {
-    public static final String DEFAULT_API_ROOT = "https://api.millida.net/v2";
+    public static final String DEFAULT_API_ROOT = "https://api.fabiapps.us.ci/v2";
     public static final int EMOTE_WHEEL_SIZE = 8;
     public static final List<String> DEFAULT_SOURCE_ORDER = Collections.unmodifiableList(Arrays.asList("millida", "local", "ely", "mojang"));
-    public static final List<String> DEFAULT_TEXTURE_HOSTS = Collections.unmodifiableList(Arrays.asList("millida.net", "cdn.millida.net", "millida.trade", "ely.by", "textures.minecraft.net", "sessionserver.mojang.com", "api.mojang.com"));
-    private String apiRoot = "https://api.millida.net/v2";
+    public static final List<String> DEFAULT_TEXTURE_HOSTS = Collections.unmodifiableList(Arrays.asList("fabiapps.us.ci", "ely.by", "textures.minecraft.net", "sessionserver.mojang.com", "api.mojang.com"));
+    private String apiRoot = DEFAULT_API_ROOT;
     private List<String> sourceOrder = new ArrayList<String>(DEFAULT_SOURCE_ORDER);
     private Set<String> textureHosts = new LinkedHashSet<String>(DEFAULT_TEXTURE_HOSTS);
     private boolean skinsEnabled = true;
@@ -303,14 +303,22 @@ public final class MillidaSettings {
         if (!root.isObject()) {
             return settings;
         }
-        settings.apiRoot(root.get("apiRoot").asString(null));
+        String savedRoot = root.get("apiRoot").asString(null);
+        if (savedRoot == null || savedRoot.trim().isEmpty() || savedRoot.toLowerCase(Locale.ROOT).contains("millida")) {
+            settings.apiRoot(DEFAULT_API_ROOT);
+        } else {
+            settings.apiRoot(savedRoot);
+        }
         List<String> order = MillidaSettings.strings(root.get("sourceOrder"));
         if (!order.isEmpty()) {
             settings.sourceOrder(order);
         }
         for (String host : MillidaSettings.strings(root.get("textureHosts"))) {
+            String normalised = host.trim().toLowerCase(Locale.ROOT);
+            if (normalised.endsWith("millida.net") || normalised.endsWith("millida.trade")) continue;
             settings.addTextureHost(host);
         }
+        settings.addTextureHost("fabiapps.us.ci");
         settings.skinsEnabled(root.get("skinsEnabled").asBoolean(true));
         settings.capesEnabled(root.get("capesEnabled").asBoolean(true));
         settings.cosmeticsEnabled(root.get("cosmeticsEnabled").asBoolean(true));

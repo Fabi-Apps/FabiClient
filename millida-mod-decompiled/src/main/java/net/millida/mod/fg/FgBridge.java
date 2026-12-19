@@ -31,17 +31,17 @@ public final class FgBridge {
         if (!upscalingProvided && FgHooks.upscalingReady()) {
             upscalingProvided = true;
             HudHooks.provide("upscaling");
-            Fg.LOGGER.info("Millida FG: upscaling hooks are in place, the module is available");
+            Fg.LOGGER.info("FabiClient FG: upscaling hooks are in place, the module is available");
         }
         if (!frameGenerationProvided && FgHooks.frameGenerationReady()) {
             frameGenerationProvided = true;
             HudHooks.provide("frame_generation");
-            Fg.LOGGER.info("Millida FG: frame generation hooks are in place, the module is available");
+            Fg.LOGGER.info("FabiClient FG: frame generation hooks are in place, the module is available");
         }
         boolean bl = wanted = FrameBoost.upscaling() || FrameBoost.frameGeneration();
         if (wanted && !wantedBefore && FailSafe.isTripped()) {
             FailSafe.rearm();
-            Fg.LOGGER.info("Millida FG: the module was switched on again after a failure, trying once more");
+            Fg.LOGGER.info("FabiClient FG: the module was switched on again after a failure, trying once more");
         }
         wantedBefore = wanted;
         UpscaleGate.tick(FgConfig.get().getRenderScale());
@@ -72,7 +72,7 @@ public final class FgBridge {
             return;
         }
         diagnosedAt = now;
-        Fg.LOGGER.info("Millida FG diag: upscaling={} scale={} world GPU {} ms, upscale GPU {} ms, real {} fps", new Object[]{FgConfig.get().isUpscalingEnabled(), Float.valueOf(FgConfig.get().getRenderScale()), String.format("%.2f", GpuTimer.millis(0)), String.format("%.2f", GpuTimer.millis(1)), FrameGenStats.getDisplayRealFps()});
+        Fg.LOGGER.info("FabiClient FG diag: upscaling={} scale={} world GPU {} ms, upscale GPU {} ms, real {} fps", new Object[]{FgConfig.get().isUpscalingEnabled(), Float.valueOf(FgConfig.get().getRenderScale()), String.format("%.2f", GpuTimer.millis(0)), String.format("%.2f", GpuTimer.millis(1)), FrameGenStats.getDisplayRealFps()});
     }
 }
 

@@ -137,7 +137,7 @@ public final class EntityVelocity {
             }
         }
         GpuTimer.begin(4);
-        try (Pass pass = GpuCompat.passClearedToZero(encoder, () -> "Millida FG entity velocity", view);){
+        try (Pass pass = GpuCompat.passClearedToZero(encoder, () -> "FabiClient FG entity velocity", view);){
             pass.setPipeline(FgPipelines.ENTITY_VEL);
             pass.setUniform("EntityInfo", infoBuffer.current());
             GpuCompat.draw(pass, count * 6);

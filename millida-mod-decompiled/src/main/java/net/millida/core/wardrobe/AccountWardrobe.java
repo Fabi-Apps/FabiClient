@@ -92,7 +92,7 @@ public final class AccountWardrobe {
         }
         ArrayList<Cape> ordered = new ArrayList<Cape>(library.capeItems);
         ordered.addAll(open);
-        ordered.add(new Cape("millida", "Millida", null, CapeSource.DESIGN, MILLIDA_DESIGN, false, null, null, 100));
+        ordered.add(new Cape("millida", "FabiClient", null, CapeSource.DESIGN, MILLIDA_DESIGN, false, null, null, 100));
         ordered.addAll(mojang);
         ordered.addAll(shut);
         ArrayList<Cape> out = new ArrayList<Cape>();

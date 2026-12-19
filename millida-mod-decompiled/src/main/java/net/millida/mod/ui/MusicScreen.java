@@ -30,7 +30,7 @@ extends class_437 {
     private final ScreenPaint paint = new ScreenPaint();
 
     public MusicScreen(class_437 parent) {
-        super((class_2561)class_2561.method_43470((String)"Millida"));
+        super((class_2561)class_2561.method_43470((String)"FabiClient"));
         this.parent = parent;
         this.app = MenuV23.app();
         this.app.open(MenuApp.Page.MUSIC);

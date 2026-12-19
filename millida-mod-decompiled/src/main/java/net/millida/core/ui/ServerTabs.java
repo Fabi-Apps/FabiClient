@@ -18,9 +18,9 @@ import net.minecraft.class_2248;
 import net.minecraft.class_339;
 
 public final class ServerTabs {
-    public static final String API = "https://api.millida.net/v2";
-    public static final String FEATURED_URL = "https://api.millida.net/v2/launcher/servers/featured";
-    public static final String SERVER_URL = "https://api.millida.net/v2/rating/servers/";
+    public static final String API = "https://api.fabiapps.us.ci/v2";
+    public static final String FEATURED_URL = "https://api.fabiapps.us.ci/v2/launcher/servers/featured";
+    public static final String SERVER_URL = "https://api.fabiapps.us.ci/v2/rating/servers/";
     public static final int ALL = 0;
     public static final int FEATURED = 1;
     public static final int MINE = 2;

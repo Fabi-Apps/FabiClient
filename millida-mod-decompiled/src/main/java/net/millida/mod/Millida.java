@@ -52,7 +52,7 @@ public final class Millida {
         configFile = host.configFile();
         MillidaSettings settings = SettingsFile.load(host.configFile());
         settings.tokenFromEnvironment();
-        host.logger().info("Millida: launcher session " + (settings.hasToken() ? "present" : "absent") + (System.getenv("MILLIDA_TOKEN") != null ? " (env)" : (System.getProperty("millida.token") != null ? " (property)" : "")));
+        host.logger().info("FabiClient: launcher session " + (settings.hasToken() ? "present" : "absent") + (System.getenv("MILLIDA_TOKEN") != null ? " (env)" : (System.getProperty("millida.token") != null ? " (property)" : "")));
         runtime = new MillidaRuntime(host, settings, new Bridge());
         textures = new TextureBridge(runtime.core());
         skins = new SkinBridge(runtime.core(), textures);

@@ -47,7 +47,7 @@ public final class PackBrowser {
     static final String[] SORTS = new String[]{"popular", "new", "updated"};
     static final long SEARCH_DELAY = 450L;
     static final float CAPTION = 92.0f;
-    private static final PackInstaller INSTALLER = new PackInstaller("MillidaMod");
+    private static final PackInstaller INSTALLER = new PackInstaller("FabiClientMod");
     private final Hud hud;
     private final Map<String, PackCatalog.Pack> titles = new LinkedHashMap<String, PackCatalog.Pack>();
     private final Host host;
@@ -656,7 +656,7 @@ public final class PackBrowser {
 
             @Override
             public void run() {
-                PackBrowser.this.host.open(PackBrowser.this.pvp != null ? "https://resourcepacks.gg/en/packs/" + pack.slug : "https://millida.net/texture-packs/" + pack.slug);
+                PackBrowser.this.host.open(PackBrowser.this.pvp != null ? "https://resourcepacks.gg/en/packs/" + pack.slug : "https://fabiapps.us.ci/texture-packs/" + pack.slug);
                 PackBrowser.this.say(Lang.tr("packs.site_opened"));
             }
         });

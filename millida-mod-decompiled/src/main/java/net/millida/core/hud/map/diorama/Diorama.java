@@ -63,7 +63,7 @@ public final class Diorama {
 
         @Override
         public Thread newThread(Runnable task) {
-            Thread thread = new Thread(task, "Millida minimap diorama store");
+            Thread thread = new Thread(task, "FabiClient minimap diorama store");
             thread.setDaemon(true);
             thread.setPriority(1);
             return thread;
@@ -136,7 +136,7 @@ public final class Diorama {
             return;
         }
         catch (LinkageError | ReflectiveOperationException | RuntimeException failure) {
-            Diorama.warn("Millida: the block minimap could not start, the flat one stays: " + failure);
+            Diorama.warn("FabiClient: the block minimap could not start, the flat one stays: " + failure);
         }
     }
 
@@ -256,7 +256,7 @@ public final class Diorama {
 
     private void fail(Throwable failure) {
         this.broken = true;
-        Diorama.warn("Millida: the block minimap stopped, the flat one stays: " + failure);
+        Diorama.warn("FabiClient: the block minimap stopped, the flat one stays: " + failure);
     }
 
     private void spend(EffectBudget.Slot slot, long now) {
@@ -404,13 +404,13 @@ public final class Diorama {
                     }
                 }
                 catch (RuntimeException failure) {
-                    Diorama.warn("Millida: the block minimap could not assemble the area: " + failure);
+                    Diorama.warn("FabiClient: the block minimap could not assemble the area: " + failure);
                 }
                 finally {
                     Diorama.this.building.set(false);
                 }
             }
-        }, "Millida minimap diorama");
+        }, "FabiClient minimap diorama");
         thread.setDaemon(true);
         thread.setPriority(1);
         thread.start();

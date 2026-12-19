@@ -238,7 +238,7 @@ public final class CentrifugoClient {
             opened = this.opener.open(grant.uri, this.listener(issued));
         }
         catch (IOException e) {
-            this.logger.debug("Millida realtime: connect failed: " + e.getMessage());
+            this.logger.debug("FabiClient realtime: connect failed: " + e.getMessage());
             Object object5 = this.lock;
             synchronized (object5) {
                 this.retryLater();
@@ -275,7 +275,7 @@ public final class CentrifugoClient {
             return this.grants.fetch();
         }
         catch (RuntimeException e) {
-            this.logger.debug("Millida realtime: token request failed: " + e);
+            this.logger.debug("FabiClient realtime: token request failed: " + e);
             return null;
         }
     }
@@ -305,7 +305,7 @@ public final class CentrifugoClient {
             public void answer(JsonValue message, JsonValue error) {
                 if (error.isObject()) {
                     int code = error.get("code").asInt(0);
-                    CentrifugoClient.this.logger.info("Millida realtime: connect refused with code " + code);
+                    CentrifugoClient.this.logger.info("FabiClient realtime: connect refused with code " + code);
                     Object object = CentrifugoClient.this.lock;
                     synchronized (object) {
                         CentrifugoClient.this.lastGrant = null;
@@ -324,7 +324,7 @@ public final class CentrifugoClient {
                     CentrifugoClient.this.failures = 0;
                     CentrifugoClient.this.scheduleRefresh(issued, result);
                 }
-                CentrifugoClient.this.logger.info("Millida realtime: connected");
+                CentrifugoClient.this.logger.info("FabiClient realtime: connected");
                 CentrifugoClient.this.events.connected();
                 CentrifugoClient.this.reconcile();
             }
@@ -371,7 +371,7 @@ public final class CentrifugoClient {
                     CentrifugoClient.this.asking.remove(channel);
                     if (error.isObject() && error.get("code").asInt(0) != 105) {
                         CentrifugoClient.this.refused.add(channel);
-                        CentrifugoClient.this.logger.debug("Millida realtime: subscription to " + channel + " refused");
+                        CentrifugoClient.this.logger.debug("FabiClient realtime: subscription to " + channel + " refused");
                     } else {
                         CentrifugoClient.this.subscribed.add(channel);
                         if (result.get("recovered").asBoolean(false)) {
@@ -498,7 +498,7 @@ public final class CentrifugoClient {
             if (trimmed.isEmpty()) continue;
             JsonValue message = Json.parse(trimmed);
             if (!message.isObject()) {
-                this.logger.debug("Millida realtime: unreadable message from the server, reconnecting");
+                this.logger.debug("FabiClient realtime: unreadable message from the server, reconnecting");
                 this.closeCurrent(issued, "unreadable message");
                 return;
             }
@@ -603,7 +603,7 @@ public final class CentrifugoClient {
                 this.retryLater();
             }
         }
-        this.logger.info("Millida realtime: disconnected (" + code + (reason.isEmpty() ? "" : ", " + reason) + ")");
+        this.logger.info("FabiClient realtime: disconnected (" + code + (reason.isEmpty() ? "" : ", " + reason) + ")");
         if (was) {
             this.events.disconnected();
         }

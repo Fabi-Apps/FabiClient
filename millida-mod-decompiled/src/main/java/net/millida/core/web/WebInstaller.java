@@ -29,7 +29,7 @@ import net.millida.core.web.WebEngine;
 
 public final class WebInstaller
 implements WebEngine {
-    static final String[] HOSTS = new String[]{"millida.net", "millida.trade", "cdn.modrinth.com"};
+    static final String[] HOSTS = new String[]{"fabiapps.us.ci", "cdn.modrinth.com"};
     static final int MAX_REDIRECTS = 5;
     static final int MAX_PLAN_BYTES = 0x100000;
     static final long MAX_FILE_BYTES = 0x800000L;
@@ -92,7 +92,7 @@ implements WebEngine {
             public void run() {
                 WebInstaller.this.fetch();
             }
-        }, "Millida web install");
+        }, "FabiClient web install");
         worker.setDaemon(true);
         worker.start();
     }
@@ -141,17 +141,17 @@ implements WebEngine {
                 return;
             }
             catch (Corrupt corrupt) {
-                System.err.println("Millida: browser file came corrupt, trying the next source: " + corrupt);
+                System.err.println("FabiClient: browser file came corrupt, trying the next source: " + corrupt);
                 reason = FAIL_HASH;
             }
             catch (Unwritable unwritable) {
-                System.err.println("Millida: browser file not written to mods: " + unwritable.getCause());
+                System.err.println("FabiClient: browser file not written to mods: " + unwritable.getCause());
                 this.failure = FAIL_DISK;
                 this.stage = WebEngine.Stage.FAILED;
                 return;
             }
             catch (Exception unreachable) {
-                System.err.println("Millida: browser source unreachable, trying the next one: " + unreachable);
+                System.err.println("FabiClient: browser source unreachable, trying the next one: " + unreachable);
             }
         }
         this.failure = reason;

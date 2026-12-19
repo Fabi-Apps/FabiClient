@@ -20,7 +20,7 @@ import net.minecraft.class_3283;
 final class HudPackSelection {
     static final boolean SUPPORTED = true;
     private static final ExecutorService FONT_LOADER = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "Millida font loader");
+        Thread thread = new Thread(task, "FabiClient font loader");
         thread.setDaemon(true);
         return thread;
     });

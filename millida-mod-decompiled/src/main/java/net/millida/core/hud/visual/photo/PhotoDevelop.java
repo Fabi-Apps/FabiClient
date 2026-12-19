@@ -244,7 +244,7 @@ public final class PhotoDevelop {
         public String format = "screen";
         public String caption = "";
         public String stamp = "";
-        public String prefix = "Millida";
+        public String prefix = "FabiClient";
     }
 }
 

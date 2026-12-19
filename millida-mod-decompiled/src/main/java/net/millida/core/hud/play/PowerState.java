@@ -47,7 +47,7 @@ public final class PowerState {
                         PowerState.this.reading.set(false);
                     }
                 }
-            }, "Millida power state");
+            }, "FabiClient power state");
             worker.setDaemon(true);
             worker.start();
         }

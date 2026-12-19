@@ -31,7 +31,7 @@ extends class_437 {
     private final ScreenPaint paint = new ScreenPaint();
 
     public ReplayScreen() {
-        super((class_2561)class_2561.method_43470((String)"Millida"));
+        super((class_2561)class_2561.method_43470((String)"FabiClient"));
     }
 
     private static ReplayView view() {

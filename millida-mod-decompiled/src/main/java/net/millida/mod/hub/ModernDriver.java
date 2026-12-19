@@ -59,12 +59,12 @@ implements McefDriver {
         this.started = true;
         MCEFApi.getInstanceFuture().whenComplete((ready, error) -> {
             if (error != null || ready == null) {
-                System.err.println("Millida: in-game browser did not start, a restart may help: " + String.valueOf(error));
+                System.err.println("FabiClient: in-game browser did not start, a restart may help: " + String.valueOf(error));
                 this.failed = true;
                 return;
             }
             if (!WebIsolation.enforced()) {
-                System.err.println("Millida: in-game browser stays off, the engine would start without the same-origin policy");
+                System.err.println("FabiClient: in-game browser stays off, the engine would start without the same-origin policy");
                 this.failed = true;
                 return;
             }

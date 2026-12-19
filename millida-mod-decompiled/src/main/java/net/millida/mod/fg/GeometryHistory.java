@@ -47,7 +47,7 @@ public final class GeometryHistory {
             GpuCompat.std140(mapped.data()).putVec4(lowWidth, lowHeight, handMax, DepthConvention.reversed() ? 1.0f : 0.0f);
         }
         GpuTimer.begin(3);
-        try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG geometry history", write);){
+        try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG geometry history", write);){
             pass.setPipeline(FgPipelines.GEOM);
             pass.bindTexture("DepthSampler", depthView, nearest);
             pass.bindTexture("ColorSampler", colorView, nearest);

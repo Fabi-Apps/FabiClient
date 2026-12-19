@@ -260,7 +260,7 @@ public final class SvcRoute {
             if ("hashCode".equals(method.getName())) {
                 return System.identityHashCode(proxy);
             }
-            return "Millida voice over Simple Voice Chat";
+            return "FabiClient voice over Simple Voice Chat";
         }
     }
 }

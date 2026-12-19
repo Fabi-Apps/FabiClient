@@ -20,9 +20,9 @@ import net.millida.core.json.JsonValue;
 import net.millida.core.packs.PackCatalog;
 
 public final class CatalogFiles {
-    public static final String[] HOSTS = new String[]{"millida.net", "millida.trade", "cdn.modrinth.com", "forgecdn.net"};
+    public static final String[] HOSTS = new String[]{"fabiapps.us.ci", "cdn.modrinth.com", "forgecdn.net"};
     public static final int MAX_REDIRECTS = 5;
-    public static final String CURSEFORGE = "https://api.millida.net/v2/launcher/cf/v1/mods/";
+    public static final String CURSEFORGE = "https://api.fabiapps.us.ci/v2/launcher/cf/v1/mods/";
 
     private CatalogFiles() {
     }

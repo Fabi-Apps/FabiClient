@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 public final class ClipFolder {
-    public static final String NAME = "Millida Clips";
+    public static final String NAME = "FabiClient Clips";
 
     private ClipFolder() {
     }

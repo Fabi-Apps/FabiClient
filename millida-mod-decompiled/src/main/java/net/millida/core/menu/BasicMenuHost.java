@@ -17,7 +17,7 @@ import net.millida.core.platform.LoaderMods;
 
 public abstract class BasicMenuHost
 implements MenuHost {
-    public static final String HOSTING_PAGE = "https://millida.net/hosting";
+    public static final String HOSTING_PAGE = "https://fabiapps.us.ci/hosting";
 
     protected abstract boolean show(Target var1);
 

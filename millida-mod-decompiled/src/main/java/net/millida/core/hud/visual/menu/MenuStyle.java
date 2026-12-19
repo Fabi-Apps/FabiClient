@@ -205,7 +205,7 @@ public final class MenuStyle {
     }
 
     static void footer(HudCanvas canvas, int width, int height, String gameVersion) {
-        String text = "Minecraft " + (gameVersion == null ? "" : gameVersion) + " \u00b7 Millida Client";
+        String text = "Minecraft " + (gameVersion == null ? "" : gameVersion) + " \u00b7 FabiClient Client";
         canvas.text(text, 5, height - 11, 0x66000000);
         canvas.text(text, 4, height - 12, -1275068417);
         int cell = 1;

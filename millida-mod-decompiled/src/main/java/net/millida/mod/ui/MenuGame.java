@@ -181,7 +181,7 @@ implements MenuHost {
 
             @Override
             public void run() {
-                MenuGame.this.openLink("https://millida.net/hosting");
+                MenuGame.this.openLink("https://fabiapps.us.ci/hosting");
             }
         });
     }

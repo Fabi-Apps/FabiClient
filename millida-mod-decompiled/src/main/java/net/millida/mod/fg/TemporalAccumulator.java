@@ -134,7 +134,7 @@ public final class TemporalAccumulator {
             long now = System.nanoTime();
             if (now - voxyLogNanos > 10000000000L && FgConfig.get().isPerformanceOverlayEnabled()) {
                 voxyLogNanos = now;
-                Fg.LOGGER.info("Millida FG: \u043b\u043e\u0434\u044b {} -- \u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u0438 \u043c\u0430\u0442\u0440\u0438\u0446\u0430 \u0431\u0435\u0440\u0443\u0442\u0441\u044f \u043d\u0430\u043a\u043e\u043f\u0438\u0442\u0435\u043b\u0435\u043c; \u0434\u0436\u0438\u0442\u0442\u0435\u0440 \u043b\u043e\u0434\u043e\u0432 ({}, {}) \u043f\u0440\u043e\u0442\u0438\u0432 \u043d\u0430\u0448\u0435\u0433\u043e ({}, {}) \u0432 NDC", new Object[]{LodDepth.name(), Float.valueOf(voxyJitterX), Float.valueOf(voxyJitterY), Float.valueOf(jitterX), Float.valueOf(jitterY)});
+                Fg.LOGGER.info("FabiClient FG: \u043b\u043e\u0434\u044b {} -- \u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u0438 \u043c\u0430\u0442\u0440\u0438\u0446\u0430 \u0431\u0435\u0440\u0443\u0442\u0441\u044f \u043d\u0430\u043a\u043e\u043f\u0438\u0442\u0435\u043b\u0435\u043c; \u0434\u0436\u0438\u0442\u0442\u0435\u0440 \u043b\u043e\u0434\u043e\u0432 ({}, {}) \u043f\u0440\u043e\u0442\u0438\u0432 \u043d\u0430\u0448\u0435\u0433\u043e ({}, {}) \u0432 NDC", new Object[]{LodDepth.name(), Float.valueOf(voxyJitterX), Float.valueOf(voxyJitterY), Float.valueOf(jitterX), Float.valueOf(jitterY)});
             }
         } else {
             voxyInv.identity();
@@ -152,7 +152,7 @@ public final class TemporalAccumulator {
             }
         }
         GpuTimer.begin(5);
-        try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG accumulate", writeHistory);){
+        try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG accumulate", writeHistory);){
             boolean voxyPass;
             boolean snap = texInfoView != null && FgConfig.get().isTaauTexelGrid();
             boolean bl = voxyPass = voxyView != null && !snap;
@@ -175,7 +175,7 @@ public final class TemporalAccumulator {
         accumInfoBuffer.used();
         if (debug) {
             TemporalAccumulator.ensureDebugTarget(outWidth, outHeight);
-                        Pass pass = GpuCompat.pass(encoder, () -> "Millida FG accumulate debug", debugView);
+                        Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG accumulate debug", debugView);
             try {
                 pass.setPipeline(FgPipelines.ACCUMULATE_DEBUG);
                 pass.bindTexture("HistorySampler", readHistory, linear);
@@ -262,7 +262,7 @@ public final class TemporalAccumulator {
             raceLogNanos = now;
         } else if (now - raceLogNanos >= 5000000000L && raceTotal > 0) {
             if (FgConfig.get().isPerformanceOverlayEnabled()) {
-                Fg.LOGGER.info("Millida FG: \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u043d\u0430\u043a\u043e\u043f\u0438\u0442\u0435\u043b\u044f \u2014 \u0432\u0438\u0434\u0435\u043e\u043a\u0430\u0440\u0442\u0430 \u0435\u0449\u0451 \u043d\u0435 \u043f\u0440\u043e\u0447\u043b\u0430 \u043f\u0440\u043e\u0448\u043b\u044b\u0435 \u0432 {} % \u043a\u0430\u0434\u0440\u043e\u0432 (\u043e\u0434\u0438\u043d\u043e\u0447\u043d\u044b\u0439 \u0431\u0443\u0444\u0435\u0440 \u0437\u0434\u0435\u0441\u044c \u0441\u043c\u0430\u0437\u044b\u0432\u0430\u043b), \u043e\u0436\u0438\u0434\u0430\u043d\u0438\u0439 \u043a\u043e\u043b\u044c\u0446\u0430 {}, \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0445 {} \u043a/\u0441", new Object[]{Math.round(100.0f * (float)raceFrames / (float)raceTotal), UboRing.takeWaits(), Math.round(TemporalAccumulator.sustainedFps())});
+                Fg.LOGGER.info("FabiClient FG: \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u043d\u0430\u043a\u043e\u043f\u0438\u0442\u0435\u043b\u044f \u2014 \u0432\u0438\u0434\u0435\u043e\u043a\u0430\u0440\u0442\u0430 \u0435\u0449\u0451 \u043d\u0435 \u043f\u0440\u043e\u0447\u043b\u0430 \u043f\u0440\u043e\u0448\u043b\u044b\u0435 \u0432 {} % \u043a\u0430\u0434\u0440\u043e\u0432 (\u043e\u0434\u0438\u043d\u043e\u0447\u043d\u044b\u0439 \u0431\u0443\u0444\u0435\u0440 \u0437\u0434\u0435\u0441\u044c \u0441\u043c\u0430\u0437\u044b\u0432\u0430\u043b), \u043e\u0436\u0438\u0434\u0430\u043d\u0438\u0439 \u043a\u043e\u043b\u044c\u0446\u0430 {}, \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0445 {} \u043a/\u0441", new Object[]{Math.round(100.0f * (float)raceFrames / (float)raceTotal), UboRing.takeWaits(), Math.round(TemporalAccumulator.sustainedFps())});
             }
             raceFrames = 0;
             raceTotal = 0;

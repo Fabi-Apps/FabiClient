@@ -58,7 +58,7 @@ public abstract class SelfTestWindowMixin {
             hint.invoke(null, glfw.getField("GLFW_FOCUSED").getInt(null), no);
         }
         catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Millida self-test cannot hide the game window", error);
+            throw new IllegalStateException("FabiClient self-test cannot hide the game window", error);
         }
     }
 

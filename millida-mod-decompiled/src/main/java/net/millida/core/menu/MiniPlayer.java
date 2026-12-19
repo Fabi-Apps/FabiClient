@@ -70,7 +70,7 @@ final class MiniPlayer {
             Station season = MusicSeason.festive(this.app.prefs.background(), Calendar.getInstance()) ? player.catalog().station("ny") : null;
             Station station2 = station = season != null ? season : player.catalog().stations().get(0);
         }
-        String title = (track = player.track()) != null ? track.title : (station != null ? station.name : "Millida Radio");
+        String title = (track = player.track()) != null ? track.title : (station != null ? station.name : "FabiClient Radio");
         float pad = 8.0f;
         float tile = h - pad * 2.0f - 4.0f;
         float textMax = Math.min(220.0f, maxW - tile - pad * 3.0f - 22.0f);
@@ -142,7 +142,7 @@ final class MiniPlayer {
         if (station != null) {
             d.textMid(d.fit(station.name.toUpperCase(Locale.ROOT), Ds.BOLD, 11.0f, room), tx, y + 20.0f, Ds.BOLD, 11.0f, -6299249);
         }
-        String title = track != null ? track.title : (station != null ? station.name : "Millida Radio");
+        String title = track != null ? track.title : (station != null ? station.name : "FabiClient Radio");
         d.textMid(d.fit(title, Ds.BOLD, 15.0f, room), tx, station != null ? y + 39.0f : y + 30.0f, Ds.BOLD, 15.0f, -527894);
         hits.add(x, y, 92.0f + room, 46.0f, openPage);
         float by = y + 96.0f - 4.0f - 12.0f - 30.0f;

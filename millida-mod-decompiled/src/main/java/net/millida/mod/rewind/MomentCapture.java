@@ -60,7 +60,7 @@ public final class MomentCapture {
         }
         catch (Throwable failed) {
             broken = true;
-            System.err.println("Millida moments: reading frames back failed, moments are off: " + String.valueOf(failed));
+            System.err.println("FabiClient moments: reading frames back failed, moments are off: " + String.valueOf(failed));
         }
     }
 

@@ -18,7 +18,7 @@ import net.millida.core.wardrobe.Outfits;
 import net.millida.core.wardrobe.Rarity;
 
 final class WdTiles {
-    static final String SKINS_URL = "https://millida.net/skins";
+    static final String SKINS_URL = "https://fabiapps.us.ci/skins";
     private final WardrobeSource source;
     private final MenuApp app;
 
@@ -71,7 +71,7 @@ final class WdTiles {
         order.action = true;
         order.icon = "ws-skin";
         order.name = this.t("wd.order_skin");
-        order.status = "millida.net";
+        order.status = "fabiapps.us.ci";
         order.click = new Runnable(){
 
             @Override

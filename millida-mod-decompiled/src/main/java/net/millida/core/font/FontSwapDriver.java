@@ -76,7 +76,7 @@ public final class FontSwapDriver {
     private static void warn(String why) {
         ModLogger log = HudHooks.logger();
         if (log != null) {
-            log.warn("Millida: the Font module keeps the game font; turn it off and on to retry: " + why);
+            log.warn("FabiClient: the Font module keeps the game font; turn it off and on to retry: " + why);
         }
     }
 

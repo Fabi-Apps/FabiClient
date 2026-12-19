@@ -304,7 +304,7 @@ public final class PhotoSession {
             }
             ModLogger logger = HudHooks.logger();
             if (logger != null) {
-                logger.warn("Millida photo mode: the picture was not saved: " + result[1]);
+                logger.warn("FabiClient photo mode: the picture was not saved: " + result[1]);
             }
             hud.feed().post(57633, Lang.or("module.photo_mode.failed", "\u0421\u043d\u0438\u043c\u043e\u043a \u043d\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u043b\u0441\u044f"), Lang.or("module.photo_mode.failed_hint", "\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u0434\u0438\u0441\u043a\u0435 \u0438 \u043f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437"), false);
         }

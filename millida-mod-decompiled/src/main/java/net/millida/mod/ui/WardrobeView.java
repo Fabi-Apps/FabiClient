@@ -61,7 +61,7 @@ public final class WardrobeView {
     private static final float ZOOM_LEAST = 0.6f;
     private static final float ZOOM_MOST = 3.0f;
     private static final float ZOOM_STEP = 1.15f;
-    private static final String SKINS_URL = "https://millida.net/skins";
+    private static final String SKINS_URL = "https://fabiapps.us.ci/skins";
     private static float previewZoom = 1.0f;
     private final Wardrobe wardrobe;
     private final List<Hit> hits = new ArrayList<Hit>();
@@ -120,7 +120,7 @@ public final class WardrobeView {
 
             @Override
             public void saveFailed() {
-                WardrobeView.this.toastLater(WardrobeView.t("millida.wardrobe.save_failed", "\u041d\u0430\u0440\u044f\u0434 \u043d\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u043b\u0441\u044f \u2014 \u043f\u0440\u043e\u0432\u0435\u0440\u044c \u0432\u0445\u043e\u0434 \u0447\u0435\u0440\u0435\u0437 \u043b\u0430\u0443\u043d\u0447\u0435\u0440 Millida", new Object[0]), true);
+                WardrobeView.this.toastLater(WardrobeView.t("millida.wardrobe.save_failed", "\u041d\u0430\u0440\u044f\u0434 \u043d\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u043b\u0441\u044f \u2014 \u043f\u0440\u043e\u0432\u0435\u0440\u044c \u0432\u0445\u043e\u0434 \u0447\u0435\u0440\u0435\u0437 \u043b\u0430\u0443\u043d\u0447\u0435\u0440 FabiClient", new Object[0]), true);
             }
         });
         if (EmoteWheel.pending() >= 0) {
@@ -684,7 +684,7 @@ public final class WardrobeView {
         }
         boolean bl = account = current.kind() == WardrobeSections.Kind.SKINS || current.kind() == WardrobeSections.Kind.CAPES;
         if ((account || this.mineOnly) && Millida.core().keyRejected()) {
-            text = WardrobeView.t("millida.wardrobe.key_expired", "\u0412\u0445\u043e\u0434 \u0443\u0441\u0442\u0430\u0440\u0435\u043b: \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438 \u0438\u0433\u0440\u0443 \u0447\u0435\u0440\u0435\u0437 \u043b\u0430\u0443\u043d\u0447\u0435\u0440 Millida", new Object[0]);
+            text = WardrobeView.t("millida.wardrobe.key_expired", "\u0412\u0445\u043e\u0434 \u0443\u0441\u0442\u0430\u0440\u0435\u043b: \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0443\u0441\u0442\u0438 \u0438\u0433\u0440\u0443 \u0447\u0435\u0440\u0435\u0437 \u043b\u0430\u0443\u043d\u0447\u0435\u0440 FabiClient", new Object[0]);
         } else {
             if (account && !Millida.settings().hasToken()) {
                 String label = WardrobeView.t("millida.signin", "\u0412\u043e\u0439\u0442\u0438", new Object[0]);
@@ -825,7 +825,7 @@ public final class WardrobeView {
     private static String capeSource(AccountWardrobe.CapeSource source) {
         switch (source) {
             case WARDROBE: {
-                return WardrobeView.t("millida.wardrobe.cape_wardrobe", "\u0412 \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0435 Millida", new Object[0]);
+                return WardrobeView.t("millida.wardrobe.cape_wardrobe", "\u0412 \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0435 FabiClient", new Object[0]);
             }
             case DESIGN: {
                 return WardrobeView.t("millida.wardrobe.cape_design", "\u041f\u043b\u0430\u0449 \u043b\u0430\u0443\u043d\u0447\u0435\u0440\u0430", new Object[0]);
@@ -834,7 +834,7 @@ public final class WardrobeView {
                 return WardrobeView.t("millida.wardrobe.cape_mojang", "\u0414\u0438\u0437\u0430\u0439\u043d Mojang", new Object[0]);
             }
         }
-        return WardrobeView.t("millida.wardrobe.cape_catalog", "\u041a\u0430\u0442\u0430\u043b\u043e\u0433 Millida", new Object[0]);
+        return WardrobeView.t("millida.wardrobe.cape_catalog", "\u041a\u0430\u0442\u0430\u043b\u043e\u0433 FabiClient", new Object[0]);
     }
 
     private void wearAccountCape(AccountWardrobe.Cape cape) {
@@ -904,7 +904,7 @@ public final class WardrobeView {
         order.action = true;
         order.fallbackIcon = "ws-skin";
         order.name = WardrobeView.t("millida.wardrobe.order_skin", "\u0417\u0430\u043a\u0430\u0437\u0430\u0442\u044c \u0441\u0432\u043e\u0439 \u0441\u043a\u0438\u043d", new Object[0]);
-        order.status = "millida.net";
+        order.status = "fabiapps.us.ci";
         order.click = () -> {
             this.pendingLink = SKINS_URL;
         };
@@ -1438,7 +1438,7 @@ public final class WardrobeView {
                     return;
                 }
                 if (rubies >= 0 && rubies < total) {
-                    this.toast(WardrobeView.t("millida.wardrobe.no_rubies", "\u041d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u0440\u0443\u0431\u0438\u043d\u043e\u0432 \u2014 \u043f\u043e\u043f\u043e\u043b\u043d\u0438 \u0432 \u043b\u0430\u0443\u043d\u0447\u0435\u0440\u0435 Millida", new Object[0]), true);
+                    this.toast(WardrobeView.t("millida.wardrobe.no_rubies", "\u041d\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u0440\u0443\u0431\u0438\u043d\u043e\u0432 \u2014 \u043f\u043e\u043f\u043e\u043b\u043d\u0438 \u0432 \u043b\u0430\u0443\u043d\u0447\u0435\u0440\u0435 FabiClient", new Object[0]), true);
                     return;
                 }
                 this.confirming = true;
@@ -1516,7 +1516,7 @@ public final class WardrobeView {
         AccountWardrobe.Cape cape = this.capeInfo;
         float w = 380.0f;
         float inner = w - 48.0f;
-        String requirement = cape.requirement != null ? cape.requirement : WardrobeView.t("millida.wardrobe.cape_catalog", "\u041a\u0430\u0442\u0430\u043b\u043e\u0433 Millida", new Object[0]);
+        String requirement = cape.requirement != null ? cape.requirement : WardrobeView.t("millida.wardrobe.cape_catalog", "\u041a\u0430\u0442\u0430\u043b\u043e\u0433 FabiClient", new Object[0]);
         List<String> lines = ui.wrap(requirement, inner, 4);
         float art = 120.0f;
         float h = 24.0f + ui.lineHeight() + 14.0f + art + 14.0f + (float)lines.size() * (ui.lineHeight() + 3.0f) + 14.0f + 6.0f + 20.0f + 40.0f + 24.0f;

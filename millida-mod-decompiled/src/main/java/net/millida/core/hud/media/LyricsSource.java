@@ -23,7 +23,7 @@ import net.millida.core.json.JsonValue;
 public final class LyricsSource {
     public static final String HOST = "lrclib.net";
     static final String ENDPOINT = "https://lrclib.net/api/get";
-    static final String USER_AGENT = "MillidaMod (https://millida.net)";
+    static final String USER_AGENT = "FabiClientMod (https://fabiapps.us.ci)";
     static final int CACHE_SIZE = 32;
     static final int MAX_LOADING = 3;
     static final int MAX_FIELD = 200;

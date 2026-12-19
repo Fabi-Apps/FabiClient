@@ -56,7 +56,7 @@ public final class TexelInfo {
             GpuCompat.std140(mapped.data()).putMat4f((Matrix4fc)invViewProj).putVec4(lowWidth, lowHeight, handMax, DepthConvention.reversed() ? 1.0f : 0.0f).putVec4(jitterX, jitterY, DepthConvention.zeroToOne() ? 1.0f : 0.0f, WorldRenderHook.jitterRotM00()).putVec4(camFracX, camFracY, camFracZ, WorldRenderHook.jitterRotM11());
         }
         GpuTimer.begin(9);
-        try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG texel info", write);){
+        try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG texel info", write);){
             pass.setPipeline(FgPipelines.TEXINFO);
             pass.bindTexture("DepthSampler", depthView, nearest);
             pass.setUniform("TexelInfo", infoBuffer.current());

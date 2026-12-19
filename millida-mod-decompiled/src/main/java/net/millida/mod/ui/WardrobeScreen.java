@@ -35,7 +35,7 @@ extends class_437 {
     private final ScreenPaint paint = new ScreenPaint();
 
     public WardrobeScreen(Wardrobe wardrobe) {
-        super((class_2561)class_2561.method_43470((String)"Millida"));
+        super((class_2561)class_2561.method_43470((String)"FabiClient"));
         this.view = new WardrobeView(wardrobe);
         this.view.onBack(new Runnable(){
 

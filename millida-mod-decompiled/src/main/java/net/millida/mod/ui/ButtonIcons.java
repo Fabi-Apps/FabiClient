@@ -61,7 +61,7 @@ final class ButtonIcons {
             }
         }
         String string = icon = (key = ButtonIcons.key(widget.method_25369(), true)) == null ? null : KEYS.get(key);
-        if (icon == null && widget.method_25369() != null && widget.method_25369().getString().startsWith("Millida")) {
+        if (icon == null && widget.method_25369() != null && widget.method_25369().getString().startsWith("FabiClient")) {
             return "millida-mark";
         }
         return icon != null ? icon : "chev-r";

@@ -41,7 +41,7 @@ final class StatusPing {
 
         @Override
         public Thread newThread(Runnable task) {
-            Thread thread = new Thread(task, "Millida server ping");
+            Thread thread = new Thread(task, "FabiClient server ping");
             thread.setDaemon(true);
             return thread;
         }

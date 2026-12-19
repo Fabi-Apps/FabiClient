@@ -55,7 +55,7 @@ public final class UpscaleGate {
         if (streak >= 40) {
             streak = 0;
             engaged = !engaged;
-            Fg.LOGGER.info("Millida FG: upscaling {} (world on the GPU {} ms at full resolution, frame {} ms, upscale costs {} ms)", new Object[]{engaged ? "engaged, the GPU is the bottleneck" : "paused, the GPU is not the bottleneck", String.format("%.2f", nativeWorld), String.format("%.2f", frame), String.format("%.2f", costMs)});
+            Fg.LOGGER.info("FabiClient FG: upscaling {} (world on the GPU {} ms at full resolution, frame {} ms, upscale costs {} ms)", new Object[]{engaged ? "engaged, the GPU is the bottleneck" : "paused, the GPU is not the bottleneck", String.format("%.2f", nativeWorld), String.format("%.2f", frame), String.format("%.2f", costMs)});
         }
     }
 

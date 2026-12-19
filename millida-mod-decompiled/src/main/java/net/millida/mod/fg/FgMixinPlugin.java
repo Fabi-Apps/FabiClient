@@ -41,7 +41,7 @@ implements IMixinConfigPlugin {
         if (!FgMixinPlugin.resolutionScalerLoaded()) {
             return true;
         }
-        Fg.LOGGER.warn("Millida FG: Resolution Scaler is loaded, frame generation hooks are off ({} not applied)", (Object)simple);
+        Fg.LOGGER.warn("FabiClient FG: Resolution Scaler is loaded, frame generation hooks are off ({} not applied)", (Object)simple);
         return false;
     }
 

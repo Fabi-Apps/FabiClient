@@ -24,7 +24,7 @@ import net.millida.core.hud.visual.photo.PhotoLook;
 import net.millida.core.hud.visual.photo.PhotoSession;
 import net.millida.core.i18n.Lang;
 
-@ModuleInfo(id="photo_mode", name="\u0424\u043e\u0442\u043e\u0440\u0435\u0436\u0438\u043c", description="\u041a\u0430\u043c\u0435\u0440\u0430 \u043e\u0431\u043b\u0435\u0442\u0430\u0435\u0442 \u0438\u0433\u0440\u043e\u043a\u0430, \u0440\u0430\u043c\u043a\u0438, \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u0438 \u043f\u043e\u0434\u043f\u0438\u0441\u044c, \u0441\u043d\u0438\u043c\u043e\u043a \u0432 \u043f\u0430\u043f\u043a\u0443 Millida Photos", category=HudCategory.CAMERA, group=HudGroup.VISUALS, premium=true, capability="freelook", glfwKey=295)
+@ModuleInfo(id="photo_mode", name="\u0424\u043e\u0442\u043e\u0440\u0435\u0436\u0438\u043c", description="\u041a\u0430\u043c\u0435\u0440\u0430 \u043e\u0431\u043b\u0435\u0442\u0430\u0435\u0442 \u0438\u0433\u0440\u043e\u043a\u0430, \u0440\u0430\u043c\u043a\u0438, \u0444\u0438\u043b\u044c\u0442\u0440\u044b \u0438 \u043f\u043e\u0434\u043f\u0438\u0441\u044c, \u0441\u043d\u0438\u043c\u043e\u043a \u0432 \u043f\u0430\u043f\u043a\u0443 FabiClient Photos", category=HudCategory.CAMERA, group=HudGroup.VISUALS, premium=true, capability="freelook", glfwKey=295)
 public final class PhotoMode
 extends Visual {
     static final int MASK = -1946157056;

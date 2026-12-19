@@ -58,7 +58,7 @@ public final class LoadingAnimation {
         if (other != null) {
             ModLogger log = HudHooks.logger();
             if (log != null) {
-                log.warn("Millida: another loading screen mod is installed (" + other + "), the game's own loading screen stays");
+                log.warn("FabiClient: another loading screen mod is installed (" + other + "), the game's own loading screen stays");
             }
             return null;
         }
@@ -116,7 +116,7 @@ public final class LoadingAnimation {
         ModLogger log = HudHooks.logger();
         if (!warned && log != null) {
             warned = true;
-            log.warn("Millida: the animated loading screen gave way to the game's own: " + cause);
+            log.warn("FabiClient: the animated loading screen gave way to the game's own: " + cause);
         }
     }
 

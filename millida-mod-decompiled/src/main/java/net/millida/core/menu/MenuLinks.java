@@ -37,7 +37,7 @@ public final class MenuLinks {
             catch (IOException failed) {
                 ModLogger logger = HudHooks.logger();
                 if (logger == null) break block7;
-                logger.warn("Millida: link " + url + " could not be opened: " + failed);
+                logger.warn("FabiClient: link " + url + " could not be opened: " + failed);
             }
         }
     }

@@ -55,7 +55,7 @@ public final class FrameGenStats {
                 displayRealFps = (int)Math.round((double)realFrames / seconds);
                 displayGeneratedFps = (int)Math.round((double)generatedFrames / seconds);
                 if (generatedFrames > 0 && FgConfig.get().isPerformanceOverlayEnabled()) {
-                    Fg.LOGGER.info("Millida FG: \u043d\u0430 \u044d\u043a\u0440\u0430\u043d \u0443\u0445\u043e\u0434\u0438\u0442 {} \u043a\u0430\u0434\u0440\u043e\u0432/\u0441 = {} \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0445 + {} \u0441\u0433\u0435\u043d\u0435\u0440\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0445 (F3 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0435)", new Object[]{displayRealFps + displayGeneratedFps, displayRealFps, displayGeneratedFps});
+                    Fg.LOGGER.info("FabiClient FG: \u043d\u0430 \u044d\u043a\u0440\u0430\u043d \u0443\u0445\u043e\u0434\u0438\u0442 {} \u043a\u0430\u0434\u0440\u043e\u0432/\u0441 = {} \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0445 + {} \u0441\u0433\u0435\u043d\u0435\u0440\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0445 (F3 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0442\u043e\u043b\u044c\u043a\u043e \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0435)", new Object[]{displayRealFps + displayGeneratedFps, displayRealFps, displayGeneratedFps});
                 }
                 windowStartNanos = now;
                 realFrames = 0;

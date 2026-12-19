@@ -49,7 +49,7 @@ public final class ModCatalog {
     }
 
     static String listing(String version, String loader, String category, String query, String sort, int page) {
-        StringBuilder url = new StringBuilder("https://api.millida.net/v2/catalog").append("/listing?section=mods");
+        StringBuilder url = new StringBuilder("https://api.fabiapps.us.ci/v2/catalog").append("/listing?section=mods");
         ModCatalog.add(url, "version", version);
         ModCatalog.add(url, "loader", loader);
         ModCatalog.add(url, "category", category);

@@ -557,7 +557,7 @@ implements Replays.Recorder {
 
     private void fail(Throwable failed) {
         this.broken = true;
-        System.err.println("Millida Replays: recording stopped: " + String.valueOf(failed));
+        System.err.println("FabiClient Replays: recording stopped: " + String.valueOf(failed));
         failed.printStackTrace();
         try {
             if (this.full != null) {

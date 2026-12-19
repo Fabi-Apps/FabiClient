@@ -46,7 +46,7 @@ public final class GameSounds {
             broken = true;
             ModLogger logger = HudHooks.logger();
             if (logger != null) {
-                logger.warn("Millida: mod sounds are off for this session, the game refused millida:" + event + ": " + failure);
+                logger.warn("FabiClient: mod sounds are off for this session, the game refused millida:" + event + ": " + failure);
             }
             return false;
         }

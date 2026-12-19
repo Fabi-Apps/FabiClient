@@ -333,7 +333,7 @@ public final class FrameGenerator {
                 GpuCompat.std140(mapped.data()).putVec4(handDepthMax, DepthConvention.reversed() ? 1.0f : 0.0f, 0.0f, 0.0f);
             }
             TexView target = maskToA ? handMaskAView : handMaskBView;
-            try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG handmask", target);){
+            try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG handmask", target);){
                 pass.setPipeline(FgPipelines.HAND_MASK);
                 pass.bindTexture("DepthSampler", mainDepthView, nearest);
                 pass.bindTexture("LowDepthSampler", depthView, nearest);
@@ -426,14 +426,14 @@ public final class FrameGenerator {
                     }
                     depthInfo = String.format(Locale.ROOT, "\u0432 \u0433\u043b\u0443\u0431\u0438\u043d\u0435 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0433\u043e \u0431\u0443\u0444\u0435\u0440\u0430 \u0431\u043b\u0438\u0436\u0435 0.9999 -- %.2f %% (\u043c\u0438\u043d\u0438\u043c\u0443\u043c %.4f), \u0441\u0440\u0430\u0432\u043d\u0435\u043d\u0438\u0435 %s, \u0444\u043e\u0440\u043c\u0430\u0442 0x%X", 100.0 * (double)near / (double)Math.max(1L, (long)width * (long)height), Float.valueOf(min), compare == 0 ? "\u0432\u044b\u043a\u043b" : "\u0412\u041a\u041b", format);
                 }
-                Fg.LOGGER.info("Millida FG: \u0440\u0443\u043a\u0430 \u0432 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 -- {}", (Object)depthInfo);
-                Fg.LOGGER.info("Millida FG: \u0440\u0443\u043a\u0430 \u0432 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 -- \u043c\u0430\u0441\u043a\u0430 {} % \u044d\u043a\u0440\u0430\u043d\u0430 (\u0438\u0437 \u043d\u0438\u0445 \u0441\u043f\u0440\u0430\u0432\u0430 \u0432\u043d\u0438\u0437\u0443 {} %), {}; \u043f\u043b\u0430\u0432\u043d\u0430\u044f \u0440\u0443\u043a\u0430 \u0432 {} \u0438\u0437 {} \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0439, \u0441\u0434\u0432\u0438\u0433 \u0432 \u0441\u0435\u0440\u0435\u0434\u0438\u043d\u0435 \u0434\u043e {} px", new Object[]{String.format(Locale.ROOT, "%.2f", 100.0 * (double)hand / (double)Math.max(1L, (long)width * (long)height)), hand > 0L ? Math.round(100.0 * (double)bottomRight / (double)hand) : 0L, handDepthMax > 0.0f ? "\u0441 \u043f\u0430\u043a\u043e\u043c (\u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043c\u0438\u0440\u0430 < " + handDepthMax + ")" : "\u0431\u0435\u0437 \u043f\u0430\u043a\u0430 (\u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0433\u043e \u0431\u0443\u0444\u0435\u0440\u0430 < 0.9999)", handSmoothCycles, handCycles, Math.round(handShiftMaxPx)});
+                Fg.LOGGER.info("FabiClient FG: \u0440\u0443\u043a\u0430 \u0432 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 -- {}", (Object)depthInfo);
+                Fg.LOGGER.info("FabiClient FG: \u0440\u0443\u043a\u0430 \u0432 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 -- \u043c\u0430\u0441\u043a\u0430 {} % \u044d\u043a\u0440\u0430\u043d\u0430 (\u0438\u0437 \u043d\u0438\u0445 \u0441\u043f\u0440\u0430\u0432\u0430 \u0432\u043d\u0438\u0437\u0443 {} %), {}; \u043f\u043b\u0430\u0432\u043d\u0430\u044f \u0440\u0443\u043a\u0430 \u0432 {} \u0438\u0437 {} \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0439, \u0441\u0434\u0432\u0438\u0433 \u0432 \u0441\u0435\u0440\u0435\u0434\u0438\u043d\u0435 \u0434\u043e {} px", new Object[]{String.format(Locale.ROOT, "%.2f", 100.0 * (double)hand / (double)Math.max(1L, (long)width * (long)height)), hand > 0L ? Math.round(100.0 * (double)bottomRight / (double)hand) : 0L, handDepthMax > 0.0f ? "\u0441 \u043f\u0430\u043a\u043e\u043c (\u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043c\u0438\u0440\u0430 < " + handDepthMax + ")" : "\u0431\u0435\u0437 \u043f\u0430\u043a\u0430 (\u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043e\u0441\u043d\u043e\u0432\u043d\u043e\u0433\u043e \u0431\u0443\u0444\u0435\u0440\u0430 < 0.9999)", handSmoothCycles, handCycles, Math.round(handShiftMaxPx)});
                 handSmoothCycles = 0;
                 handCycles = 0;
                 handShiftMaxPx = 0.0f;
             }
             catch (Throwable var37) {
-                Fg.LOGGER.warn("Millida FG: \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u043a\u0430 \u0440\u0443\u043a\u0438 \u0432 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 \u043d\u0435 \u0443\u0434\u0430\u043b\u0430\u0441\u044c", var37);
+                Fg.LOGGER.warn("FabiClient FG: \u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u043a\u0430 \u0440\u0443\u043a\u0438 \u0432 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 \u043d\u0435 \u0443\u0434\u0430\u043b\u0430\u0441\u044c", var37);
             }
         }
     }
@@ -505,7 +505,7 @@ public final class FrameGenerator {
                 FrameGenerator.voxyMap[3] = (LodDepth.reverseZ() ? 1.0f : 0.0f) + (voxyPrev != null ? 2.0f : 0.0f);
                 if (!loggedVoxy) {
                     loggedVoxy = true;
-                    Fg.LOGGER.info("Millida FG: \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u0431\u0435\u0440\u0451\u0442 \u0433\u043b\u0443\u0431\u0438\u043d\u0443 \u043b\u043e\u0434\u043e\u0432 {} (\u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043c\u0438\u0440\u0430 = {} + {} x \u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043b\u043e\u0434\u043e\u0432, \u043d\u0435\u0431\u043e {})", new Object[]{LodDepth.name(), Float.valueOf(voxyMap[0]), Float.valueOf(voxyMap[1]), Float.valueOf(voxyMap[2])});
+                    Fg.LOGGER.info("FabiClient FG: \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u0431\u0435\u0440\u0451\u0442 \u0433\u043b\u0443\u0431\u0438\u043d\u0443 \u043b\u043e\u0434\u043e\u0432 {} (\u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043c\u0438\u0440\u0430 = {} + {} x \u0433\u043b\u0443\u0431\u0438\u043d\u0430 \u043b\u043e\u0434\u043e\u0432, \u043d\u0435\u0431\u043e {})", new Object[]{LodDepth.name(), Float.valueOf(voxyMap[0]), Float.valueOf(voxyMap[1]), Float.valueOf(voxyMap[2])});
                 }
             } else {
                 FrameGenerator.voxyMap[0] = 0.0f;
@@ -517,7 +517,7 @@ public final class FrameGenerator {
                 Vignette.putMap(Vignette.putCurr(GpuCompat.std140(mapped.data()).putVec4(0.004f, 0.0f, 0.0f, 0.0f)), height);
             }
             TexView vignette = Vignette.viewOr(currWorldView);
-            try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG uimask", uiMaskView);){
+            try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG uimask", uiMaskView);){
                 pass.setPipeline(FgPipelines.UI_MASK);
                 pass.bindTexture("VignetteSampler", vignette, linear);
                 pass.bindTexture("FullSampler", fullView, nearest);
@@ -527,7 +527,7 @@ public final class FrameGenerator {
                 pass.setUniform("UiMaskInfo", uiMaskInfoBuffer.current());
                 GpuCompat.draw(pass, 3);
             }
-                        Pass pass = GpuCompat.pass(encoder, () -> "Millida FG uidilate", uiNearbyView);
+                        Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG uidilate", uiNearbyView);
             try {
                 pass.setPipeline(FgPipelines.UI_DILATE);
                 pass.bindTexture("UiMaskSampler", uiMaskView, nearest);
@@ -558,7 +558,7 @@ public final class FrameGenerator {
                     invViewProjMid.set((Matrix4fc)viewProjMid).invert();
                     block.putMat4f((Matrix4fc)currFromMid.set((Matrix4fc)viewProjCurr).translate(-(1.0f - phase) * deltaX, -(1.0f - phase) * deltaY, -(1.0f - phase) * deltaZ).mul((Matrix4fc)invViewProjMid)).putMat4f((Matrix4fc)prevFromMid.set((Matrix4fc)viewProjPrev).translate(phase * deltaX, phase * deltaY, phase * deltaZ).mul((Matrix4fc)invViewProjMid)).putVec4(voxyMap[0], voxyMap[1], voxyMap[2], voxyMap[3]).putVec4(jitterRotM00, jitterRotM11, prevJitterRotM00, prevJitterRotM11);
                 }
-                try (Pass rejectPass = GpuCompat.pass(encoder, () -> "Millida FG framegen reject", reject);){
+                try (Pass rejectPass = GpuCompat.pass(encoder, () -> "FabiClient FG framegen reject", reject);){
                     rejectPass.setPipeline(voxyCurr != null ? FgPipelines.FRAMEGEN_REJECT_VOXY : FgPipelines.FRAMEGEN_REJECT);
                     FrameGenerator.bindVoxy(rejectPass, voxyCurr, voxyPrev, nearest);
                     rejectPass.bindTexture("WorldPrevSampler", prevWorldView, linear);
@@ -571,7 +571,7 @@ public final class FrameGenerator {
                     rejectPass.setUniform("FrameGenInfo", info.current());
                     GpuCompat.draw(rejectPass, 3);
                 }
-                                pass = GpuCompat.pass(encoder, () -> "Millida FG framegen", GpuCompat.colorView(out));
+                                pass = GpuCompat.pass(encoder, () -> "FabiClient FG framegen", GpuCompat.colorView(out));
                 try {
                     pass.setPipeline(voxyCurr != null ? FgPipelines.FRAMEGEN_VOXY : FgPipelines.FRAMEGEN);
                     FrameGenerator.bindVoxy(pass, voxyCurr, voxyPrev, nearest);
@@ -600,7 +600,7 @@ public final class FrameGenerator {
             syntheticThisCycle = phases;
             if (!loggedActive) {
                 loggedActive = true;
-                Fg.LOGGER.info("Millida FG: \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u0430\u043a\u0442\u0438\u0432\u043d\u0430 \u2014 \u0441\u0438\u043d\u0442\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u043a\u0430\u0434\u0440\u044b {}x{} \u0441\u0442\u0440\u043e\u044f\u0442\u0441\u044f \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u043f\u0435\u0440\u0435\u0434 \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u043c", (Object)width, (Object)height);
+                Fg.LOGGER.info("FabiClient FG: \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u0430\u043a\u0442\u0438\u0432\u043d\u0430 \u2014 \u0441\u0438\u043d\u0442\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0435 \u043a\u0430\u0434\u0440\u044b {}x{} \u0441\u0442\u0440\u043e\u044f\u0442\u0441\u044f \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u043f\u0435\u0440\u0435\u0434 \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u043c", (Object)width, (Object)height);
             }
             return synthTarget;
         }
@@ -636,7 +636,7 @@ public final class FrameGenerator {
                     Vignette.putNone(Vignette.putNone(block));
                 }
                 Sampler nearest = GpuCompat.sampler(Filter.NEAREST);
-                try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG simplehand", simpleHandView);){
+                try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG simplehand", simpleHandView);){
                     pass.setPipeline(FgPipelines.SIMPLE_MASK);
                     pass.bindTexture("FullSampler", levelSnapView, nearest);
                     pass.bindTexture("VignetteSampler", levelSnapView, nearest);
@@ -675,7 +675,7 @@ public final class FrameGenerator {
             return true;
         }
         catch (Throwable var1) {
-            Fg.LOGGER.warn("Millida FG: \u043d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u044b\u0434\u0435\u043b\u0438\u0442\u044c \u0431\u0443\u0444\u0435\u0440\u044b \u0443\u043f\u0440\u043e\u0449\u0451\u043d\u043d\u043e\u0439 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438", var1);
+            Fg.LOGGER.warn("FabiClient FG: \u043d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u044b\u0434\u0435\u043b\u0438\u0442\u044c \u0431\u0443\u0444\u0435\u0440\u044b \u0443\u043f\u0440\u043e\u0449\u0451\u043d\u043d\u043e\u0439 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438", var1);
             FrameGenerator.releaseSimple();
             return false;
         }
@@ -741,7 +741,7 @@ public final class FrameGenerator {
                     Std140 block = GpuCompat.std140(mapped.data()).putVec4(0.004f, 0.0f, 0.0f, 0.0f);
                     Vignette.putMap(Vignette.putCurr(block), height);
                 }
-                try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG simplemask", currMask);){
+                try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG simplemask", currMask);){
                     pass.setPipeline(FgPipelines.SIMPLE_MASK);
                     pass.bindTexture("FullSampler", curr, nearest);
                     pass.bindTexture("VignetteSampler", vignette, linear);
@@ -776,7 +776,7 @@ public final class FrameGenerator {
                         Std140 block = GpuCompat.std140(mapped.data()).putMat4f((Matrix4fc)turnCurrFromT).putMat4f((Matrix4fc)turnPrevFromT).putVec4(phase, simplePrevMaskValid ? 1.0f : 0.0f, 0.0f, 0.0f);
                         Vignette.putMap(Vignette.putPrev(Vignette.putCurr(block)), height);
                     }
-                    try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG frameblend", GpuCompat.colorView(out));){
+                    try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG frameblend", GpuCompat.colorView(out));){
                         pass.setPipeline(FgPipelines.FRAME_BLEND);
                         pass.bindTexture("VignetteSampler", vignette, linear);
                         pass.bindTexture("PrevSampler", prev, linear);
@@ -793,7 +793,7 @@ public final class FrameGenerator {
                 syntheticThisCycle = phases;
                 if (!loggedSimple) {
                     loggedSimple = true;
-                    Fg.LOGGER.info("Millida FG: \u0443\u043f\u0440\u043e\u0449\u0451\u043d\u043d\u0430\u044f \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u0430\u043a\u0442\u0438\u0432\u043d\u0430 \u2014 \u0434\u043e\u0432\u043e\u0440\u043e\u0442 \u043a\u0430\u043c\u0435\u0440\u044b \u043c\u0435\u0436\u0434\u0443 \u043a\u0430\u0434\u0440\u0430\u043c\u0438, {}x{}", (Object)width, (Object)height);
+                    Fg.LOGGER.info("FabiClient FG: \u0443\u043f\u0440\u043e\u0449\u0451\u043d\u043d\u0430\u044f \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u0430\u043a\u0442\u0438\u0432\u043d\u0430 \u2014 \u0434\u043e\u0432\u043e\u0440\u043e\u0442 \u043a\u0430\u043c\u0435\u0440\u044b \u043c\u0435\u0436\u0434\u0443 \u043a\u0430\u0434\u0440\u0430\u043c\u0438, {}x{}", (Object)width, (Object)height);
                 }
                 return synthTarget;
             }
@@ -824,7 +824,7 @@ public final class FrameGenerator {
         long now = System.nanoTime();
         if (rest > 1.0E-4f && now - viewRestLoggedAt > 10000000000L && FgConfig.get().isPerformanceOverlayEnabled()) {
             viewRestLoggedAt = now;
-            Fg.LOGGER.info("Millida FG: \u043c\u0430\u0442\u0440\u0438\u0446\u0430 \u0432\u0438\u0434\u0430 \u2014 \u043d\u0435 \u0447\u0438\u0441\u0442\u044b\u0439 \u043f\u043e\u0432\u043e\u0440\u043e\u0442: \u0441\u0434\u0432\u0438\u0433 ({}, {}, {}), \u043c\u0430\u0441\u0448\u0442\u0430\u0431 ({}, {}); \u043f\u0440\u043e\u043c\u0435\u0436\u0443\u0442\u043e\u0447\u043d\u0430\u044f \u043a\u0430\u043c\u0435\u0440\u0430 \u0435\u0433\u043e \u0443\u0447\u0438\u0442\u044b\u0432\u0430\u0435\u0442", new Object[]{Float.valueOf(restCurr.m30()), Float.valueOf(restCurr.m31()), Float.valueOf(restCurr.m32()), Float.valueOf(restCurr.m00()), Float.valueOf(restCurr.m11())});
+            Fg.LOGGER.info("FabiClient FG: \u043c\u0430\u0442\u0440\u0438\u0446\u0430 \u0432\u0438\u0434\u0430 \u2014 \u043d\u0435 \u0447\u0438\u0441\u0442\u044b\u0439 \u043f\u043e\u0432\u043e\u0440\u043e\u0442: \u0441\u0434\u0432\u0438\u0433 ({}, {}, {}), \u043c\u0430\u0441\u0448\u0442\u0430\u0431 ({}, {}); \u043f\u0440\u043e\u043c\u0435\u0436\u0443\u0442\u043e\u0447\u043d\u0430\u044f \u043a\u0430\u043c\u0435\u0440\u0430 \u0435\u0433\u043e \u0443\u0447\u0438\u0442\u044b\u0432\u0430\u0435\u0442", new Object[]{Float.valueOf(restCurr.m30()), Float.valueOf(restCurr.m31()), Float.valueOf(restCurr.m32()), Float.valueOf(restCurr.m00()), Float.valueOf(restCurr.m11())});
         }
     }
 
@@ -895,11 +895,11 @@ public final class FrameGenerator {
                     FrameGenerator.extraRejectMasks[i] = GpuCompat.createTexture(() -> "millida_fg_framegen_reject_" + slot, TexFmt.RGBA8, halfWidth, halfHeight);
                     FrameGenerator.extraRejectViews[i] = GpuCompat.view(extraRejectMasks[i]);
                     FrameGenerator.extraInfoBuffers[i] = new UboRing(() -> "millida_fg_framegen_info_" + slot, 800);
-                    Fg.LOGGER.info("Millida FG: \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u2014 \u0432\u044b\u0434\u0435\u043b\u0435\u043d \u0441\u0438\u043d\u0442\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043a\u0430\u0434\u0440 \u2116{} \u0440\u0430\u0437\u043c\u0435\u0440\u043e\u043c {}x{}", new Object[]{slot + 1, width, height});
+                    Fg.LOGGER.info("FabiClient FG: \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u044f \u043a\u0430\u0434\u0440\u043e\u0432 \u2014 \u0432\u044b\u0434\u0435\u043b\u0435\u043d \u0441\u0438\u043d\u0442\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043a\u0430\u0434\u0440 \u2116{} \u0440\u0430\u0437\u043c\u0435\u0440\u043e\u043c {}x{}", new Object[]{slot + 1, width, height});
                     return true;
                 }
                 catch (Throwable var3) {
-                    Fg.LOGGER.warn("Millida FG: \u043d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u044b\u0434\u0435\u043b\u0438\u0442\u044c \u0431\u0443\u0444\u0435\u0440\u044b \u0434\u043b\u044f \u0441\u0438\u043d\u0442\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0433\u043e \u043a\u0430\u0434\u0440\u0430 \u2116" + (slot + 1) + ", \u043e\u0441\u0442\u0430\u044e\u0441\u044c \u043d\u0430 \u043c\u0435\u043d\u044c\u0448\u0435\u043c \u043c\u043d\u043e\u0436\u0438\u0442\u0435\u043b\u0435", var3);
+                    Fg.LOGGER.warn("FabiClient FG: \u043d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u044b\u0434\u0435\u043b\u0438\u0442\u044c \u0431\u0443\u0444\u0435\u0440\u044b \u0434\u043b\u044f \u0441\u0438\u043d\u0442\u0435\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0433\u043e \u043a\u0430\u0434\u0440\u0430 \u2116" + (slot + 1) + ", \u043e\u0441\u0442\u0430\u044e\u0441\u044c \u043d\u0430 \u043c\u0435\u043d\u044c\u0448\u0435\u043c \u043c\u043d\u043e\u0436\u0438\u0442\u0435\u043b\u0435", var3);
                     FrameGenerator.releaseExtraPhase(slot);
                     return false;
                 }

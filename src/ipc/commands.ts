@@ -2044,7 +2044,7 @@ export const setPvpHudDefault = (on: boolean) => invoke<void>('set_pvp_hud_defau
 
 // FabiClient Mod: catálogo de variantes en el CDN (cdn.fabiapps.us.ci/mod) para
 // Fabric/Quilt, Forge y NeoForge.
-export interface VeloStatus {
+export interface FabiStatus {
   file: string
   enabled: boolean
   client: string
@@ -2062,10 +2062,10 @@ export interface VeloStatus {
   reason: string
 }
 
-export const veloStatus = (profile: string) => invoke<VeloStatus>('velo_status', { profile })
-export const veloInstall = (profile: string, clientVersion: string | null = null) =>
-  invoke<VeloStatus>('velo_install', { profile, clientVersion })
-export const veloRemove = (profile: string) => invoke<void>('velo_remove', { profile })
+export const fabiStatus = (profile: string) => invoke<FabiStatus>('fabi_status', { profile })
+export const fabiInstall = (profile: string, clientVersion: string | null = null) =>
+  invoke<FabiStatus>('fabi_install', { profile, clientVersion })
+export const fabiRemove = (profile: string) => invoke<void>('fabi_remove', { profile })
 
 /// Party voice over the Millida relay. Only the party and member ids cross the
 /// bridge; the ticket, secret and relay address stay in the core.

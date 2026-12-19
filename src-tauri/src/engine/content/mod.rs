@@ -30,7 +30,7 @@ mod ftb;
 mod versions;
 mod millida;
 mod millida_plan;
-mod velo;
+mod fabi;
 mod fabi_bridge;
 
 pub use deps::*;
@@ -56,5 +56,5 @@ pub use bisect::{bisect_answer, bisect_finish, bisect_start, bisect_status, bise
 pub use pack_safety::*;
 pub use ftb::*;
 pub use versions::*;
-pub use velo::*;
+pub use fabi::*;
 pub(crate) use fabi_bridge::*;

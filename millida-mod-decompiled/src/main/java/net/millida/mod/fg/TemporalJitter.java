@@ -52,7 +52,7 @@ public final class TemporalJitter {
             loggedOrder = activeOrder;
             loggedForced = forcedOrder;
             String name = activeOrder == 1 ? "\u0445\u043e\u0434\u044c\u0431\u0430" : (activeOrder == 2 ? "\u043f\u043e\u0432\u043e\u0434\u043e\u043a" : "\u043d\u0430\u0442\u0443\u0440\u0430\u043b\u044c\u043d\u044b\u0439");
-            Fg.LOGGER.info("Millida FG: \u0434\u0436\u0438\u0442\u0442\u0435\u0440 \u2014 \u043f\u043e\u0440\u044f\u0434\u043e\u043a {}{}, \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0445 {} \u043a/\u0441, \u0430\u043c\u043f\u043b\u0438\u0442\u0443\u0434\u0430 {} %, \u0442\u043e\u0447\u0435\u043a {}, \u0440\u0435\u043d\u0434\u0435\u0440 {}x{} ({})", new Object[]{name, forcedOrder >= 0 ? " (\u041f\u0420\u0418\u041d\u0423\u0414\u0418\u0422\u0415\u041b\u042c\u041d\u041e, Ctrl+U)" : "", Math.round(sustainedFps), TemporalJitter.activePercent(), points, width, height, String.format(Locale.ROOT, "%.2f", Float.valueOf(renderScale))});
+            Fg.LOGGER.info("FabiClient FG: \u0434\u0436\u0438\u0442\u0442\u0435\u0440 \u2014 \u043f\u043e\u0440\u044f\u0434\u043e\u043a {}{}, \u043d\u0430\u0441\u0442\u043e\u044f\u0449\u0438\u0445 {} \u043a/\u0441, \u0430\u043c\u043f\u043b\u0438\u0442\u0443\u0434\u0430 {} %, \u0442\u043e\u0447\u0435\u043a {}, \u0440\u0435\u043d\u0434\u0435\u0440 {}x{} ({})", new Object[]{name, forcedOrder >= 0 ? " (\u041f\u0420\u0418\u041d\u0423\u0414\u0418\u0422\u0415\u041b\u042c\u041d\u041e, Ctrl+U)" : "", Math.round(sustainedFps), TemporalJitter.activePercent(), points, width, height, String.format(Locale.ROOT, "%.2f", Float.valueOf(renderScale))});
         }
     }
 

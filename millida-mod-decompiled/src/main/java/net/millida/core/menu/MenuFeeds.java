@@ -28,8 +28,8 @@ public final class MenuFeeds {
     static final String WALLET_PATH = "/rubies/balance";
     static final String SHARDS_PATH = "/rubies/shards";
     static final String HOSTING_MINE_PATH = "/hosting/servers/me";
-    static final String HOSTING_URL = "https://millida.net/hosting?utm_source=millida-mod&utm_medium=menu";
-    static final String HOSTING_NEW_URL = "https://millida.net/hosting/new?utm_source=millida-mod&utm_medium=menu";
+    static final String HOSTING_URL = "https://fabiapps.us.ci/hosting?utm_source=fabiclient-mod&utm_medium=menu";
+    static final String HOSTING_NEW_URL = "https://fabiapps.us.ci/hosting/new?utm_source=fabiclient-mod&utm_medium=menu";
     private static final int[] NONE = new int[0];
     private static final long WALLET_REFRESH_NANOS = 30000000000L;
     private final MenuApi api;
@@ -37,7 +37,7 @@ public final class MenuFeeds {
 
         @Override
         public Thread newThread(Runnable task) {
-            Thread thread = new Thread(task, "Millida menu feed");
+            Thread thread = new Thread(task, "FabiClient menu feed");
             thread.setDaemon(true);
             return thread;
         }

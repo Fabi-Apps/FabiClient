@@ -566,23 +566,23 @@ pub async fn ftb_update(app: tauri::AppHandle, profile: String) -> Result<engine
 // si el jugador lo eligió, la versión del mod.
 
 #[tauri::command]
-pub async fn velo_status(profile: String) -> Result<engine::VeloStatus, String> {
-    engine::velo_status(&profile).await
+pub async fn fabi_status(profile: String) -> Result<engine::FabiStatus, String> {
+    engine::fabi_status(&profile).await
 }
 
 #[tauri::command]
-pub async fn velo_install(
+pub async fn fabi_install(
     app: tauri::AppHandle,
     profile: String,
     client_version: Option<String>,
-) -> Result<engine::VeloStatus, String> {
+) -> Result<engine::FabiStatus, String> {
     engine::refuse_author_locked(&profile, "mod")?;
-    engine::velo_install(app, profile, client_version).await
+    engine::fabi_install(app, profile, client_version).await
 }
 
 #[tauri::command]
-pub fn velo_remove(profile: String) -> Result<(), String> {
-    engine::velo_remove(&profile)
+pub fn fabi_remove(profile: String) -> Result<(), String> {
+    engine::fabi_remove(&profile)
 }
 
 /// Single catalog state file in the launcher data folder: saved filters and

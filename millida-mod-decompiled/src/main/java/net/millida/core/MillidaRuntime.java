@@ -49,7 +49,7 @@ public final class MillidaRuntime {
         this.bridge = bridge;
         List<String> foreign = ForeignPatches.settle();
         if (!foreign.isEmpty()) {
-            platform.logger().warn("Millida: cosmetics and PLUS are off for this session, another mod patches " + String.join((CharSequence)", ", foreign));
+            platform.logger().warn("FabiClient: cosmetics and PLUS are off for this session, another mod patches " + String.join((CharSequence)", ", foreign));
         }
         this.core = new MillidaCore(platform, settings);
         Lang.source(new Lang.Source(){
@@ -86,7 +86,7 @@ public final class MillidaRuntime {
         }
         final HttpTransport handoffTransport = started.transport();
         Path configFolder = platform.configFile() == null ? null : platform.configFile().getParent();
-        final HttpTransport milliTransport = new HttpTransport(handoffTransport.guard(), "MillidaMod/" + platform.modVersion() + " (" + platform.loaderName() + "; MC " + platform.gameVersion() + ")", 45000, 1);
+        final HttpTransport milliTransport = new HttpTransport(handoffTransport.guard(), "FabiClientMod/" + platform.modVersion() + " (" + platform.loaderName() + "; MC " + platform.gameVersion() + ")", 45000, 1);
         milliTransport.tokens(new HttpTransport.Tokens(){
 
             @Override
@@ -192,7 +192,7 @@ public final class MillidaRuntime {
     }
 
     public void announce() {
-        this.platform.logger().info("Millida " + this.platform.modVersion() + " on " + this.platform.loaderName() + " for " + this.platform.gameVersion() + ": skins " + (this.settings.skinsEnabled() ? "on" : "off") + ", cosmetics " + (this.settings.cosmeticsEnabled() ? "on" : "off"));
+        this.platform.logger().info("FabiClient " + this.platform.modVersion() + " on " + this.platform.loaderName() + " for " + this.platform.gameVersion() + ": skins " + (this.settings.skinsEnabled() ? "on" : "off") + ", cosmetics " + (this.settings.cosmeticsEnabled() ? "on" : "off"));
     }
 
     public Platform platform() {

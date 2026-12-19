@@ -64,9 +64,9 @@ public final class VoiceHooks {
             logger.debug("Voice chat is not available on this game version");
         }
         if (owner == VoiceOwner.SVC) {
-            logger.info("Simple Voice Chat is installed and cannot be paused on this game version, Millida voice chat stays off");
+            logger.info("Simple Voice Chat is installed and cannot be paused on this game version, FabiClient voice chat stays off");
         } else if (owner == VoiceOwner.MILLIDA_OVER_SVC) {
-            logger.info("Simple Voice Chat is installed, Millida voice chat pauses it on servers and talks over its channels");
+            logger.info("Simple Voice Chat is installed, FabiClient voice chat pauses it on servers and talks over its channels");
         }
     }
 

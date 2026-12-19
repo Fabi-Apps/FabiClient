@@ -16,8 +16,8 @@ import net.millida.core.json.JsonValue;
 
 public final class WebHandoff {
     public static final String ISSUE_PATH = "/auth/web-handoff";
-    static final String SITE_HOST = "millida.net";
-    static final String PAGE = "https://millida.net/auth/hub";
+    static final String SITE_HOST = "fabiapps.us.ci";
+    static final String PAGE = "https://fabiapps.us.ci/auth/hub";
     private static final Pattern CODE = Pattern.compile("^[A-Za-z0-9_-]{43}$");
     static final String MARK = "MillidaHub/";
     static final String SPEND_PATH = "/v2/auth/web-handoff/";
@@ -42,7 +42,7 @@ public final class WebHandoff {
             return null;
         }
         String host = uri.getHost().toLowerCase(Locale.ROOT);
-        if (!SITE_HOST.equals(host) && !host.endsWith(".millida.net")) {
+        if (!SITE_HOST.equals(host) && !host.endsWith(".fabiapps.us.ci")) {
             return null;
         }
         String string = base = current == null ? "" : current.trim();
@@ -63,11 +63,11 @@ public final class WebHandoff {
             return false;
         }
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
-        return (SITE_HOST.equals(host) || "www.millida.net".equals(host)) && !WebHandoff.hides(url);
+        return (SITE_HOST.equals(host) || "www.fabiapps.us.ci".equals(host)) && !WebHandoff.hides(url);
     }
 
     public static boolean hides(String url) {
-        return url != null && (url.equals(PAGE) || url.startsWith("https://millida.net/auth/hub#") || url.startsWith("https://millida.net/auth/hub?") || url.startsWith("https://millida.net/auth/hub/"));
+        return url != null && (url.equals(PAGE) || url.startsWith("https://fabiapps.us.ci/auth/hub#") || url.startsWith("https://fabiapps.us.ci/auth/hub?") || url.startsWith("https://fabiapps.us.ci/auth/hub/"));
     }
 
     static String target(String url) {
@@ -80,7 +80,7 @@ public final class WebHandoff {
     }
 
     static String page(String url, String code) {
-        return "https://millida.net/auth/hub#code=" + code + "&to=" + WebHandoff.encode(WebHandoff.target(url));
+        return "https://fabiapps.us.ci/auth/hub#code=" + code + "&to=" + WebHandoff.encode(WebHandoff.target(url));
     }
 
     static String code(String body) {

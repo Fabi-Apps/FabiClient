@@ -45,7 +45,7 @@ public final class Denoiser {
                 GpuCompat.std140(mapped.data()).putVec4(lowWidth, lowHeight, strength, skyStrength).putVec4(voxyReversed ? 1.0f : 0.0f, DepthConvention.reversed() ? 1.0f : 0.0f, (float)FgConfig.get().getSkyDetailGuardPercent() * 0.01f, voxyNearRatio);
             }
             GpuTimer.begin(2);
-            try (Pass pass = GpuCompat.pass(encoder, () -> "Millida FG denoise", view);){
+            try (Pass pass = GpuCompat.pass(encoder, () -> "FabiClient FG denoise", view);){
                 pass.setPipeline(voxyDepth != null ? FgPipelines.DENOISE_VOXY : FgPipelines.DENOISE);
                 pass.bindTexture("ColorSampler", colorView, nearest);
                 pass.bindTexture("DepthSampler", depthView, nearest);
@@ -53,7 +53,7 @@ public final class Denoiser {
                     pass.bindTexture("VoxyDepthSampler", voxyDepth, nearest);
                     if (!voxyLogged && voxyNearRatio > 0.0f) {
                         voxyLogged = true;
-                        Fg.LOGGER.info("Millida FG: \u0448\u0443\u043c\u043e\u0434\u0430\u0432 -- \u043b\u043e\u0434\u044b Voxy \u0441\u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u0433\u0435\u043e\u043c\u0435\u0442\u0440\u0438\u0435\u0439 (\u0431\u043b\u0438\u0436\u043d\u044f\u044f Voxy / \u043c\u0438\u0440\u0430 = {})", (Object)Float.valueOf(voxyNearRatio));
+                        Fg.LOGGER.info("FabiClient FG: \u0448\u0443\u043c\u043e\u0434\u0430\u0432 -- \u043b\u043e\u0434\u044b Voxy \u0441\u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u0433\u0435\u043e\u043c\u0435\u0442\u0440\u0438\u0435\u0439 (\u0431\u043b\u0438\u0436\u043d\u044f\u044f Voxy / \u043c\u0438\u0440\u0430 = {})", (Object)Float.valueOf(voxyNearRatio));
                     }
                 }
                 pass.setUniform("DenoiseInfo", infoBuffer.current());

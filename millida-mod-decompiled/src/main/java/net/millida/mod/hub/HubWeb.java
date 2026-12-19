@@ -14,7 +14,7 @@ import net.millida.core.web.WebInstaller;
 import net.millida.mod.hub.ModernDriver;
 
 final class HubWeb {
-    private static final String USER_AGENT = "MillidaMod (https://millida.net)";
+    private static final String USER_AGENT = "FabiClientMod (https://fabiapps.us.ci)";
 
     private HubWeb() {
     }
@@ -25,7 +25,7 @@ final class HubWeb {
             return;
         }
         WebBundle.Build build = WebBundle.find(gameVersion, loader);
-        Web.use(build == null ? null : new WebInstaller(gameDir.toFile(), "https://api.millida.net/v2", USER_AGENT, build));
+        Web.use(build == null ? null : new WebInstaller(gameDir.toFile(), "https://api.fabiapps.us.ci/v2", USER_AGENT, build));
     }
 }
 

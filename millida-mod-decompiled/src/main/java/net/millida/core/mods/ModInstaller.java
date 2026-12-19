@@ -76,7 +76,7 @@ public final class ModInstaller {
                         job.state = State.NOT_AVAILABLE;
                         return;
                     }
-                    JsonValue item = Json.parse(ModInstaller.this.json("https://api.millida.net/v2/catalog/items/" + slug));
+                    JsonValue item = Json.parse(ModInstaller.this.json("https://api.fabiapps.us.ci/v2/catalog/items/" + slug));
                     String project = ModInstaller.modrinthProject(item.get("sourceUrl").asString(""));
                     Source fromModrinth = project == null ? null : ModInstaller.this.modrinthSource(project, gameVersion, loader);
                     Source source = ModInstaller.choose(item, gameVersion, loader);
@@ -170,7 +170,7 @@ public final class ModInstaller {
             String id = file.get("id").asString("");
             String name = file.get("fileName").asString("");
             if (!id.matches("[A-Za-z0-9_-]{10,40}") || !ModInstaller.jar(name)) continue;
-            return new Source("https://api.millida.net/v2/catalog/files/" + id + "/download", name, file.get("sha1").asString(null), (long)file.get("size").asDouble(0.0), Collections.emptyList());
+            return new Source("https://api.fabiapps.us.ci/v2/catalog/files/" + id + "/download", name, file.get("sha1").asString(null), (long)file.get("size").asDouble(0.0), Collections.emptyList());
         }
         return null;
     }
@@ -309,7 +309,7 @@ public final class ModInstaller {
         }
         for (String one : ModInstaller.accepted(loader)) {
             try {
-                String url = "https://api.millida.net/v2/launcher/cf/v1/mods/" + project + "/files?pageSize=20&gameVersion=" + ModInstaller.encode(gameVersion) + "&modLoaderType=" + ModInstaller.curseforgeLoader(one);
+                String url = "https://api.fabiapps.us.ci/v2/launcher/cf/v1/mods/" + project + "/files?pageSize=20&gameVersion=" + ModInstaller.encode(gameVersion) + "&modLoaderType=" + ModInstaller.curseforgeLoader(one);
                 Source found = ModInstaller.curseforgeFile(Json.parse(this.json(url)), gameVersion, loader);
                 if (found == null) continue;
                 return found;

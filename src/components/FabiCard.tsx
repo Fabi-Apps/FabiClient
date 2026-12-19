@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { toggleContent, veloInstall, veloRemove, veloStatus, type VeloStatus } from '../ipc/commands'
+import { toggleContent, fabiInstall, fabiStatus, type FabiStatus } from '../ipc/commands'
 import { apiErrorText } from '../lib/apiError'
 import { Icon } from './Icon'
 import { showToast } from '../state/ui'
@@ -18,21 +18,22 @@ const LOADER_TITLE: Record<string, string> = {
  * Fila de FabiClient Mod en la página de la instancia (pestaña «Contenido»).
  * Usa exactamente la misma estructura de 5 columnas que el resto de mods:
  * checkbox vacío, icono, nombre + descripción, versión + origen (con acción
- * compacta .bpg-verup cuando hay actualización o instalación disponible),
- * interruptor (.tgl) y papelera (.bpg-del).
+ * compacta .bpg-verup cuando hay actualización o botón primario para instalar),
+ * interruptor (.tgl). No tiene papelera: el mod solo se puede desactivar.
  */
 
-export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: () => void }) {
+export function FabiCard({ profile, onChanged }: { profile: string; onChanged?: () => void }) {
   const t = useT()
-  const [status, setStatus] = useState<VeloStatus | null>(null)
+  const [status, setStatus] = useState<FabiStatus | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [wantOn, setWantOn] = useState(false)
   const seq = useRef(0)
 
   const refresh = useCallback(async () => {
     const mine = ++seq.current
     try {
-      const st = await veloStatus(profile)
+      const st = await fabiStatus(profile)
       if (mine === seq.current) setStatus(st)
     } catch {
       // La instancia desapareció — la fila no se muestra.
@@ -42,14 +43,15 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
   }, [profile])
 
   useEffect(() => {
+    setWantOn(false)
     void refresh()
   }, [refresh])
 
   if (!loaded || !status) return null
 
   const installed = !!status.file
-  const enabled = installed && status.enabled
   const available = !!status.url
+  const active = installed ? status.enabled : available && wantOn
   const update = installed && available && status.update
 
   const act = async (run: () => Promise<unknown>, done?: string, fail?: string) => {
@@ -65,75 +67,87 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
     setBusy(false)
   }
 
-  const install = () => act(() => veloInstall(profile), t('Velo Client установлен'), t('Не удалось установить Velo Client'))
-  const remove = () => act(() => veloRemove(profile), t('Velo Client удалён'), t('Не удалось удалить Velo Client'))
+  const install = () => act(() => fabiInstall(profile), t('FabiClient Mod установлен'), t('Не удалось установить FabiClient Mod'))
   const toggle = () => {
     if (busy) return
     if (!installed) {
-      if (available) void install()
+      if (available) setWantOn((v) => !v)
       return
     }
     void act(() => toggleContent(profile, 'mod', status.file, !status.enabled))
   }
 
   const loader = LOADER_TITLE[status.loader] ?? status.loader
+  const description = t('Скины, плащи, косметика и эмоции прямо в игре')
   const note = !installed
     ? available
-      ? t('от {author}', { author: 'FabiClient' })
+      ? description
       : t('Нет сборки FabiClient Mod для {loader} {mc}', { loader: loader || status.loader, mc: status.game_version })
     : update
       ? t('Установлена {version}, вышла новее', { version: status.client })
-      : t('от {author}', { author: 'FabiClient' })
+      : description
 
   return (
     <div
-      className={'bpg-row' + (enabled ? '' : ' off')}
-      data-velo={installed ? (update ? 'update' : enabled ? 'on' : 'off') : 'none'}
+      className={'bpg-row' + (active ? '' : ' off')}
+      data-fabi={installed ? (update ? 'update' : active ? 'on' : 'off') : 'none'}
     >
       <div className="bpg-row-main">
         <span aria-hidden="true" />
         <span className="bpg-art">
-          <Icon id="i-cape" />
+          <img src="/fabiclient-mod-icon.png" alt="" draggable={false} />
         </span>
         <span className="bpg-body">
           <span className="bpg-title">
             <b>FabiClient Mod</b>
-            {installed && !enabled ? <span className="bpg-tag">{t('выключен')}</span> : null}
+            {active ? null : <span className="bpg-tag">{t('выключен')}</span>}
           </span>
           <span className="bpg-sub" title={status.reason || status.url || note}>
             {note}
           </span>
         </span>
         <span className="bpg-ver">
-          <b title={status.client || status.file || 'FabiClient Mod'}>{status.client || '—'}</b>
-          {available && update ? (
+          {!installed && available && wantOn ? (
             <button
-              className="bpg-verup"
-              data-track="velo_update"
+              className="btn sm primary"
+              data-track="fabi_install"
               disabled={busy}
-              title={t('Обновить')}
               onClick={install}
             >
-              <Icon id="i-arrow-up" />
-              <span>{busy ? t('Ставим…') : t('до {version}', { version: status.version })}</span>
+              <Icon id="i-brush" />
+              {busy ? t('Ставим…') : t('Установить')}
             </button>
           ) : (
-            <small>FabiClient</small>
+            <>
+              <b title={status.client || status.file || 'FabiClient Mod'}>{status.client || '—'}</b>
+              {available && update ? (
+                <button
+                  className="bpg-verup"
+                  data-track="fabi_update"
+                  disabled={busy}
+                  title={t('Обновить')}
+                  onClick={install}
+                >
+                  <Icon id="i-arrow-up" />
+                  <span>{busy ? t('Ставим…') : t('до {version}', { version: status.version })}</span>
+                </button>
+              ) : (
+                <small>FabiClient</small>
+              )}
+            </>
           )}
         </span>
         <span className="bpg-acts">
           {installed || available ? (
             <span
-              className={'tgl' + (enabled ? ' on' : '') + (busy ? ' busy' : '')}
-              data-track={installed ? 'velo_toggle' : 'velo_install'}
+              className={'tgl' + (active ? ' on' : '') + (busy ? ' busy' : '')}
+              data-track="fabi_toggle"
               role="switch"
-              aria-checked={enabled}
+              aria-checked={active}
               aria-label={
-                !installed
-                  ? t('Установить') + ' FabiClient Mod'
-                  : enabled
-                    ? t('Выключить {name}', { name: 'FabiClient Mod' })
-                    : t('Включить {name}', { name: 'FabiClient Mod' })
+                active
+                  ? t('Выключить {name}', { name: 'FabiClient Mod' })
+                  : t('Включить {name}', { name: 'FabiClient Mod' })
               }
               tabIndex={0}
               onClick={toggle}
@@ -144,18 +158,6 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
                 toggle()
               }}
             />
-          ) : null}
-          {installed ? (
-            <button
-              className="icon-btn del bpg-del"
-              data-track="velo_remove"
-              disabled={busy}
-              aria-label={t('Удалить')}
-              title={t('Удалить')}
-              onClick={remove}
-            >
-              <Icon id="i-trash" />
-            </button>
           ) : null}
         </span>
       </div>

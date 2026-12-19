@@ -10,7 +10,7 @@
 use crate::engine::*;
 use serde_json::Value;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const CDN_MANIFEST_URL: &str = "https://cdn.fabiapps.us.ci/mod/variants.json";
 const CDN_MOD_BASE: &str = "https://cdn.fabiapps.us.ci/mod";
@@ -19,16 +19,16 @@ const CDN_MOD_BASE: &str = "https://cdn.fabiapps.us.ci/mod";
 /// contenido publicado por Actions.
 const GITHUB_MANIFEST_URL: &str = "https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest/variants.json";
 const GITHUB_MOD_BASE: &str = "https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest";
-/// El catálogo se republica en cada build del mod: una copia de un minuto evita
-/// pedirlo en cada apertura sin retrasar la detección de una versión nueva (la
-/// CDN ya cachea el JSON aparte).
-const MANIFEST_TTL: Duration = Duration::from_secs(60);
+/// El catálogo se republica en cada build del mod: una copia de 30 minutos evita
+/// pedirlo en cada apertura. Al instalar o actualizar manualmente se fuerza una
+/// consulta fresca (sin caché local ni del CDN).
+const MANIFEST_TTL: Duration = Duration::from_secs(30 * 60);
 /// Inicio del nombre del archivo del mod en `mods/`: por él se busca el FabiClient instalado.
 const FILE_PREFIX: &str = "fabianclient-mod-";
 
 /// Qué hay instalado en `mods/` y qué variante ofrece el catálogo para esta instancia.
 #[derive(Clone, serde::Serialize, Default)]
-pub struct VeloStatus {
+pub struct FabiStatus {
     /// Jar instalado en la instancia; vacío cuando no hay ninguno.
     pub file: String,
     pub enabled: bool,
@@ -87,7 +87,10 @@ fn is_prerelease(game_version: &str) -> bool {
 
 fn variant_fits(variant: &Value, game_version: &str, loader: &str) -> bool {
     let loaders = variant["loaders"].as_array().cloned().unwrap_or_default();
-    if !loaders.iter().any(|l| l.as_str() == Some(loader)) {
+    if !loaders.iter().any(|l| {
+        l.as_str() == Some(loader)
+            || (loader == "legacyfabric" && l.as_str() == Some("legacy-fabric"))
+    }) {
         return false;
     }
     let from = variant["minecraft"]["from"].as_str().unwrap_or("");
@@ -140,16 +143,28 @@ fn jar_url(base: &str, artifact: &str) -> Result<String, String> {
     Ok(format!("{}/{}", base, artifact))
 }
 
-async fn manifest() -> Result<Value, String> {
+async fn manifest(force_refresh: bool) -> Result<Value, String> {
     let root = game_root_ready()?;
-    let cdn_cache = root.join("loader-cache").join("fabi-mod-variants.json");
-    match get_json_fresh(CDN_MANIFEST_URL, &cdn_cache, MANIFEST_TTL).await {
+    let cache_dir = root.join("loader-cache");
+    let cdn_cache = cache_dir.join("fabi-mod-variants.json");
+    let gh_cache = cache_dir.join("fabi-mod-variants-github.json");
+    let cdn = if force_refresh {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        // El parámetro hace una URL distinta para el CDN y evita su copia en caché.
+        let url = format!("{CDN_MANIFEST_URL}?t={nonce}");
+        get_json_cached(&url, &cdn_cache).await
+    } else {
+        get_json_fresh(CDN_MANIFEST_URL, &cdn_cache, MANIFEST_TTL).await
+    };
+    match cdn {
         Ok(v) => Ok(v),
         Err(e) => {
-            let gh_cache = root.join("loader-cache").join("fabi-mod-variants-github.json");
-            get_json_fresh(GITHUB_MANIFEST_URL, &gh_cache, MANIFEST_TTL)
-                .await
-                .map_err(|e2| format!("No se pudo leer el catálogo de FabiClient Mod: {} / {}", e, e2))
+            let gh = if force_refresh {
+                get_json_cached(GITHUB_MANIFEST_URL, &gh_cache).await
+            } else {
+                get_json_fresh(GITHUB_MANIFEST_URL, &gh_cache, MANIFEST_TTL).await
+            };
+            gh.map_err(|e2| format!("No se pudo leer el catálogo de FabiClient Mod: {} / {}", e, e2))
         }
     }
 }
@@ -220,7 +235,7 @@ fn parse_installed(name: &str) -> Option<(String, String)> {
 }
 
 /// Nuestros jars en `mods/`, incluidos los antiguos y los apagados con `.disabled`.
-fn velo_files(profile: &str) -> Vec<PathBuf> {
+fn fabi_files(profile: &str) -> Vec<PathBuf> {
     let dir = mods_dir_of(profile);
     let mut out = vec![];
     if let Ok(rd) = std::fs::read_dir(&dir) {
@@ -239,7 +254,7 @@ fn velo_files(profile: &str) -> Vec<PathBuf> {
 /// El jar instalado: se prefiere el activo y, si hay varios, el último por nombre
 /// (el más nuevo entre los de la misma variante).
 fn installed_jar(profile: &str) -> Option<(PathBuf, String, String, String)> {
-    let files = velo_files(profile);
+    let files = fabi_files(profile);
     let picked = files
         .iter()
         .rev()
@@ -255,10 +270,10 @@ fn profile_of(profile: &str) -> Result<Profile, String> {
     load_profiles().into_iter().find(|p| p.name == profile).ok_or_else(|| "Instancia no encontrada".into())
 }
 
-pub async fn velo_status(profile: &str) -> Result<VeloStatus, String> {
+pub async fn fabi_status(profile: &str) -> Result<FabiStatus, String> {
     let p = profile_of(profile)?;
     let loader = p.loader_id();
-    let mut st = VeloStatus {
+    let mut st = FabiStatus {
         manifest_url: CDN_MANIFEST_URL.into(),
         loader: loader.clone(),
         game_version: p.version.clone(),
@@ -275,7 +290,7 @@ pub async fn velo_status(profile: &str) -> Result<VeloStatus, String> {
         st.reason = "FabiClient Mod necesita una instancia Fabric, Quilt, Forge o NeoForge".into();
         return Ok(st);
     }
-    let manifest = match manifest().await {
+    let manifest = match manifest(false).await {
         Ok(m) => m,
         Err(e) => {
             st.reason = e;
@@ -296,28 +311,30 @@ pub async fn velo_status(profile: &str) -> Result<VeloStatus, String> {
     Ok(st)
 }
 
-pub async fn velo_install(app: tauri::AppHandle, profile: String, client_version: Option<String>) -> Result<VeloStatus, String> {
+pub async fn fabi_install(app: tauri::AppHandle, profile: String, client_version: Option<String>) -> Result<FabiStatus, String> {
     assert_not_running(&profile, "instalar FabiClient Mod")?;
     let p = profile_of(&profile)?;
     let loader = p.loader_id();
     if loader == "vanilla" {
         return Err("FabiClient Mod necesita una instancia Fabric, Quilt, Forge o NeoForge".into());
     }
-    let job = Job::start(job_key_content("velo", &profile, "mod", "velo-client"), "FabiClient Mod")?;
-    let res = velo_install_job(&app, &job, &profile, &loader, &p.version, client_version.as_deref()).await;
+    let job = Job::start(job_key_content("fabi", &profile, "mod", "fabi-client"), "FabiClient Mod")?;
+    let res = fabi_install_job(&app, &job, &profile, &loader, &p.version, client_version.as_deref()).await;
     job.finish(&app, res)
 }
 
-async fn velo_install_job(
+async fn fabi_install_job(
     app: &tauri::AppHandle,
     job: &Job,
     profile: &str,
     loader: &str,
     mc: &str,
     client_version: Option<&str>,
-) -> Result<VeloStatus, String> {
+) -> Result<FabiStatus, String> {
     job.emit(app, 10.0, "Buscando la variante de FabiClient Mod…");
-    let manifest = manifest().await?;
+    // Acción manual: consulta el catálogo recién publicado aunque la copia local
+    // tenga menos de 30 minutos.
+    let manifest = manifest(true).await?;
     let available = available_for(&manifest, loader, mc)?;
     if let Some(want) = client_version.map(str::trim).filter(|v| !v.is_empty()) {
         if want != available.version {
@@ -376,14 +393,14 @@ async fn velo_install_job(
     }
     // Las versiones anteriores del mod se quitan tras cargar la nueva con éxito:
     // una instalación fallida no debe dejar la instancia sin mod.
-    for old in velo_files(profile) {
+    for old in fabi_files(profile) {
         if old != dest {
             let _ = std::fs::remove_file(&old);
         }
     }
     job.emit(app, 100.0, "Instalado");
     let size = std::fs::metadata(&dest).map(|m| m.len()).unwrap_or_else(|_| size.unwrap_or(0));
-    Ok(VeloStatus {
+    Ok(FabiStatus {
         file: available.artifact.clone(),
         enabled: true,
         client: available.version.clone(),
@@ -402,9 +419,9 @@ async fn velo_install_job(
     })
 }
 
-pub fn velo_remove(profile: &str) -> Result<(), String> {
+pub fn fabi_remove(profile: &str) -> Result<(), String> {
     assert_not_running(profile, "eliminar FabiClient Mod")?;
-    let files = velo_files(profile);
+    let files = fabi_files(profile);
     if files.is_empty() {
         return Ok(());
     }
@@ -434,6 +451,14 @@ mod tests {
                     "artifact": "fabianclient-mod-fabric-1.21.11-0.3.35.jar",
                     "sha256": TEST_SHA,
                     "size": 100
+                },
+                {
+                    "id": "legacyfabric-1.8.9",
+                    "loaders": ["fabric", "legacy-fabric"],
+                    "minecraft": { "from": "1.7.10", "to": "1.14" },
+                    "artifact": "fabianclient-mod-legacyfabric-1.8.9-0.3.35.jar",
+                    "sha256": TEST_SHA,
+                    "size": 150
                 },
                 {
                     "id": "forge-1.8.9",
@@ -492,7 +517,8 @@ mod tests {
         assert_eq!(id("fabric", "26.4"), None, "el límite superior es abierto");
         assert_eq!(id("fabric", "1.21.10"), None, "por debajo del rango no hay variante");
         assert_eq!(id("forge", "1.9"), None, "el límite superior es abierto");
-        assert_eq!(id("legacyfabric", "1.8.9"), None, "el catálogo no publica Legacy Fabric");
+        assert_eq!(id("legacyfabric", "1.8.9").as_deref(), Some("legacyfabric-1.8.9"));
+        assert_eq!(id("legacyfabric", "1.14"), None, "Legacy Fabric termina antes de 1.14");
         assert_eq!(id("vanilla", "1.21.11"), None);
     }
 

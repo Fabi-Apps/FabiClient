@@ -30,7 +30,7 @@ Legacy Fabric is a separate loader/API from modern Fabric. Its existence alone d
 
 ## Launcher download contract
 
-The launcher implementation is in `src-tauri/src/engine/content/velo.rs`:
+The launcher implementation is in `src-tauri/src/engine/content/fabi.rs`:
 
 1. It reads `https://cdn.fabiapps.us.ci/mod/variants.json`, with the GitHub `mod-latest` manifest as a fallback, and caches valid metadata locally.
 2. It selects a variant only when its loader and declared Minecraft range match the instance. Prerelease game versions are not inferred from a release range.

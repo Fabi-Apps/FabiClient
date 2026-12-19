@@ -23,6 +23,7 @@ import net.millida.core.cosmetics.CosmeticVariant;
 import net.millida.core.cosmetics.EquippedCosmetic;
 import net.millida.core.cosmetics.PlayerBadge;
 import net.millida.core.cosmetics.PlayerFlair;
+import net.millida.core.http.HttpTransport;
 import net.millida.core.json.Json;
 import net.millida.core.json.JsonValue;
 
@@ -96,7 +97,11 @@ public final class CosmeticCodec {
         if (slot == null) {
             return null;
         }
-        return new CosmeticItem(object.get("id").asString(null), object.get("name").asString(null), slot, object.get("model").asString(null), object.get("texture").asString(null), object.get("emissive").asString(null), object.get("animation").asString(null), CosmeticAccess.parse(object.get("access").asString(null)), object.get("dyeable").asBoolean(false), CosmeticCodec.color(object.get("color").asString(null)), object.get("hidesHelmet").asBoolean(false), CosmeticCodec.variants(object.get("variants")), CosmeticCodec.strings(object.get("masks")), CosmeticCodec.hides(object.get("hides")), CosmeticCodec.armor(object.get("hidesArmor")), object.get("side").asString(null), object.get("frames").asInt(1), object.get("preview").asString(null));
+        return new CosmeticItem(object.get("id").asString(null), object.get("name").asString(null), slot, object.get("model").asString(null), CosmeticCodec.brand(object.get("texture")), CosmeticCodec.brand(object.get("emissive")), CosmeticCodec.brand(object.get("animation")), CosmeticAccess.parse(object.get("access").asString(null)), object.get("dyeable").asBoolean(false), CosmeticCodec.color(object.get("color").asString(null)), object.get("hidesHelmet").asBoolean(false), CosmeticCodec.variants(object.get("variants")), CosmeticCodec.strings(object.get("masks")), CosmeticCodec.hides(object.get("hides")), CosmeticCodec.armor(object.get("hidesArmor")), object.get("side").asString(null), object.get("frames").asInt(1), CosmeticCodec.brand(object.get("preview")));
+    }
+
+    static String brand(JsonValue value) {
+        return HttpTransport.brandText(value.asString(null));
     }
 
     static List<CosmeticVariant> variants(JsonValue array) {
@@ -105,7 +110,7 @@ public final class CosmeticCodec {
         }
         ArrayList<CosmeticVariant> out = new ArrayList<CosmeticVariant>();
         for (JsonValue entry : array.items()) {
-            CosmeticVariant variant = new CosmeticVariant(entry.get("name").asString(null), entry.get("texture").asString(null), entry.get("emissive").asString(null), CosmeticCodec.color(entry.get("color").asString(null)), entry.get("frames").asInt(1), entry.get("code").asString(null), entry.get("price").asInt(-1), entry.get("title").asString(null), entry.get("preview").asString(null));
+            CosmeticVariant variant = new CosmeticVariant(entry.get("name").asString(null), CosmeticCodec.brand(entry.get("texture")), CosmeticCodec.brand(entry.get("emissive")), CosmeticCodec.color(entry.get("color").asString(null)), entry.get("frames").asInt(1), entry.get("code").asString(null), entry.get("price").asInt(-1), entry.get("title").asString(null), CosmeticCodec.brand(entry.get("preview")));
             if (!variant.valid()) continue;
             out.add(variant);
         }

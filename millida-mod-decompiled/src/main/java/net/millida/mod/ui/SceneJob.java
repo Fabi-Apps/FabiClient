@@ -43,7 +43,7 @@ final class SceneJob {
 
     static SceneJob start(BlockScene scene, Object key) {
         SceneJob job = new SceneJob(scene, key);
-        Thread thread = new Thread(job::run, "Millida menu scene mesher");
+        Thread thread = new Thread(job::run, "FabiClient menu scene mesher");
         thread.setDaemon(true);
         thread.setPriority(Math.max(1, 3));
         thread.start();

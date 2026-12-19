@@ -58,7 +58,7 @@ public final class FontPackDriver {
     static void warn(String wish, Throwable failed) {
         ModLogger log = HudHooks.logger();
         if (log != null) {
-            log.warn("Millida: the font pack was not " + (wish == null ? "turned off" : "applied") + "; turn the Font module off and on to retry: " + failed);
+            log.warn("FabiClient: the font pack was not " + (wish == null ? "turned off" : "applied") + "; turn the Font module off and on to retry: " + failed);
         }
     }
 

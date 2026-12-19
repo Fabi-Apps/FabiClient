@@ -36,7 +36,7 @@ extends HubApp {
     static final int MAX_ADDRESS = 2048;
     static final String HOME = "";
     static final String UNKNOWN = "about:invalid";
-    static final String[][] BOOKMARKS = new String[][]{{"millida.net", "https://millida.net/", "star"}, {"YouTube", "https://www.youtube.com/", "play"}, {"hub.web.bm_wiki", "https://ru.minecraft.wiki/", "book"}};
+    static final String[][] BOOKMARKS = new String[][]{{"fabiapps.us.ci", "https://fabiapps.us.ci/", "star"}, {"YouTube", "https://www.youtube.com/", "play"}, {"hub.web.bm_wiki", "https://ru.minecraft.wiki/", "book"}};
     static final String[][] PERMISSIONS = new String[][]{{"notifications", "bell"}, {"microphone", "mic"}, {"camera", "cam"}, {"geolocation", "map"}, {"popups", "ext"}};
     static final String ASK = "ask";
     static final String ALLOW = "allow";

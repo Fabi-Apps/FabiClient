@@ -80,7 +80,7 @@ public final class GameKeys {
             return MINECRAFT;
         }
         if ("millida".equals(id)) {
-            return "Millida";
+            return "FabiClient";
         }
         return id.toLowerCase(Locale.ROOT);
     }

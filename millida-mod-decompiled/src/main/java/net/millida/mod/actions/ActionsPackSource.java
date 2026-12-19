@@ -45,7 +45,7 @@ implements class_3285 {
             return;
         }
         File file = ActionsSwitch.store().file();
-        class_3288 pack = class_3288.method_45275((class_9224)new class_9224(ID, (class_2561)class_2561.method_43470((String)"Millida: Actions & Stuff"), class_5352.field_25348, Optional.empty()), (class_3288.class_7680)new class_3258.class_8615(file), (class_3264)class_3264.field_14188, (class_9225)new class_9225(true, class_3288.class_3289.field_14280, false));
+        class_3288 pack = class_3288.method_45275((class_9224)new class_9224(ID, (class_2561)class_2561.method_43470((String)"FabiClient: Actions & Stuff"), class_5352.field_25348, Optional.empty()), (class_3288.class_7680)new class_3258.class_8615(file), (class_3264)class_3264.field_14188, (class_9225)new class_9225(true, class_3288.class_3289.field_14280, false));
         if (pack == null) {
             ActionsCommon.LOGGER.warn("Actions pack {} is unreadable", (Object)file);
             return;

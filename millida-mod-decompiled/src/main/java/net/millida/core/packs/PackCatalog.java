@@ -29,8 +29,8 @@ import net.millida.core.json.JsonValue;
 import net.millida.vendor.webp.WebP;
 
 public final class PackCatalog {
-    public static final String API = "https://api.millida.net/v2/catalog";
-    public static final String SITE = "https://millida.net/texture-packs/";
+    public static final String API = "https://api.fabiapps.us.ci/v2/catalog";
+    public static final String SITE = "https://fabiapps.us.ci/texture-packs/";
     public static final int PAGE = 24;
     static final int MAX_JSON = 0x200000;
     static final int MAX_IMAGE = 0x600000;
@@ -138,7 +138,7 @@ public final class PackCatalog {
             public void run() {
                 Details result;
                 try {
-                    byte[] body = PackCatalog.this.json("https://api.millida.net/v2/catalog/items/" + slug);
+                    byte[] body = PackCatalog.this.json("https://api.fabiapps.us.ci/v2/catalog/items/" + slug);
                     result = PackCatalog.parseDetails(slug, new String(body, "UTF-8"));
                 }
                 catch (Exception unreachable) {

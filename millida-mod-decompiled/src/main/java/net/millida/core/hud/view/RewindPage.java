@@ -61,7 +61,7 @@ extends MenuPage {
     static final int GREY = -7498852;
     static final int BLUE = -11756801;
     static final long NEW_MILLIS = 600000L;
-    static final String SITE = "https://millida.net/clips";
+    static final String SITE = "https://fabiapps.us.ci/clips";
     private int tab;
     StudioView studio;
     private List<Project> projects = Collections.emptyList();

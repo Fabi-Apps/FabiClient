@@ -182,7 +182,7 @@ public final class HubStore {
             return new String(Files.readAllBytes(file), UTF8);
         }
         catch (IOException unreadable) {
-            System.err.println("Millida: hub file unreadable, windows and notes start empty: " + unreadable);
+            System.err.println("FabiClient: hub file unreadable, windows and notes start empty: " + unreadable);
             return null;
         }
     }

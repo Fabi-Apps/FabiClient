@@ -89,11 +89,11 @@ public final class WorldMemory {
             grab = WorldCut.grab(spot, 150000000L, WorldCut.SYSTEM);
         }
         catch (LinkageError | RuntimeException failure) {
-            WorldMemory.warn("Millida: the place you left could not be remembered for the menu: " + failure);
+            WorldMemory.warn("FabiClient: the place you left could not be remembered for the menu: " + failure);
             return;
         }
         if (grab == null) {
-            WorldMemory.warn("Millida: reading the place you left took too long, the menu keeps the previous scene");
+            WorldMemory.warn("FabiClient: reading the place you left took too long, the menu keeps the previous scene");
             return;
         }
         if (!CUTTING.compareAndSet(false, true)) {
@@ -110,7 +110,7 @@ public final class WorldMemory {
                     CUTTING.set(false);
                 }
             }
-        }, "Millida world memory");
+        }, "FabiClient world memory");
         thread.setDaemon(true);
         thread.setPriority(1);
         thread.start();
@@ -139,7 +139,7 @@ public final class WorldMemory {
             catch (LinkageError | ReflectiveOperationException absent) {
                 ModLogger log = HudHooks.logger();
                 if (log == null) break block3;
-                log.debug("Millida: this game version cannot remember the world for the menu");
+                log.debug("FabiClient: this game version cannot remember the world for the menu");
             }
         }
         return probe;
@@ -151,7 +151,7 @@ public final class WorldMemory {
             snapshot = WorldCut.build(grab, System.currentTimeMillis());
         }
         catch (LinkageError | RuntimeException failure) {
-            WorldMemory.warn("Millida: the place you left could not be read for the menu: " + failure);
+            WorldMemory.warn("FabiClient: the place you left could not be read for the menu: " + failure);
             return;
         }
         if (snapshot.solidCount() < 200) {
@@ -161,7 +161,7 @@ public final class WorldMemory {
             WorldMemory.save(root, snapshot);
         }
         catch (IOException failure) {
-            WorldMemory.warn("Millida: the place you left could not be saved for the menu: " + failure);
+            WorldMemory.warn("FabiClient: the place you left could not be saved for the menu: " + failure);
         }
     }
 
@@ -267,7 +267,7 @@ public final class WorldMemory {
         catch (IOException | RuntimeException broken) {
             ModLogger log = HudHooks.logger();
             if (log != null) {
-                log.debug("Millida: skipped a broken world snapshot " + file.getFileName() + ": " + broken);
+                log.debug("FabiClient: skipped a broken world snapshot " + file.getFileName() + ": " + broken);
             }
             return null;
         }

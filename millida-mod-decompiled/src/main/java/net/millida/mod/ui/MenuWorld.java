@@ -216,10 +216,10 @@ implements BlockStage {
         this.solid = null;
         this.clear = null;
         GpuDevice device = RenderSystem.getDevice();
-        this.solid = device.createBuffer(() -> "Millida menu scene solid", 32, meshes.solid.method_60818());
+        this.solid = device.createBuffer(() -> "FabiClient menu scene solid", 32, meshes.solid.method_60818());
         this.solidIndices = meshes.solid.method_60822().comp_751();
         if (meshes.clear != null) {
-            this.clear = device.createBuffer(() -> "Millida menu scene translucent", 32, meshes.clear.method_60818());
+            this.clear = device.createBuffer(() -> "FabiClient menu scene translucent", 32, meshes.clear.method_60818());
             this.clearIndices = meshes.clear.method_60822().comp_751();
         } else {
             this.clearIndices = 0;
@@ -230,11 +230,11 @@ implements BlockStage {
         if (this.sceneInfo == null) {
             GpuDevice device = RenderSystem.getDevice();
             int usage = 136;
-            this.sceneInfo = device.createBuffer(() -> "Millida menu scene info", usage, 224L);
-            this.brightInfo = device.createBuffer(() -> "Millida menu scene bright", usage, 48L);
-            this.blurWide = device.createBuffer(() -> "Millida menu scene blur wide", usage, 48L);
-            this.blurTall = device.createBuffer(() -> "Millida menu scene blur tall", usage, 48L);
-            this.finalInfo = device.createBuffer(() -> "Millida menu scene final", usage, 48L);
+            this.sceneInfo = device.createBuffer(() -> "FabiClient menu scene info", usage, 224L);
+            this.brightInfo = device.createBuffer(() -> "FabiClient menu scene bright", usage, 48L);
+            this.blurWide = device.createBuffer(() -> "FabiClient menu scene blur wide", usage, 48L);
+            this.blurTall = device.createBuffer(() -> "FabiClient menu scene blur tall", usage, 48L);
+            this.finalInfo = device.createBuffer(() -> "FabiClient menu scene final", usage, 48L);
         }
         if (this.scene != null && this.scene.field_1482 == width && this.scene.field_1481 == height) {
             return false;
@@ -242,9 +242,9 @@ implements BlockStage {
         this.destroy();
         int bloomWidth = Math.max(8, width / 4);
         int bloomHeight = Math.max(8, height / 4);
-        this.scene = new class_6367("Millida menu scene", width, height, true);
-        this.bloomA = new class_6367("Millida menu scene glow", bloomWidth, bloomHeight, false);
-        this.bloomB = new class_6367("Millida menu scene glow blur", bloomWidth, bloomHeight, false);
+        this.scene = new class_6367("FabiClient menu scene", width, height, true);
+        this.bloomA = new class_6367("FabiClient menu scene glow", bloomWidth, bloomHeight, false);
+        this.bloomB = new class_6367("FabiClient menu scene glow blur", bloomWidth, bloomHeight, false);
         return true;
     }
 
@@ -265,7 +265,7 @@ implements BlockStage {
             encoder.writeToBuffer(this.sceneInfo.slice(), info.get());
         }
         encoder.clearColorAndDepthTextures(this.scene.method_30277(), 0xFF000000 | fog, this.scene.method_30278(), 1.0);
-        try (RenderPass pass = encoder.createRenderPass(() -> "Millida menu scene sky", this.scene.method_71639(), OptionalInt.empty());){
+        try (RenderPass pass = encoder.createRenderPass(() -> "FabiClient menu scene sky", this.scene.method_71639(), OptionalInt.empty());){
             pass.setPipeline(this.skyPipeline);
             pass.setUniform("SceneInfo", this.sceneInfo);
             pass.draw(0, 3);
@@ -273,7 +273,7 @@ implements BlockStage {
         RenderSystem.class_5590 sequence = RenderSystem.getSequentialBuffer((VertexFormat.class_5596)VertexFormat.class_5596.field_27382);
         GpuBuffer indices = sequence.method_68274(Math.max(this.solidIndices, this.clearIndices));
         class_1044 atlas = client.method_1531().method_4619(class_1059.field_5275);
-        try (RenderPass pass = encoder.createRenderPass(() -> "Millida menu scene", this.scene.method_71639(), OptionalInt.empty(), this.scene.method_71640(), OptionalDouble.empty());){
+        try (RenderPass pass = encoder.createRenderPass(() -> "FabiClient menu scene", this.scene.method_71639(), OptionalInt.empty(), this.scene.method_71640(), OptionalDouble.empty());){
             pass.setPipeline(this.solidPipeline);
             pass.setUniform("SceneInfo", this.sceneInfo);
             pass.bindTexture("Sampler0", atlas.method_71659(), atlas.method_75484());
@@ -296,15 +296,15 @@ implements BlockStage {
         MenuWorld.post(encoder, this.blurWide, 0.0f, 0.0f, 1.0f / (float)this.bloomA.field_1482, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
         MenuWorld.post(encoder, this.blurTall, 0.0f, 0.0f, 0.0f, 1.0f / (float)this.bloomB.field_1481, 0.0f, 0.0f, 0.0f, 0.0f, 0);
         class_12137 linear = RenderSystem.getSamplerCache().method_75294(FilterMode.LINEAR);
-        MenuWorld.pass(encoder, "Millida menu scene bright", (class_276)this.bloomA, this.brightPipeline, this.brightInfo, new String[]{"InSampler"}, new class_276[]{this.scene}, linear);
-        MenuWorld.pass(encoder, "Millida menu scene blur wide", (class_276)this.bloomB, this.blurPipeline, this.blurWide, new String[]{"InSampler"}, new class_276[]{this.bloomA}, linear);
-        MenuWorld.pass(encoder, "Millida menu scene blur tall", (class_276)this.bloomA, this.blurPipeline, this.blurTall, new String[]{"InSampler"}, new class_276[]{this.bloomB}, linear);
+        MenuWorld.pass(encoder, "FabiClient menu scene bright", (class_276)this.bloomA, this.brightPipeline, this.brightInfo, new String[]{"InSampler"}, new class_276[]{this.scene}, linear);
+        MenuWorld.pass(encoder, "FabiClient menu scene blur wide", (class_276)this.bloomB, this.blurPipeline, this.blurWide, new String[]{"InSampler"}, new class_276[]{this.bloomA}, linear);
+        MenuWorld.pass(encoder, "FabiClient menu scene blur tall", (class_276)this.bloomA, this.blurPipeline, this.blurTall, new String[]{"InSampler"}, new class_276[]{this.bloomB}, linear);
     }
 
     private void drawFinal(CommandEncoder encoder, class_276 main, BlockScene built, BlockStage.BlockView view) {
         MenuWorld.post(encoder, this.finalInfo, 1.0f / (float)this.scene.field_1482, 1.0f / (float)this.scene.field_1481, built.underwater, view.seconds, built.bloomStrength, built.vignette, view.fade, (float)this.scene.field_1482 / (float)main.field_1482, -15396822);
         class_12137 linear = RenderSystem.getSamplerCache().method_75294(FilterMode.LINEAR);
-        try (RenderPass pass = encoder.createRenderPass(() -> "Millida menu scene final", main.method_71639(), OptionalInt.empty());){
+        try (RenderPass pass = encoder.createRenderPass(() -> "FabiClient menu scene final", main.method_71639(), OptionalInt.empty());){
             pass.setPipeline(this.finalPipeline);
             pass.setUniform("PostInfo", this.finalInfo);
             pass.bindTexture("SceneSampler", this.scene.method_71639(), linear);

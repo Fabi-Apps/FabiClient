@@ -74,7 +74,7 @@ extends class_437 {
     private boolean leaving;
 
     public PacksScreen(class_5375 vanilla, boolean openCatalog) {
-        super((class_2561)class_2561.method_43470((String)"Millida"));
+        super((class_2561)class_2561.method_43470((String)"FabiClient"));
         this.vanilla = vanilla;
         this.model = PacksScreen.modelOf(vanilla);
         this.view = new PackScreenView(HudHooks.hud(), new Library(), PacksScreen.shared(), PackBrowser.gameVersion(), new PackScreenView.Host(){
@@ -116,7 +116,7 @@ extends class_437 {
 
     private static synchronized PackCatalog shared() {
         if (catalog == null) {
-            catalog = PackCatalog.online("MillidaMod");
+            catalog = PackCatalog.online("FabiClientMod");
         }
         return catalog;
     }

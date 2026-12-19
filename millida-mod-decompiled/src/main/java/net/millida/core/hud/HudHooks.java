@@ -194,13 +194,13 @@ public final class HudHooks {
             }
             try {
                 if (current.featureControl().tick(link, now) && logger != null) {
-                    logger.info("Millida: liteapi:feature-control asked the server about " + current.featureControl().features().size() + " features");
+                    logger.info("FabiClient: liteapi:feature-control asked the server about " + current.featureControl().features().size() + " features");
                 }
             }
             catch (RuntimeException failed) {
                 ModLogger log = logger;
                 if (log == null) break block4;
-                log.warn("Millida: liteapi:feature-control request was not sent: " + failed);
+                log.warn("FabiClient: liteapi:feature-control request was not sent: " + failed);
             }
         }
     }
@@ -216,18 +216,18 @@ public final class HudHooks {
             return;
         }
         if (outcome == FeatureControl.Outcome.BLOCKLIST) {
-            log.info("Millida: liteapi:feature-control hides HUD modules: " + FeatureControl.listed(current.policy().hidden()));
+            log.info("FabiClient: liteapi:feature-control hides HUD modules: " + FeatureControl.listed(current.policy().hidden()));
         } else if (outcome == FeatureControl.Outcome.ERROR || outcome == FeatureControl.Outcome.RETRY) {
-            log.warn("Millida: liteapi:feature-control refused the check: " + current.featureControl().lastError());
+            log.warn("FabiClient: liteapi:feature-control refused the check: " + current.featureControl().lastError());
         } else if (outcome == FeatureControl.Outcome.MALFORMED) {
-            log.warn("Millida: liteapi:feature-control sent an unreadable answer");
+            log.warn("FabiClient: liteapi:feature-control sent an unreadable answer");
         } else if (outcome == FeatureControl.Outcome.STALE) {
-            log.warn("Millida: liteapi:feature-control answered a request the mod no longer waits for");
+            log.warn("FabiClient: liteapi:feature-control answered a request the mod no longer waits for");
         }
     }
 
     static String policyLine(ServerPolicy policy) {
-        return "Millida: server policy for HUD modules: " + FeatureControl.listed(policy.disabled()) + (policy.disableAll() ? " (all off)" : "");
+        return "FabiClient: server policy for HUD modules: " + FeatureControl.listed(policy.disabled()) + (policy.disableAll() ? " (all off)" : "");
     }
 
     public static void leftServer() {

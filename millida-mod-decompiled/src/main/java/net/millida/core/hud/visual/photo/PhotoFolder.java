@@ -13,7 +13,7 @@ import net.millida.core.hud.HudSnapshot;
 import net.millida.core.platform.Folders;
 
 public final class PhotoFolder {
-    public static final String NAME = "Millida Photos";
+    public static final String NAME = "FabiClient Photos";
     static final String FORCED = "millida.photos";
     static final int MAX_SAME_NAME = 100;
     public static final int KEY_OPEN = 79;

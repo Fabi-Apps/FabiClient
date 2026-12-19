@@ -147,22 +147,43 @@ final class ServerRows {
     }
 
     private static void motdLine(Ds d, List<Motd.Run> runs, float x, float middle, float width) {
+        String[] text = new String[runs.size()];
+        boolean[] cut = new boolean[runs.size()];
         float total = 0.0f;
-        for (Motd.Run run : runs) {
-            total += d.measure(run.text, ServerRows.face(run), 14.0f);
+        for (int i = 0; i < runs.size(); ++i) {
+            Motd.Run run = runs.get(i);
+            text[i] = run.obfuscated ? ServerRows.scramble(run.text) : run.text;
+            total += d.measure(text[i], ServerRows.face(run), 14.0f);
         }
-        float limit = total <= width ? x + width : x + width - d.measure(ELLIPSIS, Ds.TEXT, 14.0f);
-        float pen = x;
-        for (Motd.Run run : runs) {
-            boolean cut;
-            String text = run.obfuscated ? ServerRows.scramble(run.text) : run.text;
-            boolean bl = cut = pen + d.measure(text, ServerRows.face(run), 14.0f) > limit;
-            while (cut && !text.isEmpty() && pen + d.measure(text, ServerRows.face(run), 14.0f) > limit) {
-                text = text.substring(0, text.length() - 1);
+        if (total > width) {
+            float limit = width - d.measure(ELLIPSIS, Ds.TEXT, 14.0f);
+            total = 0.0f;
+            for (int i = 0; i < runs.size(); ++i) {
+                Motd.Run run = runs.get(i);
+                boolean clipped = total + d.measure(text[i], ServerRows.face(run), 14.0f) > limit;
+                while (clipped && !text[i].isEmpty() && total + d.measure(text[i], ServerRows.face(run), 14.0f) > limit) {
+                    text[i] = text[i].substring(0, text[i].length() - 1);
+                }
+                cut[i] = clipped;
+                if (clipped) {
+                    text[i] += ELLIPSIS;
+                }
+                total += d.measure(text[i], ServerRows.face(run), 14.0f);
+                if (clipped) {
+                    break;
+                }
             }
-            pen += ServerRows.span(d, run, cut ? text + ELLIPSIS : text, pen, middle);
-            if (!cut) continue;
-            return;
+        }
+        float pen = x + (width - total) / 2.0f;
+        for (int i = 0; i < runs.size(); ++i) {
+            if (text[i] == null) {
+                break;
+            }
+            Motd.Run run = runs.get(i);
+            pen += ServerRows.span(d, run, text[i], pen, middle);
+            if (cut[i]) {
+                return;
+            }
         }
     }
 

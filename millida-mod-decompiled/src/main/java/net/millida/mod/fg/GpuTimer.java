@@ -154,7 +154,7 @@ public final class GpuTimer {
     private static void fail(RuntimeException e) {
         broken = true;
         active = -1;
-        Fg.LOGGER.info("Millida FG: \u0437\u0430\u043c\u0435\u0440 \u0432\u0440\u0435\u043c\u0435\u043d\u0438 GPU \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d ({})", (Object)e.toString());
+        Fg.LOGGER.info("FabiClient FG: \u0437\u0430\u043c\u0435\u0440 \u0432\u0440\u0435\u043c\u0435\u043d\u0438 GPU \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d ({})", (Object)e.toString());
     }
 
     static {

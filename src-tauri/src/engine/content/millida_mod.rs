@@ -6,13 +6,13 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-// Mod version list on the Millida CDN.
-const MANIFEST_URL: &str = "https://cdn.millida.net/mod/variants.json";
+// Mod version list on the FabiClient CDN.
+const MANIFEST_URL: &str = "https://cdn.fabiapps.us.ci/mod/variants.json";
 // Mod version list of the testing channel, read only when the player opted into test versions.
-const BETA_MANIFEST_URL: &str = "https://cdn.millida.net/mod/beta.json";
+const BETA_MANIFEST_URL: &str = "https://cdn.fabiapps.us.ci/mod/beta.json";
 // Kill switch: mod versions the launcher must not install (crashes).
-const BLOCKED_URL: &str = "https://api.millida.net/v2/launcher/mod/blocked";
-const MOD_BASE: &str = "https://cdn.millida.net/mod";
+const BLOCKED_URL: &str = "https://api.fabiapps.us.ci/v2/launcher/mod/blocked";
+const MOD_BASE: &str = "https://cdn.fabiapps.us.ci/mod";
 
 /// The jar comes only from our CDN folder: a `baseUrl` in the manifest counts
 /// only inside it, so a swapped manifest cannot point the download elsewhere.
@@ -672,9 +672,10 @@ fn write_settings(dir: &Path, licensed: bool) -> Result<(), String> {
     cfg.insert("allowNameLookup".into(), Value::Bool(false));
     let hosts = cfg.entry("textureHosts".to_string()).or_insert_with(|| Value::Array(vec![]));
     if let Some(list) = hosts.as_array_mut() {
-        // The same hosts the launcher shows textures from: head and skin renders and the CustomSkinAPI
-        // redirect live on api.millida.net, wardrobe uploads on millida.trade (skins/library.rs TEXTURE_HOSTS).
-        for host in ["millida.net", "cdn.millida.net", "api.millida.net", "cdn.millida.trade", "millida.trade", "textures.minecraft.net"] {
+        // The hosts the mod may fetch textures from. FabiClient's API/CDN is
+        // first; the Millida hosts stay while the catalogue still points at
+        // cdn.millida.net assets and older installs keep their cache.
+        for host in ["fabiapps.us.ci", "cdn.fabiapps.us.ci", "api.fabiapps.us.ci", "millida.net", "cdn.millida.net", "api.millida.net", "cdn.millida.trade", "millida.trade", "textures.minecraft.net"] {
             if !list.iter().any(|h| h.as_str() == Some(host)) {
                 list.push(Value::String(host.into()));
             }

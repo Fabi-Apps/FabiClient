@@ -124,9 +124,9 @@ public final class MillidaCore {
         Path dataRoot = platform.dataDir();
         this.devPlus = DevPlus.enabled(platform.development(), System.getProperty("millida.devPlus"));
         if (this.devPlus) {
-            platform.logger().warn("Millida: PLUS is on for this development run (millida.devPlus)");
+            platform.logger().warn("FabiClient: PLUS is on for this development run (millida.devPlus)");
         }
-        this.userAgent = "MillidaMod/" + platform.modVersion() + " (" + platform.loaderName() + "; MC " + platform.gameVersion() + ")";
+        this.userAgent = "FabiClientMod/" + platform.modVersion() + " (" + platform.loaderName() + "; MC " + platform.gameVersion() + ")";
         this.transport = new HttpTransport(new UrlGuard(settings.textureHosts()), this.userAgent);
         this.transport.tokens(new HttpTransport.Tokens(){
 
@@ -558,7 +558,7 @@ public final class MillidaCore {
             this.catalog.shards(shards);
         }
         int[] codes = this.remoteCosmetics.walletStatus();
-        String line = "Millida wallet: rubies " + (rubies >= 0 ? "ok" : "failed") + " (" + codes[0] + "), shards " + (shards >= 0 ? "ok" : "failed") + " (" + codes[1] + ")";
+        String line = "FabiClient wallet: rubies " + (rubies >= 0 ? "ok" : "failed") + " (" + codes[0] + "), shards " + (shards >= 0 ? "ok" : "failed") + " (" + codes[1] + ")";
         if (!line.equals(this.lastWalletLine)) {
             this.lastWalletLine = line;
             this.platform.logger().info(line);

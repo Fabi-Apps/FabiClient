@@ -144,7 +144,7 @@ public final class Hud {
         ModLogger log;
         String key = listener.getClass().getName() + "/" + event.getClass().getSimpleName();
         if (this.failedListeners.add(key) && (log = HudHooks.logger()) != null) {
-            log.warn("Millida: " + key + " failed: " + error);
+            log.warn("FabiClient: " + key + " failed: " + error);
         }
     }
 
@@ -693,7 +693,7 @@ public final class Hud {
 
     private void previewFailed(HudModule module, RuntimeException broken) {
         if (this.previewFailed.add(module.id()) && HudHooks.logger() != null) {
-            HudHooks.logger().warn("Millida: preview of " + module.id() + " failed: " + broken);
+            HudHooks.logger().warn("FabiClient: preview of " + module.id() + " failed: " + broken);
         }
     }
 

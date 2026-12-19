@@ -19,7 +19,7 @@ final class PreviewData {
         sample.yaw = 135.0f;
         sample.biome = Lang.tr("preview.biome.plains");
         sample.ping = 42;
-        sample.server = "play.millida.net";
+        sample.server = "play.fabiapps.us.ci";
         sample.dayTime = 294000L;
         sample.sprinting = true;
         sample.health = 20.0f;

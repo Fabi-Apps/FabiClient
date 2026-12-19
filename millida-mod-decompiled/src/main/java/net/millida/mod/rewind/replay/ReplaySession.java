@@ -634,7 +634,7 @@ implements ReplayControls {
             }
             catch (RuntimeException failed) {
                 if (this.problems++ >= 20) break block4;
-                System.err.println("Millida Replays: skipped " + packet.getClass().getSimpleName() + ": " + String.valueOf(failed));
+                System.err.println("FabiClient Replays: skipped " + packet.getClass().getSimpleName() + ": " + String.valueOf(failed));
             }
         }
     }
@@ -1245,7 +1245,7 @@ implements ReplayControls {
 
         public void exceptionCaught(ChannelHandlerContext context, Throwable cause) {
             if (ReplaySession.this.problems++ < 20) {
-                System.err.println("Millida Replays: unreadable packet: " + String.valueOf(cause));
+                System.err.println("FabiClient Replays: unreadable packet: " + String.valueOf(cause));
             }
         }
     }

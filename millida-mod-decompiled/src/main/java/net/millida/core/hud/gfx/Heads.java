@@ -24,7 +24,7 @@ import net.minecraft.class_2248;
 import net.minecraft.class_339;
 
 public final class Heads {
-    private static final String ROOT = "https://api.millida.net/v2/heads/skin/";
+    private static final String ROOT = "https://api.fabiapps.us.ci/v2/heads/skin/";
     private static final int LIMIT = 128;
     private static final int MAX_PENDING = 24;
     private static final int MAX_BYTES = 65536;

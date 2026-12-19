@@ -101,7 +101,7 @@ public final class PipelineProbe {
 
     private static void fail(RuntimeException e) {
         broken = true;
-        Fg.LOGGER.info("Millida FG: \u0437\u0430\u043c\u0435\u0440 \u043a\u043e\u043d\u0432\u0435\u0439\u0435\u0440\u0430 CPU/GPU \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d ({})", (Object)e.toString());
+        Fg.LOGGER.info("FabiClient FG: \u0437\u0430\u043c\u0435\u0440 \u043a\u043e\u043d\u0432\u0435\u0439\u0435\u0440\u0430 CPU/GPU \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d ({})", (Object)e.toString());
     }
 
     static {

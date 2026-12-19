@@ -72,7 +72,7 @@ final class DioramaMemory {
                         }
                     }
                     catch (IOException | RuntimeException failure) {
-                        DioramaMemory.warn("Millida: the explored area of the block minimap could not be read: " + failure);
+                        DioramaMemory.warn("FabiClient: the explored area of the block minimap could not be read: " + failure);
                     }
                 }
             });
@@ -99,14 +99,14 @@ final class DioramaMemory {
                         DioramaStore.merge(file, names, opaque, (List)region.getValue());
                     }
                     catch (IOException | RuntimeException failure) {
-                        DioramaMemory.warn("Millida: the explored area of the block minimap could not be saved: " + failure);
+                        DioramaMemory.warn("FabiClient: the explored area of the block minimap could not be saved: " + failure);
                     }
                 }
                 try {
                     DioramaStore.prune(folder, 1024);
                 }
                 catch (IOException | RuntimeException failure) {
-                    DioramaMemory.warn("Millida: old explored areas of the block minimap could not be removed: " + failure);
+                    DioramaMemory.warn("FabiClient: old explored areas of the block minimap could not be removed: " + failure);
                 }
             }
         });

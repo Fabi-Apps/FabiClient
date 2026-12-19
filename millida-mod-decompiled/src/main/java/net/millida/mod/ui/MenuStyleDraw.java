@@ -173,7 +173,7 @@ public final class MenuStyleDraw {
 
     private static void fail(Throwable broken) {
         failed = true;
-        Millida.platform().logger().warn("Millida menu style is off: " + String.valueOf(broken));
+        Millida.platform().logger().warn("FabiClient menu style is off: " + String.valueOf(broken));
     }
 
     public static void logoGlow(class_332 graphics, int width) {

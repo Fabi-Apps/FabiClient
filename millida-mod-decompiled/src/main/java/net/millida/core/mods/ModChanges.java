@@ -35,7 +35,7 @@ public final class ModChanges {
             return ModChanges.parse(new String(Files.readAllBytes(file.toPath()), "UTF-8"));
         }
         catch (IOException unreadable) {
-            System.err.println("Millida: mod changes unreadable, treated as empty: " + unreadable);
+            System.err.println("FabiClient: mod changes unreadable, treated as empty: " + unreadable);
             return new ModChanges();
         }
     }

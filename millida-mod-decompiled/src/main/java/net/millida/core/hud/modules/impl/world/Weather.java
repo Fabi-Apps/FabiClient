@@ -206,7 +206,7 @@ extends HudModule {
     public static enum Look implements Labeled
     {
         NORMAL("\u041e\u0431\u044b\u0447\u043d\u044b\u0439"),
-        MILLIDA("Millida");
+        MILLIDA("FabiClient");
 
         private final String label;
 

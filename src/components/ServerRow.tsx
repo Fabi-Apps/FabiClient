@@ -44,11 +44,13 @@ function Banner({ sv }: { sv: SnapshotServer }) {
     return (
       <span className="srv-banner">
         <span className="motd">
-          {motdParts(sv.motd).map((p, i) => (
-            <span key={i} style={{ color: p.color, ...(p.bold ? { fontWeight: 700 } : {}) }}>
-              {p.text}
-            </span>
-          ))}
+          <span className="motd-text">
+            {motdParts(sv.motd).map((p, i) => (
+              <span key={i} style={{ color: p.color, ...(p.bold ? { fontWeight: 700 } : {}) }}>
+                {p.text}
+              </span>
+            ))}
+          </span>
         </span>
       </span>
     )
@@ -59,7 +61,7 @@ function Banner({ sv }: { sv: SnapshotServer }) {
     <span className="srv-banner">
       {sv.isOnline ? null : (
         <span className="motd" style={{ color: 'var(--m-fg-faint)' }}>
-          <span style={{ color: 'var(--m-fg-subtle)' }}>{t('Сервер не в сети')}</span>
+          <span className="motd-text" style={{ color: 'var(--m-fg-subtle)' }}>{t('Сервер не в сети')}</span>
         </span>
       )}
     </span>

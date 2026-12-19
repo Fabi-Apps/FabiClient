@@ -255,7 +255,7 @@ extends HubPageApp {
             this.removed = this.bin.remove(file);
         }
         catch (IOException failed) {
-            System.err.println("Millida: screenshot was not deleted: " + failed);
+            System.err.println("FabiClient: screenshot was not deleted: " + failed);
             frame.say(Lang.tr("hub.media.delete_failed"));
             return;
         }
@@ -271,7 +271,7 @@ extends HubPageApp {
             this.bin.restore(last);
         }
         catch (IOException failed) {
-            System.err.println("Millida: screenshot was not put back: " + failed);
+            System.err.println("FabiClient: screenshot was not put back: " + failed);
             frame.say(Lang.tr("hub.media.restore_failed"));
         }
         this.listedAt = 0L;
@@ -361,7 +361,7 @@ extends HubPageApp {
                     }
                 }
                 catch (Exception unreadable) {
-                    System.err.println("Millida: screenshot " + file.getName() + " unreadable: " + unreadable);
+                    System.err.println("FabiClient: screenshot " + file.getName() + " unreadable: " + unreadable);
                 }
                 Map map = HubMediaApp.this.pictures;
                 synchronized (map) {

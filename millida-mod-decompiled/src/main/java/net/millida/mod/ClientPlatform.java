@@ -26,7 +26,7 @@ import net.minecraft.class_339;
 
 public abstract class ClientPlatform
 implements Platform {
-    private static final Logger LOGGER = LoggerFactory.getLogger((String)"Millida");
+    private static final Logger LOGGER = LoggerFactory.getLogger((String)"FabiClient");
     private final ModLogger logger = new ModLogger(){
 
         @Override

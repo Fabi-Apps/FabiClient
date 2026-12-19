@@ -200,18 +200,18 @@ implements DioramaStage {
         this.clearIndices = 0;
         GpuDevice device = RenderSystem.getDevice();
         if (meshes.solid != null) {
-            this.solid = device.createBuffer(() -> "Millida minimap diorama solid", 32, meshes.solid.method_60818());
+            this.solid = device.createBuffer(() -> "FabiClient minimap diorama solid", 32, meshes.solid.method_60818());
             this.solidIndices = meshes.solid.method_60822().comp_751();
         }
         if (meshes.clear != null) {
-            this.clear = device.createBuffer(() -> "Millida minimap diorama translucent", 32, meshes.clear.method_60818());
+            this.clear = device.createBuffer(() -> "FabiClient minimap diorama translucent", 32, meshes.clear.method_60818());
             this.clearIndices = meshes.clear.method_60822().comp_751();
         }
     }
 
     private boolean target(int pixels) {
         if (this.sceneInfo == null) {
-            this.sceneInfo = RenderSystem.getDevice().createBuffer(() -> "Millida minimap diorama info", 136, 224L);
+            this.sceneInfo = RenderSystem.getDevice().createBuffer(() -> "FabiClient minimap diorama info", 136, 224L);
         }
         if (this.target != null && this.target.field_1482 == pixels && this.target.field_1481 == pixels) {
             return false;
@@ -219,7 +219,7 @@ implements DioramaStage {
         if (this.target != null) {
             this.target.method_1238();
         }
-        this.target = new class_6367("Millida minimap diorama", pixels, pixels, true);
+        this.target = new class_6367("FabiClient minimap diorama", pixels, pixels, true);
         return true;
     }
 
@@ -244,7 +244,7 @@ implements DioramaStage {
             RenderSystem.class_5590 sequence = RenderSystem.getSequentialBuffer((VertexFormat.class_5596)VertexFormat.class_5596.field_27382);
             GpuBuffer indices = sequence.method_68274(Math.max(this.solidIndices, this.clearIndices));
             class_1044 atlas = class_310.method_1551().method_1531().method_4619(class_1059.field_5275);
-            try (RenderPass pass = encoder.createRenderPass(() -> "Millida minimap diorama", this.target.method_71639(), OptionalInt.empty(), this.target.method_71640(), OptionalDouble.empty());){
+            try (RenderPass pass = encoder.createRenderPass(() -> "FabiClient minimap diorama", this.target.method_71639(), OptionalInt.empty(), this.target.method_71640(), OptionalDouble.empty());){
                 pass.setPipeline(this.solidPipeline);
                 pass.setUniform("SceneInfo", this.sceneInfo);
                 pass.bindTexture("Sampler0", atlas.method_71659(), atlas.method_75484());

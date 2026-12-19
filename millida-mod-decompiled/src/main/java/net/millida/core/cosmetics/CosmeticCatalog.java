@@ -52,7 +52,16 @@ public final class CosmeticCatalog {
     }
 
     public synchronized boolean available(CosmeticItem item) {
-        return item != null;
+        if (item == null) {
+            return false;
+        }
+        if (item.access() == CosmeticAccess.FREE) {
+            return true;
+        }
+        if (item.access().expiresWithSubscription() && Boolean.FALSE.equals(this.plusActive)) {
+            return false;
+        }
+        return this.owned.owns(item.id());
     }
 
     public synchronized void plusActive(Boolean active) {
@@ -60,7 +69,13 @@ public final class CosmeticCatalog {
     }
 
     public synchronized boolean availableVariant(CosmeticItem item, String variant) {
-        return item != null && this.available(item);
+        if (item == null || !this.available(item)) {
+            return false;
+        }
+        if (item.access() == CosmeticAccess.FREE || item.variants().size() < 2) {
+            return true;
+        }
+        return this.owned.ownsVariant(item.id(), variant);
     }
 
     public synchronized String firstOwnedVariant(CosmeticItem item) {
@@ -94,11 +109,19 @@ public final class CosmeticCatalog {
     }
 
     public synchronized int price(CosmeticItem item) {
-        return 0;
+        if (item == null) {
+            return -1;
+        }
+        Integer value = this.prices.get(item.id());
+        return value == null ? -1 : value;
     }
 
     public synchronized int price(CosmeticItem item, String variant) {
-        return 0;
+        CosmeticVariant found = CosmeticCatalog.variantOf(item, variant);
+        if (found != null && found.code() != null) {
+            return found.price();
+        }
+        return this.price(item);
     }
 
     public synchronized String shopCode(CosmeticItem item, String variant) {

@@ -105,7 +105,7 @@ extends HudModule {
     static final int VOICE_BARS = 5;
     static final int INVITE_HEAD = 18;
     static final int EVENT_ICON = 16;
-    private final BoolSetting brand = this.bool("brand", "\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 Millida", true);
+    private final BoolSetting brand = this.bool("brand", "\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 FabiClient", true);
     private final BoolSetting clock = this.bool("clock", "\u0412\u0440\u0435\u043c\u044f", true);
     private final BoolSetting seconds = this.bool("seconds", "\u0421\u0435\u043a\u0443\u043d\u0434\u044b", false);
     private final BoolSetting fps = this.bool("fps", "FPS", true);
@@ -619,7 +619,7 @@ extends HudModule {
     }
 
     int brandWidth(HudContext context) {
-        return (Boolean)this.brand.get(context) != false ? 12 + Math.round(Plates.labelWidth(context, "Millida", 8.0f, true)) : 0;
+        return (Boolean)this.brand.get(context) != false ? 12 + Math.round(Plates.labelWidth(context, "FabiClient", 8.0f, true)) : 0;
     }
 
     int partWidth(HudContext context, Part part) {
@@ -650,8 +650,8 @@ extends HudModule {
         boolean first = true;
         if (((Boolean)this.brand.get(context)).booleanValue()) {
             this.mark(context, x, 3.5f, 9.0f);
-            this.label(context, "Millida", x += 12.0f, 3.1999998f, 8.0f, true, context.style.textColor);
-            x += Plates.labelWidth(context, "Millida", 8.0f, true);
+            this.label(context, "FabiClient", x += 12.0f, 3.1999998f, 8.0f, true, context.style.textColor);
+            x += Plates.labelWidth(context, "FabiClient", 8.0f, true);
             first = false;
         }
         for (Part part : this.parts(context)) {

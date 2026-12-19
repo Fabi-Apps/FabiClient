@@ -50,7 +50,7 @@ import net.millida.core.packs.PackCatalog;
 import net.millida.core.sound.UiSounds;
 
 public final class ModScreenView {
-    static final String AGENT = "MillidaMod";
+    static final String AGENT = "FabiClientMod";
     static final float ROW = 70.0f;
     static final float ICON = 52.0f;
     static final float CHILD = 26.0f;

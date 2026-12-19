@@ -46,7 +46,7 @@ implements Thread.UncaughtExceptionHandler {
             return;
         }
         if (this.reported.add(kind)) {
-            logger.warn("Millida: in-game browser error in thread \"" + thread.getName() + "\", later ones of this kind are not repeated\n" + BrowserFaults.trace(error));
+            logger.warn("FabiClient: in-game browser error in thread \"" + thread.getName() + "\", later ones of this kind are not repeated\n" + BrowserFaults.trace(error));
         }
     }
 

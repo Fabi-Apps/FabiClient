@@ -48,15 +48,21 @@ export function perfMode(): PerfMode {
   return v === 'low' || v === 'high' ? v : 'auto'
 }
 
+export function showTopServersOn(): boolean {
+  return readPref('m-show-top-servers', '1') !== '0'
+}
+
 interface ViewPrefsState {
   charAnim: boolean
   bgAnim: boolean
   tabMs: number
   perf: PerfMode
+  showTopServers: boolean
   setCharAnim: (v: boolean) => void
   setBgAnim: (v: boolean) => void
   setTabMs: (v: number) => void
   setPerf: (v: PerfMode) => void
+  setShowTopServers: (v: boolean) => void
 }
 
 const notify = () => window.dispatchEvent(new Event(VIEW_PREFS_EVENT))
@@ -76,6 +82,7 @@ export const useViewPrefs = create<ViewPrefsState>((set) => ({
   bgAnim: bgAnimOn(),
   tabMs: tabTransitionMs(),
   perf: perfMode(),
+  showTopServers: showTopServersOn(),
   setCharAnim: (v) => {
     writePref('m-anim-char', v ? '1' : '0')
     set({ charAnim: v })
@@ -96,6 +103,11 @@ export const useViewPrefs = create<ViewPrefsState>((set) => ({
   setPerf: (v) => {
     writePref('m-perf-mode', v)
     set({ perf: v })
+    notify()
+  },
+  setShowTopServers: (v) => {
+    writePref('m-show-top-servers', v ? '1' : '0')
+    set({ showTopServers: v })
     notify()
   },
 }))

@@ -31,7 +31,7 @@ public final class Links {
                     Desktop.getDesktop().browse(new URI(url));
                 }
                 catch (Exception unavailable) {
-                    System.err.println("Millida: link not opened, open it by hand: " + url + " (" + unavailable + ")");
+                    System.err.println("FabiClient: link not opened, open it by hand: " + url + " (" + unavailable + ")");
                 }
             }
         }, "millida-link");

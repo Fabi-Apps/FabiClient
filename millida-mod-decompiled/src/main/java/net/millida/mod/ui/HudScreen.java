@@ -41,7 +41,7 @@ extends class_437 {
     private class_437 parent;
 
     public HudScreen(boolean editor) {
-        super((class_2561)class_2561.method_43470((String)"\u041c\u043e\u0434\u0443\u043b\u0438 Millida"));
+        super((class_2561)class_2561.method_43470((String)"\u041c\u043e\u0434\u0443\u043b\u0438 FabiClient"));
         this.view = new HudInterface(HudHooks.hud(), editor);
         this.view.embeddedWardrobe(this.wardrobePanel);
         this.view.figure(new MenuFigure(){

@@ -94,7 +94,7 @@ public final class SessionCard {
             SessionCard.collage(g, SessionCard.pictures(summary, frames), 1010, 1770);
             g.setColor(new Color(9211801));
             g.setFont(new Font(FONT, 0, 30));
-            String site = "millida.net";
+            String site = "fabiapps.us.ci";
             g.drawString(site, (1080 - g.getFontMetrics().stringWidth(site)) / 2, 1850);
         }
         finally {

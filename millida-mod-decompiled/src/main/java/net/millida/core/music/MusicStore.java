@@ -19,7 +19,7 @@ import java.util.Locale;
 import net.millida.core.music.Track;
 
 public final class MusicStore {
-    public static final String DEFAULT_BASE = "https://cdn.millida.net/music/";
+    public static final String DEFAULT_BASE = "https://cdn.fabiapps.us.ci/music/";
     public static final String BASE_PROPERTY = "millida.music.base";
     static final int MAX_FILE_BYTES = 0x2800000;
     static final int MAX_CATALOG_BYTES = 524288;
@@ -129,7 +129,7 @@ public final class MusicStore {
         HttpURLConnection link = (HttpURLConnection)new URL(address).openConnection();
         link.setConnectTimeout(8000);
         link.setReadTimeout(15000);
-        link.setRequestProperty("User-Agent", "MillidaMod/music");
+        link.setRequestProperty("User-Agent", "FabiClientMod/music");
         try {
             byte[] byArray;
             block14: {

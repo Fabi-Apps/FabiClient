@@ -56,7 +56,7 @@ public final class PackInstaller {
             @Override
             public void run() {
                 try {
-                    JsonValue item = Json.parse(PackInstaller.this.json("https://api.millida.net/v2/catalog/items/" + slug));
+                    JsonValue item = Json.parse(PackInstaller.this.json("https://api.fabiapps.us.ci/v2/catalog/items/" + slug));
                     Source source = PackInstaller.this.source(item, gameVersion);
                     if (source == null) {
                         source = PackInstaller.this.source(item, null);
@@ -163,7 +163,7 @@ public final class PackInstaller {
         for (JsonValue file : files.items()) {
             String id;
             if (!file.get("mirrored").asBoolean(false) || file.get("privateFile").asBoolean(false) || gameVersion != null && !CatalogFiles.has(file.get("gameVersions"), gameVersion) || !(id = file.get("id").asString("")).matches("[A-Za-z0-9_-]{10,40}")) continue;
-            return new Source("https://api.millida.net/v2/catalog/files/" + id + "/download", file.get("fileName").asString(""), file.get("sha1").asString(null), (long)file.get("size").asDouble(0.0));
+            return new Source("https://api.fabiapps.us.ci/v2/catalog/files/" + id + "/download", file.get("fileName").asString(""), file.get("sha1").asString(null), (long)file.get("size").asDouble(0.0));
         }
         return null;
     }
@@ -196,7 +196,7 @@ public final class PackInstaller {
         if (project <= 0L) {
             return null;
         }
-        String url = "https://api.millida.net/v2/launcher/cf/v1/mods/" + project + "/files?pageSize=10";
+        String url = "https://api.fabiapps.us.ci/v2/launcher/cf/v1/mods/" + project + "/files?pageSize=10";
         if (gameVersion != null) {
             url = url + "&gameVersion=" + URLEncoder.encode(gameVersion, "UTF-8");
         }

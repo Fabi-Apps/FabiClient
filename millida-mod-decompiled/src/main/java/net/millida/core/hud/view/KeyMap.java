@@ -98,7 +98,7 @@ final class KeyMap {
         for (float[] key : KEYS) {
             int code = (int)key[0];
             if (host == null || !host.isMenuKey(code)) continue;
-            KeyMap.add(out, code, new Use(Lang.tr("menu.settings.menu_key"), "Millida", null, null));
+            KeyMap.add(out, code, new Use(Lang.tr("menu.settings.menu_key"), "FabiClient", null, null));
         }
         java.util.Iterator object = hud.registry().modules().iterator();
         while (object.hasNext()) {
@@ -106,11 +106,11 @@ final class KeyMap {
             ModuleState state = hud.state(module.id());
             if (state == null || !hud.listed(module)) continue;
             if (module.bindable()) {
-                KeyMap.bound(out, state.toggleKey(), new Use(ModuleText.name(module), "Millida", module.id(), null));
+                KeyMap.bound(out, state.toggleKey(), new Use(ModuleText.name(module), "FabiClient", module.id(), null));
             }
             for (HudOption option : module.allOptions()) {
                 if (!(option instanceof HudOption.Key) || !option.visible()) continue;
-                KeyMap.bound(out, state.text(option.id), new Use(ModuleText.name(module) + " \u00b7 " + ModuleText.option(module, option), "Millida", module.id(), option.id));
+                KeyMap.bound(out, state.text(option.id), new Use(ModuleText.name(module) + " \u00b7 " + ModuleText.option(module, option), "FabiClient", module.id(), option.id));
             }
         }
         for (GameKeys.Key key : GameKeys.current(now)) {
@@ -147,7 +147,7 @@ final class KeyMap {
             return -6540236;
         }
         String owner = uses.get((int)0).owner;
-        return "Millida".equals(owner) ? -12939474 : ("Minecraft".equals(owner) ? -13021077 : -9810033);
+        return "FabiClient".equals(owner) ? -12939474 : ("Minecraft".equals(owner) ? -13021077 : -9810033);
     }
 
     static String cap(int code) {
@@ -265,7 +265,7 @@ final class KeyMap {
         this.mouse(menu, canvas, look, x + 23.4f * unit, y + 1.35f * unit, unit, uses, page, mouseX, mouseY, now);
         float ly = y + unit * 6.4f + look.u(8.0f);
         float lx = x;
-        lx = KeyMap.legend(canvas, look, lx, ly, -12939474, "Millida");
+        lx = KeyMap.legend(canvas, look, lx, ly, -12939474, "FabiClient");
         lx = KeyMap.legend(canvas, look, lx, ly, -13021077, "Minecraft");
         lx = KeyMap.legend(canvas, look, lx, ly, -9810033, Lang.tr("menu.keymap.mods"));
         KeyMap.legend(canvas, look, lx, ly, -6540236, Lang.tr("menu.keymap.clash"));

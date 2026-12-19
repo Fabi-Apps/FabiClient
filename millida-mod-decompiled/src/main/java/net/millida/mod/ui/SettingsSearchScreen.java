@@ -135,7 +135,7 @@ extends class_4667 {
         if (found.isEmpty()) {
             return;
         }
-        this.field_51824.method_75365((class_2561)class_2561.method_43470((String)"Millida \u203a").method_27692(class_124.field_1080));
+        this.field_51824.method_75365((class_2561)class_2561.method_43470((String)"FabiClient \u203a").method_27692(class_124.field_1080));
         ArrayList<class_4185> row = new ArrayList<class_4185>();
         for (SettingsFinder.Result result : found) {
             String text = result.path == null ? result.title : result.path + ": " + result.title;

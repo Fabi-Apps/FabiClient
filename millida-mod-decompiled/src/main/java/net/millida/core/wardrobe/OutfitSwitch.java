@@ -123,7 +123,7 @@ public final class OutfitSwitch {
             public void done(boolean ok) {
                 ModLogger logger = HudHooks.logger();
                 if (!ok && logger != null) {
-                    logger.warn("Millida: the outfit key could not change the cape to " + key);
+                    logger.warn("FabiClient: the outfit key could not change the cape to " + key);
                 }
             }
         };

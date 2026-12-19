@@ -131,7 +131,7 @@ public final class WorldRenderHook {
                 levelView.set(finalView);
                 if (!levelBobLogged) {
                     levelBobLogged = true;
-                    Fg.LOGGER.info("Millida FG: Iris \u043f\u0435\u0440\u0435\u043d\u0451\u0441 \u043f\u043e\u043a\u0430\u0447\u0438\u0432\u0430\u043d\u0438\u0435 \u043a\u0430\u043c\u0435\u0440\u044b \u0432 \u0432\u0438\u0434 \u043f\u043e\u0441\u043b\u0435 \u043d\u0430\u0448\u0435\u0433\u043e \u0441\u043d\u044f\u0442\u0438\u044f -- \u0432\u0438\u0434 \u043d\u0430\u043a\u043e\u043f\u0438\u0442\u0435\u043b\u044f \u0438 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 \u0431\u0435\u0440\u0451\u0442\u0441\u044f \u0441 \u043d\u0438\u043c");
+                    Fg.LOGGER.info("FabiClient FG: Iris \u043f\u0435\u0440\u0435\u043d\u0451\u0441 \u043f\u043e\u043a\u0430\u0447\u0438\u0432\u0430\u043d\u0438\u0435 \u043a\u0430\u043c\u0435\u0440\u044b \u0432 \u0432\u0438\u0434 \u043f\u043e\u0441\u043b\u0435 \u043d\u0430\u0448\u0435\u0433\u043e \u0441\u043d\u044f\u0442\u0438\u044f -- \u0432\u0438\u0434 \u043d\u0430\u043a\u043e\u043f\u0438\u0442\u0435\u043b\u044f \u0438 \u0433\u0435\u043d\u0435\u0440\u0430\u0446\u0438\u0438 \u0431\u0435\u0440\u0451\u0442\u0441\u044f \u0441 \u043d\u0438\u043c");
                 }
             } else {
                 levelBob.identity();
@@ -158,7 +158,7 @@ public final class WorldRenderHook {
             long now = System.nanoTime();
             if (now - renderCamLogNanos > 10000000000L && FgConfig.get().isPerformanceOverlayEnabled()) {
                 renderCamLogNanos = now;
-                Fg.LOGGER.info("Millida FG: \u043f\u043e\u0437\u0438\u0446\u0438\u044f \u043a\u0430\u043c\u0435\u0440\u044b \u0440\u0435\u043d\u0434\u0435\u0440\u0430 \u043f\u0440\u043e\u0442\u0438\u0432 \u043d\u0430\u0448\u0435\u0439 -- \u0441\u0435\u0439\u0447\u0430\u0441 {} \u0431\u043b, \u0445\u0443\u0434\u0448\u0430\u044f \u0437\u0430 10 \u0441 {} \u0431\u043b; \u043f\u0435\u0440\u0435\u043c\u0435\u0449\u0435\u043d\u0438\u0435 \u0437\u0430 \u043a\u0430\u0434\u0440 {} \u0431\u043b", new Object[]{String.format(Locale.ROOT, "%.5f", d), String.format(Locale.ROOT, "%.5f", renderCamWorst), String.format(Locale.ROOT, "%.4f", Math.sqrt((camXCurr - camXPrev) * (camXCurr - camXPrev) + (camYCurr - camYPrev) * (camYCurr - camYPrev) + (camZCurr - camZPrev) * (camZCurr - camZPrev)))});
+                Fg.LOGGER.info("FabiClient FG: \u043f\u043e\u0437\u0438\u0446\u0438\u044f \u043a\u0430\u043c\u0435\u0440\u044b \u0440\u0435\u043d\u0434\u0435\u0440\u0430 \u043f\u0440\u043e\u0442\u0438\u0432 \u043d\u0430\u0448\u0435\u0439 -- \u0441\u0435\u0439\u0447\u0430\u0441 {} \u0431\u043b, \u0445\u0443\u0434\u0448\u0430\u044f \u0437\u0430 10 \u0441 {} \u0431\u043b; \u043f\u0435\u0440\u0435\u043c\u0435\u0449\u0435\u043d\u0438\u0435 \u0437\u0430 \u043a\u0430\u0434\u0440 {} \u0431\u043b", new Object[]{String.format(Locale.ROOT, "%.5f", d), String.format(Locale.ROOT, "%.5f", renderCamWorst), String.format(Locale.ROOT, "%.4f", Math.sqrt((camXCurr - camXPrev) * (camXCurr - camXPrev) + (camYCurr - camYPrev) * (camYCurr - camYPrev) + (camZCurr - camZPrev) * (camZCurr - camZPrev)))});
                 renderCamWorst = 0.0;
             }
         }
@@ -245,7 +245,7 @@ public final class WorldRenderHook {
             float scale = (float)Math.min(1.0, (double)scaledWidth * (double)scaledHeight / ((double)real.field_1482 * (double)real.field_1481));
             if (!voxyDetailLogged) {
                 voxyDetailLogged = true;
-                Fg.LOGGER.info("Millida FG: Voxy \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u0434\u0435\u0442\u0430\u043b\u0438\u0437\u0430\u0446\u0438\u044e \u043b\u043e\u0434\u043e\u0432 \u043f\u043e \u0432\u044b\u0445\u043e\u0434\u043d\u043e\u043c\u0443 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u044e {}x{} (\u043f\u043e\u0440\u043e\u0433 \u043f\u043b\u043e\u0449\u0430\u0434\u0438 x{})", new Object[]{real.field_1482, real.field_1481, Float.valueOf(scale)});
+                Fg.LOGGER.info("FabiClient FG: Voxy \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u0442 \u0434\u0435\u0442\u0430\u043b\u0438\u0437\u0430\u0446\u0438\u044e \u043b\u043e\u0434\u043e\u0432 \u043f\u043e \u0432\u044b\u0445\u043e\u0434\u043d\u043e\u043c\u0443 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u044e {}x{} (\u043f\u043e\u0440\u043e\u0433 \u043f\u043b\u043e\u0449\u0430\u0434\u0438 x{})", new Object[]{real.field_1482, real.field_1481, Float.valueOf(scale)});
             }
             return scale;
         }
@@ -396,7 +396,7 @@ public final class WorldRenderHook {
                 scaledHeight = h;
                 hasPrevFrame = false;
                 hasAccumFrame = false;
-                Fg.LOGGER.info("Millida FG: world target {}x{} (scale={})", new Object[]{w, h, Float.valueOf(scale)});
+                Fg.LOGGER.info("FabiClient FG: world target {}x{} (scale={})", new Object[]{w, h, Float.valueOf(scale)});
             } else {
                 worldTarget.method_1238();
                 worldTarget = null;

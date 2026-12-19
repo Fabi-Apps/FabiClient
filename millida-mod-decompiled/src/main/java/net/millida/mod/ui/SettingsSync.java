@@ -59,7 +59,7 @@ final class SettingsSync {
         }
         started = true;
         SettingsSync.sync(game, true);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> SettingsSync.sync(game, false), "Millida settings sync"));
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> SettingsSync.sync(game, false), "FabiClient settings sync"));
     }
 
     private static void sync(class_310 game, boolean apply) {

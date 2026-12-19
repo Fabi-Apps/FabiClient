@@ -123,7 +123,7 @@ final class ReplayExport {
             }
             catch (Exception broken) {
                 this.failed = true;
-                System.err.println("Millida Replays: filming failed: " + String.valueOf(broken));
+                System.err.println("FabiClient Replays: filming failed: " + String.valueOf(broken));
             }
             finally {
                 this.queued.release();

@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 
 public final class ActionsCommon {
     public static final String NAMESPACE = "ans";
-    public static final Logger LOGGER = LoggerFactory.getLogger((String)"Millida Actions");
+    public static final Logger LOGGER = LoggerFactory.getLogger((String)"FabiClient Actions");
 
     private ActionsCommon() {
     }
