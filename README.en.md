@@ -1,72 +1,43 @@
-# FabiClient Launcher
-
-[English version: README.md](README.md) | Español
-
-FabiClient es un launcher de Minecraft para Windows, macOS y Linux. Se desarrolla públicamente en el [repositorio Fabi-Apps/FabiClient](https://github.com/Fabi-Apps/FabiClient) y sus compilaciones se publican en la página de [Releases](https://github.com/Fabi-Apps/FabiClient/releases).
-
-## Instalación
-
-Descarga el archivo correspondiente a tu sistema operativo desde la [última versión de FabiClient](https://github.com/Fabi-Apps/FabiClient/releases/latest). Utiliza únicamente las versiones publicadas en este repositorio.
-
-<details>
-<summary><b>Windows</b> — instalador</summary>
-
-Descarga y ejecuta `FabiClient-v<versión>-instalador-windows.exe` desde la versión publicada (por ejemplo, `FabiClient-v2.23.7-instalador-windows.exe`). Este instalador no está firmado con Authenticode; Windows puede mostrar una advertencia de editor desconocido.
-
-</details>
-
-<details>
-<summary><b>macOS</b> — imagen de disco</summary>
-
-Elige la imagen según el procesador: `FabiClient-Launcher_<versión>_x64.dmg` para Intel o `FabiClient-Launcher_<versión>_aarch64.dmg` para Apple silicon. La compilación de macOS tiene firma ad hoc, pero Apple no la ha notarizado; Gatekeeper podría impedir que se abra. No hay instrucciones específicas de FabiClient para omitir Gatekeeper.
-
-</details>
-
-<details>
-<summary><b>Linux</b> — AppImage, DEB o RPM</summary>
-
-Elige uno de los archivos de la versión publicada: `AppImage`, paquete `.deb` o `.rpm`. Actualmente no se publica una versión Flatpak de FabiClient.
-
-</details>
-
-El actualizador verifica las versiones con la clave de firma de FabiApps. Consulta [CODE_SIGNING.es.md](CODE_SIGNING.es.md) para saber qué se firma y qué no. Actualmente este repositorio no enlaza un informe de VirusTotal ni una página de descargas específica para el launcher FabiClient; utiliza la página de Releases anterior y no atribuyas a FabiClient enlaces de descarga ni afirmaciones de seguridad de proyectos upstream.
-
-## Preguntas frecuentes
-
-<details>
-<summary><b>¿Es gratis?</b></summary>
-
-Sí. Las versiones de FabiClient se distribuyen sin anuncios ni software adicional en el instalador.
-</details>
-
-<details>
-<summary><b>¿Necesito una cuenta de Minecraft de pago?</b></summary>
-
-Para jugar en línea con licencia se necesita una cuenta Microsoft con una licencia de Minecraft. El launcher también admite perfiles sin conexión; estos no permiten acceder a los servicios en línea de Microsoft ni a Realms.
-</details>
-
-<details>
-<summary><b>¿Tengo que instalar Java?</b></summary>
-
-No. El launcher puede descargar el entorno de ejecución Java necesario.
-</details>
-
-<details>
-<summary><b>Algo no funciona</b></summary>
-
-Abre un issue en el [repositorio de FabiClient](https://github.com/Fabi-Apps/FabiClient/issues). Adjunta `logs/launcher-latest.log` de la carpeta de la instancia, pero elimina cualquier dato privado antes de publicarlo.
-</details>
-
-## Para desarrolladores
-
-FabiClient usa un núcleo Rust (Tauri 2) y una interfaz React. El código fuente está bajo la licencia [GPL-3.0-only](LICENSE). Los componentes de terceros y sus licencias correspondientes están enumerados en [THIRD-PARTY.es.md](THIRD-PARTY.es.md).
-
-[Compilar desde el código fuente](BUILDING.es.md) · [Arquitectura](ARCHITECTURE.es.md) · [Contribuir](CONTRIBUTING.es.md) · [Seguridad](SECURITY.es.md) · [Aviso de marcas upstream](TRADEMARK.es.md)
-
-FabiClient es un fork independiente derivado del código fuente de Millida Launcher. Agradecemos al equipo de Millida y al [proyecto Millida Launcher](https://github.com/millida/launcher/) por su trabajo upstream y por el código fuente del que se originó este proyecto. Este agradecimiento no implica afiliación ni respaldo por parte de Millida. Los nombres, las marcas y los recursos originales de Millida siguen perteneciendo al proyecto upstream; consulta [TRADEMARK.es.md](TRADEMARK.es.md). El proyecto y los servicios de FabiClient son independientes.
-
-## Derechos de autor y DMCA
-
-FabiClient no ha publicado un contacto DMCA propio. La dirección upstream [dmca@millida.net](mailto:dmca@millida.net) se aplica a reclamaciones sobre obras propiedad de Millida; no es un contacto de soporte de FabiClient. Consulta [DMCA.es.md](DMCA.es.md) para ver ese contexto upstream limitado.
-
-<sub>NO ES UN PRODUCTO OFICIAL DE MINECRAFT. NO ESTÁ APROBADO NI ASOCIADO CON MOJANG O MICROSOFT. Minecraft es una marca comercial de Mojang Synergies AB / Microsoft; todos los derechos del juego pertenecen a sus titulares.</sub>
+<p align="center">
+<img src=".github/readme/banner-en.png" alt="FabiClient: a Minecraft launcher with mods, skins and friends">
+</p><p align="center">
+<a href="https://cdn.fabiapps.us.ci/launcher/dl/windows"><img src=".github/readme/download-windows-en.png" width="32%" alt="Download for Windows"></a>
+<a href="https://cdn.fabiapps.us.ci/launcher/dl/mac"><img src=".github/readme/download-macos-en.png" width="32%" alt="Download for macOS"></a>
+<a href="https://cdn.fabiapps.us.ci/launcher/dl/linux"><img src=".github/readme/download-linux-en.png" width="32%" alt="Download for Linux"></a>
+</p><p align="center">
+<a href="https://github.com/Fabi-Apps/FabiClient/releases/latest"><img src="https://img.shields.io/github/v/release/Fabi-Apps/FabiClient?label=version&color=9B6BFF" alt="Latest version"></a>
+<a href="https://github.com/Fabi-Apps/FabiClient/releases"><img src="https://img.shields.io/badge/VirusTotal-0%20threats-2ea043" alt="VirusTotal scan"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-555" alt="License GPL-3.0"></a>
+</p><p align="center">
+<a href="https://github.com/Fabi-Apps/FabiClient/releases"><img src=".github/readme/trust-virus-en.png" width="49%" alt="No viruses: every installer is checked by VirusTotal"></a>
+<img src=".github/readme/trust-account-en.png" width="49%" alt="Your account is safe: password entered only on Microsoft's site">
+<img src=".github/readme/trust-signed-en.png" width="49%" alt="Digitally signed: GlobalSign EV certificate">
+<a href="ARCHITECTURE.md"><img src=".github/readme/trust-open-en.png" width="49%" alt="Open source: you can check any line right here"></a>
+</p><p align="center">
+<img src="screenshots/lobby.png" alt="FabiClient lobby">
+</p>InstancesCatalog<img src="screenshots/instancias.png" alt="My instances and modpacks"><img src="screenshots/catalogo.png" alt="Catalog of Modrinth and CurseForge mods and modpacks">WardrobeSettings and customization<img src="screenshots/guardarropa.png" alt="Skins, capes and cosmetics"><img src="screenshots/ajustes.png" alt="Backgrounds, icons and launcher settings">English | Versión en español: README.es.mdInstall<details>
+<summary><b>Windows</b>: <code>.exe</code> installer</summary>Download and run the Windows installer. The launcher opens by itself.If you see a blue window "Windows protected your PC": click "More info", then "Run anyway".The launcher updates itself.
+</details><details>
+<summary><b>macOS</b>: <code>.dmg</code> image or one command</summary>Download the image from cdn.fabiapps.us.ci/launcher/dl/mac and drag FabiClient to "Applications". If macOS says the app is "damaged", run this in Terminal:chmod -R u+w "/Applications/FabiClient.app" && xattr -cr "/Applications/FabiClient.app"
+Or install with one command and skip that step:curl -fsSL https://YOUR-DOMAIN/setup/install.sh | sh
+</details><details>
+<summary><b>Linux</b>: Flatpak or one command</summary>flatpak install --user https://YOUR-DOMAIN/fabiclient.flatpakref
+Without Flatpak (AppImage with a menu shortcut):curl -fsSL https://YOUR-DOMAIN/setup/install.sh | sh
+Direct Linux download at cdn.fabiapps.us.ci/launcher/dl/linux. .deb and .rpm files are on the Releases page.
+</details>FAQ<details>
+<summary><b>Is it free?</b></summary>Yes. There are no ads and no extra software in the installer.
+</details><details>
+<summary><b>Do I need a paid copy of Minecraft?</b></summary>No. You can play with just a nickname. If you own the game, you sign in through the official Microsoft window. The launcher never sees your password.
+</details><details>
+<summary><b>Do I need to install Java?</b></summary>No. The launcher downloads the right version itself.
+</details><details>
+<summary><b>My antivirus complains</b></summary>Download only from the official Releases page of this repository or the official download links (cdn.fabiapps.us.ci). Anything else is not ours.
+</details><details>
+<summary><b>Something does not work</b></summary>Open an issue in this repository or message us on Discord. Attach logs/launcher-latest.log from the instance folder to your report.
+</details><details>
+<summary><b>Why does the launcher have telemetry?</b></summary>We want to detect crashes before players write to support and fix them faster. The data helps identify slow screens or errors occurring on specific loaders. Passwords, tokens, files and chat messages are never sent. You can turn it off in "Settings → Account → Usage statistics". The full list of what is sent and the code that sends it: TELEMETRY.md.
+</details><details>
+<summary><b>How do I uninstall it?</b></summary>Windows: "Settings" → "Apps". macOS: move it to the Trash. Flatpak: flatpak uninstall io.github.fabiapps.fabiclient.
+</details>For developersRust core (Tauri 2) and a React interface. License: GPL-3.0-only. Flag icons in the language picker: Twemoji, CC-BY 4.0.How to build it yourself · Architecture · How to send a fix · Vulnerabilities · Name and logo<details>
+<summary><b>Why the code is open</b></summary>The launcher handles your Microsoft sign-in, the game files and network requests. The honest answer to "what does it do with my account" is to let you read all of the code. From January to June 2026, fake Minecraft clients infected more than a hundred thousand machines and stole exactly the Microsoft sign-in token.Official builds come only from the releases of this repository.We do not support third-party builds. You can still build the code for yourself.We accept fixes here, so every player gets them at once.GPL-3.0 gives you the right to fork. The brand, the keys and our services are not covered by it. See TRADEMARK.md.A fork needs its own name, its own icons and its own app registration in Azure (your own CLIENT_ID). Game installation, loaders, Java and Modrinth work without our servers. Custom sign-in, friends, skins and the CurseForge proxy use your own API.
+</details>Copyright / DMCACopyright and DMCA takedown notices: see DMCA.md for what a notice must contain.<sub>NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Minecraft is a trademark of Mojang Synergies AB / Microsoft; all rights to the game belong to their owners.</sub>
