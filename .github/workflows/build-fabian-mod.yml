@@ -130,7 +130,9 @@ jobs:
             --jars-dir all-jars \
             --out all-jars/variants.json
           COUNT="$(python3 -c "import json; print(len(json.load(open('all-jars/variants.json'))['variants']))")"
+          MOD_VER="$(python3 -c "import json; d=json.load(open('all-jars/variants.json')); print(d.get('version') or d.get('modVersion') or '0.3.40')" 2>/dev/null || echo "0.3.40")"
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "mod_ver=$MOD_VER" >> "$GITHUB_OUTPUT"
 
       - name: Preparar contenido del release (solo jars + catálogo)
         run: |
@@ -144,11 +146,13 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           COUNT: ${{ steps.ver.outputs.count }}
+          MOD_VER: ${{ steps.ver.outputs.mod_ver }}
         run: |
           set -eu
           BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
           SCOPE_PATH="millida-mod-decompiled"
-          FALLBACK="v0.3.40 - FabiClient Mod — ${COUNT} variantes. Revisa los cambios de ${SCOPE_PATH} en el repositorio."
+          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod"
+          FALLBACK="${RELEASE_TITLE} — ${COUNT} variantes. Revisa los cambios de ${SCOPE_PATH} en el repositorio."
 
           if [ -z "${GEMINI_API_KEY:-}" ]; then
             echo "::warning::GEMINI_API_KEY no configurada; se usa descripción base."
@@ -167,7 +171,7 @@ jobs:
 
           if [ -z "${COMMIT_DETAILS// }" ] && [ -z "${FILES_LIST// }" ]; then
             echo "::warning::No se detectaron cambios en ${SCOPE_PATH} desde ${PREV_TAG:-inicio}."
-            printf 'v0.3.40 - FabiClient Mod\n\nSin cambios registrados en %s desde %s.\n' "$SCOPE_PATH" "${PREV_TAG:-inicio}" > notes.md
+            printf '%s\n\nSin cambios registrados en %s desde %s.\n' "$RELEASE_TITLE" "$SCOPE_PATH" "${PREV_TAG:-inicio}" > notes.md
             exit 0
           fi
 
@@ -175,7 +179,7 @@ jobs:
 
           cat <<EOF > prompt.txt
           Eres el redactor de releases de FabiClient Mod.
-          Genera la descripción para "v0.3.40 - FabiClient Mod" en español, en Markdown limpio, completo y específico.
+          Genera la descripción para "${RELEASE_TITLE}" en español, en Markdown limpio, completo y específico.
 
           Reglas obligatorias:
           - Documenta EXCLUSIVAMENTE los cambios dentro de ${SCOPE_PATH}. Ignora cualquier archivo o commit fuera de esa carpeta.
@@ -214,11 +218,12 @@ jobs:
       - name: Actualizar release mod-latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COUNT: ${{ steps.ver.outputs.count }}
+          MOD_VER: ${{ steps.ver.outputs.mod_ver }}
         run: |
+          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod"
           gh release delete mod-latest --yes --cleanup-tag || true
           gh release create mod-latest \
-            --title "v0.3.40 - FabiClient Mod" \
+            --title "$RELEASE_TITLE" \
             --notes-file notes.md \
             --latest \
             release-assets/*
