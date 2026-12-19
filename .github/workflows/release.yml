@@ -112,7 +112,7 @@ jobs:
 
           mkdir -p release-assets
           find artifacts -type f -exec cp {} release-assets/ \;
-          setup=$(find artifacts -type f -name '*-setup.exe' | head -n 1)
+          setup=$(find artifacts -type f -name '*-setup.exe' | head -n 1 || true)
           [ -n "$setup" ] && cp "$setup" "release-assets/FabiClient-${TAG}-instalador-windows.exe"
 
           for i in 1 2 3 4; do
@@ -528,11 +528,11 @@ jobs:
           if [ -n "$PREV_TAG" ] && git rev-parse "${PREV_TAG}^{commit}" >/dev/null 2>&1 && git rev-parse "${TAG}^{commit}" >/dev/null 2>&1; then
             echo "Comparando $PREV_TAG..$TAG"
             COMMIT_DETAILS=$(git log "${PREV_TAG}..${TAG}" --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 14000)
-            FILES_BY_AREA=$(git diff --name-status "${PREV_TAG}..${TAG}" | head -n 120)
+            FILES_BY_AREA=$(git diff --name-only "${PREV_TAG}..${TAG}" | awk -F'/' '{print $NF}' | sort -u | head -n 80)
           else
             echo "Sin tag previo comparable; usando últimos 15 commits"
             COMMIT_DETAILS=$(git log -n 15 "${TAG}" --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 14000)
-            FILES_BY_AREA=$(git diff --name-status "${TAG}~15..${TAG}" 2>/dev/null | head -n 120 || true)
+            FILES_BY_AREA=$(git diff --name-only "${TAG}~15..${TAG}" 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 80 || true)
           fi
 
           cat <<EOF > prompt.txt
@@ -550,13 +550,13 @@ jobs:
           Commits y estadísticas (${PREV_TAG:-inicio} -> ${TAG}):
           ${COMMIT_DETAILS}
 
-          Archivos modificados (A/M/D):
+          Archivos modificados (solo nombres):
           ${FILES_BY_AREA}
           EOF
 
           jq -n --rawfile text prompt.txt '{
             contents: [{ parts: [{ text: $text }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 1800 }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 900 }
           }' > payload.json
 
           RESPONSE=$(curl -sS --max-time 30 -X POST \
