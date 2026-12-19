@@ -33,8 +33,8 @@ function go(kind: HubTileKind, _src = 'lobby_tile') {
     useUi.getState().setScreen('skins')
     return
   }
-  track('hosting_open', {})
-  useUi.getState().setScreen('hosting')
+  track('servers_open', {})
+  useUi.getState().setScreen('servers')
 }
 
 export interface HubTileDaily {

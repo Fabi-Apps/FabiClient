@@ -23,13 +23,11 @@ import { VersionsView } from '../components/versions/VersionsView'
 import { useHubTab } from '../components/playhub/hubTab'
 import type { HubSection } from '../components/playhub/hubTab'
 import { ALL_CATEGORIES, ANY_LOADER, ANY_VERSION, useMods } from '../state/mods'
-import { ForYou } from '../components/playhub/ForYou'
 import { PlayTogether } from '../components/playhub/PlayTogether'
 import { CatalogPane } from './Mods'
 import { track } from '../lib/telemetry'
 import { ANARCHY, ONEBLOCK_PACK, anarchyMode, modeAction, ownServerMode, targetsOwnServer } from '../lib/ownServer'
 import { loadAnarchyOnline } from '../lib/anarchy'
-import { PIXELMON_SLUG, PRISON_SLUG, featuredSpot } from '../components/playhub/featured'
 import '../styles/pixel/playhub.css'
 import { HostTile } from '../components/playhub/HubHero'
 import { useSite } from '../components/catalog/siteStore'
@@ -208,10 +206,6 @@ export function PlayHub({ on }: { on?: boolean }) {
       .map((c): HubPack => ({ ...packFromCatalog(c), premium: false, origin: 'millida', preview: !!c.preview }))
     return [...ours, ...(mrPacks || [])]
   }, [packs, mrPacks])
-
-  const prisonPack = packs === null ? undefined : catalogPacks.find((p) => p.slug === PRISON_SLUG) || null
-  const pixelmonPack = catalogPacks.find((p) => p.slug === PIXELMON_SLUG) || null
-  const featured = featuredSpot(prisonPack)
 
   const obPack = catalogPacks.find((p) => p.slug === ONEBLOCK_PACK) || premiumPacks.find((p) => p.slug === ONEBLOCK_PACK) || null
   const ownMode = obPack ? premiumMode(obPack) : ownServerMode()
@@ -421,33 +415,6 @@ export function PlayHub({ on }: { on?: boolean }) {
           )}
       <HubFind onSearch={(q) => openSection('modpack', q)} />
       {/* 3. Рекомендуем: хостинг, эксклюзивы, OneBlock, дальше лента в четыре ряда. */}
-      {head(
-        'foryou',
-        t('Рекомендации'),
-        <ForYou
-          bare
-          on={!!on}
-          arcania={arcaniaPack}
-          exclusives={premiumPacks}
-          premiumWait={premiumWait}
-          packs={forYouPacks}
-          oneblockOnline={obOnline}
-          anarchyOnline={anarchyOnline}
-          featured={featured}
-          partners={partners}
-          oneblock={!!obPack}
-          onPlay={launch}
-          onPack={openPack}
-          onMode={(cat) => pickMode(cat, 'foryou')}
-          onMap={(name) => openSection('world', name)}
-          onMore={() => openSection('all')}
-          onItem={(section, card) => {
-            noteVisitSection(section)
-            openSection(sectionBySlug(section).kind)
-            requestAnimationFrame(() => openItem({ kind: 'card', section, card }))
-          }}
-        />,
-      )}
       {/* Плитки режимов с экрана убраны (24.11.2026): наши серверы — в «Рекомендациях», остальные — строками в «Серверах». Код режимов и страницы входа живут: ModePage, pickMode. */}
       {head(
         'together',

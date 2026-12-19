@@ -108,10 +108,7 @@ function demoMoney(): MoneyView {
 }
 
 async function demoPricing(): Promise<PriceList> {
-  const [rules, plans] = await Promise.all([
-    live<{ packs?: { items?: { code: string; kopecks: number }[] } }>('/rubies/rules'),
-    live<{ code: string; ramMb: number; priceKopecks: number }[]>('/hosting/plans?brand=millida'),
-  ])
+  const rules = await live<{ packs?: { items?: { code: string; kopecks: number }[] } }>('/rubies/rules')
   const packs = rules?.packs?.items ?? []
   return {
     displayCurrency: demoForeign() ? 'USD' : 'RUB',
@@ -120,7 +117,6 @@ async function demoPricing(): Promise<PriceList> {
       { tier: 'PLUS', quote: demoQuote(29900) },
       { tier: 'DIAMOND', quote: demoQuote(53900) },
     ],
-    hosting: (Array.isArray(plans) ? plans : []).filter((p) => p.priceKopecks > 0).map((p) => ({ code: p.code, ramMb: p.ramMb, quote: demoQuote(p.priceKopecks) })),
     rubies: [...packs, { code: 'starter', kopecks: 9900 }, { code: 'month', kopecks: 49900 }].map((p) => ({ code: p.code, quote: demoQuote(p.kopecks) })),
   }
 }

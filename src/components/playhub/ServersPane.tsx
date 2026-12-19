@@ -1,5 +1,4 @@
 import { HubSearch, MyServers } from './HubSearch'
-import { FriendServers } from './FriendServers'
 import type { LobbyMode } from '../../state/lobbyMode'
 import { useT } from '../../i18n'
 
@@ -20,7 +19,6 @@ export function ServersPane({ on, onPlay, part }: { on: boolean; onPlay: (m: Lob
       </section>
 
       <MyServers title={t('Мои серверы')} limit={12} onPlay={onPlay} />
-      <FriendServers on={on} onPlay={onPlay} />
     </>
   )
 }

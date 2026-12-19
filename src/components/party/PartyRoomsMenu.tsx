@@ -9,11 +9,9 @@ import { useProfiles } from '../../state/profiles'
 import { anarchyMode } from '../../lib/ownServer'
 import { BuildIcon } from '../playhub/BuildIcon'
 import { roomModeIcon } from '../playhub/roomModeIcon'
-import { fmtN } from '../../lib/format'
 import { joinRoom, loadRooms, openRoom, usePartyStore } from '../../state/party'
 import { PartyInviteList } from './PartyInviteMenu'
 import { showToast } from '../../state/ui'
-import { t } from '../../i18n'
 import '../../styles/pixel/party-invite.css'
 import { t, useMarketOffers, useT } from '../../i18n'
 import { liveInterval } from '../../lib/liveInterval'
@@ -64,7 +62,7 @@ function RoomRow({ r, busy, onJoin }: { r: PartyRoom; busy: boolean; onJoin: () 
 /** Куда можно позвать комнату: плитка с картинкой, раздел и то, что уйдёт на сервер целью. */
 interface Place {
   key: string
-  cat: 'ours' | 'servers' | 'builds' | 'versions'
+  cat: 'ours' | 'builds' | 'versions'
   title: string
   sub: string
   art: ReactNode
@@ -72,7 +70,6 @@ interface Place {
 }
 const CATS: { id: Place['cat']; label: string; icon: string }[] = [
   { id: 'ours', get label() { return t('Режимы Millida') }, icon: 'i-zap' },
-  { id: 'servers', get label() { return t('Серверы') }, icon: 'i-server' },
   { id: 'builds', get label() { return t('Мои сборки') }, icon: 'i-blocks' },
   { id: 'versions', label: 'Minecraft', icon: 'i-play' },
 ]
@@ -81,25 +78,18 @@ const img = (src: string) => <img src={src} alt="" draggable={false} loading="la
 
 /** Всё, куда лаунчер умеет завести пати: наши режимы, серверы рейтинга, свои сборки, чистые версии. */
 function usePlaces(): Place[] {
-  const servers = useLobby((s) => s.servers)
   const profiles = useProfiles((s) => s.profiles)
   const t = useT()
   const partners = useMarketOffers('partners')
   return useMemo(() => {
     const list: Place[] = []
     if (partners) list.push({ key: 'anarchy', cat: 'ours', title: t('Анархия'), sub: t('Выживание без правил'), art: img('/mode-art/rigs/ANARCHY.webp'), mode: anarchyMode() })
-    for (const s of servers.filter((x) => x.isOnline).slice(0, 40))
-      list.push({
-        key: 'srv:' + s.slug, cat: 'servers', title: s.name, sub: t('{n} онлайн', { n: fmtN(s.online) }),
-        art: s.logo || s.banner ? img((s.logo || s.banner) as string) : <Icon id="i-server" />,
-        mode: { kind: 'server', slug: s.slug, name: s.name, ip: s.ip, logo: s.logo || null, banner: s.banner || null, versions: s.versions, licensed: s.lic === 'licensed' },
-      })
     for (const p of profiles)
       list.push({ key: 'build:' + p.name, cat: 'builds', title: p.name, sub: p.version, art: <BuildIcon icon={p.icon} name={p.name} size={64} />, mode: { kind: 'build', name: p.name } })
     for (const v of VERSIONS)
       list.push({ key: 'ver:' + v, cat: 'versions', title: 'Minecraft ' + v, sub: t('Чистая игра'), art: img('/versions/' + v + '.webp'), mode: { kind: 'version', version: v } })
     return list.filter((p) => p.mode.kind !== 'server' || !!p.mode.ip)
-  }, [servers, profiles, t, partners])
+  }, [profiles, t, partners])
 }
 
 /**
@@ -122,7 +112,6 @@ export function PartyRoomsMenu({ start, close }: { start: 'join' | 'friends'; cl
   const [cat, setCat] = useState<Place['cat']>('ours')
   const [q, setQ] = useState('')
   // Сборке и чистой версии нужен сервер, иначе каждый окажется в своём мире.
-  const [srv, setSrv] = useState('addr')
   const [addr, setAddr] = useState('')
   const places = usePlaces()
   // По умолчанию выбрано то, что стоит в «Сегодня играем».
@@ -177,48 +166,8 @@ export function PartyRoomsMenu({ start, close }: { start: 'join' | 'friends'; cl
   }
   const needServer = !!pick && (pick.cat === 'builds' || pick.cat === 'versions')
   const typed = addr.trim()
-  const where = !needServer ? '' : srv === 'addr' ? typed : mine.find((x) => x.id === srv)?.address || ''
-  const whereName = srv === 'addr' ? typed : (() => { const m = mine.find((x) => x.id === srv); return m ? serverTitle(m) : '' })()
-  /**
-   * Бесплатный сервер под комнату — мелкой ссылкой (платные тарифы главные, 09.12.2026):
-   * сервер Millida нужной версии создаётся, запускается и сразу становится местом игры.
-   * Возвращает его адрес или null.
-   */
-  const hostNow = async (version: string, name: string, build?: string): Promise<{ addr: string; name: string } | null> => {
-    setBusy('host')
-    try {
-      const srv = await api<MyServer>('/hosting/servers', { method: 'POST', body: JSON.stringify({ playKind: 'vanilla', name: name.slice(0, 32), fingerprint: await deviceFingerprint() }) })
-      if (!srv?.id) throw new Error(t('Сервер не создался'))
-      const base = '/hosting/servers/' + encodeURIComponent(srv.id)
-      await api(base + '/settings', { method: 'PATCH', body: JSON.stringify({ onlineMode: false }) }).catch(() => {})
-      if (build) {
-        // Своя сборка: ядро собирает из неё .mrpack и заливает на сервер, сервер проверяет и ставит.
-        setBusy('send')
-        const file = await hostingSendBuild(build, srv.id)
-        await api(base + '/installs/upload', { method: 'POST', body: JSON.stringify({ path: file, format: 'modrinth', name: build.slice(0, 120), backup: false }) })
-        setBusy('host')
-      } else if (version) await api(base + '/core', { method: 'PATCH', body: JSON.stringify({ version }) }).catch(() => {})
-      // Адрес появляется не сразу, а запуск после установки сборки может не пройти с первого раза.
-      for (let i = 0; i < 40 && alive.current; i++) {
-        const fresh = await api<MyServer>(base).catch(() => null)
-        if (fresh && fresh.status !== 'RUNNING' && fresh.status !== 'STARTING' && i % 4 === 0) await api(base + '/start', { method: 'POST' }).catch(() => {})
-        if (fresh?.address && (fresh.status === 'RUNNING' || fresh.status === 'STARTING' || i > 20)) {
-          setMine((l) => [fresh, ...l.filter((x) => x.id !== fresh.id)])
-          setSrv(fresh.id)
-          return { addr: fresh.address, name: serverTitle(fresh) }
-        }
-        await new Promise((r) => window.setTimeout(r, 3000))
-      }
-      showToast(t('Сервер создаётся дольше обычного — он появится в «Хостинге»'), 'error')
-      return null
-    } catch (e) {
-      showToast(apiErrorText(e, t('Сервер не создался')), 'error')
-      return null
-    } finally {
-      setBusy('')
-    }
-  }
-
+  const where = needServer ? typed : ''
+  const whereName = typed
   const create = async (place?: { addr: string; name: string }) => {
     if (busy || !pick) return
     const at = place?.addr || where
@@ -340,14 +289,8 @@ export function PartyRoomsMenu({ start, close }: { start: 'join' | 'friends'; cl
               {needServer ? (
                 <div className="prm-srv">
                   <b>{t('Где играем')}</b>
-                  {mine.map((m) => (
-                    <button key={m.id} className={'pty-chip' + (srv === m.id ? ' hot' : '')} aria-pressed={srv === m.id} onClick={() => setSrv(m.id)}>
-                      <Icon id="i-server" />
-                      {serverTitle(m)}
-                    </button>
-                  ))}
-                  <div className={'input sm prm-addr' + (srv === 'addr' ? ' on' : '')}>
-                    <input aria-label={t('Адрес сервера')} placeholder={t('Адрес сервера')} maxLength={80} value={addr} onFocus={() => setSrv('addr')} onChange={(e) => { setAddr(e.target.value); setSrv('addr') }} />
+                  <div className="input sm prm-addr on">
+                    <input aria-label={t('Адрес сервера')} placeholder={t('Адрес сервера')} maxLength={80} value={addr} onChange={(e) => setAddr(e.target.value)} />
                   </div>
                   <button
                     className="pty-chip hot"
@@ -361,21 +304,6 @@ export function PartyRoomsMenu({ start, close }: { start: 'join' | 'friends'; cl
                     <Icon id="i-plus" />
                     {t('Выбрать тариф')}
                   </button>
-                  {pick && (pick.mode.kind === 'version' || (pick.mode.kind === 'build' && hasTauri())) && !mine.length ? (
-                    <button
-                      type="button"
-                      className="prm-free-link"
-                      data-track="party_room_host_now"
-                      disabled={!!busy}
-                      onClick={() => {
-                        const m = pick.mode
-                        const job = m.kind === 'build' ? hostNow('', m.name, m.name) : hostNow(m.kind === 'version' ? m.version : '', t('Пати {name}', { name: pick.title }))
-                        void job.then((place) => place && create(place))
-                      }}
-                    >
-                      {busy === 'send' ? t('Отправляем сборку…') : busy === 'host' ? t('Создаём сервер…') : t('Попробовать бесплатно')}
-                    </button>
-                  ) : null}
                 </div>
               ) : null}
               <div className="prm-foot">

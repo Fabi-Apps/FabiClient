@@ -23,7 +23,6 @@ import {
 } from '../../state/party'
 import { usePartyFlow } from '../../state/partyFlow'
 import { showToast } from '../../state/ui'
-import { openHosting } from '../../state/hostingEntry'
 import '../../styles/pixel/party-panel.css'
 import { useT } from '../../i18n'
 import { liveInterval } from '../../lib/liveInterval'
@@ -209,10 +208,6 @@ export function PartyPanel({ on }: { on: boolean; mode: LobbyMode | null; modeTi
         <button className="btn sm secondary pty-link" data-sound="open" data-track="party_link_copy" onClick={() => void copyPartyLink()}>
           <Icon id="i-link" />
           {t('Ссылка')}
-        </button>
-        <button className="btn sm secondary pty-host" data-sound="open" data-track="party_wait_host" onClick={() => openHosting('party_wait_host')}>
-          <Icon id="i-plus" />
-          {t('Свой сервер')}
         </button>
         <button className="btn sm secondary pty-cancel" data-sound="close" data-track="party_room_close" onClick={() => void closeRoom()}>
           <Icon id="i-x" />

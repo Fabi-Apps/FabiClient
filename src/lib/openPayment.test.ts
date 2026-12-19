@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isPaymentUrl, isSbpQrUrl } from './payHosts'
+import { isPaymentUrl, isSbpQrUrl } from './openPayment'
 
 test('оплата открывается только у провайдеров и на сайте', () => {
   expect(isPaymentUrl('https://gate.antilopay.com/pay/x')).toBe(true)

@@ -44,6 +44,7 @@ import { aiPackCode, installPackCode } from '../../lib/catalogInstall'
 import { t, useT } from '../../i18n'
 import { ArcaniaCover, ArcaniaFx, ArcaniaName, ArcaniaTag, PackLiveCover } from '../arcania/ArcaniaCard'
 import { isArcania2, useArcania2Live } from '../../lib/arcaniaRelease'
+import { useCatalogCtx } from './target'
 
 /** Плитка ленты: одна главная кнопка, остальное — на странице материала. */
 const CompactCtx = createContext(false)

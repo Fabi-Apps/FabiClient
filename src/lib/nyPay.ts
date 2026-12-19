@@ -1,7 +1,6 @@
 import { api } from './api'
 import { liveInterval } from './liveInterval'
-import { openPaymentUrl } from './openPayment'
-import { isSbpQrUrl } from './payHosts'
+import { isSbpQrUrl, openPaymentUrl } from './openPayment'
 import { closePayQr, usePayQr } from './payQr'
 import { usdCentsCoveringKopecks } from './money'
 

@@ -25,6 +25,8 @@ import {
 import '../styles/pixel/login.css'
 import { useLoginWhy } from '../state/loginWhy'
 
+const SAFETY_URL = 'https://millida.net/launcher/bezopasnost'
+
 function GameAccountStep() {
   const t = useT()
   const [kind, setKind] = useState<GameAccountKind | null>(null)

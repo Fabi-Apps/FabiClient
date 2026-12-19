@@ -4,7 +4,7 @@ import type { ForYouCard } from '../../state/promo'
 /** Cells in a row of «Режимы» and «Рекомендуем» on a wide window. */
 export const ROW = 5
 
-export const FY_HEAD_CELLS: Record<ForYouCard, number> = { hosting: 2, MCRU_ANARCHY: 1, ONEBLOCK: 1 }
+export const FY_HEAD_CELLS: Record<ForYouCard, number> = { MCRU_ANARCHY: 1, ONEBLOCK: 1 }
 
 export const headCells = (head: readonly ForYouCard[]): number => head.reduce((n, k) => n + FY_HEAD_CELLS[k], 0)
 

@@ -5,6 +5,7 @@ import { saveLibraryWallpaper } from '../ipc/commands'
 import { showToast } from '../state/ui'
 import { useWallpaper } from '../state/wallpaper'
 import { LIBRARY_BASE, libraryPath, type OwnWallpaper, type WallpaperCard, type WallpaperPage } from './wallpaperLibFormat'
+import type { LibrarySort } from '../components/wallpaperLibStore'
 import { t } from '../i18n'
 
 const itemPath = (id: string) => LIBRARY_BASE + '/' + encodeURIComponent(id)
