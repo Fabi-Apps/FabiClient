@@ -1,6 +1,7 @@
 // Local timings of the Play button: how long each step of a launch took in the core, how many bytes it downloaded,
 // and how long after the process start the game window showed up. These diagnostics remain on this device and are
 // used only for local launch troubleshooting; they are not uploaded as usage analytics.
+#[cfg(test)]
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -13,6 +14,7 @@ use std::time::{Duration, Instant};
 /// preparation of a catalogue build that ships its own game files. Since the launch graph the
 /// install stages run side by side and each is the wall time of its own steps, so they overlap;
 /// `launch_graph.prep` is the wall time of them all together.
+#[cfg(test)]
 pub(crate) const STAGES: [&str; 10] =
     ["net", "pack", "java", "client", "libs", "natives", "loader", "assets", "mods", "spawn"];
 
@@ -61,8 +63,6 @@ pub(crate) struct GraphFacts {
 #[derive(Clone)]
 pub(crate) struct LaunchPerf {
     inner: Arc<Mutex<Inner>>,
-    born: Instant,
-    prep_ms: u64,
     /// Bytes the launch's own task downloaded; the steps of the launch graph count theirs apart
     /// (`add`), so a download running next to a stage is not charged to it.
     meter: Arc<AtomicU64>,
@@ -78,7 +78,7 @@ fn locked<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 impl LaunchPerf {
     /// `prep_ms`: what the window spent between the click and the call into the core.
-    pub(crate) fn new(prep_ms: u64) -> Self {
+    pub(crate) fn new(_prep_ms: u64) -> Self {
         let now = Instant::now();
         LaunchPerf {
             inner: Arc::new(Mutex::new(Inner {
@@ -88,8 +88,6 @@ impl LaunchPerf {
                 bytes_since: 0,
                 graph: None,
             })),
-            born: now,
-            prep_ms,
             meter: Arc::new(AtomicU64::new(0)),
         }
     }
@@ -139,10 +137,7 @@ impl LaunchPerf {
         }
     }
 
-    pub(crate) fn graph_facts(&self) -> Option<GraphFacts> {
-        locked(&self.inner).graph.clone()
-    }
-
+    #[cfg(test)]
     pub(crate) fn snapshot(&self) -> BTreeMap<&'static str, Stage> {
         let bytes = self.bytes();
         let mut g = locked(&self.inner);
@@ -150,14 +145,6 @@ impl LaunchPerf {
         close(&mut g, Instant::now(), bytes);
         g.open = open;
         g.stages.clone()
-    }
-
-    pub(crate) fn core_ms(&self) -> u64 {
-        self.born.elapsed().as_millis() as u64
-    }
-
-    pub(crate) fn prep_ms(&self) -> u64 {
-        self.prep_ms
     }
 }
 
@@ -196,6 +183,7 @@ pub(crate) async fn detour<F: Future>(stage: &'static str, fut: F) -> F::Output 
 
 /// The `launch_stages` event. Only the stages the launch passed through are present, with zero
 /// where the step had nothing to do. At most 12 data keys: the collector keeps no more.
+#[cfg(test)]
 pub(crate) fn stages_event(stages: &BTreeMap<&'static str, Stage>, ok: bool, total_ms: u64) -> Value {
     let mut data = Map::new();
     data.insert("what".into(), json!("launch_stages"));
@@ -210,6 +198,7 @@ pub(crate) fn stages_event(stages: &BTreeMap<&'static str, Stage>, ok: bool, tot
 }
 
 /// Bytes per stage, only when the launch downloaded something.
+#[cfg(test)]
 pub(crate) fn bytes_event(stages: &BTreeMap<&'static str, Stage>, total_ms: u64) -> Option<Value> {
     let total: u64 = stages.values().map(|s| s.bytes).sum();
     if total == 0 {
@@ -235,6 +224,7 @@ pub(crate) fn report(app: &tauri::AppHandle, perf: &LaunchPerf, ok: bool) {
 }
 
 /// The `launch_graph` event: how the steps of the launch overlapped. Numbers and step names only.
+#[cfg(test)]
 pub(crate) fn graph_event(g: &GraphFacts, ok: bool) -> Value {
     let mut data = Map::new();
     data.insert("what".into(), json!("launch_graph"));
@@ -258,6 +248,7 @@ pub(crate) fn graph_event(g: &GraphFacts, ok: bool) -> Value {
 
 /// The `mods_steps` event: where the mods step of a launch spent its time. Step names and
 /// milliseconds only; at most 12 data keys, as the collector keeps no more.
+#[cfg(test)]
 pub(crate) fn mods_steps_event(g: &GraphFacts) -> Option<Value> {
     let mods = g.mods_ms?;
     let mut data = Map::new();
@@ -289,8 +280,6 @@ pub(crate) struct WindowProbe {
     first_ms: AtomicU64,
     loader_ms: AtomicU64,
     main_ms: AtomicU64,
-    /// 0 unknown, 1 the game started without the class archive, 2 with it.
-    cds: AtomicU64,
     born: Option<Instant>,
 }
 
@@ -305,16 +294,7 @@ impl WindowProbe {
         Arc::new(WindowProbe { born: Some(Instant::now()), ..Default::default() })
     }
 
-    pub(crate) fn note_cds(&self, on: bool) {
-        self.cds.store(if on { 2 } else { 1 }, Ordering::Relaxed);
-    }
-
-    pub(crate) fn cds(&self) -> Option<bool> {
-        match self.cds.load(Ordering::Relaxed) {
-            0 => None,
-            n => Some(n == 2),
-        }
-    }
+    pub(crate) fn note_cds(&self, _on: bool) {}
 
     fn mark(&self, slot: &AtomicU64) {
         if slot.load(Ordering::Relaxed) != 0 {
@@ -353,6 +333,7 @@ impl WindowProbe {
     }
 
     /// (JVM's first line, loader start, game's main), ms since the process start; None where not seen.
+    #[cfg(test)]
     pub(crate) fn milestones(&self) -> [Option<u64>; 3] {
         let get = |a: &AtomicU64| match a.load(Ordering::Relaxed) {
             0 => None,
@@ -368,9 +349,11 @@ impl WindowProbe {
 pub(crate) enum Via {
     Window,
     Log,
+    #[cfg_attr(not(test), allow(dead_code))]
     Exit,
 }
 
+#[cfg(test)]
 impl Via {
     fn as_str(self) -> &'static str {
         match self {
@@ -397,6 +380,7 @@ pub(crate) fn window_event(prep_ms: u64, core_ms: u64, after_spawn_ms: u64, via:
 
 /// `window_event` with the milestones of the game's start (`jvm`, `ldr`, `usr`: ms after the process
 /// start, present only where the log showed them).
+#[cfg(test)]
 pub(crate) fn window_event_with(prep_ms: u64, core_ms: u64, after_spawn_ms: u64, via: Via, marks: [Option<u64>; 3], cds: Option<bool>) -> Value {
     let mut ev = window_event_plain(prep_ms, core_ms, after_spawn_ms, via);
     if let Some(on) = cds {
@@ -410,6 +394,7 @@ pub(crate) fn window_event_with(prep_ms: u64, core_ms: u64, after_spawn_ms: u64,
     ev
 }
 
+#[cfg(test)]
 fn window_event_plain(prep_ms: u64, core_ms: u64, after_spawn_ms: u64, via: Via) -> Value {
     let total = prep_ms + core_ms + after_spawn_ms;
     json!({

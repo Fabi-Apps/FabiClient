@@ -30,6 +30,7 @@ final class LoadingMark {
     static final int WORD_WIDTH = 1024;
     static final int WORD_HEIGHT = 144;
     static final String WORD_PATH = "/assets/millida/textures/gui/loading/word.png";
+    static final String LOGO_PATH = "/assets/millida/textures/gui/logo.png";
     static final float GAP = 0.4f;
     static final float WORD_ASPECT = 7.111111f;
     static final float TOTAL = 8.511111f;
@@ -41,11 +42,12 @@ final class LoadingMark {
     static final float CORNER_HEIGHT_SHARE = 0.03f;
     static final float CORNER_MIN_SIDE = 7.0f;
     static final float CORNER_MARGIN = 1.3f;
-    private static final int[][] CELLS = new int[][]{{0, 0}, {1, 0}, {2, 0}, {4, 0}, {0, 1}, {3, 1}, {0, 2}, {2, 2}, {4, 2}, {0, 3}, {4, 3}, {0, 4}, {1, 4}, {2, 4}, {3, 4}, {4, 4}};
-    private static final int GRID = 5;
     private static final Object LOCK = new Object();
     private static final Object UNSUPPORTED = new Object();
     private static Object word;
+    private static Object logo;
+    private static int logoWidth;
+    private static int logoHeight;
 
     private LoadingMark() {
     }
@@ -84,10 +86,6 @@ final class LoadingMark {
         return LoadingEase.clamp((progress - 0.35f) / 0.65f);
     }
 
-    static float cellLit(float mark, int index) {
-        return LoadingEase.smooth(mark * (float)CELLS.length - (float)index);
-    }
-
     static float flight(float fadeOut) {
         return fadeOut < 0.0f ? 0.0f : LoadingEase.outCubic((fadeOut - 0.3f) / 0.7f);
     }
@@ -122,7 +120,7 @@ final class LoadingMark {
             LoadingFinale.halo(canvas, cx, cy, side, alpha, ms);
         }
         float menu = LoadingEase.smooth(fly / 0.4f);
-        LoadingMark.draw(canvas, LoadingMark.word(canvas), cx, cy, side, alpha * (1.0f - menu), LoadingMark.markLit(progress), LoadingMark.wordLit(progress));
+        LoadingMark.draw(canvas, LoadingMark.logo(canvas), LoadingMark.word(canvas), cx, cy, side, alpha * (1.0f - menu), LoadingMark.markLit(progress), LoadingMark.wordLit(progress));
         if (menu > 0.0f && alpha > 0.0f) {
             Gfx.pushAlpha(alpha * menu);
             canvas.push();
@@ -138,7 +136,7 @@ final class LoadingMark {
         }
     }
 
-    private static void draw(HudCanvas canvas, Object texture, float centreX, float centreY, float side, float alpha, float mark, float word) {
+    private static void draw(HudCanvas canvas, Object logoTex, Object texture, float centreX, float centreY, float side, float alpha, float mark, float word) {
         if (alpha <= 0.0f || side <= 0.0f) {
             return;
         }
@@ -146,12 +144,13 @@ final class LoadingMark {
         float total = side * 8.511111f * (float)scale;
         float left = centreX * (float)scale - total / 2.0f;
         float top = centreY * (float)scale - side * (float)scale / 2.0f;
-        float cell = side * (float)scale / 5.0f;
         canvas.push();
         canvas.scale(1.0f / (float)scale);
-        for (int i = 0; i < CELLS.length; ++i) {
-            int[] each = CELLS[i];
-            canvas.fill(Math.round(left + (float)each[0] * cell), Math.round(top + (float)each[1] * cell), Math.round(left + (float)(each[0] + 1) * cell), Math.round(top + (float)(each[1] + 1) * cell), LoadingMark.argb(alpha * (0.28f + 0.72f * LoadingMark.cellLit(mark, i))));
+        if (logoTex != null && logoWidth > 0 && logoHeight > 0) {
+            int lx = Math.round(left);
+            int ly = Math.round(top);
+            int lSide = Math.round(side * (float)scale);
+            canvas.imageRegion(logoTex, lx, ly, lSide, lSide, logoWidth, logoHeight, 0, 0, logoWidth, logoHeight, LoadingMark.argb(alpha * (0.28f + 0.72f * LoadingEase.clamp(mark))));
         }
         if (texture != null) {
             int x0 = Math.round(left + side * (float)scale * 1.4f);
@@ -179,6 +178,47 @@ final class LoadingMark {
         Object object = LOCK;
         synchronized (object) {
             word = null;
+            logo = null;
+            logoWidth = 0;
+            logoHeight = 0;
+        }
+    }
+
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
+    static Object logo(HudCanvas canvas) {
+        Object object = LOCK;
+        synchronized (object) {
+            if (logo == null) {
+                Object made = null;
+                BufferedImage image = LoadingArt.image(LOGO_PATH);
+                if (image != null && image.getWidth() > 0 && image.getHeight() > 0) {
+                    int w = image.getWidth();
+                    int h = image.getHeight();
+                    int[] pixels = image.getRGB(0, 0, w, h, null, 0, w);
+                    for (int i = 0; i < pixels.length; ++i) {
+                        int px = pixels[i];
+                        int sa = px >>> 24 & 0xFF;
+                        int r = px >>> 16 & 0xFF;
+                        int g = px >>> 8 & 0xFF;
+                        int b = px & 0xFF;
+                        int lum = Math.max(r, Math.max(g, b));
+                        int a = lum < 24 ? 0 : Math.min(255, lum) * sa / 255;
+                        pixels[i] = a << 24 | 0xFFFFFF;
+                    }
+                    try {
+                        made = canvas.texture("loading.logo", w, h, pixels);
+                        logoWidth = w;
+                        logoHeight = h;
+                    }
+                    catch (RuntimeException unsupported) {
+                        made = null;
+                    }
+                }
+                logo = made == null ? UNSUPPORTED : made;
+            }
+            return logo == UNSUPPORTED ? null : logo;
         }
     }
 

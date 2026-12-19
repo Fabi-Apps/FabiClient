@@ -66,16 +66,6 @@ pub enum Outcome {
     Http,
 }
 
-impl Outcome {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Outcome::Sent => "sent",
-            Outcome::Same => "same",
-            Outcome::Http => "http",
-        }
-    }
-}
-
 struct Call {
     method: &'static str,
     data: Value,
@@ -111,11 +101,6 @@ impl Link {
 
     fn covered(s: &State, now: Instant) -> bool {
         s.tracked || s.lost_at.is_some_and(|at| now.saturating_duration_since(at) < s.grace)
-    }
-
-    #[cfg(test)]
-    fn tracked(&self) -> bool {
-        Self::covered(&lock(&self.state), Instant::now())
     }
 
     fn opened(&self, mode: Mode, calls: mpsc::Sender<Call>) -> u64 {

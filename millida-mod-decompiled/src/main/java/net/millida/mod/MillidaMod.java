@@ -75,6 +75,20 @@ implements ClientModInitializer {
         }
         try {
             ClientTickEvents.END_CLIENT_TICK.register(client -> {
+                if (client.method_22683() != null) {
+                    net.millida.mod.FabiClientWindowIcon.ensureApplied(client.method_22683().method_4490());
+                }
+                if (Millida.started() && client.method_1548() != null) {
+                    java.util.UUID sessionId = client.field_1724 != null
+                        ? client.field_1724.method_5667()
+                        : client.method_1548().method_44717();
+                    if (sessionId != null && !sessionId.equals(Millida.wardrobe().owner())) {
+                        String sessionNick = client.method_1548().method_1676();
+                        Millida.wardrobe().bind(sessionId, sessionNick);
+                        Millida.core().skins().refresh(sessionId);
+                        Millida.skins().forget(sessionId);
+                    }
+                }
                 Millida.tick();
                 DemoWardrobe.tick();
             });

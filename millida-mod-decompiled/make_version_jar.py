@@ -144,10 +144,12 @@ def build_fabric_mod_json(base_fmj: dict[str, Any], entry: dict[str, Any]) -> di
     depends["java"] = _java_requirement_for_mc(entry["mc"])
 
     if entry["loader_key"] == "legacyfabric":
-        # Legacy Fabric no publica fabric-api estándar; el mod queda inerte pre-1.14
-        # gracias a GameVersion.isPreIntermediary() / VersionGate.
+        # Legacy Fabric no publica fabric-api estándar y sus mixins de 1.21.11
+        # declaran compatibilityLevel JAVA_21, lo cual hace fallar MixinBootstrap
+        # en Java 8 (1.8.9) antes de que VersionGate pueda desactivar el mod.
         depends.pop("fabric-api", None)
         depends.setdefault("fabricloader", ">=0.15.0")
+        fmj["mixins"] = []
     else:
         depends.setdefault("fabricloader", ">=0.15.0")
         depends.setdefault("fabric-api", "*")

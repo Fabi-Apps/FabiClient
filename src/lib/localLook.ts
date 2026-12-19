@@ -7,7 +7,7 @@ import { setLocalSkin } from '../ipc/commands'
 import { hasTauri } from '../ipc/tauri'
 import { t } from '../i18n'
 import { hasMillidaAccount } from './api'
-import { loadWardrobe } from './gameProfile'
+import { loadLocalLook, loadWardrobe } from './gameProfile'
 import { loadImg } from './skinArms'
 import { textureSource } from './textureSource'
 
@@ -57,9 +57,16 @@ export async function syncLocalLook(skin: string | null, cape: string | null | u
   written = mark
 }
 
-/** Вид с аккаунта Millida — в копию для игры. Перед запуском и после надевания вне экрана скинов. */
+/** Вид с аккаунта (o copia local en offline/Microsoft) — в копию для игры перед запуском. */
 export async function syncLocalLookFromAccount(): Promise<void> {
-  if (!hasTauri() || !hasMillidaAccount()) return
-  const w = await loadWardrobe()
-  await syncLocalLook(w.active.skinUrl, w.active.capeUrl, w.active.model === 'slim')
+  if (!hasTauri()) return
+  if (hasMillidaAccount()) {
+    const w = await loadWardrobe()
+    await syncLocalLook(w.active.skinUrl, w.active.capeUrl, w.active.model === 'slim')
+    return
+  }
+  const local = loadLocalLook()
+  if (local?.skinUrl) {
+    await syncLocalLook(local.skinUrl, local.capeUrl, local.model === 'slim')
+  }
 }

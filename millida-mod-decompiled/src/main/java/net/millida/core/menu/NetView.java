@@ -15,6 +15,7 @@ import net.millida.core.menu.MenuLang;
 import net.millida.core.menu.ServerRow;
 import net.millida.core.menu.ServerRows;
 import net.millida.core.menu.StatusPing;
+import net.millida.core.menu.TopServers;
 
 final class NetView {
     static final float ROW = 80.0f;
@@ -32,6 +33,8 @@ final class NetView {
     final ServerRows servers;
     private Tab tab = Tab.ALL;
     private List<ServerRow> saved = new ArrayList<ServerRow>();
+    private List<ServerRow> topCracked = new ArrayList<ServerRow>();
+    private List<ServerRow> topPremium = new ArrayList<ServerRow>();
     private String selected;
     private float scroll;
     private float scrollTo;
@@ -84,10 +87,30 @@ final class NetView {
             StatusPing.ask(row);
         }
         this.saved = merged;
+        if (this.topCracked.isEmpty()) {
+            this.topCracked = TopServers.cracked();
+            for (ServerRow row : this.topCracked) {
+                StatusPing.ask(row);
+            }
+        } else if (again) {
+            for (ServerRow row : this.topCracked) {
+                StatusPing.ask(row);
+            }
+        }
+        if (this.topPremium.isEmpty()) {
+            this.topPremium = TopServers.premium();
+            for (ServerRow row : this.topPremium) {
+                StatusPing.ask(row);
+            }
+        } else if (again) {
+            for (ServerRow row : this.topPremium) {
+                StatusPing.ask(row);
+            }
+        }
     }
 
     boolean emptyHint() {
-        return this.saved.isEmpty();
+        return this.rows().isEmpty();
     }
 
     boolean escape() {
@@ -180,7 +203,24 @@ final class NetView {
     }
 
     private List<ServerRow> rows() {
-        return new ArrayList<ServerRow>(this.saved);
+        if (this.tab == Tab.MINE) {
+            return new ArrayList<ServerRow>(this.saved);
+        }
+        if (this.tab == Tab.CRACKED) {
+            return TopServers.sorted(this.topCracked);
+        }
+        if (this.tab == Tab.PREMIUM) {
+            return TopServers.sorted(this.topPremium);
+        }
+        ArrayList<ServerRow> combined = new ArrayList<ServerRow>(this.topCracked.size() + this.topPremium.size());
+        combined.addAll(this.topCracked);
+        combined.addAll(this.topPremium);
+        List<ServerRow> ranked = TopServers.sorted(combined);
+        if (this.tab == Tab.TOP) {
+            return ranked;
+        }
+        ranked.addAll(this.saved);
+        return ranked;
     }
 
     void render(Ds d) {
@@ -230,19 +270,19 @@ final class NetView {
     }
 
     private void tabs(Ds d, float w, float walletWidth) {
-        this.tab = Tab.ALL;
         this.boxes.clear();
         if (walletWidth > 0.0f) {
             this.boxes.add(new float[]{w - 48.0f - walletWidth, 48.0f, walletWidth, 56.0f});
         }
         float gap = 10.0f;
-        Tab[] order = new Tab[]{Tab.ALL};
+        Tab[] order = new Tab[]{Tab.ALL, Tab.MINE, Tab.TOP, Tab.CRACKED, Tab.PREMIUM};
         int count = order.length;
         String[] names = new String[count];
         String[] icons = new String[count];
         for (int i = 0; i < order.length; ++i) {
-            names[i] = MenuLang.text("menu23.tab." + order[i].name().toLowerCase(Locale.ROOT));
-            icons[i] = "list";
+            Tab t = order[i];
+            names[i] = MenuLang.text("menu23.tab." + t.name().toLowerCase(Locale.ROOT));
+            icons[i] = t == Tab.MINE ? "server" : (t == Tab.TOP ? "trophy" : (t == Tab.PREMIUM ? "crown" : "list"));
         }
         float fixed = (float)(count - 1) * gap;
         float[] widths = new float[count];
@@ -398,7 +438,11 @@ final class NetView {
     }
 
     static enum Tab {
-        ALL;
+        ALL,
+        MINE,
+        TOP,
+        CRACKED,
+        PREMIUM;
 
     }
 }

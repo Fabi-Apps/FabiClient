@@ -938,8 +938,6 @@ mod tests {
 
     use super::*;
 
-    /// download error -> the status the failure statistics carry: a code, never an address.
-
     /// url -> verdict. The address is signed by our API, but the core is about
     /// to download gigabytes from it and unpack them into a game folder.
     #[test]

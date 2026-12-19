@@ -3,6 +3,8 @@
  */
 package net.millida.core.cosmetics;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -18,6 +20,7 @@ import net.millida.core.cosmetics.Entitlements;
 import net.millida.core.cosmetics.PlusStatus;
 import net.millida.core.http.HttpTransport;
 import net.millida.core.json.Json;
+import net.millida.core.json.JsonValue;
 
 public final class RemoteCosmeticSource
 implements CosmeticSource {
@@ -100,6 +103,34 @@ implements CosmeticSource {
         Map<UUID, CosmeticSet> sets = CosmeticCodec.parseEquipped(body);
         this.remember(key, reply.etag(), sets);
         return sets;
+    }
+
+    public CosmeticSet fetchWorn(String key) {
+        if (key == null || key.trim().isEmpty()) {
+            return null;
+        }
+        String encoded;
+        try {
+            encoded = URLEncoder.encode(key.trim(), "UTF-8");
+        }
+        catch (UnsupportedEncodingException impossible) {
+            return null;
+        }
+        HttpTransport.Reply reply = this.transport.getTextReply(this.apiRoot + "/cosmetics/worn?key=" + encoded);
+        if (!reply.success() || reply.body() == null) {
+            return null;
+        }
+        JsonValue root = Json.parse(reply.body());
+        if (!root.isObject()) {
+            return null;
+        }
+        JsonValue updatedAt = root.get("updatedAt");
+        boolean hasUpdate = (updatedAt.isString() && !updatedAt.asString("").trim().isEmpty())
+                || (updatedAt.isNumber() && updatedAt.asDouble(0.0) > 0.0);
+        if (!hasUpdate) {
+            return null;
+        }
+        return CosmeticCodec.parseSet(root.get("items"));
     }
 
     /*

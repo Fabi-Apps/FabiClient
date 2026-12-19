@@ -440,7 +440,8 @@ public final class MenuStyleDraw {
             if (lookup == null) {
                 lookup = client.method_1582().method_73544(client.method_53462(), false);
             }
-            return (skin = lookup.get()) != null ? skin : class_1068.method_52854((GameProfile)client.method_53462());
+            class_8685 base = (skin = lookup.get()) != null ? skin : class_1068.method_52854((GameProfile)client.method_53462());
+            return Millida.started() && base != null ? Millida.skins().apply(client.method_53462(), base) : base;
         }
         catch (RuntimeException absent) {
             return null;

@@ -13,6 +13,7 @@
     "InventoryScreenAccessor",
     "AvatarHandMixin",
     "SelfTestWindowMixin",
+    "WindowTitleMixin",
     "VoiceChatMixin",
     "VoiceLoginMixin",
     "SvcSessionMixin",

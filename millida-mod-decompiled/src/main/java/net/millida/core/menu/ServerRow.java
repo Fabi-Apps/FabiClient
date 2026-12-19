@@ -45,12 +45,18 @@ public final class ServerRow {
         return this.pingMillis < 80 ? 4 : (this.pingMillis < 160 ? 3 : (this.pingMillis < 320 ? 2 : 1));
     }
 
+    public boolean isTop() {
+        return this.source == Source.TOP_CRACKED || this.source == Source.TOP_PREMIUM;
+    }
+
     public boolean same(ServerRow other) {
         return this.address.equalsIgnoreCase(other.address);
     }
 
     public static enum Source {
-        SAVED;
+        SAVED,
+        TOP_CRACKED,
+        TOP_PREMIUM;
     }
 }
 

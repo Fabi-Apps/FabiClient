@@ -31,9 +31,11 @@ final class ServerRows {
 
     float render(Ds d, List<ServerRow> rows, String selected, float left, float column, float top, float viewHeight, float scroll, Pick pick) {
         float y = top + 10.0f - scroll;
+        int rank = 0;
         for (ServerRow row : rows) {
+            int shownRank = row.isTop() ? ++rank : 0;
             if (y + 80.0f > top && y < top + viewHeight) {
-                this.row(d, row, left, y, column, row.address.equals(selected), pick);
+                this.row(d, row, shownRank, left, y, column, row.address.equals(selected), pick);
             }
             y += 92.0f;
         }
@@ -44,7 +46,7 @@ final class ServerRows {
         return Math.max(0.0f, content - viewHeight);
     }
 
-    private void row(Ds d, final ServerRow row, float left, float y, float column, boolean selected, final Pick pick) {
+    private void row(Ds d, final ServerRow row, int rank, float left, float y, float column, boolean selected, final Pick pick) {
         int fill;
         Hits hits = this.app.hits;
         boolean hover = hits.over(left, y, column, 80.0f);
@@ -61,10 +63,29 @@ final class ServerRows {
         this.tile(d, row, left + 8.0f, y + 8.0f);
         float x = left + 88.0f;
         float nameWidth = column - 88.0f - 230.0f;
+        float textX = x;
+        float textWidth = nameWidth;
+        if (rank > 0) {
+            String badge = "#" + rank;
+            int badgeColor = rank <= 3 ? -10566067 : -1711803926;
+            float bw = d.textMid(badge, textX, y + 22.0f, Ds.BOLD, 16.0f, badgeColor);
+            textX += bw + 10.0f;
+            textWidth -= bw + 10.0f;
+        }
         String title = row.title();
-        String name = d.fit(title, Ds.BOLD, 18.0f, nameWidth);
-        float width = d.textMid(name, x, y + 22.0f, Ds.BOLD, 18.0f, -527894);
-        ServerRows.address(d, row, title, x + width + 12.0f, x + nameWidth, y + 22.0f);
+        String name = d.fit(title, Ds.BOLD, 18.0f, textWidth);
+        float width = d.textMid(name, textX, y + 22.0f, Ds.BOLD, 18.0f, -527894);
+        float metaX = textX + width + 12.0f;
+        float limit = x + nameWidth;
+        if (row.isTop()) {
+            boolean premium = row.source == ServerRow.Source.TOP_PREMIUM;
+            String tier = MenuLang.text(premium ? "menu23.net.premium" : "menu23.net.nopremium");
+            int tierColor = premium ? -14029 : -10566067;
+            if (metaX + d.measure(tier, Ds.BOLD, 12.0f) <= limit) {
+                metaX += d.textMid(tier, metaX, y + 22.0f, Ds.BOLD, 12.0f, tierColor) + 12.0f;
+            }
+        }
+        ServerRows.address(d, row, title, metaX, limit, y + 22.0f);
         ServerRows.status(d, row, x, y + 42.0f, nameWidth, 2);
         float right = left + column;
         if (row.online >= 0) {

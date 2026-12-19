@@ -130,11 +130,6 @@ pub fn mark_started() {
     }
 }
 
-fn up_minutes() -> u64 {
-    let started = *lock(&STARTED);
-    started.map(|s| s.elapsed().as_secs() / 60).unwrap_or(0)
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {
     Tray,

@@ -31,12 +31,27 @@ public abstract class SelfTestWindowMixin {
         SelfTestWindowMixin.millida$hide();
     }
 
+    @Inject(method={"<init>"}, require=0, at={@At(value="RETURN")})
+    private void millida$brandWindowInit(CallbackInfo info) {
+        long handle = ((class_1041)(Object)this).method_4490();
+        if (handle != 0L) {
+            FabiClientWindowIcon.apply(handle);
+            FabiClientWindowIcon.applyTitle(handle);
+        }
+    }
+
     @Inject(method={"createGlfwWindow"}, require=0, at={@At(value="INVOKE", target="Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J")})
     private static void millida$hiddenWindowStatic(CallbackInfoReturnable<Long> info) {
         SelfTestWindowMixin.millida$hide();
-        long handle = info.getReturnValue();
+    }
+
+    @Inject(method={"createGlfwWindow"}, require=0, at={@At(value="RETURN")})
+    private static void millida$brandWindowStatic(CallbackInfoReturnable<Long> info) {
+        Long value = info.getReturnValue();
+        long handle = value == null ? 0L : value.longValue();
         if (handle != 0L) {
             FabiClientWindowIcon.apply(handle);
+            FabiClientWindowIcon.applyTitle(handle);
         }
     }
 

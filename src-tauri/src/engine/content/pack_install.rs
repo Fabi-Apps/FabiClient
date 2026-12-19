@@ -46,7 +46,6 @@ pub(crate) struct IndexSource<'a> {
 
 #[derive(Debug, Default)]
 pub(crate) struct IndexReport {
-    pub(crate) files: usize,
     pub(crate) linked: usize,
     pub(crate) resumed: usize,
     pub(crate) fetched: usize,
@@ -598,7 +597,6 @@ pub(crate) async fn install_with_index(
     .map_err(Failed)?;
 
     Ok(IndexReport {
-        files: planned.linked.len() + planned.resumed.len() + planned.fetch.len(),
         linked: planned.linked.len(),
         resumed: planned.resumed.len(),
         fetched: planned.fetch.len(),

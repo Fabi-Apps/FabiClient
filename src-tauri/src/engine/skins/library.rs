@@ -162,6 +162,9 @@ pub fn save_texture(kind: &str, name: &str, data: &str, slim: bool) -> Result<Ve
 /// serves modpack assets.
 const TEXTURE_HOSTS: &[&str] = &[
     "textures.minecraft.net",
+    "fabiapps.us.ci",
+    "api.fabiapps.us.ci",
+    "cdn.fabiapps.us.ci",
     "api.millida.net",
     "cdn.millida.net",
     "millida.net",
@@ -170,8 +173,8 @@ const TEXTURE_HOSTS: &[&str] = &[
     "cdn.modrinth.com",
 ];
 
-/// Our own domains; wardrobe textures live on `cdn.millida.trade`.
-const TEXTURE_HOST_SUFFIXES: &[&str] = &[".millida.net", ".millida.trade"];
+/// Our own domains; wardrobe textures live on `cdn.fabiapps.us.ci` and `cdn.millida.trade`.
+const TEXTURE_HOST_SUFFIXES: &[&str] = &[".fabiapps.us.ci", ".millida.net", ".millida.trade"];
 
 /// Names and literals that resolve inside the machine or the user's LAN. The
 /// fetch runs in the core, outside the webview CSP, so without this check a URL
@@ -331,6 +334,8 @@ mod tests {
         // (input, should be accepted, why this case exists)
         let cases: &[(&str, bool, &str)] = &[
             ("https://textures.minecraft.net/texture/abc", true, "Mojang texture CDN is where player skins live"),
+            ("https://api.fabiapps.us.ci/v2/cosmetics/catalog", true, "FabiClient API serves catalog and worn cosmetics"),
+            ("https://cdn.fabiapps.us.ci/cosmetics/1.png", true, "FabiClient CDN serves cosmetic textures"),
             ("https://api.millida.net/v2/heads/skin/Notch", true, "import by nickname goes through our own renderer"),
             ("https://api.millida.net/v2/skins/1.png", true, "wardrobe textures come from our own API"),
             ("https://cdn.millida.net/skins/1.png", true, "our CDN is covered by the .millida.net suffix"),
@@ -341,6 +346,7 @@ mod tests {
             ("https://api.millida.net./v2/heads/skin/Notch", true, "a trailing root dot is the same host"),
             ("http://api.millida.net/v2/heads/skin/Notch", false, "plain http would let a proxy swap the texture"),
             ("https://evil.example.com/x.png", false, "an arbitrary host is the SSRF the allowlist exists for"),
+            ("https://api.fabiapps.us.ci.evil.com/x.png", false, "the .fabiapps.us.ci suffix must not match as a prefix"),
             ("https://api.millida.net.evil.com/x.png", false, "suffix trick: the real host is evil.com"),
             ("https://millida.net.evil.com/x.png", false, "the .millida.net suffix must not match as a prefix"),
             ("https://cdn.millida.trade.evil.com/x.png", false, "the .millida.trade suffix must not match as a prefix"),

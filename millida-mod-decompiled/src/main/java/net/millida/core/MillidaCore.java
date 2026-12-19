@@ -414,6 +414,10 @@ public final class MillidaCore {
         return this.transport.postJson(this.settings.apiRoot() + "/cosmetics/worn", body, true) != null;
     }
 
+    public CosmeticSet fetchWornByKey(String key) {
+        return this.remoteCosmetics.fetchWorn(key);
+    }
+
     public void submit(Runnable task) {
         this.platform.scheduler().runOffThread(task);
     }

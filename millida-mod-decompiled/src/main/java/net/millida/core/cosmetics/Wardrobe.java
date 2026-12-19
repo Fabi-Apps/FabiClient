@@ -31,12 +31,17 @@ public final class Wardrobe {
     private final List<Listener> listeners = new ArrayList<Listener>();
     static final long SAVE_GRACE_MILLIS = 8000L;
     static final long FITTING_HOLD_MILLIS = 60000L;
+    static final long WORN_REFRESH_MILLIS = 10000L;
+    static final long WORN_HOLD_MILLIS = 30000L;
     private EmotePlayer emotePlayer;
     private Trouble trouble;
-    private UUID owner;
-    private String ownerName;
-    private boolean loaded;
-    private long editedAt;
+    private volatile UUID owner;
+    private volatile String ownerName;
+    private volatile boolean loaded;
+    private volatile long editedAt;
+    private volatile long wornFetchedAt;
+    private volatile String wornFetchedKey;
+    private volatile boolean wornFetching;
     private final Map<CosmeticSlot, CosmeticItem> fitting = new LinkedHashMap<CosmeticSlot, CosmeticItem>();
     private final Map<String, String> fittingVariants = new HashMap<String, String>();
     private long fittingShownAt;
@@ -48,50 +53,122 @@ public final class Wardrobe {
     }
 
     public void bind(UUID player) {
-        if (player == null) {
-            return;
-        }
-        this.core.refreshEntitlements();
-        if (!player.equals(this.owner)) {
-            this.owner = player;
-            this.ownerName = null;
-            this.loaded = false;
-            this.editedAt = 0L;
-        }
-        this.sync();
+        this.bind(player, null);
     }
 
     public void bind(UUID player, String nick) {
         if (player == null) {
             return;
         }
-        this.bind(player);
-        if (nick != null && !nick.trim().isEmpty()) {
-            this.ownerName = nick.trim();
+        this.core.refreshEntitlements();
+        String trimmedNick = nick == null ? null : nick.trim();
+        if (trimmedNick != null && trimmedNick.isEmpty()) {
+            trimmedNick = null;
         }
+        boolean playerChanged = !player.equals(this.owner);
+        boolean nickChanged = trimmedNick != null && !trimmedNick.equals(this.ownerName);
+        if (playerChanged) {
+            this.owner = player;
+            this.ownerName = trimmedNick;
+            this.loaded = false;
+            this.editedAt = 0L;
+            this.wornFetchedAt = 0L;
+            this.wornFetchedKey = null;
+        } else if (nickChanged) {
+            this.ownerName = trimmedNick;
+            this.wornFetchedAt = 0L;
+            this.wornFetchedKey = null;
+        }
+        this.sync();
+        this.refreshWornFromStore(playerChanged || nickChanged);
     }
 
     public boolean sync() {
-        if (this.owner == null) {
+        UUID currentOwner = this.owner;
+        if (currentOwner == null) {
             return false;
         }
-        if (!this.fitting.isEmpty() || System.currentTimeMillis() - this.editedAt < 8000L) {
+        this.refreshWornFromStore(false);
+        if (!this.fitting.isEmpty() || System.currentTimeMillis() - this.editedAt < SAVE_GRACE_MILLIS) {
             return this.loaded;
         }
-        CosmeticSet set = this.core.cosmetics().peek(this.owner);
-        if (set == null && !this.core.cosmetics().known(this.owner)) {
+        CosmeticSet set = this.core.cosmetics().peek(currentOwner);
+        if (set == null && !this.core.cosmetics().known(currentOwner)) {
             return false;
         }
+        synchronized (this) {
+            this.applySetLocked(set);
+        }
+        this.notifyListeners();
+        return true;
+    }
+
+    private void applySetLocked(CosmeticSet set) {
         this.worn.clear();
         if (set != null) {
-            for (EquippedCosmetic item : set.activeAt(System.currentTimeMillis())) {
+            long now = System.currentTimeMillis();
+            for (EquippedCosmetic item : set.activeAt(now)) {
                 if (item.slot().isEffect()) continue;
                 this.worn.put(item.slot(), item);
             }
         }
         this.loaded = true;
-        this.notifyListeners();
-        return true;
+    }
+
+    private void refreshWornFromStore(boolean force) {
+        final UUID currentOwner = this.owner;
+        final String key = this.wornKey();
+        if (currentOwner == null || key == null || key.isEmpty()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (!this.fitting.isEmpty() || now - this.editedAt < SAVE_GRACE_MILLIS) {
+            return;
+        }
+        if (this.wornFetching) {
+            return;
+        }
+        if (!force && key.equals(this.wornFetchedKey) && now - this.wornFetchedAt < WORN_REFRESH_MILLIS) {
+            return;
+        }
+        this.wornFetching = true;
+        this.wornFetchedAt = now;
+        this.wornFetchedKey = key;
+        this.core.submit(new Runnable(){
+
+            @Override
+            public void run() {
+                try {
+                    CosmeticSet fresh = Wardrobe.this.core.fetchWornByKey(key);
+                    if (fresh == null) {
+                        return;
+                    }
+                    boolean updated = false;
+                    synchronized (Wardrobe.this) {
+                        if (!currentOwner.equals(Wardrobe.this.owner) || !key.equals(Wardrobe.this.wornKey())) {
+                            return;
+                        }
+                        if (!Wardrobe.this.fitting.isEmpty() || System.currentTimeMillis() - Wardrobe.this.editedAt < SAVE_GRACE_MILLIS) {
+                            return;
+                        }
+                        CosmeticSet before = Wardrobe.this.core.cosmetics().peek(currentOwner);
+                        CosmeticSet merged = before == null
+                                ? fresh
+                                : new CosmeticSet(fresh.activeAt(System.currentTimeMillis()), before.badge(), before.mark(), before.flair());
+                        Wardrobe.this.core.cosmetics().hold(currentOwner, WORN_HOLD_MILLIS);
+                        Wardrobe.this.core.cosmetics().accept(currentOwner, merged);
+                        Wardrobe.this.applySetLocked(merged);
+                        updated = true;
+                    }
+                    if (updated) {
+                        Wardrobe.this.notifyListeners();
+                    }
+                }
+                finally {
+                    Wardrobe.this.wornFetching = false;
+                }
+            }
+        });
     }
 
     public boolean loaded() {

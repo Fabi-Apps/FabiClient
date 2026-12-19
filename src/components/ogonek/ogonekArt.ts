@@ -30,10 +30,7 @@ const PALETTE_OVERRIDES: Record<string, string> = {
   J: '#e6e6ee',
 }
 
-const PALETTE: Record<string, string> = {
-  ...ART.pal,
-  ...PALETTE_OVERRIDES,
-}
+const PALETTE: Record<string, string> = Object.assign({}, ART.pal, PALETTE_OVERRIDES)
 
 /** Высота свободного Огонька в клетках: по ней считается клетка для всех поз. */
 export const OGONEK_H = ART.base
