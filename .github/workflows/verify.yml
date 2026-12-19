@@ -1,4 +1,4 @@
-# Publicado en millida/launcher como verify.yml. La clave de despliegue (deploy key)
+# Publicado en Fabi-Apps/FabiClient como verify.yml. La clave de despliegue (deploy key)
 # no tiene permisos para crear o modificar archivos de flujo de trabajo (workflows);
 # por tanto, cualquier cambio realizado aquí debe enviarse al repositorio público
 # mediante una cuenta que sí cuente con dichos permisos.
@@ -8,7 +8,7 @@
 # generado por GitHub.
 #  - Los archivos incluidos en el manifiesto de actualización se contrastan con
 #    los valores SHA256SUMS de la versión correspondiente.
-#  - Los instaladores enlazados a través del botón «Descargar» en millida.net se
+#  - Los instaladores enlazados a través del botón «Descargar» en fabiapps.us.ci se
 #    verifican comparándolos con la lista en `installer/site-files.json`; en el
 #    caso de los archivos `.exe`, también se comprueba su firma digital.
 # Cualquier discrepancia provoca que la verificación falle (indicado en color rojo),

@@ -1,6 +1,6 @@
 {
   "about": "Archivos que entrega el botón de descarga para Windows y macOS en el almacenamiento del instalador. La verificación de descargas compara el almacenamiento con esta lista en cada ejecución para evitar cambios no autorizados. Los paquetes de Linux se obtienen directamente de los lanzamientos del launcher y se verifican con su SHA256SUMS.",
-  "base": "https://launcher-storage.millida.net/setup/",
+  "base": "https://cdn.fabiapps.us.ci/setup/",
   "files": [
     {
       "name": "FabiClientSetup.exe",

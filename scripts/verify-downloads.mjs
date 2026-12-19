@@ -4,7 +4,7 @@
  *
  *  1. Каждый файл из манифеста обновлений (v2/latest.json) скачивается с
  *     хранилища, и его SHA-256 сравнивается со строкой SHA256SUMS релиза этой
- *     версии в github.com/millida/launcher. Заодно сверяется сумма, записанная
+ *     версии в github.com/Fabi-Apps/FabiClient. Заодно сверяется сумма, записанная
  *     в самом манифесте.
  *  2. Установщики с кнопки «Скачать» (setup/) сверяются со списком
  *     installer/site-files.json; у exe дополнительно проверяется, что подпись
@@ -17,10 +17,10 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, readFileSync } from 'node:fs'
 
-const CDN = 'https://launcher-storage.millida.net'
-const REPO = 'millida/launcher'
+const CDN = 'https://cdn.fabiapps.us.ci'
+const REPO = 'Fabi-Apps/FabiClient'
 const SHA = /^[0-9a-f]{64}$/
-const UA = { 'User-Agent': 'millida-verify-downloads (+https://github.com/millida/launcher)' }
+const UA = { 'User-Agent': 'fabiclient-verify-downloads (+https://github.com/Fabi-Apps/FabiClient)' }
 
 const problems = []
 const rows = []
