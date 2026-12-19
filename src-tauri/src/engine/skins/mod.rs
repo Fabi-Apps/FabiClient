@@ -5,6 +5,7 @@ mod csl;
 mod diag;
 mod library;
 mod heads;
+mod outfits;
 
 pub use heads::*;
 pub use mojang::*;
@@ -12,3 +13,4 @@ pub use authlib::*;
 pub use csl::*;
 pub use diag::*;
 pub use library::*;
+pub use outfits::*;

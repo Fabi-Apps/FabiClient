@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { openUrl, veloInstall, veloRemove, veloStatus, type VeloStatus } from '../ipc/commands'
+import { toggleContent, veloInstall, veloRemove, veloStatus, type VeloStatus } from '../ipc/commands'
 import { apiErrorText } from '../lib/apiError'
 import { Icon } from './Icon'
 import { showToast } from '../state/ui'
-import { t, useT } from '../i18n'
+import { useT } from '../i18n'
 
 const LOADER_TITLE: Record<string, string> = {
   fabric: 'Fabric',
@@ -15,16 +15,11 @@ const LOADER_TITLE: Record<string, string> = {
 }
 
 /*
- * Tarjeta de FabiClient Mod en la página de la instancia (pestaña «Contenido»): el
- * mod propio, publicado como catálogo de variantes en el CDN
- * (cdn.fabiapps.us.ci/mod/variants.json y jars en cdn.fabiapps.us.ci/mod/…).
- * El catálogo dice qué variante toca a cada cargador (Fabric/Quilt, Forge o
- * NeoForge) y su rango de Minecraft; el jar se descarga en caliente desde ese CDN
- * (con el release mod-latest de GitHub como respaldo) y se verifica sha256 y
- * tamaño. Se instala como un mod normal — el archivo va a mods/ de la instancia,
- * la actualización reemplaza la versión anterior — y ofrece un enlace directo al
- * jar. En instancias de servidor (donde el servidor manda los mods) no hay
- * tarjeta: ahí no se puede cambiar el contenido.
+ * Fila de FabiClient Mod en la página de la instancia (pestaña «Contenido»).
+ * Usa exactamente la misma estructura de 5 columnas que el resto de mods:
+ * checkbox vacío, icono, nombre + descripción, versión + origen (con acción
+ * compacta .bpg-verup cuando hay actualización o instalación disponible),
+ * interruptor (.tgl) y papelera (.bpg-del).
  */
 
 export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: () => void }) {
@@ -40,7 +35,7 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
       const st = await veloStatus(profile)
       if (mine === seq.current) setStatus(st)
     } catch {
-      // La instancia desapareció — la tarjeta no se muestra.
+      // La instancia desapareció — la fila no se muestra.
       if (mine === seq.current) setStatus(null)
     }
     if (mine === seq.current) setLoaded(true)
@@ -53,17 +48,18 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
   if (!loaded || !status) return null
 
   const installed = !!status.file
+  const enabled = installed && status.enabled
   const available = !!status.url
   const update = installed && available && status.update
 
-  const act = async (run: () => Promise<unknown>, done: string, fail: string) => {
+  const act = async (run: () => Promise<unknown>, done?: string, fail?: string) => {
     setBusy(true)
     try {
       await run()
       onChanged?.()
-      showToast(done, 'ok')
+      if (done) showToast(done, 'ok')
     } catch (e) {
-      showToast(apiErrorText(e, fail), 'error')
+      showToast(apiErrorText(e, fail || t('Не удалось выполнить действие')), 'error')
     }
     await refresh()
     setBusy(false)
@@ -71,18 +67,29 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
 
   const install = () => act(() => veloInstall(profile), t('Velo Client установлен'), t('Не удалось установить Velo Client'))
   const remove = () => act(() => veloRemove(profile), t('Velo Client удалён'), t('Не удалось удалить Velo Client'))
+  const toggle = () => {
+    if (busy) return
+    if (!installed) {
+      if (available) void install()
+      return
+    }
+    void act(() => toggleContent(profile, 'mod', status.file, !status.enabled))
+  }
 
   const loader = LOADER_TITLE[status.loader] ?? status.loader
   const note = !installed
     ? available
-      ? t('Косметика и гардероб FabiClient в игре — мод для Fabric, Quilt, Forge и NeoForge одним файлом')
+      ? t('от {author}', { author: 'FabiClient' })
       : t('Нет сборки FabiClient Mod для {loader} {mc}', { loader: loader || status.loader, mc: status.game_version })
     : update
       ? t('Установлена {version}, вышла новее', { version: status.client })
-      : t('Установлена {version} для Minecraft {mc}', { version: status.client, mc: status.mc })
+      : t('от {author}', { author: 'FabiClient' })
 
   return (
-    <div className="bpg-row" data-velo={installed ? (update ? 'update' : 'on') : 'none'}>
+    <div
+      className={'bpg-row' + (enabled ? '' : ' off')}
+      data-velo={installed ? (update ? 'update' : enabled ? 'on' : 'off') : 'none'}
+    >
       <div className="bpg-row-main">
         <span aria-hidden="true" />
         <span className="bpg-art">
@@ -91,35 +98,63 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
         <span className="bpg-body">
           <span className="bpg-title">
             <b>FabiClient Mod</b>
-            {update ? <span className="bpg-tag">{t('есть обновление')}</span> : null}
+            {installed && !enabled ? <span className="bpg-tag">{t('выключен')}</span> : null}
           </span>
           <span className="bpg-sub" title={status.reason || status.url || note}>
             {note}
           </span>
         </span>
         <span className="bpg-ver">
-          {available && (!installed || update) ? (
-            <button className="btn sm primary" data-track={installed ? 'velo_update' : 'velo_install'} disabled={busy} onClick={install}>
-              <Icon id="i-download" />
-              {busy ? t('Ставим…') : installed ? t('Обновить') : t('Установить')}
+          <b title={status.client || status.file || 'FabiClient Mod'}>{status.client || '—'}</b>
+          {available && update ? (
+            <button
+              className="bpg-verup"
+              data-track="velo_update"
+              disabled={busy}
+              title={t('Обновить')}
+              onClick={install}
+            >
+              <Icon id="i-arrow-up" />
+              <span>{busy ? t('Ставим…') : t('до {version}', { version: status.client })}</span>
             </button>
-          ) : installed ? (
-            <>
-              <b>{status.client}</b>
-              <small>FabiClient</small>
-            </>
-          ) : null}
+          ) : (
+            <small>FabiClient</small>
+          )}
         </span>
         <span className="bpg-acts">
-          {available ? (
-            <button className="btn sm secondary" data-track="velo_download" title={status.url} onClick={() => void openUrl(status.url)}>
-              <Icon id="i-ext" />
-              {t('Скачать')}
-            </button>
+          {installed || available ? (
+            <span
+              className={'tgl' + (enabled ? ' on' : '') + (busy ? ' busy' : '')}
+              data-track={installed ? 'velo_toggle' : 'velo_install'}
+              role="switch"
+              aria-checked={enabled}
+              aria-label={
+                !installed
+                  ? t('Установить') + ' FabiClient Mod'
+                  : enabled
+                    ? t('Выключить {name}', { name: 'FabiClient Mod' })
+                    : t('Включить {name}', { name: 'FabiClient Mod' })
+              }
+              tabIndex={0}
+              onClick={toggle}
+              onKeyDown={(e) => {
+                if (e.key !== ' ' && e.key !== 'Enter') return
+                e.preventDefault()
+                e.stopPropagation()
+                toggle()
+              }}
+            />
           ) : null}
           {installed ? (
-            <button className="btn sm secondary" data-track="velo_remove" disabled={busy} onClick={remove}>
-              {t('Удалить')}
+            <button
+              className="icon-btn del bpg-del"
+              data-track="velo_remove"
+              disabled={busy}
+              aria-label={t('Удалить')}
+              title={t('Удалить')}
+              onClick={remove}
+            >
+              <Icon id="i-trash" />
             </button>
           ) : null}
         </span>

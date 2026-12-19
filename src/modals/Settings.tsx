@@ -100,7 +100,7 @@ import {
 } from '../lib/window'
 import type { LaunchWindowMode } from '../lib/window'
 import type { SkinSource } from '../lib/gameProfile'
-import { showLogin } from '../lib/session'
+import { openAccountAdd } from '../state/accountAdd'
 import { PremiumSwatches, ThemeRow } from '../components/premium/ThemeRow'
 import { leavePremiumLook, markThemeChoice } from '../lib/premiumTheme'
 import { useFestive, useFestiveMusic } from '../lib/festiveStore'
@@ -227,12 +227,9 @@ const privacyRows = (): { key: PrivacyFlag; title: string; feature?: MarketFeatu
 ]
 
 const notifyRows = (): [NotifyKind, string][] => [
-  ['msg', t('Личные сообщения')],
-  ['room', t('Сообщения в группах')],
-  ['play', t('Друг зашёл в игру')],
-  ['online', t('Друг в сети')],
-  ['request', t('Заявки в друзья')],
-  ['gift', t('Подарки')],
+  ['update', t('Доступно обновление')],
+  ['mods', t('Обновления модов')],
+  ['install', t('Установка завершена')],
 ]
 
 const notifyLevels = (): [NotifyLevel, string][] => [
@@ -284,13 +281,10 @@ export function Settings({ on }: { on: boolean }) {
   const [soundMd, setSoundMd] = useState<SoundMode>(soundMode)
   const [soundVol, setSoundVol] = useState(soundVolume)
   const [soundBusy, setSoundBusy] = useState(false)
-  const [notifyLv, setNotifyLv] = useState<Record<NotifyKind, NotifyLevel>>(() => ({
-    msg: notifyLevel('msg'),
-    play: notifyLevel('play'),
-    online: notifyLevel('online'),
-    request: notifyLevel('request'),
-    room: notifyLevel('room'),
-    gift: notifyLevel('gift'),
+  const [notifyLv, setNotifyLv] = useState<Partial<Record<NotifyKind, NotifyLevel>>>(() => ({
+    update: notifyLevel('update'),
+    mods: notifyLevel('mods'),
+    install: notifyLevel('install'),
   }))
   const [ver, setVer] = useState('')
   const [diagBusy, setDiagBusy] = useState(false)
@@ -314,7 +308,8 @@ export function Settings({ on }: { on: boolean }) {
   const tabMs = useViewPrefs((s) => s.tabMs)
   const perf = useViewPrefs((s) => s.perf)
   const layout = useLayout((s) => s.layout)
-  useAccounts()
+  const accounts = useAccounts((s) => s.list)
+  const activeAccId = useAccounts((s) => s.active)
   useMoney()
   const acc = getAccount()
   const millidaAcc = getMillidaAccount()
@@ -615,7 +610,7 @@ export function Settings({ on }: { on: boolean }) {
 
       <GiftsBlock />
 
-      <Block keys="уведомления сообщения друг в сети заявки группы подарки в игре со звуком без звука">
+      <Block keys="уведомления обновление моды установка actualizacion mods instalacion со звуком без звука">
         <Group title={t('Уведомления')}>
           <div className="s2-matrix" role="table">
             <div className="s2-mx-head" role="row">
@@ -1204,60 +1199,80 @@ export function Settings({ on }: { on: boolean }) {
         ))}
       </Group>
 
-      <Block keys="облако облачный профиль синхронизация сборки выгрузить забрать">
-        <Group title={t('Облако')}>
-          <CloudSync />
-        </Group>
-      </Block>
+      {hasMillida ? (
+        <Block keys="облако облачный профиль синхронизация сборки выгрузить забрать">
+          <Group title={t('Облако')}>
+            <CloudSync />
+          </Group>
+        </Block>
+      ) : null}
     </>
   )
 
+  const gameAccounts = accounts.filter((a) => a.kind === 'microsoft' || a.kind === 'offline')
+  const activeGameAcc =
+    gameAccounts.find((a) => a.id === activeAccId) || (acc && (acc.kind === 'microsoft' || acc.kind === 'offline') ? acc : null)
+  const otherAccounts = activeGameAcc ? gameAccounts.filter((a) => a.id !== activeGameAcc.id) : gameAccounts
+  const kindLabel = (kind: string) => (kind === 'microsoft' ? t('Лицензия Microsoft') : t('Офлайн-аккаунт'))
+
   const account = (
     <>
-      <Group title={t('Видно в профиле на FabiClient')}>
-        {!hasMillida ? (
-          <Row title={t('Нужен аккаунт FabiClient')} keys="privacidad perfil visible">
-            <button className="btn sm primary" onClick={() => showLogin()}>
-              <Icon id="i-login" /> {t('Войти')}
+      <Group title={t('Аккаунт')}>
+        {activeGameAcc ? (
+          <Row
+            title={activeGameAcc.nick}
+            hint={kindLabel(activeGameAcc.kind)}
+            keys="аккаунт cuenta microsoft offline лицензия офлайн вход сессия"
+          >
+            <button className="btn sm secondary" onClick={() => openAccountAdd()}>
+              <Icon id="i-users" /> {t('Сменить')}
             </button>
           </Row>
         ) : (
-          privacyRows().filter((r) => !r.feature || marketOffers(market, r.feature)).map((r) => (
-            <Row key={r.key} title={r.title} keys="приватность профиль видно скрыть">
-              {!privacy.loaded && privacy.loading ? (
-                <span className="skel" style={{ width: '42px', height: '24px' }}></span>
-              ) : (
-                <Toggle
-                  label={r.title}
-                  on={!!privacy.settings[r.key]}
-                  busy={privacy.saving === r.key}
-                  onChange={() => togglePrivacy(r.key)}
-                />
-              )}
-            </Row>
-          ))
+          <Row title={t('Нет активного аккаунта')} hint={t('Вход через Microsoft или офлайн-ник')} keys="аккаунт cuenta microsoft offline">
+            <button className="btn sm primary" onClick={() => openAccountAdd()}>
+              <Icon id="i-plus" /> {t('Добавить аккаунт')}
+            </button>
+          </Row>
         )}
-        {privacy.error ? (
-          <Row title={t('Не загрузилось')} keys="приватность ошибка">
-            <span data-err={privacy.error} hidden></span>
-            <button className="btn sm secondary" onClick={() => void loadPrivacy(true)}>
-              <Icon id="i-restart" /> {t('Повторить')}
+        {otherAccounts.map((a) => (
+          <Row key={a.id} title={a.nick} hint={kindLabel(a.kind)} keys="аккаунт cuenta переключить">
+            <button
+              className="btn sm secondary"
+              onClick={() => {
+                useAccounts.getState().setActive(a.id)
+                showToast(t('Активен аккаунт: {nick}', { nick: a.nick }))
+              }}
+            >
+              {t('Выбрать')}
+            </button>
+            <button
+              className="btn sm ghost"
+              aria-label={t('Удалить')}
+              onClick={() => {
+                void uiConfirm(t('Удалить аккаунт {nick}?', { nick: a.nick }), {
+                  confirmLabel: t('Удалить'),
+                  danger: true,
+                }).then((ok) => {
+                  if (ok) useAccounts.getState().remove(a.id)
+                })
+              }}
+            >
+              <Icon id="i-trash" />
+            </button>
+          </Row>
+        ))}
+        {activeGameAcc ? (
+          <Row title={t('Добавить аккаунт')} hint={t('Microsoft или офлайн')} keys="добавить аккаунт microsoft offline">
+            <button className="btn sm secondary" onClick={() => openAccountAdd('microsoft')}>
+              <PxIcon name="mc-grass" size={16} /> Microsoft
+            </button>
+            <button className="btn sm secondary" onClick={() => openAccountAdd('offline')}>
+              <Icon id="i-mo-user" /> {t('Офлайн')}
             </button>
           </Row>
         ) : null}
       </Group>
-
-      {hasMillida ? (
-        <Group title={t('Эмоции вдвоём')}>
-          <Row title={t('Кто может звать')} keys="эмоции вдвоём приглашение приватность друзья">
-            {!privacy.loaded && privacy.loading ? (
-              <span className="skel" style={{ width: '180px', height: '28px' }}></span>
-            ) : (
-              <Segs<DuoInvites> value={privacy.settings.duoInvites} options={DUO_INVITE_OPTIONS.map(([v, label]) => [v, t(label)] as [DuoInvites, string])} onPick={pickDuoInvites} />
-            )}
-          </Row>
-        </Group>
-      ) : null}
 
       <Group title={t('Снаружи')}>
         <Row title={t('Активность в Discord')} keys="дискорд статус rich presence приватность">

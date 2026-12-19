@@ -25,6 +25,7 @@ import { reportError } from './crash'
 import { track, trackFailure } from './telemetry'
 import { classifyError } from './errorKind'
 import { CheckBackoff, FailureSeries, isCriticalRelease } from './updatePolicy'
+import { notifyAudible, notifyShown } from '../state/notifyPrefs'
 import { t, tx } from '../i18n'
 
 export interface UpdateInfo {
@@ -55,6 +56,7 @@ let fallbackStaging: Promise<string | null> | null = null
 let lastProbe = 0
 /// Versions a patch update was already tried for in this session (found or not).
 const deltaTried = new Set<string>()
+const announcedVersions = new Set<string>()
 
 /// Failed checks in a row push the next automatic check back (30 min, 1 h, 2 h ... up to 6 h).
 const backoff = new CheckBackoff()
@@ -63,6 +65,18 @@ const series = new FailureSeries()
 let lastCheckMs = 0
 
 export const pendingUpdate = () => pending
+
+function notifyUpdateAvailable(version: string) {
+  if (!version || announcedVersions.has(version)) return
+  announcedVersions.add(version)
+  if (!notifyShown('update')) return
+  showToast(t('Доступно обновление') + ': ' + version)
+  if (notifyAudible('update')) {
+    void import('./sound')
+      .then(({ playSound }) => playSound('notify'))
+      .catch(() => {})
+  }
+}
 
 /** Только для тестов: состояние модуля между прогонами. */
 export function __resetUpdaterForTests() {
@@ -78,6 +92,7 @@ export function __resetUpdaterForTests() {
   lastProbe = 0
   managedOutside = null
   deltaTried.clear()
+  announcedVersions.clear()
 }
 export const updateReady = () => (downloaded && !!current) || !!fallbackFile
 
@@ -207,6 +222,7 @@ async function noticeManagedUpdate(): Promise<FallbackUpdate | null> {
     if (!upd) return null
     pending = { version: upd.version, notes: upd.notes || '', install: async () => applyUpdate() }
     useUpdate.getState().set({ version: upd.version, staged: false, manual: true, failed: true })
+    notifyUpdateAvailable(upd.version)
     return upd
   } catch (e) {
     updateFailed('updater-flatpak', e)
@@ -231,6 +247,7 @@ function remember(upd: Update) {
   downloaded = false
   useUpdate.getState().set({ version: upd.version, staged: false, manual: false, failed: false })
   pending = { version: upd.version, notes: upd.body || '', install: async () => applyUpdate() }
+  notifyUpdateAvailable(upd.version)
 }
 
 /// Patch update (Windows): the core builds the new exe from the installed one and a small patch and checks the

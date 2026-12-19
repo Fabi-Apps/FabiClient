@@ -764,6 +764,8 @@ pub fn run() {
             commands::accounts::set_texture_slim,
             commands::accounts::rename_texture,
             commands::accounts::head_avatar,
+            commands::accounts::load_outfits,
+            commands::accounts::save_outfits,
             commands::hosting::host_console_start,
             commands::hosting::host_console_stop,
             commands::hosting::host_download,

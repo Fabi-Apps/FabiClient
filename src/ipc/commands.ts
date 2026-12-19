@@ -1654,6 +1654,10 @@ export const setTextureSlim = (kind: TextureKind, file: string, slim: boolean, m
 // Served from the core cache, which survives restarts and rate-limits upstream.
 export const headAvatar = (nick: string, size?: number) => invoke<string>('head_avatar', { nick, size })
 
+export const loadOutfitsCore = (accountId: string) => invoke<unknown>('load_outfits', { accountId })
+export const saveOutfitsCore = (accountId: string, outfits: unknown) =>
+  invoke<void>('save_outfits', { accountId, outfits })
+
 export const cacheSize = () => invoke<number>('cache_size')
 export const clearCache = () => invoke<number>('clear_cache')
 

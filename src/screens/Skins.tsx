@@ -102,7 +102,9 @@ import { Outfits } from '../components/character/Outfits'
 import { WearShot } from '../components/character/WearShot'
 import {
   addOutfit,
+  hydrateOutfits,
   loadOutfits,
+  OUTFITS_EVENT,
   OUTFITS_LIMIT,
   removeOutfit,
   renameOutfit,
@@ -2565,7 +2567,24 @@ export function Skins({ on }: { on: boolean }) {
   // функциями, что и отдельные вещи на этом экране.
   const [outfits, setOutfits] = useState<Outfit[]>(() => loadOutfits(activeId || ''))
   const [outfitBusy, setOutfitBusy] = useState<string | null>(null)
-  useEffect(() => setOutfits(loadOutfits(activeId || '')), [activeId])
+  useEffect(() => {
+    const id = activeId || ''
+    let alive = true
+    setOutfits(loadOutfits(id))
+    void hydrateOutfits(id).then((hydrated) => {
+      if (alive && hydrated) setOutfits(hydrated)
+    })
+    const onOutfits = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ accountId?: string }>).detail
+      if (detail?.accountId && detail.accountId !== (id || 'guest')) return
+      setOutfits(loadOutfits(id))
+    }
+    window.addEventListener(OUTFITS_EVENT, onOutfits)
+    return () => {
+      alive = false
+      window.removeEventListener(OUTFITS_EVENT, onOutfits)
+    }
+  }, [activeId])
   const keepOutfits = (next: Outfit[]) => {
     setOutfits(next)
     saveOutfits(activeId || '', next)

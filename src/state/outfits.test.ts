@@ -8,6 +8,7 @@ import {
   removeOutfit,
   renameOutfit,
   sameLook,
+  sanitizeOutfitsForRemote,
   saveOutfits,
   splitWearable,
   type Look,
@@ -95,5 +96,15 @@ describe('образы', () => {
     )
     expect(wear.map((c) => c.id)).toEqual(['FREE'])
     expect(skipped.map((c) => c.id)).toEqual(['PAID'])
+  })
+
+  it('при отправке в облако отбрасываются временные blob-ссылки', () => {
+    const list = [
+      ...addOutfit([], look({ skin: { url: 'blob:http://localhost/123', slim: false } }), 'blob-1'),
+      ...addOutfit([], look({ skin: { url: 'https://cdn.example/s.png', slim: true } }), 'ok-1'),
+      ...addOutfit([], look({ skin: { url: 'data:image/png;base64,AAAA', slim: false } }), 'ok-2'),
+    ]
+    const clean = sanitizeOutfitsForRemote(list)
+    expect(clean.map((o) => o.id)).toEqual(['ok-1', 'ok-2'])
   })
 })

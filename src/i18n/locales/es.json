@@ -7536,5 +7536,13 @@
   "Войти через FabiClient": "Iniciar sesión con FabiClient",
   "Видно в профиле на FabiClient": "Visible en tu perfil de FabiClient",
   "Нужен аккаунт FabiClient": "Se requiere una cuenta de FabiClient",
-  "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (por el espejo de FabiClient){2}"
+  "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (por el espejo de FabiClient){2}",
+  "Доступно обновление": "Actualización disponible",
+  "Обновления модов": "Actualizaciones de mods",
+  "Установка завершена": "Instalación completada",
+  "Нет активного аккаунта": "Sin cuenta activa",
+  "Вход через Microsoft или офлайн-ник": "Inicia sesión con Microsoft o usa un nick offline",
+  "Активен аккаунт: {nick}": "Cuenta activa: {nick}",
+  "Удалить аккаунт {nick}?": "¿Eliminar la cuenta {nick}?",
+  "Microsoft или офлайн": "Microsoft u offline"
 }

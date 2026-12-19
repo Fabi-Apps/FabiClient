@@ -22,3 +22,9 @@ test('мусор в настройке читается как значение 
   expect(parseLevel('play', 'loud')).toBe('silent')
   expect(parseLevel('msg', '')).toBe('sound')
 })
+
+test('уведомления лаунчера имеют корректные значения по умолчанию', () => {
+  expect(parseLevel('update', null)).toBe('sound')
+  expect(parseLevel('mods', null)).toBe('silent')
+  expect(parseLevel('install', null)).toBe('sound')
+})

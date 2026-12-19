@@ -252,3 +252,13 @@ pub fn rename_texture(kind: String, file: String, name: String) -> Result<Vec<en
 pub async fn head_avatar(nick: String, size: Option<u32>) -> Result<String, String> {
     engine::head_avatar(nick, size).await
 }
+
+#[tauri::command(async)]
+pub fn load_outfits(account_id: String) -> Result<serde_json::Value, String> {
+    engine::load_outfits(&account_id)
+}
+
+#[tauri::command(async)]
+pub fn save_outfits(account_id: String, outfits: serde_json::Value) -> Result<(), String> {
+    engine::save_outfits(&account_id, outfits)
+}

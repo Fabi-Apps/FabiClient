@@ -3,7 +3,7 @@ import { idbGet, idbSet } from './idbCache'
 import { api, hasMillidaAccount } from './api'
 import type { Quote } from './money'
 import { siteUrl } from './siteUrl'
-import { getAccount, lookOwner } from '../state/accounts'
+import { getAccount, lookOwner, useAccounts } from '../state/accounts'
 import { wornPlayerKey } from './wornKey'
 import { forgetWorn, noteTexture, noteWorn } from './lookHint'
 import { getLocale } from '../i18n'
@@ -544,6 +544,7 @@ interface WornStoreAnswer {
   nick?: string
   items?: unknown
   skin?: unknown
+  outfits?: unknown
   skinUrl?: string | null
   capeUrl?: string | null
   model?: string | null
@@ -551,7 +552,10 @@ interface WornStoreAnswer {
 }
 
 const MAX_STORED_SKIN_BYTES = 512 * 1024
+const MAX_STORED_OUTFITS = 12
+const MAX_OUTFIT_NAME = 24
 const wornPushes = new Map<string, Promise<unknown>>()
+const remoteOutfitsCache = new Map<string, unknown[]>()
 
 export function wornKey(account = getAccount()): string {
   return wornPlayerKey(account)
@@ -639,22 +643,90 @@ function wornFromServerStored(items: WornCosmetic[]): WornCosmetic[] {
   })
 }
 
-async function pullWornFromStore(key: string): Promise<{ found: boolean; items: WornCosmetic[]; skin: WornSkin | null }> {
-  if (!key) return { found: false, items: [], skin: null }
+function cleanStoredOutfits(raw: unknown): unknown[] | null {
+  if (!Array.isArray(raw)) return null
+  const out: unknown[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue
+    const { id, name, skin, cape, cosmetics } = entry as Record<string, unknown>
+    if (typeof id !== 'string' || !id || typeof name !== 'string' || !skin || typeof skin !== 'object') continue
+    const s = skin as Record<string, unknown>
+    const url = cleanSkinUrl(s.url)
+    if (!url) continue
+    const cleanSkin: Record<string, unknown> = { url, slim: s.slim === true }
+    if (typeof s.wardrobeId === 'string' && s.wardrobeId) cleanSkin.wardrobeId = s.wardrobeId
+    if (typeof s.myFile === 'string' && s.myFile) cleanSkin.myFile = s.myFile
+    const cleanCosmetics = Array.isArray(cosmetics)
+      ? cosmetics
+          .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object' && typeof (c as Record<string, unknown>).id === 'string' && typeof (c as Record<string, unknown>).slot === 'string')
+          .map((c) => {
+            const base: Record<string, string> = { id: c.id as string, slot: c.slot as string }
+            if (typeof c.variant === 'string' && c.variant) base.variant = c.variant
+            return base
+          })
+      : []
+    out.push({
+      id,
+      name: name.slice(0, MAX_OUTFIT_NAME),
+      skin: cleanSkin,
+      cape: typeof cape === 'string' && cape ? cape : 'none',
+      cosmetics: cleanCosmetics,
+    })
+    if (out.length >= MAX_STORED_OUTFITS) break
+  }
+  return out
+}
+
+function readLocalStoredOutfits(accountId: string): unknown[] | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem('m-outfits:' + (accountId || 'guest')) || 'null')
+    return cleanStoredOutfits(raw)
+  } catch {
+    return null
+  }
+}
+
+function resolveAccountById(accountId?: string) {
+  if (!accountId) return getAccount()
+  return useAccounts.getState().list.find((a) => a.id === accountId) || getAccount()
+}
+
+function applyPulledOutfits(accountId: string, outfits: unknown[] | null): void {
+  if (!outfits || !outfits.length || !accountId) return
+  try {
+    const storageKey = 'm-outfits:' + accountId
+    const prev = localStorage.getItem(storageKey)
+    const next = JSON.stringify(outfits)
+    if (prev === next) return
+    localStorage.setItem(storageKey, next)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('m-outfits-changed', { detail: { accountId } }))
+    }
+  } catch {}
+}
+
+async function pullWornFromStore(
+  key: string,
+): Promise<{ found: boolean; items: WornCosmetic[]; skin: WornSkin | null; outfits: unknown[] | null }> {
+  if (!key) return { found: false, items: [], skin: null, outfits: null }
   const answer = await api<WornStoreAnswer>('/cosmetics/worn?key=' + encodeURIComponent(key))
-  if (!answer || !answer.updatedAt) return { found: false, items: [], skin: null }
+  if (!answer || !answer.updatedAt) return { found: false, items: [], skin: null, outfits: null }
+  const outfits = cleanStoredOutfits(answer.outfits)
+  if (outfits !== null) remoteOutfitsCache.set(key, outfits)
   return {
     found: true,
     items: wornFromServerStored(cleanServerItems(answer.items)),
     skin: cleanStoredSkin(answer),
+    outfits,
   }
 }
 
 function refreshWornFromStore(owner: string, key: string): void {
   const beforeWorn = JSON.stringify(loadLocalWorn(owner))
   const beforeLook = JSON.stringify(loadLocalLook(owner))
+  const activeId = getAccount()?.id || ''
   void pullWornFromStore(key)
-    .then(({ found, items, skin }) => {
+    .then(({ found, items, skin, outfits }) => {
       if (!found || lookOwner() !== owner) return
       if (JSON.stringify(loadLocalWorn(owner)) === beforeWorn && JSON.stringify(items) !== beforeWorn) {
         saveLocalWorn(owner, items)
@@ -662,6 +734,9 @@ function refreshWornFromStore(owner: string, key: string): void {
         bumpLook()
       }
       applyPulledSkin(owner, skin, beforeLook)
+      if (outfits && outfits.length && activeId) {
+        applyPulledOutfits(activeId, outfits)
+      }
     })
     .catch(() => {})
 }
@@ -671,12 +746,21 @@ function pushWornToStore(
   nick: string,
   items: WornCosmetic[],
   skin?: LocalLookPatch | null,
+  outfits?: unknown,
 ): Promise<void> {
   if (!key) return Promise.resolve()
   const sent = items.map(toServer)
   const payload: Record<string, unknown> = { key, nick, items: sent }
   const cleanSkin = sanitizeSkinForStore(skin)
   if (cleanSkin) payload.skin = cleanSkin
+  const cleanOutfits =
+    outfits !== undefined
+      ? cleanStoredOutfits(outfits)
+      : (readLocalStoredOutfits(getAccount()?.id || '') ?? remoteOutfitsCache.get(key) ?? null)
+  if (cleanOutfits !== null) {
+    remoteOutfitsCache.set(key, cleanOutfits)
+    payload.outfits = cleanOutfits
+  }
   const p = api<WornStoreAnswer>('/cosmetics/worn', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -689,7 +773,7 @@ function pushWornToStore(
   return p
 }
 
-/// Sincroniza la skin actual (y los cosméticos guardados) bajo la clave única del vestidor.
+/// Sincroniza la skin actual (y los cosméticos y looks guardados) bajo la clave única del vestidor.
 export function syncLookToStore(look?: LocalLookPatch | null): Promise<void> {
   const owner = who()
   const key = wornKey()
@@ -698,6 +782,28 @@ export function syncLookToStore(look?: LocalLookPatch | null): Promise<void> {
   const items = loadLocalWorn(owner)
   const currentLook = look !== undefined ? look : loadLocalLook(owner)
   return pushWornToStore(key, nick, items, currentLook).catch(() => {})
+}
+
+/// Guarda los looks del armario en Supabase (/cosmetics/worn) preservando skin y cosméticos actuales.
+export function syncOutfitsToStore(accountId: string, outfits: unknown): Promise<void> {
+  const acc = resolveAccountById(accountId)
+  const key = wornKey(acc)
+  if (!key) return Promise.resolve()
+  const active = getAccount()
+  const owner = acc && active && acc.id === active.id ? who() : ''
+  const nick = acc?.nick || ''
+  const items = owner ? loadLocalWorn(owner) : []
+  const currentLook = owner ? loadLocalLook(owner) : null
+  return pushWornToStore(key, nick, items, currentLook, outfits).catch(() => {})
+}
+
+/// Recupera los looks guardados en Supabase (/cosmetics/worn) para la cuenta indicada.
+export async function pullOutfitsFromStore(accountId: string): Promise<{ found: boolean; outfits: unknown[] | null }> {
+  const acc = resolveAccountById(accountId)
+  const key = wornKey(acc)
+  if (!key) return { found: false, outfits: null }
+  const { found, outfits } = await pullWornFromStore(key)
+  return { found, outfits }
 }
 
 export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
@@ -717,6 +823,10 @@ export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
         saveLocalWorn(owner, pulled.items)
         noteWorn(pulled.items, owner)
         applyPulledSkin(owner, pulled.skin, beforeLook)
+        const activeId = getAccount()?.id || ''
+        if (pulled.outfits && pulled.outfits.length && activeId) {
+          applyPulledOutfits(activeId, pulled.outfits)
+        }
         bumpLook()
         return pulled.items
       }
@@ -736,7 +846,7 @@ export async function loadWornCosmetics(uuid: string): Promise<WornCosmetic[]> {
 }
 
 /// Гардероб целиком: сохраняет локально, отправляет в Supabase по уникальной
-/// клавише игрока (для всех типов аккаунтов, включая скин) и дублирует в Millida.
+/// клавише игрока (для всех типов аккаунтов, включая скин y looks) и дублирует в Millida.
 export async function applyCosmetics(items: WornCosmetic[]): Promise<{ ok: boolean; applied: number }> {
   const owner = who()
   saveLocalWorn(owner, items)

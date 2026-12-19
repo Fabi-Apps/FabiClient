@@ -1,15 +1,16 @@
 /**
  * Образы — сохранённые наборы «скин + руки + плащ + косметика», как в Roblox:
- * одно нажатие надевает всё. Своего хранилища образов на сервере нет
- * (POST /cosmetics/wardrobe — только «что надето сейчас»), поэтому живут они в
- * памяти лаунчера, отдельно на каждый аккаунт: у второго аккаунта другие
- * скины и права на вещи, и чужой образ на нём наполовину бы не наделся.
+ * одно нажатие надевает всё. Хранятся локально (localStorage y disco Tauri) y se
+ * sincronizan en la nube (Supabase a través de /cosmetics/worn) igual que la skin
+ * y los cosméticos.
  */
 
+import { hasTauri } from '../ipc/tauri'
 import { t } from '../i18n'
 
 export const OUTFITS_LIMIT = 12
 export const OUTFIT_NAME_MAX = 24
+export const OUTFITS_EVENT = 'm-outfits-changed'
 
 export interface OutfitCosmetic {
   id: string
@@ -40,8 +41,17 @@ export interface Outfit {
 export type Look = Omit<Outfit, 'id' | 'name'>
 
 const keyOf = (accountId: string) => 'm-outfits:' + (accountId || 'guest')
+const ipc = () => import('../ipc/commands')
+const remoteStore = () => import('../lib/gameProfile')
+const saveQueues = new Map<string, Promise<void>>()
+const remoteQueues = new Map<string, Promise<void>>()
 
 const isStr = (v: unknown): v is string => typeof v === 'string'
+
+const emitOutfitsChanged = (accountId: string): void => {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(OUTFITS_EVENT, { detail: { accountId: accountId || 'guest' } }))
+}
 
 /** Разбор записи из памяти. Битая запись или чужая форма — просто пропускаются. */
 export function parseOutfits(raw: unknown): Outfit[] {
@@ -74,6 +84,25 @@ export function parseOutfits(raw: unknown): Outfit[] {
   return out
 }
 
+/** Filtra URLs blob: (mueren al cerrar la ventana) antes de enviar los looks a Supabase. */
+export function sanitizeOutfitsForRemote(list: Outfit[]): Outfit[] {
+  return list
+    .slice(0, OUTFITS_LIMIT)
+    .filter((o) => o && typeof o.skin?.url === 'string' && /^(https?:\/\/|data:image\/)/i.test(o.skin.url.trim()))
+    .map((o) => ({
+      id: o.id,
+      name: o.name.slice(0, OUTFIT_NAME_MAX),
+      skin: {
+        url: o.skin.url.trim(),
+        slim: o.skin.slim === true,
+        ...(o.skin.wardrobeId ? { wardrobeId: o.skin.wardrobeId } : {}),
+        ...(o.skin.myFile ? { myFile: o.skin.myFile } : {}),
+      },
+      cape: o.cape || 'none',
+      cosmetics: o.cosmetics.map((c) => (c.variant ? { id: c.id, slot: c.slot, variant: c.variant } : { id: c.id, slot: c.slot })),
+    }))
+}
+
 export function loadOutfits(accountId: string): Outfit[] {
   try {
     return parseOutfits(JSON.parse(localStorage.getItem(keyOf(accountId)) || 'null'))
@@ -82,12 +111,89 @@ export function loadOutfits(accountId: string): Outfit[] {
   }
 }
 
-export function saveOutfits(accountId: string, list: Outfit[]): void {
+function writeOutfitsLocal(accountId: string, list: Outfit[]): void {
   try {
     localStorage.setItem(keyOf(accountId), JSON.stringify(list))
   } catch {
     // Память может быть закрыта настройками: образы останутся до перезапуска.
   }
+}
+
+function queueOutfitsDiskSave(accountId: string, list: Outfit[]): void {
+  if (!hasTauri()) return
+  const key = accountId || 'guest'
+  const snapshot = list.slice(0, OUTFITS_LIMIT)
+  const prev = saveQueues.get(key) ?? Promise.resolve()
+  const next = prev
+    .then(() => ipc().then(({ saveOutfitsCore }) => saveOutfitsCore(key, snapshot)))
+    .catch((e) => console.warn('[outfits] no se pudieron guardar en disco', e))
+  saveQueues.set(key, next)
+}
+
+function queueOutfitsRemoteSave(accountId: string, list: Outfit[]): void {
+  if (typeof window === 'undefined') return
+  const key = accountId || 'guest'
+  const snapshot = sanitizeOutfitsForRemote(list)
+  const prev = remoteQueues.get(key) ?? Promise.resolve()
+  const next = prev
+    .then(() => remoteStore().then(({ syncOutfitsToStore }) => syncOutfitsToStore(accountId, snapshot)))
+    .catch((e) => console.warn('[outfits] no se pudieron guardar en la nube', e))
+  remoteQueues.set(key, next)
+}
+
+export function saveOutfits(accountId: string, list: Outfit[], opts?: { syncRemote?: boolean }): void {
+  writeOutfitsLocal(accountId, list)
+  queueOutfitsDiskSave(accountId, list)
+  if (opts?.syncRemote !== false) queueOutfitsRemoteSave(accountId, list)
+}
+
+/**
+ * Carga los looks guardados desde el disco del launcher (Tauri) y los sincroniza
+ * con Supabase (/cosmetics/worn). Si la nube tiene looks guardados, se adoptan;
+ * si la nube aún no tiene looks pero en local sí hay, se suben automáticamente.
+ */
+export async function hydrateOutfits(accountId: string): Promise<Outfit[] | null> {
+  const key = accountId || 'guest'
+  let base: Outfit[] = loadOutfits(accountId)
+
+  if (hasTauri()) {
+    try {
+      const { loadOutfitsCore } = await ipc()
+      const raw = await loadOutfitsCore(key)
+      const fromDisk = parseOutfits(raw)
+      if (fromDisk.length > 0) {
+        base = fromDisk
+        writeOutfitsLocal(accountId, fromDisk)
+      } else if (base.length > 0) {
+        queueOutfitsDiskSave(accountId, base)
+      }
+    } catch (e) {
+      console.warn('[outfits] no se pudieron leer desde disco', e)
+    }
+  }
+
+  try {
+    const { pullOutfitsFromStore } = await remoteStore()
+    const pulled = await pullOutfitsFromStore(accountId)
+    if (pulled.found && pulled.outfits !== null) {
+      const fromRemote = parseOutfits(pulled.outfits)
+      if (fromRemote.length > 0) {
+        writeOutfitsLocal(accountId, fromRemote)
+        queueOutfitsDiskSave(accountId, fromRemote)
+        emitOutfitsChanged(accountId)
+        return fromRemote
+      }
+      if (base.length > 0) {
+        queueOutfitsRemoteSave(accountId, base)
+      }
+    } else if (base.length > 0) {
+      queueOutfitsRemoteSave(accountId, base)
+    }
+  } catch (e) {
+    console.warn('[outfits] no se pudieron leer desde la nube', e)
+  }
+
+  return base
 }
 
 /** «Образ N» со свободным номером: после удаления «Образа 2» не появится второй «Образ 3». */
