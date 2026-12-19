@@ -33,6 +33,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -44,30 +45,68 @@ ASM_CANDIDATES = [
     Path(__file__).resolve().parent.parent / 'cdn/tools-jar',  # sandbox
     Path('/home/z/my-project/FabiClient/cdn/tools-jar'),       # sandbox (ruta legacy)
 ]
-ASM_MAVEN = ('https://repo1.maven.org/maven2/org/ow2/asm/asm/9.9/asm-9.9.jar',
-             'https://repo1.maven.org/maven2/org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar')
+ASM_HOSTS = (
+    'https://repo1.maven.org/maven2/',
+    'https://maven-central.storage-download.googleapis.com/maven2/',  # espejo Google
+    'https://repo.maven.apache.org/maven2/',
+    'https://maven.aliyun.com/repository/public/',                     # espejo Aliyun
+)
+ASM_ARTIFACTS = ('org/ow2/asm/asm/9.9/asm-9.9.jar',
+                 'org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar')
+
+
+def _fetch_url(url, dest, timeout=120):
+    """descarga una URL con User-Agent propio (Python-urllib sin UA recibe 429 antes)."""
+    req = urllib.request.Request(
+        url, headers={'User-Agent': 'FabClient-CI/0.3.40 (+github-actions)'})
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(dest, 'wb') as f:
+        f.write(r.read())
+
+
+def _download_mirrors(urls, dest, rounds=3, wait_mirror=4, wait_round=45):
+    """descarga el primer URL que funcione, rotando espejos y esperando entre
+    rondas: Maven Central (repo1) devuelve HTTP 429 a los runners de CI y 3
+    reintentos inmediatos al mismo host siempre fallan."""
+    last = None
+    for rnd in range(rounds):
+        for url in urls:
+            try:
+                _fetch_url(url, dest)
+                if dest.stat().st_size == 0 or not zipfile.is_zipfile(dest):
+                    raise RuntimeError('la respuesta no es un jar válido')
+                return url
+            except Exception as e:
+                last = e
+                dest.unlink(missing_ok=True)
+                print(f'   fallo {url}: {e}')
+                time.sleep(wait_mirror)
+        if rnd + 1 < rounds:
+            print(f'   ronda {rnd + 2}/{rounds} tras esperar {wait_round}s (¿429?)')
+            time.sleep(wait_round)
+    raise RuntimeError(f'todos los intentos fallaron: {last}')
 
 
 def _resolve_asm_dir():
     """localiza asm-9.9.jar + asm-tree-9.9.jar en rutas conocidas; si no están
-    (p. ej. el runner de CI), los descarga de Maven Central a BASE/tools-jar."""
+    (p. ej. el runner de CI), los descarga probando 4 espejos de Maven Central
+    con espera y 3 rondas (el 429 de repo1 ya rompió una build)."""
     for p in ASM_CANDIDATES:
-        if all((p / u.rsplit('/', 1)[1]).exists() for u in ASM_MAVEN):
+        if all((p / a.rsplit('/', 1)[1]).exists() for a in ASM_ARTIFACTS):
             return p
     dest = ASM_CANDIDATES[0]
     dest.mkdir(parents=True, exist_ok=True)
-    for url in ASM_MAVEN:
-        out = dest / url.rsplit('/', 1)[1]
-        if not (out.exists() and out.stat().st_size > 0 and zipfile.is_zipfile(out)):
-            print(f'>> descargando {url}')
-            for attempt in range(3):
-                try:
-                    urllib.request.urlretrieve(url, out)
-                    break
-                except Exception as e:
-                    out.unlink(missing_ok=True)
-                    if attempt == 2:
-                        raise SystemExit(f'!! descarga de {url} falló 3 veces: {e}')
+    for artifact in ASM_ARTIFACTS:
+        name = artifact.rsplit('/', 1)[1]
+        out = dest / name
+        if out.exists() and out.stat().st_size > 0 and zipfile.is_zipfile(out):
+            continue
+        print(f'>> descargando {name} (4 espejos de Maven Central)')
+        urls = tuple(h + artifact for h in ASM_HOSTS)
+        try:
+            ok = _download_mirrors(urls, out)
+            print(f'   {name} OK desde {ok.split("/maven2/")[0]}')
+        except RuntimeError as e:
+            raise SystemExit(f'!! descarga de {name} falló en todos los espejos: {e}')
     return dest
 
 
@@ -206,20 +245,21 @@ def main():
             print(f'!! sin variante {loader} para {mc} en el catálogo'); return 1
         v = cand[0]
         origin = work / v['artifact']
-        # descarga con validación sha256 y reintentos (una copia truncada se
-        # elimina y se vuelve a bajar; la red puede cortar a la mitad)
-        for attempt in range(3):
+        # descarga con validación sha256 y reintentos con espera (una copia
+        # truncada se elimina y se vuelve a bajar; la red puede cortar o dar 429)
+        for attempt in range(5):
             if origin.exists() and origin.stat().st_size > 0:
                 if hashlib.sha256(origin.read_bytes()).hexdigest() == v['sha256']:
                     break
                 origin.unlink()  # copia corrupta/truncada: fuera
             try:
-                urllib.request.urlretrieve(CDN + v['artifact'], origin)
+                _fetch_url(CDN + v['artifact'], origin)
             except Exception as e:
                 if origin.exists():
                     origin.unlink()
-                if attempt == 2:
-                    print(f'!! descarga de {v["artifact"]} falló 3 veces: {e}'); return 1
+                if attempt == 4:
+                    print(f'!! descarga de {v["artifact"]} falló 5 veces: {e}'); return 1
+                time.sleep(5 + 10 * attempt)  # 5s, 15s, 25s, 35s
         h = hashlib.sha256(origin.read_bytes()).hexdigest()
         assert h == v['sha256'], f'sha256 no coincide para {mc}: {h}'
         print(f'origin {v["artifact"]}: sha256 OK ({origin.stat().st_size} B, javaMajor catálogo={v["javaMajor"]})')
