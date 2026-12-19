@@ -17,7 +17,7 @@
 | **Guardarropa** | **Ajustes y personalización** |
 | <img src="screenshots/guardarropa.png" alt="Skins, capas y cosméticos"> | <img src="screenshots/ajustes.png" alt="Fondos, íconos y ajustes del launcher"> |
 
-*Español | English: [README.md](README.md)*
+*Español | English: [README.en.md](README.en.md)*
 
 ## Instalación
 
