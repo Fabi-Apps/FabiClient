@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from '../components/Icon'
 import { BuildIcon } from '../components/playhub/BuildIcon'
 import {
@@ -7,6 +8,7 @@ import {
   listServers,
   pingServer,
   removeServer,
+  reorderServers,
   type PingResult,
   type Profile,
   type ServerEntry,
@@ -69,6 +71,21 @@ export function Servers({ on }: { on: boolean }) {
 
   // Delete inline confirmation
   const [confirmDel, setConfirmDel] = useState<{ profile: string; ip: string } | null>(null)
+
+  // Custom pixel modpack picker state
+  const [pickOpen, setPickOpen] = useState(false)
+  const [pickRect, setPickRect] = useState<{ left: number; top: number; width: number } | null>(null)
+  const pickBtnRef = useRef<HTMLButtonElement>(null)
+  const pickPopRef = useRef<HTMLDivElement>(null)
+
+  // Drag & drop reorder state
+  const [dragItem, setDragItem] = useState<{ profile: string; ip: string } | null>(null)
+  const [dropTarget, setDropTarget] = useState<{
+    profile: string
+    ip: string
+    pos: 'before' | 'after'
+  } | null>(null)
+  const reorderBusyRef = useRef(false)
 
   const aliveRef = useRef(true)
   const pingGenRef = useRef(0)
@@ -177,8 +194,55 @@ export function Servers({ on }: { on: boolean }) {
     setNewIp('')
     setEditing(null)
     setConfirmDel(null)
+    setPickOpen(false)
     setShowCreate(true)
   }
+
+  const updatePickPos = useCallback(() => {
+    const el = pickBtnRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const desiredW = Math.min(Math.max(r.width, profiles.length > 1 ? 420 : 280), window.innerWidth - 16)
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - desiredW - 8))
+    const estimatedH = Math.min(340, 44 + Math.ceil(profiles.length / (profiles.length > 1 ? 2 : 1)) * 56)
+    const below = r.bottom + 6
+    const fitsBelow = below + estimatedH <= window.innerHeight - 8
+    const top = fitsBelow ? below : Math.max(8, r.top - estimatedH - 6)
+    setPickRect({ left, top, width: desiredW })
+  }, [profiles.length])
+
+  useEffect(() => {
+    if (!pickOpen) return
+    updatePickPos()
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node | null
+      if (pickBtnRef.current?.contains(target) || pickPopRef.current?.contains(target)) return
+      setPickOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        setPickOpen(false)
+        pickBtnRef.current?.focus()
+      }
+    }
+    const onMove = () => updatePickPos()
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey, true)
+    window.addEventListener('resize', onMove)
+    window.addEventListener('scroll', onMove, true)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('resize', onMove)
+      window.removeEventListener('scroll', onMove, true)
+    }
+  }, [pickOpen, updatePickPos])
+
+  useEffect(() => {
+    if (!showCreate || !on) setPickOpen(false)
+  }, [showCreate, on])
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault()
@@ -256,6 +320,90 @@ export function Servers({ on }: { on: boolean }) {
     } catch {
       showToast('No se pudo eliminar el servidor', 'error')
     }
+  }
+
+  const persistOrder = async (profileName: string, nextList: ServerEntry[], prevList: ServerEntry[]) => {
+    if (reorderBusyRef.current) return
+    setByProfile((prev) => ({ ...prev, [profileName]: nextList }))
+    if (!hasTauri()) return
+    reorderBusyRef.current = true
+    try {
+      const saved = await reorderServers(
+        profileName,
+        nextList.map((s) => s.ip),
+      )
+      if (aliveRef.current && Array.isArray(saved) && saved.length) {
+        setByProfile((prev) => ({ ...prev, [profileName]: saved }))
+      }
+    } catch {
+      if (aliveRef.current) {
+        setByProfile((prev) => ({ ...prev, [profileName]: prevList }))
+        showToast('No se pudo guardar el orden', 'error')
+      }
+    } finally {
+      reorderBusyRef.current = false
+    }
+  }
+
+  const moveServerBy = (profileName: string, ip: string, delta: -1 | 1) => {
+    const current = byProfile[profileName] || []
+    const idx = current.findIndex((s) => normIp(s.ip) === normIp(ip))
+    const targetIdx = idx + delta
+    if (idx < 0 || targetIdx < 0 || targetIdx >= current.length) return
+    const next = current.slice()
+    const [item] = next.splice(idx, 1)
+    next.splice(targetIdx, 0, item)
+    void persistOrder(profileName, next, current)
+  }
+
+  const handleDragStart = (e: DragEvent<HTMLDivElement>, profileName: string, ip: string) => {
+    setDragItem({ profile: profileName, ip })
+    e.dataTransfer.effectAllowed = 'move'
+    try {
+      e.dataTransfer.setData('text/plain', `${profileName}::${ip}`)
+    } catch {
+      // Ignore if dataTransfer is restricted
+    }
+  }
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>, profileName: string, ip: string) => {
+    if (!dragItem || dragItem.profile !== profileName || normIp(dragItem.ip) === normIp(ip)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    const rect = e.currentTarget.getBoundingClientRect()
+    const pos: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+    setDropTarget((prev) =>
+      prev && prev.profile === profileName && prev.ip === ip && prev.pos === pos
+        ? prev
+        : { profile: profileName, ip, pos },
+    )
+  }
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>, profileName: string, targetIp: string) => {
+    e.preventDefault()
+    const dragging = dragItem
+    const target = dropTarget
+    setDragItem(null)
+    setDropTarget(null)
+    if (!dragging || dragging.profile !== profileName) return
+    const current = byProfile[profileName] || []
+    const fromIdx = current.findIndex((s) => normIp(s.ip) === normIp(dragging.ip))
+    const toIdxBase = current.findIndex((s) => normIp(s.ip) === normIp(targetIp))
+    if (fromIdx < 0 || toIdxBase < 0 || fromIdx === toIdxBase) return
+    const next = current.slice()
+    const [moved] = next.splice(fromIdx, 1)
+    const adjusted = current.findIndex((s) => normIp(s.ip) === normIp(targetIp))
+    const pos = target?.pos || 'before'
+    let insertIdx = next.findIndex((s) => normIp(s.ip) === normIp(targetIp))
+    if (insertIdx < 0) insertIdx = adjusted
+    if (pos === 'after') insertIdx += 1
+    next.splice(Math.max(0, Math.min(insertIdx, next.length)), 0, moved)
+    void persistOrder(profileName, next, current)
+  }
+
+  const handleDragEnd = () => {
+    setDragItem(null)
+    setDropTarget(null)
   }
 
   const handleJoin = (profileName: string, entry: ServerEntry) => {
@@ -437,18 +585,45 @@ export function Servers({ on }: { on: boolean }) {
               <div className="srv-form-grid">
                 <div className="srv-field">
                   <label htmlFor="srvNewProfile">Modpack / versión</label>
-                  <select
-                    id="srvNewProfile"
-                    className="srv-select"
-                    value={newProfile}
-                    onChange={(e) => setNewProfile(e.target.value)}
-                  >
-                    {profiles.map((p) => (
-                      <option key={p.name} value={p.name}>
-                        {p.name} ({LOADER_NAME(p)} · {p.version})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="srv-pick">
+                    {(() => {
+                      const activeProfile = profiles.find((p) => p.name === newProfile) || profiles[0]
+                      return (
+                        <button
+                          ref={pickBtnRef}
+                          id="srvNewProfile"
+                          type="button"
+                          className="srv-pick-btn"
+                          aria-haspopup="listbox"
+                          aria-expanded={pickOpen}
+                          onClick={() => setPickOpen((v) => !v)}
+                        >
+                          {activeProfile ? (
+                            <>
+                              <span className="srv-pick-icon">
+                                <BuildIcon
+                                  icon={activeProfile.icon}
+                                  name={activeProfile.name}
+                                  size={24}
+                                />
+                              </span>
+                              <span className="srv-pick-text">
+                                <span className="srv-pick-name">{activeProfile.name}</span>
+                                <span className="srv-pick-sub">
+                                  {LOADER_NAME(activeProfile)} · {activeProfile.version}
+                                </span>
+                              </span>
+                            </>
+                          ) : (
+                            <span className="srv-pick-text">
+                              <span className="srv-pick-name">Elegir versión</span>
+                            </span>
+                          )}
+                          <Icon id="i-chev-d" className="icon srv-pick-chev" />
+                        </button>
+                      )
+                    })()}
+                  </div>
                 </div>
                 <div className="srv-field">
                   <label htmlFor="srvNewName">{t('Название')}</label>
@@ -568,13 +743,22 @@ export function Servers({ on }: { on: boolean }) {
                     </div>
                   ) : (
                     <div className="srv-list">
-                      {items.map((srv) => {
+                      {items.map((srv, idx) => {
                         const isEditing =
                           editing?.profile === profile.name &&
                           normIp(editing.oldIp) === normIp(srv.ip)
                         const isConfirmingDel =
                           confirmDel?.profile === profile.name &&
                           normIp(confirmDel.ip) === normIp(srv.ip)
+                        const canReorder = !q && items.length > 1 && !isEditing
+                        const isDragging =
+                          dragItem?.profile === profile.name &&
+                          normIp(dragItem.ip) === normIp(srv.ip)
+                        const dropPos =
+                          dropTarget?.profile === profile.name &&
+                          normIp(dropTarget.ip) === normIp(srv.ip)
+                            ? dropTarget.pos
+                            : null
                         const pg = pings[srv.ip]
                         const hasPing = Object.prototype.hasOwnProperty.call(pings, srv.ip)
                         const online = pingOnline(pg)
@@ -629,7 +813,58 @@ export function Servers({ on }: { on: boolean }) {
                         }
 
                         return (
-                          <div className="srv-card" key={`${profile.name}::${srv.ip}`}>
+                          <div
+                            className={
+                              'srv-card' +
+                              (isDragging ? ' is-dragging' : '') +
+                              (dropPos === 'before'
+                                ? ' is-drop-before'
+                                : dropPos === 'after'
+                                  ? ' is-drop-after'
+                                  : '')
+                            }
+                            key={`${profile.name}::${srv.ip}`}
+                            draggable={canReorder}
+                            onDragStart={
+                              canReorder
+                                ? (e) => handleDragStart(e, profile.name, srv.ip)
+                                : undefined
+                            }
+                            onDragOver={
+                              canReorder
+                                ? (e) => handleDragOver(e, profile.name, srv.ip)
+                                : undefined
+                            }
+                            onDrop={
+                              canReorder ? (e) => handleDrop(e, profile.name, srv.ip) : undefined
+                            }
+                            onDragEnd={handleDragEnd}
+                          >
+                            {canReorder ? (
+                              <div className="srv-move">
+                                <button
+                                  type="button"
+                                  className="srv-move-btn"
+                                  disabled={idx === 0}
+                                  aria-label="Subir servidor"
+                                  title="Subir"
+                                  onClick={() => moveServerBy(profile.name, srv.ip, -1)}
+                                >
+                                  <Icon id="i-chev-u" />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="srv-move-btn"
+                                  disabled={idx === items.length - 1}
+                                  aria-label="Bajar servidor"
+                                  title="Bajar"
+                                  onClick={() => moveServerBy(profile.name, srv.ip, 1)}
+                                >
+                                  <Icon id="i-chev-d" />
+                                </button>
+                              </div>
+                            ) : null}
+
                             <span className="srv-favicon">
                               {iconUrl ? (
                                 <img src={iconUrl} alt="" draggable={false} />
@@ -757,6 +992,55 @@ export function Servers({ on }: { on: boolean }) {
           )}
         </>
       )}
+      {pickOpen && pickRect
+        ? createPortal(
+            <div
+              ref={pickPopRef}
+              className="mk-menu srv-pick-pop"
+              role="listbox"
+              aria-label="Modpack / versión"
+              style={{
+                left: pickRect.left,
+                top: pickRect.top,
+                width: pickRect.width,
+              }}
+            >
+              <div className="srv-pick-cap">Modpack / versión</div>
+              <div className={'srv-pick-grid' + (profiles.length <= 1 ? ' single' : '')}>
+                {profiles.map((p) => {
+                  const selected = p.name === newProfile
+                  const count = byProfile[p.name]?.length || 0
+                  return (
+                    <button
+                      key={p.name}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className="srv-pick-tile"
+                      onClick={() => {
+                        setNewProfile(p.name)
+                        setPickOpen(false)
+                        pickBtnRef.current?.focus()
+                      }}
+                    >
+                      <span className="srv-pick-tile-ic">
+                        <BuildIcon icon={p.icon} name={p.name} size={30} />
+                      </span>
+                      <span className="srv-pick-tile-meta">
+                        <span className="srv-pick-tile-name">{p.name}</span>
+                        <span className="srv-pick-tile-sub">
+                          {LOADER_NAME(p)} · {p.version}
+                        </span>
+                      </span>
+                      <span className="srv-pick-tile-cnt">{count}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </section>
   )
 }

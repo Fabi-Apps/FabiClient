@@ -39,6 +39,7 @@ import {
   BisectWizard,
   ImageLightbox,
   DepPlanModal,
+  ChangelogModal,
   ServerModsModal,
   ImportModal,
   Login,
@@ -650,6 +651,7 @@ export function App() {
         <BuildPicker />
         <DepPlanModal />
         <ServerModsModal />
+        <ChangelogModal />
         <CrashModal />
         <BisectWizard />
         <LagCard />

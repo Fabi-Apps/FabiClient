@@ -12,7 +12,7 @@ import { useWallpaperLibrary } from './wallpaperLibStore'
 import { useLightbox } from './lightboxStore'
 import { lateMount, lazyHost, lazyHostWith } from '../lib/lateMount'
 
-const modalOpen = (id: 'impModal' | 'mvModal' | 'accModal' | 'amModal' | 'shotOverlay' | 'mpOverlay' | 'mgModal' | 'smModal') => () =>
+const modalOpen = (id: 'impModal' | 'mvModal' | 'accModal' | 'amModal' | 'shotOverlay' | 'mpOverlay' | 'mgModal' | 'smModal' | 'wnModal') => () =>
   useUi((s) => s.modals[id].open || s.modals[id].vis)
 
 export const ImportModal = lazyHost(() => import('../modals/Import').then((m) => ({ default: m.ImportModal })), modalOpen('impModal'))
@@ -27,6 +27,7 @@ export const ConfirmModal = lazyHost(() => import('./ConfirmModal').then((m) => 
 export const BuildPicker = lazyHost(() => import('./BuildPicker').then((m) => ({ default: m.BuildPicker })), () => useBuildPicker((s) => s.open))
 export const DepPlanModal = lazyHost(() => import('./DepPlanModal').then((m) => ({ default: m.DepPlanModal })), () => useDepPlan((s) => s.open))
 export const ServerModsModal = lazyHost(() => import('./ServerModsModal').then((m) => ({ default: m.ServerModsModal })), modalOpen('smModal'))
+export const ChangelogModal = lazyHost(() => import('../modals/Changelog').then((m) => ({ default: m.ChangelogModal })), modalOpen('wnModal'))
 export const CrashModal = lazyHost(() => import('./CrashModal').then((m) => ({ default: m.CrashModal })), () => useCrash((s) => !!s.info))
 export const BisectWizard = lazyHost(() => import('../modals/BisectWizard').then((m) => ({ default: m.BisectWizard })), () => useBisect((s) => !!s.profile))
 export const LiveLog = lazyHost(() => import('./LiveLog').then((m) => ({ default: m.LiveLog })), () => useLiveLog((s) => s.open))

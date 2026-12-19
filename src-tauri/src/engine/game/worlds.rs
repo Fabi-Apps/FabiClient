@@ -161,6 +161,51 @@ pub fn remove_server(profile: &str, ip: &str) -> Vec<ServerEntry> {
     list_servers(profile)
 }
 
+pub fn reorder_servers(profile: &str, ips: Vec<String>) -> Vec<ServerEntry> {
+    let order: std::collections::HashMap<String, usize> = ips
+        .into_iter()
+        .map(|ip| norm_server_ip(&ip))
+        .filter(|k| !k.is_empty())
+        .enumerate()
+        .fold(std::collections::HashMap::new(), |mut map, (i, k)| {
+            map.entry(k).or_insert(i);
+            map
+        });
+    if order.is_empty() {
+        return list_servers(profile);
+    }
+
+    let mut json = read_json_servers(profile);
+    if !json.is_empty() {
+        json.sort_by_key(|s| order.get(&norm_server_ip(&s.ip)).copied().unwrap_or(usize::MAX));
+        write_json_quiet(&servers_file(profile), &json);
+    }
+
+    let dat_path = profile_dir(profile).join("servers.dat");
+    let raw = std::fs::read(&dat_path).unwrap_or_default();
+    let mut dat = read_servers(&raw);
+    if !dat.is_empty() || raw.is_empty() {
+        let mut seen: std::collections::HashSet<String> = dat
+            .iter()
+            .map(|r| norm_server_ip(&r.ip))
+            .filter(|k| !k.is_empty())
+            .collect();
+        for s in &json {
+            let key = norm_server_ip(&s.ip);
+            if !key.is_empty() && seen.insert(key) {
+                dat.push(ServerRecord::new(&s.name, &s.ip));
+            }
+        }
+        if !dat.is_empty() {
+            dat.sort_by_key(|r| order.get(&norm_server_ip(&r.ip)).copied().unwrap_or(usize::MAX));
+            if let Some(par) = dat_path.parent() { std::fs::create_dir_all(par).ok(); }
+            let _ = write_bytes_atomic(&dat_path, &write_servers(&dat));
+        }
+    }
+
+    list_servers(profile)
+}
+
 /// Pins a server to the first slot of the in-game servers.dat list, keeping the
 /// player's other entries and creating the file when missing.
 pub fn pin_server_dat(profile: &str, name: &str, ip: &str) -> Result<(), String> {

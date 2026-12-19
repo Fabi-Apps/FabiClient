@@ -129,6 +129,9 @@ pub fn edit_server(profile: String, old_ip: String, name: String, ip: String) ->
 pub fn remove_server(profile: String, ip: String) -> Vec<engine::ServerEntry> { engine::remove_server(&profile, &ip) }
 
 #[tauri::command(async)]
+pub fn reorder_servers(profile: String, ips: Vec<String>) -> Vec<engine::ServerEntry> { engine::reorder_servers(&profile, ips) }
+
+#[tauri::command(async)]
 pub fn pin_server_dat(profile: String, name: String, ip: String) -> Result<(), String> {
     engine::pin_server_dat(&profile, &name, &ip)
 }

@@ -1,20 +1,18 @@
-import { setScreen } from '../../state/ui'
-import { useT } from '../../i18n'
+import { openModal } from '../../state/ui'
 import '../../styles/pixel/hubtile.css'
 import '../../styles/pixel/servers-tile.css'
 
-/** Entry point to the launcher's local/manual server list, independent of the retired ranking. */
+/** Lobby tile that opens the real Changelog modal (Todos, Launcher, Mod). */
 export function ServersTile(_props: { on: boolean }) {
-  const t = useT()
   return (
     <button
       type="button"
       className="ht ht-servers"
       data-sound="nav"
-      data-track="tile_servers"
+      data-track="tile_changelog"
       data-section="lobby_tiles"
-      onClick={() => setScreen('servers')}
-      aria-label={t('Серверы')}
+      onClick={() => openModal('wnModal')}
+      aria-label="Changelog"
     >
       <span className="ht-frame" aria-hidden="true">
         <span className="ht-plate">
@@ -27,7 +25,7 @@ export function ServersTile(_props: { on: boolean }) {
         <img className="ht-art" src="/lobby/servers@2x.png" alt="" draggable={false} />
       </span>
       <span className="ht-band">
-        <b className="ht-title">{t('Серверы')}</b>
+        <b className="ht-title">Changelog</b>
       </span>
     </button>
   )

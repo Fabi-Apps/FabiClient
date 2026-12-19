@@ -200,7 +200,12 @@
   --ht-art-h: 150px; --ht-art-x: -50%; --ht-over: 24px;
 }
 
-/* «Играть с друзьями» — в одну строку: в две плашка вырастала и налезала на
-   персонажей (владелец 24.09.2026, 16:59). */
-.ht-server .ht-title { font-size: 17px; white-space: nowrap; }
+/* Tamaño uniforme para los tres accesos del lobby (Mi skin, Mis servidores, Changelog). */
+.ht-wardrobe .ht-title,
+.ht-server .ht-title,
+.ht-servers .ht-title {
+  font-size: 18.5px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
 

@@ -675,6 +675,7 @@ pub fn run() {
             commands::launch::add_server,
             commands::launch::edit_server,
             commands::launch::remove_server,
+            commands::launch::reorder_servers,
             commands::launch::pin_server_dat,
             commands::launch::unpin_server_dat,
             commands::launch::quick_play,

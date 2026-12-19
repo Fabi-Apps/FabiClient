@@ -1185,6 +1185,9 @@ export const readLog = (profile: string, name: string) => invoke<string>('read_l
 export const removeServer = (profile: string, ip: string) =>
   invoke<ServerEntry[]>('remove_server', { profile, ip })
 
+export const reorderServers = (profile: string, ips: string[]) =>
+  invoke<ServerEntry[]>('reorder_servers', { profile, ips })
+
 export const pinServerDat = (profile: string, name: string, ip: string) =>
   invoke<void>('pin_server_dat', { profile, name, ip })
 export const unpinServerDat = (profile: string, ips: string[]) =>

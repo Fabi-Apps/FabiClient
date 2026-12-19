@@ -108,7 +108,7 @@ export function HubTile({ kind, className, daily }: { kind: HubTileKind; classNa
         : null
       : servers > 0
         ? t('{n} сервер', { n: servers })
-        : t('Играть')
+        : null
   const ribbon = daily?.ribbon ?? null
   return (
     <button
