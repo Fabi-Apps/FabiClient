@@ -55,15 +55,16 @@ jobs:
       - name: Verificar variante
         run: |
           ls -lh "$GITHUB_WORKSPACE/out-jars/"
-          python3 millida-mod-decompiled/tools/verify_meta.py "$GITHUB_WORKSPACE/out-jars"
+          ls -lh "$GITHUB_WORKSPACE/out-jars/jars/"
+          python3 millida-mod-decompiled/tools/verify_meta.py "$GITHUB_WORKSPACE/out-jars/jars"
 
       - name: Subir jar y meta
         uses: actions/upload-artifact@v4
         with:
           name: jars-origin-${{ matrix.variant }}
           path: |
-            out-jars/*.jar
-            out-jars/*.meta.json
+            out-jars/jars/*.jar
+            out-jars/jars/*.meta.json
           if-no-files-found: error
           retention-days: 7
 
