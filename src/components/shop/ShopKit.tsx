@@ -119,7 +119,6 @@ function keepSame<T>(was: T, next: T): T {
 import { craftItem, FRAGMENTS_CHANGED, loadWorkshop, payablePrice, type Workshop } from '../../lib/rubies'
 import { SHARDS_CHANGED } from '../feedbackStatus'
 import { accountCurrency, affords, openTopup, plusPrice, refreshMoney, rubPerUsd, rubyPackPrice, rubyQuote, shortfallFor, useMoney } from '../../lib/useMoney'
-import { packFor, payAmount, payItem, payPack, startPay, watchPay } from '../../lib/nyPay'
 import { formatMoney, isQuote, moneyShortfall, quoteText, scaleQuote, shortfallText, type MoneyShortfall } from '../../lib/money'
 import { PackPromoField, forgetPackPromo } from './PackPromo'
 import { noted } from '../../lib/noted'
@@ -452,7 +451,7 @@ export function useShop(on: boolean) {
     // Не хватает рубинов — «Купить · 149 ₽»: одна оплата, служба докупает пакет и сразу покупает вещь (06.12.2026).
     // Пакет на кнопке — тот же, что возьмёт служба; не рубли или старая служба — прежнее окно пакетов.
     const view = (item: ItemRef, price: number, from: ShopSource) => {
-      const pack = price > balanceRef.current && accountCurrency() === 'RUB' ? packFor(day?.packs ?? [], price - balanceRef.current) : null
+      const pack = null
       const packSum = pack ? rubyPackPrice(pack.code, pack.kopecks) : null
       return {
       name: item.name,
@@ -466,43 +465,9 @@ export function useShop(on: boolean) {
       gift: () => doGift(item, from),
       run: async () => {
         if (price > balanceRef.current) {
-          let start: Awaited<ReturnType<typeof payItem>> = null
-          try {
-            start = pack ? await payItem(item.code, from, pack.code) : null
-          } catch (e) {
-            result(false, 'error', e)
-            showToast(apiErrorText(e, err()), 'error')
-            throw e
-          }
-          if (!start) {
-            result(false, 'insufficient')
-            openPackNeed({ target: price, from: 'item', title: item.name })
-            return null
-          }
-          if (start.status === 'topup') {
-            const how = await startPay(start)
-            if (!how) return null
-            result(false, 'checkout')
-            track('pay_item_open', { item: item.code, pack: pack?.code ?? '', kopecks: start.amountKopecks })
-            watchPay(
-              start.topupId,
-              () => {
-                track('pay_item_done', { item: item.code })
-                void refreshMoney()
-                void reloadShop()
-                showToast(t('Вещь твоя: {item}', { item: item.name }), 'ok', undefined, { label: t('Надеть'), run: () => wearItems([item]) })
-              },
-              () => showToast(t('Оплата не прошла'), 'error'),
-            )
-            if (how === 'browser') showToast(t('Оплати в браузере — вещь придёт сама'), 'ok')
-            return null
-          }
-          result(true)
-          void refreshMoney()
-          if (start.balance !== undefined) setDay((d) => (d ? { ...d, balance: start.balance ?? d.balance } : d))
-          void reloadShop()
-          after?.()
-          return { onWear: () => wearItems([item]) }
+          result(false, 'insufficient')
+          openPackNeed({ target: price, from: 'item', title: item.name })
+          return null
         }
         setBusy(item.code)
         try {
@@ -780,10 +745,7 @@ export function useShop(on: boolean) {
     // Не хватает денег: одна кнопка «Оплатить N ₽», а не «пополни на сайте, вернись и купи заново».
     // Службе без этой ручки (404) остаётся прежний путь через сайт.
     const payCurrency = accountCurrency()
-    const payAsk =
-      missing && missing.missingKopecks !== null && (payCurrency === 'RUB' || payCurrency === 'USD')
-        ? payAmount(missing.missingKopecks, payCurrency, rubPerUsd())
-        : null
+    const payAsk = null as { currency: 'RUB' | 'USD'; minor: number } | null
     const oneStep = !!payAsk
     const priced = quote && isQuote(quote) && payAsk && quote.displayCurrency === payAsk.currency ? quote : null
     const fromBalance = priced && payAsk ? priced.priceMinor - payAsk.minor : 0
@@ -863,54 +825,9 @@ export function useShop(on: boolean) {
         setBusy(pack.code)
         const from = balance
         try {
-          if (oneStep) {
-            const start = await payPack(pack.code, promo?.code).catch((e) => {
-              if (/404|not found|нет такой|одним шагом/i.test(String((e as { message?: string })?.message ?? e))) return null
-              throw e
-            })
-            if (!start) {
-              result(false, 'insufficient')
-              if (missing) doWalletTopUp(missing)
-              return null
-            }
-            if (start.status === 'topup') {
-              const how = await startPay(start)
-              if (!how) return null
-              result(false, 'checkout')
-              track('pay_step_open', { pack: pack.code, kopecks: start.amountKopecks })
-              if (picked?.item) pendingBuy.current = picked.item
-              watchPay(
-                start.topupId,
-                () => {
-                  track('pay_step_done', { pack: pack.code })
-                  if (promo) forgetPackPromo()
-                  void refreshMoney()
-                  void reloadShop().then((d) => {
-                    if (!d) return
-                    // «Второй шаг» открывается первой оплатой: после оплаты в браузере тот же следующий пакет, что и после оплаты с баланса.
-                    const second = pack.code === 'second' ? null : d.secondOffer
-                    if (!second) return showToast(t('Рубины пришли: {n}', { n: pack.rubies.toLocaleString(intlTag()) }), 'ok')
-                    showToast(
-                      t('Рубины пришли: {n}. Следом: {title}, {price}', {
-                        n: pack.rubies.toLocaleString(intlTag()),
-                        title: second.title,
-                        price: rubyPackPrice(second.code, second.kopecks) ?? '',
-                      }),
-                      'ok',
-                      undefined,
-                      { label: t('Взять'), run: () => void doPack(second, SECOND_ART) },
-                    )
-                  })
-                },
-                () => showToast(t('Оплата не прошла'), 'error'),
-              )
-              if (how === 'browser') showToast(t('Оплати в браузере, рубины придут сами'), 'ok')
-              return null
-            }
-            return await done(start.balance ?? (await reloadShop())?.balance ?? from, from)
-          }
-          const res = await buyPack(pack.code, promo?.code)
-          return await done(res.balance, from)
+          showToast(t('Pagos no disponibles'), 'error')
+          result(false, 'cancel')
+          return null
         } catch (e) {
           const miss = moneyShortfall(e)
           result(false, miss ? 'insufficient' : 'error', e)

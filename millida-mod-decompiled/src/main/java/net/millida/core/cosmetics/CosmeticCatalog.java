@@ -52,16 +52,8 @@ public final class CosmeticCatalog {
     }
 
     public synchronized boolean available(CosmeticItem item) {
-        if (item == null) {
-            return false;
-        }
-        if (item.access() == CosmeticAccess.FREE) {
-            return true;
-        }
-        if (item.access().expiresWithSubscription() && Boolean.FALSE.equals(this.plusActive)) {
-            return false;
-        }
-        return this.owned.owns(item.id());
+        // FabiClient: все вещи каталога разблокированы — покупок и PLUS больше нет.
+        return item != null;
     }
 
     public synchronized void plusActive(Boolean active) {
@@ -69,13 +61,8 @@ public final class CosmeticCatalog {
     }
 
     public synchronized boolean availableVariant(CosmeticItem item, String variant) {
-        if (item == null || !this.available(item)) {
-            return false;
-        }
-        if (item.access() == CosmeticAccess.FREE || item.variants().size() < 2) {
-            return true;
-        }
-        return this.owned.ownsVariant(item.id(), variant);
+        // FabiClient: все варианты разблокированы.
+        return item != null;
     }
 
     public synchronized String firstOwnedVariant(CosmeticItem item) {

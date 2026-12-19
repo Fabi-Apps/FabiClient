@@ -30,8 +30,6 @@ import { enterArcania } from '../components/arcania/transition'
 import { installFromCatalog } from './catalogInstall'
 import { openGameFromLink } from './gameInvite'
 import { t } from '../i18n'
-import { normalizePartyCode, partyCodeOk } from './party'
-import { joinPartyByCode } from '../state/party'
 import { noted } from './noted'
 import { openRoomByCode } from './roomLink'
 
@@ -183,26 +181,6 @@ function handle(raw: string) {
   }
   if (action === 'friends' || action === 'chat' || action === 'call') {
     setScreen('play')
-    return
-  }
-  if (action === 'party') {
-    const code = normalizePartyCode(rest || q.get('code') || '')
-    if (!partyCodeOk(code)) return
-    void uiConfirm(t('Друг зовёт в компанию'), {
-      title: 'FabiClient',
-      confirmLabel: t('Войти'),
-      danger: false,
-    }).then((ok) => {
-      if (!ok) return
-      void joinPartyByCode(code)
-        .then((p) => {
-          if (!p) return
-          setScreen('play')
-          const lead = p.members.find((m) => m.userId === p.leaderId)
-          showToast(t('{nick} с тобой', { nick: lead?.nickname || t('Друг') }))
-        })
-        .catch(() => {})
-    })
     return
   }
   if (action === 'invite') {

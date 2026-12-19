@@ -42,7 +42,6 @@ import { registerUnloadHold } from '../lib/unloadHold'
 import { useFriends } from './friends'
 import { api } from '../lib/api'
 import { nickInRooms, useRooms, type VoiceMember } from './rooms'
-import { partyWithOthers, usePartyStore } from './party'
 import { apiErrorText } from '../lib/apiError'
 import { trackFailure } from '../lib/telemetry'
 import { t, tx } from '../i18n'
@@ -218,8 +217,7 @@ function blankPart(userId: string, nick: string): CallParticipant {
 
 function nickOf(uid: string): string {
   const friend = useFriends.getState().friends.find((f) => f.userId === uid)?.nickname
-  const mate = usePartyStore.getState().party?.members.find((m) => m.userId === uid)?.nickname
-  return friend || nickInRooms(uid) || mate || t('Друг')
+  return friend || nickInRooms(uid) || t('Друг')
 }
 
 function clearTimers() {
@@ -636,7 +634,7 @@ export function setPeerVolume(userId: string, pct: number) {
 function pushRelayVolume() {
   if (!relay) return
   const cur = st()
-  const members = usePartyStore.getState().party?.members.map((m) => m.userId) ?? []
+  const members: string[] = []
   void partyVoiceVolume(cur.volume, relayPeers(cur.peerVolume, members)).catch((e: unknown) =>
     console.error('[call] party voice volume', e),
   )
@@ -761,7 +759,7 @@ async function joinRelayVoice(partyId: string, startMuted = false): Promise<stri
   })
   const offs = await Promise.all([listenPartyVoiceState(onRelayState), listenPartyVoiceLevels(onRelayLevels)])
   relayUnlisten = offs.filter((off): off is () => void => !!off)
-  const members = usePartyStore.getState().party?.members.map((m) => m.userId) ?? []
+  const members: string[] = []
   try {
     await partyVoiceJoin(partyId, members, await relayAudio())
   } catch (e) {
@@ -838,28 +836,11 @@ function onRelayLevels(l: PartyVoiceLevels) {
  * lobby picks the talk back up.
  */
 function watchPartyForRelay() {
-  let lastParty = ''
-  let lastMembers = ''
-  usePartyStore.subscribe((s) => {
-    const id = (s.party?.members.length ?? 0) > 1 ? s.party?.id ?? '' : ''
-    if (id !== lastParty) {
-      lastParty = id
-      void partyVoiceBind(id || null).catch((e: unknown) => console.error('[call] party voice bind', e))
-    }
-    const members = (s.party?.members ?? []).map((m) => m.userId).join(',')
-    if (relay && members !== lastMembers) {
-      lastMembers = members
-      void partyVoiceMembers(members ? members.split(',') : []).catch((e: unknown) =>
-        console.error('[call] party voice members', e),
-      )
-      pushRelayVolume()
-    }
-  })
   useGame.subscribe((g) => {
     if (g.list.length || !handedOff) return
     const party = handedOff
     handedOff = ''
-    if (usePartyStore.getState().party?.id === party && st().status === 'idle') void joinPartyVoice(party)
+    if (st().status === 'idle') void joinPartyVoice(party)
   })
 }
 
@@ -1139,25 +1120,6 @@ export function fmtCallTime(ms: number): string {
   const h = Math.floor(m / 60)
   const mm = h ? String(m % 60).padStart(2, '0') : String(m)
   return (h ? h + ':' : '') + mm + ':' + String(s).padStart(2, '0')
-}
-
-/**
- * The talk is the voice of the party I am in together with others: its mic and sound switches
- * sit in the lobby's party panel, so the floating call panel would only repeat them. A screen or
- * camera shown in the fallback mesh has nowhere else to be watched and keeps the panel up.
- */
-export function usePartyVoiceDocked(): boolean {
-  const room = useCall((s) =>
-    s.status !== 'idle' &&
-    s.mode === 'room' &&
-    s.voicePath === PARTY_VOICE_PATH &&
-    !s.sharing &&
-    !s.camOn &&
-    !s.parts.some((p) => p.screen || p.cam)
-      ? s.roomId
-      : '',
-  )
-  return usePartyStore((s) => room !== '' && s.party?.id === room && partyWithOthers(s.party))
 }
 
 /** Экран, который сейчас показывают: в группе он может быть не один. */

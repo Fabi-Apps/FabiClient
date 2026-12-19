@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { noteBareSkin, useBareSkin } from './bareSkin'
 import { readPref, writePref } from '../lib/prefs'
-import { partyWithOthers, usePartyStore } from './party'
 import { useFriends } from './friends'
 import { gameSession } from '../lib/launch'
 
@@ -68,10 +67,9 @@ export function checkServerWithFriend(): void {
   if (s.serverSeen) return
   const sess = gameSession()
   if (!sess) return
-  const withParty = partyWithOthers(usePartyStore.getState().party)
   const addr = (sess.server || '').toLowerCase()
   const withFriend = !!addr && useFriends.getState().friends.some((f) => f.playing && (f.serverIp || '').toLowerCase() === addr)
-  if (!withParty && !withFriend) return
+  if (!withFriend) return
   writePref(SERVER_KEY, '1')
   useNewbie.setState({ serverSeen: true })
   void loadNewbie(true)
@@ -85,7 +83,6 @@ export function startNewbieWatch(): void {
   watching = true
   window.addEventListener('mc-started', checkServerWithFriend)
   useFriends.subscribe(checkServerWithFriend)
-  usePartyStore.subscribe(checkServerWithFriend)
 }
 
 export const SHARDS_CHANGED_EVENT = 'm-shards-changed'

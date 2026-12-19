@@ -972,10 +972,8 @@ public final class WardrobeView {
     }
 
     private void wearLook(Outfits.Outfit look) {
+        // FabiClient: образы надеваются без входа в аккаунт; плащи без токена пропускаются.
         int missing;
-        if (!Millida.settings().hasToken()) {
-            return;
-        }
         int skipped = 0;
         String nowCape = this.currentCapeKey();
         if (!look.cape.equals(nowCape)) {
@@ -1164,10 +1162,7 @@ public final class WardrobeView {
     }
 
     private void cardAction(CosmeticItem item) {
-        if (!Millida.settings().hasToken()) {
-            UiSounds.error();
-            return;
-        }
+        // FabiClient: вещи разблокированы, вход в аккаунт для примерки не нужен.
         boolean locked = this.wardrobe.locked(item);
         if (item.slot() == CosmeticSlot.EMOTE && !locked) {
             int place = EmoteWheel.pending();

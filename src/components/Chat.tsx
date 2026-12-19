@@ -5,9 +5,6 @@ import { useProfiles } from '../state/profiles'
 import { openSettings, showToast } from '../state/ui'
 import { uiConfirm } from '../state/confirm'
 import { encodeInvite, isServerAddr, parseInvite } from '../lib/invite'
-import { encodePartyCard, parsePartyCard, partyCardExpired, type PartyCardData } from '../lib/partyCard'
-import { prettyPartyCode } from '../lib/party'
-import { joinPartyByCode, partyInviteCode, usePartyStore } from '../state/party'
 import { markCoords, markDimension, markPreview, parseMark, type SharedMark } from '../lib/waypointShare'
 import { Head } from './Head'
 import { ELT_IDS, EltText, eltAlias, eltCode, eltUrl, loadEltAliases } from '../lib/eltaller'
@@ -83,34 +80,6 @@ function InviteCard({ addr, name, version, me }: { addr: string; name: string; v
         <Icon id="i-login" />
         {busy ? t('Заходим…') : t('Зайти')}
       </button>
-    </div>
-  )
-}
-
-function PartyCard({ card, me }: { card: PartyCardData; me?: boolean }) {
-  const t = useT()
-  const [busy, setBusy] = useState(false)
-  const expired = partyCardExpired(card)
-  const join = () => {
-    setBusy(true)
-    void joinPartyByCode(card.code).finally(() => setBusy(false))
-  }
-  return (
-    <div className={'msg-invite' + (me ? ' me' : '')}>
-      <span className="msg-invite-ic">
-        <Icon id="i-users" />
-      </span>
-      <span className="msg-invite-body">
-        <b>{t('Приглашение в пати')}</b>
-        <span className="msg-invite-name">{card.capacity ? t('{size} из {capacity}', { size: card.size, capacity: card.capacity }) : prettyPartyCode(card.code)}</span>
-        <span className="msg-invite-addr">{expired ? t('Код истёк') : prettyPartyCode(card.code)}</span>
-      </span>
-      {me ? null : (
-        <button className="btn sm primary" disabled={busy || expired} data-track="chat_party_join" data-src="friend" onClick={join}>
-          <Icon id="i-login" />
-          {busy ? t('Заходим…') : t('Вступить')}
-        </button>
-      )}
     </div>
   )
 }
@@ -812,14 +781,6 @@ function InvitePlay({ target }: { target: InviteTarget }) {
       showToast(offPlatformReason(e) || t('Приглашение не ушло — нажми «Повторить» под ним'), 'error'),
     )
   }
-  const sendParty = async () => {
-    setOpen(false)
-    const issued = await partyInviteCode()
-    if (!issued) return
-    const party = usePartyStore.getState().party
-    const text = encodePartyCard({ code: issued.code, size: party?.members.length ?? 1, capacity: party?.capacity ?? 0, expiresAt: issued.expiresAt })
-    await sendChat(text).catch((e) => showToast(offPlatformReason(e) || t('Приглашение не ушло — нажми «Повторить» под ним'), 'error'))
-  }
   return (
     <div className="chat-invite-wrap">
       <button
@@ -835,10 +796,6 @@ function InvitePlay({ target }: { target: InviteTarget }) {
       </button>
       {open ? (
         <div className="chat-srv-pop" {...stopClick()}>
-          <button className="chat-srv-row mine" data-track="invite_party" onClick={() => void sendParty()}>
-            <Icon id="i-users" />
-            <span className="chat-srv-name">{t('Позвать в пати')}</span>
-          </button>
           {mine.map((s) => (
             <button key={s.id} className="chat-srv-row mine" data-track="invite_my_server" data-kind="own_server" onClick={() => send(s.address || '', serverTitle(s), s.version || null)}>
               <Icon id="i-server" />
@@ -1162,7 +1119,6 @@ export function ChatThread() {
           const inv = m.text ? parseInvite(m.text) : null
           const callLog = m.text ? parseCallLog(m.text) : null
           const mark = m.text && !m.deleted ? parseMark(m.text) : null
-          const partyCard = m.text && !m.deleted ? parsePartyCard(m.text) : null
           const key = m.id || m.localId || 'i' + i
           const newDay = dayKey(m.ts) !== dayKey(chatMsgs[i - 1]?.ts)
           const day = newDay && m.ts ? <div className="chat-day">{dayLabel(m.ts)}</div> : null
@@ -1178,13 +1134,6 @@ export function ChatThread() {
               <Fragment key={key}>
                 {day}
                 <MarkCard mark={mark} me={m.me} />
-              </Fragment>
-            )
-          if (partyCard)
-            return (
-              <Fragment key={key}>
-                {day}
-                <PartyCard card={partyCard} me={m.me} />
               </Fragment>
             )
           if (callLog && !chatRoom)

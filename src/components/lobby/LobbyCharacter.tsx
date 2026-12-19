@@ -61,7 +61,6 @@ import {
   tagBox,
 } from '../../lib/characterStage'
 import { releaseSnapshotGl } from '../../lib/glPool'
-import { PartyOverlay, usePartyStage } from './PartyStage'
 import { useT } from '../../i18n'
 
 /** Во что одет игрок: то же, что видят другие на сервере. */
@@ -1152,7 +1151,6 @@ export function LobbyCharacter({
     if (!engine || !showsEffect || !awake || !shown || particlesStill(lite)) return
     return turntable(engine, () => drag.current !== null)
   }, [showsEffect, awake, shown, lite, ready])
-  const stageParty = usePartyStage(ready ? viewerRef.current : null, m3d, ready, !shop && on)
 
   // Возврат в лобби: сцена, потерявшая контекст вне лобби, собирается заново.
   useEffect(() => {
@@ -1228,15 +1226,6 @@ export function LobbyCharacter({
       <span ref={tagWrap} className="lobby-tag-follow">
         {shop ? null : <Nametag nick={nick} at={visible ? tag : null} />}
       </span>
-      {shop ? null : (
-        <PartyOverlay
-          engine={ready ? viewerRef.current : null}
-          stage={stageRef}
-          seats={stageParty.seats}
-          pads={stageParty.pads}
-          awake={awake}
-        />
-      )}
     </div>
   )
 }
