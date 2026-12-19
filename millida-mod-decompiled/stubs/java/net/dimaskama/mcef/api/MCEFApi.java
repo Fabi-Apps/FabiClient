@@ -17,7 +17,9 @@ import com.mojang.blaze3d.textures.GpuTextureView;
 public interface MCEFApi {
 
     static CompletableFuture<MCEFApi> getInstanceFuture() {
-        return CompletableFuture.failedFuture(new IllegalStateException("MCEFApi stub"));
+        CompletableFuture<MCEFApi> future = new CompletableFuture<>();
+        future.completeExceptionally(new IllegalStateException("MCEFApi stub"));
+        return future;
     }
 
     static Initialization initialize() {

@@ -99,6 +99,9 @@ export const OWN_SERVER: {
 export { ONEBLOCK_PACK }
 export const ONEBLOCK_BANNER = 'https://cdn.millida.net/t/catalog/launcher-packs/oneblock-metalabs/2026-09-27/oneblock-banner.jpg'
 
+/** Block art for catalog items without logo: /block-icons/BlockNMillida.png */
+export const blockArt = (n: number) => '/block-icons/Block' + n + 'Millida.png'
+
 const EXCLUSIVE = new Set<string>([ONEBLOCK_PACK, OWN_SERVER.mode, ANARCHY.mode])
 export const isExclusive = (key: string | null | undefined): boolean => !!key && EXCLUSIVE.has(key)
 

@@ -7,6 +7,7 @@ import { sectionOfType } from './paid'
 import type { Purchase, Pricing } from './paid'
 import { loadPurchases, usePaid } from './paidStore'
 import { hasMillidaAccount } from '../../lib/api'
+import { t } from '../../i18n'
 
 /*
  * «Покупки» — всё купленное в каталоге Millida (`/catalog/purchases/me`):
