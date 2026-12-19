@@ -484,3 +484,86 @@ jobs:
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
           if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
           bun run scripts/publish-release.mjs --artifacts-dir artifacts --platform darwin-aarch64 --notes "FabiClient ${TAG}"
+
+  # ==================== DESCRIPCIÓN CON GEMINI ====================
+  actualizar-descripcion-gemini:
+    name: Actualizar descripción del Release (Gemini)
+    if: always()
+    needs:
+      - publish-windows
+      - publish-linux
+      - publish-macos-intel
+      - publish-macos-arm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Generar y actualizar descripción con Gemini
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INPUT_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -eu
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::warning::GEMINI_API_KEY no configurada; se conserva la descripción actual."
+            exit 0
+          fi
+
+          TAG="${INPUT_TAG_NAME:-}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="v$(bun -e "console.log(require('./src-tauri/tauri.conf.json').version)")"; fi
+
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::warning::El release $TAG aún no existe; se omite actualizar descripción."
+            exit 0
+          fi
+
+          git rev-parse "$TAG" >/dev/null 2>&1 || git fetch origin "refs/tags/${TAG}:refs/tags/${TAG}" --no-tags || true
+          PREV_TAG=$(git tag --sort=-v:refname | grep -v "^${TAG}$" | head -n 1 || true)
+
+          if [ -n "$PREV_TAG" ] && git rev-parse "${PREV_TAG}^{commit}" >/dev/null 2>&1 && git rev-parse "${TAG}^{commit}" >/dev/null 2>&1; then
+            echo "Comparando $PREV_TAG..$TAG"
+            COMMITS=$(git log "${PREV_TAG}..${TAG}" --pretty=format:"- %s" | head -n 80)
+            DIFF_STAT=$(git diff --stat "${PREV_TAG}..${TAG}" | head -n 50)
+          else
+            echo "Sin tag previo comparable; usando últimos 15 commits"
+            COMMITS=$(git log -n 15 --pretty=format:"- %s")
+            DIFF_STAT=""
+          fi
+
+          cat <<EOF > prompt.txt
+          Genera la descripción del release ${TAG} de FabiClient en español, en Markdown limpio y breve.
+          Usa secciones como Novedades, Mejoras y Correcciones solo si aplican. No inventes cambios que no estén aquí. Sin saludos ni despedidas.
+
+          Commits desde el release anterior:
+          ${COMMITS}
+
+          Archivos modificados (diff --stat):
+          ${DIFF_STAT}
+          EOF
+
+          jq -n --rawfile text prompt.txt '{
+            contents: [{ parts: [{ text: $text }] }]
+          }' > payload.json
+
+          RESPONSE=$(curl -sS -X POST \
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d @payload.json)
+
+          NOTES=$(echo "$RESPONSE" | jq -r '.candidates[0].content.parts[0].text // empty')
+          if [ -z "$NOTES" ]; then
+            echo "::warning::Gemini no devolvió texto; se conserva la descripción actual."
+            echo "$RESPONSE"
+            exit 0
+          fi
+
+          printf '%s\n' "$NOTES" > notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          echo "Release $TAG actualizado desde ${PREV_TAG:-inicio}."
