@@ -113,7 +113,7 @@ export function HubTile({ kind, className, daily }: { kind: HubTileKind; classNa
   return (
     <button
       type="button"
-      className={'ht ht-' + kind + (hot ? ' is-gift' : '') + (className ? ' ' + className : '')}
+      className={'ht ht-' + kind + (hot ? ' is-gift' : '') + (sub ? ' has-sub' : '') + (className ? ' ' + className : '')}
       data-sound="nav"
       data-track={'tile_' + (daily ? 'daily' : kind)}
       data-section="lobby_tiles"

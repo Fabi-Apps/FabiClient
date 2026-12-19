@@ -209,3 +209,8 @@
   white-space: nowrap;
 }
 
+/* Si "Mis servidores" tiene texto debajo (contador), vuelve al tamaño más compacto. */
+.ht-server.has-sub .ht-title {
+  font-size: 17px;
+}
+
