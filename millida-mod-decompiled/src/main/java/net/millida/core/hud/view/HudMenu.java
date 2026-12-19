@@ -1234,10 +1234,11 @@ final class HudMenu {
             int rest = mix(theme.mutedColor(), theme.textColor(), lit);
             int color = mix(rest, theme.onAccentColor(), under);
             theme.label(canvas, labels[i], cursor + (widths[i] - w) / 2.0F, y + (height - 10.8F) / 2.0F, 9.0F, false, color);
+            final int capSeg = i;
             this.hits.add(Math.round(cursor), y, Math.round(widths[i]), height, new Runnable() {
                @Override
                public void run() {
-                  pick.pick(i);
+                  pick.pick(capSeg);
                }
             });
             cursor += widths[i];
@@ -1753,7 +1754,7 @@ final class HudMenu {
          this.hits.add(Math.round(xs[ix]), Math.round(y), Math.round(ws[ix]), Math.round(h), new Runnable() {
             @Override
             public void run() {
-               pick.pick(ix);
+               pick.pick(capix1);
             }
          });
       }
@@ -3162,6 +3163,7 @@ final class HudMenu {
                   HudMenu.this.addSwatch(canvas, sx, sy, size);
                }
 
+               final float capSx = sx;
                HudMenu.this.hits
                   .add(
                      Math.round(sx),
@@ -3173,7 +3175,7 @@ final class HudMenu {
                         public void run() {
                            HudMenu.this.popup(
                               HudMenu.this.new ColorPicker(
-                                 state, option.id, Math.round(sx + HudMenu.this.look.u(30.0F)), Math.round(sy + HudMenu.this.look.u(30.0F))
+                                 state, option.id, Math.round(capSx + HudMenu.this.look.u(30.0F)), Math.round(sy + HudMenu.this.look.u(30.0F))
                               )
                            );
                         }
@@ -5277,7 +5279,7 @@ final class HudMenu {
             HudMenu.this.hits.add(Math.round(cx), Math.round(cy), Math.round(spot[2]), HudMenu.this.look.ui(34.0F), new Runnable() {
                @Override
                public void run() {
-                  ChoiceItem.this.pick(i);
+                  ChoiceItem.this.pick(capix2);
                }
             });
          }
@@ -5653,8 +5655,8 @@ final class HudMenu {
             HudMenu.this.hits.add(Math.round(cx), Math.round(y), Math.round(w), Math.round(h), new Runnable() {
                @Override
                public void run() {
-                  if (sets[i].isEmpty()) {
-                     CrosshairGrid.this.keepSet(sets, i, CrosshairPixels.encode(cells));
+                  if (sets[capix3].isEmpty()) {
+                     CrosshairGrid.this.keepSet(sets, capix3, CrosshairPixels.encode(cells));
                   } else {
                      CrosshairGrid.this.state.set("pixels", sets[capix3]);
                      HudMenu.this.hud.save();
@@ -5671,7 +5673,7 @@ final class HudMenu {
                HudMenu.this.hits.add(Math.round(bx), Math.round(by), Math.round(cross), Math.round(cross), new Runnable() {
                   @Override
                   public void run() {
-                     CrosshairGrid.this.keepSet(sets, i, "");
+                     CrosshairGrid.this.keepSet(sets, capix4, "");
                   }
                });
             }
@@ -5835,7 +5837,7 @@ final class HudMenu {
                   if (paid) {
                      HudMenu.this.say(Lang.tr("menu.module.mode_plus"), System.currentTimeMillis());
                   } else {
-                     Dropdown.this.pick.pick(i);
+                     Dropdown.this.pick.pick(capix5);
                      HudMenu.this.hud.save();
                   }
                }

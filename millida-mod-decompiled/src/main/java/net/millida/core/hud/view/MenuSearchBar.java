@@ -315,10 +315,11 @@ final class MenuSearchBar {
                }
 
                this.row(canvas, look, this.rows.get(i), rowX, rowY, rowW, rowH);
+               final int capRow = i;
                this.menu.hits().add(Math.round(rowX), Math.round(rowY), Math.round(rowW), Math.round(rowH), new Runnable() {
                   @Override
                   public void run() {
-                     MenuSearchBar.this.activate(i);
+                     MenuSearchBar.this.activate(capRow);
                   }
                });
             }
