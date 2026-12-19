@@ -24,7 +24,7 @@ el jar en `mods/` sin tocar el flujo de arranque. Cobertura publicada:
 
 | Función | Qué hace |
 | --- | --- |
-| `velo_status(profile)` | Lee `mods/` de la build (formatos antiguos `fabianclient-mod-<ver>+<mc>.jar` y de catálogo `fabianclient-mod-<variante>-<ver>.jar`, también `.disabled`) y consulta `variants.json` (caché de 1 h en `loader-cache/fabi-mod-variants.json`, con respaldo en el release `mod-latest`). Devuelve versión instalada, variante disponible, URL del jar, sha256, `update` y `reason` si no hay variante. |
+| `velo_status(profile)` | Lee `mods/` de la build (formatos antiguos `fabianclient-mod-<ver>+<mc>.jar` y de catálogo `fabianclient-mod-<variante>-<ver>.jar`, también `.disabled`) y consulta `variants.json` (caché de 1 min en `loader-cache/fabi-mod-variants.json`, con respaldo en el release `mod-latest`). Devuelve versión instalada, variante disponible, URL del jar, sha256, `update` y `reason` si no hay variante. |
 | `velo_install(app, profile, client_version)` | Exige un cargador no vanilla (Fabric/Quilt, Forge o NeoForge) y que la build no esté corriendo. Elige la variante del catálogo que cubre cargador y versión de Minecraft, descarga con `download_checked_progress` (sha256 y tamaño del manifiesto, progreso en la cola de instalaciones, cancelable; si falla el CDN intenta el release `mod-latest`) y solo tras el éxito borra los jars anteriores. |
 | `velo_remove(profile)` | Borra los jars de FabiClient Mod de la build (con la build apagada). |
 

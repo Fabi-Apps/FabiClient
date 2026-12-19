@@ -115,7 +115,7 @@ export function VeloCard({ profile, onChanged }: { profile: string; onChanged?: 
               onClick={install}
             >
               <Icon id="i-arrow-up" />
-              <span>{busy ? t('Ставим…') : t('до {version}', { version: status.client })}</span>
+              <span>{busy ? t('Ставим…') : t('до {version}', { version: status.version })}</span>
             </button>
           ) : (
             <small>FabiClient</small>

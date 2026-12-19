@@ -19,8 +19,10 @@ const CDN_MOD_BASE: &str = "https://cdn.fabiapps.us.ci/mod";
 /// contenido publicado por Actions.
 const GITHUB_MANIFEST_URL: &str = "https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest/variants.json";
 const GITHUB_MOD_BASE: &str = "https://github.com/Fabi-Apps/FabiClient/releases/download/mod-latest";
-/// El catálogo cambia poco; una hora de copia en disco evita pedirlo en cada apertura.
-const MANIFEST_TTL: Duration = Duration::from_secs(3600);
+/// El catálogo se republica en cada build del mod: una copia de un minuto evita
+/// pedirlo en cada apertura sin retrasar la detección de una versión nueva (la
+/// CDN ya cachea el JSON aparte).
+const MANIFEST_TTL: Duration = Duration::from_secs(60);
 /// Inicio del nombre del archivo del mod en `mods/`: por él se busca el FabiClient instalado.
 const FILE_PREFIX: &str = "fabianclient-mod-";
 
@@ -234,10 +236,15 @@ fn velo_files(profile: &str) -> Vec<PathBuf> {
     out
 }
 
-/// El jar instalado: se prefiere el activo y, si hay varios, el último por nombre.
+/// El jar instalado: se prefiere el activo y, si hay varios, el último por nombre
+/// (el más nuevo entre los de la misma variante).
 fn installed_jar(profile: &str) -> Option<(PathBuf, String, String, String)> {
     let files = velo_files(profile);
-    let picked = files.iter().find(|p| !p.to_string_lossy().ends_with(".disabled")).or(files.last())?;
+    let picked = files
+        .iter()
+        .rev()
+        .find(|p| !p.to_string_lossy().ends_with(".disabled"))
+        .or_else(|| files.last())?;
     let raw = picked.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let plain = raw.strip_suffix(".disabled").unwrap_or(&raw);
     let (client, mc) = parse_installed(plain)?;
