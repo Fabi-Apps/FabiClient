@@ -131,35 +131,10 @@ def artifact_name(entry: dict[str, Any], mod_version: str) -> str:
 
 def _java_requirement_for_mc(mc_version: str) -> str:
     """Devuelve la dependencia Java apropiada para una versión de Minecraft."""
-    # 1.7.10–1.16.5: Java 8
-    # 1.17–1.17.1: Java 16
-    # 1.18–1.20.4: Java 17
-    # 1.20.5+: Java 21
-    major_minor = mc_version.split(".")[:2]
-    if len(major_minor) < 2:
-        return ">=8"
-    major = int(major_minor[0])
-    minor = int(major_minor[1])
-    if major == 1:
-        if minor <= 16:
-            return ">=8"
-        elif minor == 17:
-            return ">=16"
-        elif minor <= 20:
-            # 1.18–1.20.4
-            if minor == 20:
-                # 1.20.x - check patch
-                parts = mc_version.split(".")
-                if len(parts) >= 3:
-                    patch = int(parts[2])
-                    if patch >= 5:
-                        return ">=21"
-                return ">=17"
-            return ">=17"
-        else:
-            # 1.21+
-            return ">=21"
-    return ">=8"
+    # El jar universal se compila una sola vez con --release 21 (usa records,
+    # switch expressions y pattern matching), así que todas las variantes
+    # requieren Java 21 aunque Minecraft use una versión anterior.
+    return ">=21"
 
 
 def build_fabric_mod_json(base_fmj: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]:
