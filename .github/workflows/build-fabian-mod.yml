@@ -140,14 +140,15 @@ jobs:
           cp universal-jar/*.jar release-assets/
           ls -lh release-assets/ | head -40
 
-      - name: Generar descripción con Gemini
+      - name: Generar descripción con Gemini (solo millida-mod-decompiled)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           COUNT: ${{ steps.ver.outputs.count }}
         run: |
           set -eu
           BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
-          FALLBACK="FabiClient 0.3.40 — ${COUNT} variantes fabric+quilt/forge/neoforge construidas desde el origin de cada versión: bytecode nativo por era (Java 8 en 1.7.10–1.16.5, Java 17 en 1.17.1–1.20.4, Java 21 en 1.20.6+), mixins propios por versión y dependencia java correcta — corrige el crash «necesita java 21» en 1.15/1.16 con Java 8. Sin social/salas/hosting/telemetría. Incluye además el universal fuente-limpio para 1.21.x con Java 21. Compilado por Actions (${BUILD_DATE}) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json"
+          SCOPE_PATH="millida-mod-decompiled"
+          FALLBACK="v0.3.40 - FabiClient Mod — ${COUNT} variantes. Revisa los cambios de ${SCOPE_PATH} en el repositorio."
 
           if [ -z "${GEMINI_API_KEY:-}" ]; then
             echo "::warning::GEMINI_API_KEY no configurada; se usa descripción base."
@@ -157,37 +158,44 @@ jobs:
 
           PREV_TAG=$(git tag --sort=-v:refname | head -n 1 || true)
           if [ -n "$PREV_TAG" ] && git rev-parse "${PREV_TAG}^{commit}" >/dev/null 2>&1; then
-            COMMIT_DETAILS=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 12000)
-            FILES_LIST=$(git diff --name-only "${PREV_TAG}..HEAD" | awk -F'/' '{print $NF}' | sort -u | head -n 60)
+            COMMIT_DETAILS=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- "$SCOPE_PATH" | head -c 14000)
+            FILES_LIST=$(git diff --name-only "${PREV_TAG}..HEAD" -- "$SCOPE_PATH" | awk -F'/' '{print $NF}' | sort -u | head -n 80)
           else
-            COMMIT_DETAILS=$(git log -n 15 --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 12000)
-            FILES_LIST=$(git diff --name-only HEAD~15..HEAD 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 60 || true)
+            COMMIT_DETAILS=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- "$SCOPE_PATH" | head -c 14000)
+            FILES_LIST=$(git diff --name-only HEAD~20..HEAD -- "$SCOPE_PATH" 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 80 || true)
+          fi
+
+          if [ -z "${COMMIT_DETAILS// }" ] && [ -z "${FILES_LIST// }" ]; then
+            echo "::warning::No se detectaron cambios en ${SCOPE_PATH} desde ${PREV_TAG:-inicio}."
+            printf 'v0.3.40 - FabiClient Mod\n\nSin cambios registrados en %s desde %s.\n' "$SCOPE_PATH" "${PREV_TAG:-inicio}" > notes.md
+            exit 0
           fi
 
           JAR_COUNT=$(find release-assets -maxdepth 1 -name '*.jar' | wc -l | tr -d ' ')
 
           cat <<EOF > prompt.txt
           Eres el redactor de releases de FabiClient Mod.
-          Genera la descripción del release mod-latest en español, en Markdown limpio, corto y específico.
+          Genera la descripción para "v0.3.40 - FabiClient Mod" en español, en Markdown limpio, completo y específico.
 
           Reglas obligatorias:
+          - Documenta EXCLUSIVAMENTE los cambios dentro de ${SCOPE_PATH}. Ignora cualquier archivo o commit fuera de esa carpeta.
           - No escribas un resumen genérico de 1 o 2 líneas; separa los cambios reales por viñetas.
           - Si mencionas archivos, usa SOLO el nombre del archivo, nunca la ruta completa.
           - Agrupa en secciones solo si aplican: **Variantes y Jars**, **Novedades**, **Correcciones**, **Build**.
-          - Incluye el dato de ${COUNT} variantes y ${JAR_COUNT} jars compilados.
-          - Al final, agrega **Archivos** con máximo 6 nombres de archivos en una sola línea separados por coma y una línea con el commit ${{ github.sha }} (${BUILD_DATE}) y catálogo https://cdn.fabiapps.us.ci/mod/variants.json.
+          - Incluye ${COUNT} variantes y ${JAR_COUNT} jars si aplican al contexto.
+          - Al final, agrega **Archivos** con máximo 6 nombres de archivos en una sola línea separados por coma y una línea con el commit ${{ github.sha }} (${BUILD_DATE}).
           - No inventes nada que no esté en el contexto. Sin saludos ni despedidas.
 
-          Commits y estadísticas:
+          Commits y estadísticas (solo ${SCOPE_PATH}):
           ${COMMIT_DETAILS}
 
-          Archivos modificados (solo nombres):
+          Archivos modificados (solo nombres, solo ${SCOPE_PATH}):
           ${FILES_LIST}
           EOF
 
           jq -n --rawfile text prompt.txt '{
             contents: [{ parts: [{ text: $text }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 900 }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 1200 }
           }' > payload.json
 
           RESPONSE=$(curl -sS --max-time 30 -X POST \
@@ -210,7 +218,7 @@ jobs:
         run: |
           gh release delete mod-latest --yes --cleanup-tag || true
           gh release create mod-latest \
-            --title "FabiClient Mod 0.3.40 (por variante 1.7.10–1.21.11, última compilación)" \
+            --title "v0.3.40 - FabiClient Mod" \
             --notes-file notes.md \
             --latest \
             release-assets/*
