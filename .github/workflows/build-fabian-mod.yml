@@ -1,20 +1,5 @@
 name: Build FabiClient Mod (por variante, 1.7.10–1.21.11)
 
-# Pipeline en 3 fases:
-#   1. origin (matriz): un job por VARIANTE del catálogo del CDN — fabric+quilt
-#      (1.15.2–1.21.11), forge (1.7.10–1.21.11) y neoforge (1.20.4–1.21.11).
-#      Cada jar se construye desde el ORIGIN de esa versión (make_fabiclient_version.py):
-#      bytecode nativo por era (Java 8 en 1.7.10–1.16.5, Java 17 en 1.17.1–1.20.4,
-#      Java 21 en 1.20.6+), mixins propios de cada versión y la dependencia java
-#      correcta — corrige el crash «necesita java 21» que daba el jar universal en
-#      1.15/1.16 con Java 8. Social/salas/hosting/telemetría fuera; referencias
-#      restantes cubiertas con stubs inertes. Serie 26.x excluida.
-#   2. universal (opcional): jar fuente-limpio compilado contra 1.21.11
-#      (VersionGate + compat-map.json), para quien quiera un único jar en
-#      toda la familia 1.21.x con Java 21.
-#   3. release: variants.json corregido (mismo formato que el catálogo del autor,
-#      modId fabiclient) + release mod-latest con todos los jars.
-
 on:
   workflow_dispatch:
 
@@ -111,6 +96,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -151,6 +139,69 @@ jobs:
           cp universal-jar/*.jar release-assets/
           ls -lh release-assets/ | head -40
 
+      - name: Generar descripción con Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          COUNT: ${{ steps.ver.outputs.count }}
+        run: |
+          set -eu
+          BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
+          FALLBACK="FabiClient 0.3.40 — ${COUNT} variantes fabric+quilt/forge/neoforge construidas desde el origin de cada versión: bytecode nativo por era (Java 8 en 1.7.10–1.16.5, Java 17 en 1.17.1–1.20.4, Java 21 en 1.20.6+), mixins propios por versión y dependencia java correcta — corrige el crash «necesita java 21» en 1.15/1.16 con Java 8. Sin social/salas/hosting/telemetría. Incluye además el universal fuente-limpio para 1.21.x con Java 21. Compilado por Actions (${BUILD_DATE}) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json"
+
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "::warning::GEMINI_API_KEY no configurada; se usa descripción base."
+            printf '%s\n' "$FALLBACK" > notes.md
+            exit 0
+          fi
+
+          PREV_TAG=$(git tag --sort=-v:refname | head -n 1 || true)
+          if [ -n "$PREV_TAG" ] && git rev-parse "${PREV_TAG}^{commit}" >/dev/null 2>&1; then
+            COMMIT_DETAILS=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 12000)
+            FILES_LIST=$(git diff --name-only "${PREV_TAG}..HEAD" | awk -F'/' '{print $NF}' | sort -u | head -n 60)
+          else
+            COMMIT_DETAILS=$(git log -n 15 --no-merges --pretty=format:"### %h %s%n%b" --stat | head -c 12000)
+            FILES_LIST=$(git diff --name-only HEAD~15..HEAD 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 60 || true)
+          fi
+
+          JAR_COUNT=$(find release-assets -maxdepth 1 -name '*.jar' | wc -l | tr -d ' ')
+
+          cat <<EOF > prompt.txt
+          Eres el redactor de releases de FabiClient Mod.
+          Genera la descripción del release mod-latest en español, en Markdown limpio, corto y específico.
+
+          Reglas obligatorias:
+          - No escribas un resumen genérico de 1 o 2 líneas; separa los cambios reales por viñetas.
+          - Si mencionas archivos, usa SOLO el nombre del archivo, nunca la ruta completa.
+          - Agrupa en secciones solo si aplican: **Variantes y Jars**, **Novedades**, **Correcciones**, **Build**.
+          - Incluye el dato de ${COUNT} variantes y ${JAR_COUNT} jars compilados.
+          - Al final, agrega **Archivos** con máximo 6 nombres de archivos en una sola línea separados por coma y una línea con el commit ${{ github.sha }} (${BUILD_DATE}) y catálogo https://cdn.fabiapps.us.ci/mod/variants.json.
+          - No inventes nada que no esté en el contexto. Sin saludos ni despedidas.
+
+          Commits y estadísticas:
+          ${COMMIT_DETAILS}
+
+          Archivos modificados (solo nombres):
+          ${FILES_LIST}
+          EOF
+
+          jq -n --rawfile text prompt.txt '{
+            contents: [{ parts: [{ text: $text }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 900 }
+          }' > payload.json
+
+          RESPONSE=$(curl -sS --max-time 30 -X POST \
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${GEMINI_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d @payload.json || true)
+
+          NOTES=$(echo "$RESPONSE" | jq -r '.candidates[0].content.parts[0].text // empty' 2>/dev/null || true)
+          if [ -z "$NOTES" ]; then
+            echo "::warning::Gemini no devolvió texto; se usa descripción base."
+            printf '%s\n' "$FALLBACK" > notes.md
+          else
+            printf '%s\n' "$NOTES" > notes.md
+          fi
+
       - name: Actualizar release mod-latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -159,6 +210,6 @@ jobs:
           gh release delete mod-latest --yes --cleanup-tag || true
           gh release create mod-latest \
             --title "FabiClient Mod 0.3.40 (por variante 1.7.10–1.21.11, última compilación)" \
-            --notes "FabiClient 0.3.40 — $COUNT variantes fabric+quilt/forge/neoforge construidas desde el origin de cada versión: bytecode nativo por era (Java 8 en 1.7.10–1.16.5, Java 17 en 1.17.1–1.20.4, Java 21 en 1.20.6+), mixins propios por versión y dependencia java correcta — corrige el crash «necesita java 21» en 1.15/1.16 con Java 8. Sin social/salas/hosting/telemetría. Incluye además el universal fuente-limpio para 1.21.x con Java 21. Compilado por Actions ($(date -u '+%Y-%m-%d %H:%M UTC')) desde el commit ${{ github.sha }}. Catálogo: https://cdn.fabiapps.us.ci/mod/variants.json" \
+            --notes-file notes.md \
             --latest \
             release-assets/*
