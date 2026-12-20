@@ -13,9 +13,9 @@ jobs:
     outputs:
       variants: ${{ steps.list.outputs.variants }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Descargar catálogo
-        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
+        run: curl -fsSL -o catalog.json https://cdn.fabiapps.us.ci/mod/variants.json
       - name: Listar variantes (1.7.10 → 1.21.11, sin 26.x)
         id: list
         run: |
@@ -32,14 +32,14 @@ jobs:
       matrix:
         variant: ${{ fromJSON(needs.plan.outputs.variants) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Setup JDK 21 (compila y ejecuta SocialStubs)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
       - name: Descargar catálogo
-        run: curl -fsSL -o "$GITHUB_WORKSPACE/catalog.json" https://cdn.millida.net/mod/variants.json
+        run: curl -fsSL -o "$GITHUB_WORKSPACE/catalog.json" https://cdn.fabiapps.us.ci/mod/variants.json
       - name: Construir variante ${{ matrix.variant }} desde su origin
         working-directory: millida-mod-decompiled
         run: |
@@ -54,7 +54,7 @@ jobs:
           ls -lh "$GITHUB_WORKSPACE/out-jars/jars/"
           python3 millida-mod-decompiled/tools/verify_meta.py "$GITHUB_WORKSPACE/out-jars/jars"
       - name: Subir jar y meta
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: jars-origin-${{ matrix.variant }}
           path: |
@@ -68,9 +68,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Setup JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -78,7 +78,7 @@ jobs:
         working-directory: millida-mod-decompiled
         run: bash build-mod.sh
       - name: Subir jar universal
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: universal-jar
           path: millida-mod-decompiled/build/jars/*.jar
@@ -91,27 +91,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           fetch-tags: true
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Descargar jars por variante
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: jars-origin-*
           merge-multiple: true
           path: all-jars
       - name: Descargar jar universal
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: universal-jar
           path: universal-jar
       - name: Descargar catálogo
-        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
+        run: curl -fsSL -o catalog.json https://cdn.fabiapps.us.ci/mod/variants.json
       - name: Generar variants.json corregido y leer versión
         id: ver
         run: |
@@ -148,11 +148,54 @@ jobs:
           echo "mod_ver=$MOD_VER" >> "$GITHUB_OUTPUT"
           echo "Versión detectada: $MOD_VER"
       - name: Preparar contenido del release (solo jars + catálogo)
+        env:
+          MOD_VER: ${{ steps.ver.outputs.mod_ver }}
         run: |
+          set -euo pipefail
           mkdir -p release-assets
           cp all-jars/variants.json release-assets/
           cp all-jars/*.jar release-assets/
-          cp universal-jar/*.jar release-assets/
+          UNIVERSAL_JAR="$(find universal-jar -maxdepth 1 -name '*.jar' | sort | head -n 1)"
+          if [ -z "$UNIVERSAL_JAR" ]; then
+            echo "::error::No se encontró el jar universal en universal-jar/"
+            exit 1
+          fi
+          TARGET_NAME="fabianclient-mod-fabric-1.21.11-${MOD_VER}.jar"
+          rm -f release-assets/fabiclient-fabric-1.21.11-*.jar
+          cp "$UNIVERSAL_JAR" "release-assets/${TARGET_NAME}"
+          TARGET_NAME="$TARGET_NAME" python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+
+          target = os.environ['TARGET_NAME']
+          jar_path = Path('release-assets') / target
+          sha = hashlib.sha256(jar_path.read_bytes()).hexdigest()
+          size = jar_path.stat().st_size
+
+          cat_path = Path('release-assets/variants.json')
+          data = json.loads(cat_path.read_text(encoding='utf-8'))
+          variants = data.setdefault('variants', [])
+          updated = False
+          for v in variants:
+              if v.get('id') == 'fabric-1.21.11':
+                  v['artifact'] = target
+                  v['sha256'] = sha
+                  v['size'] = size
+                  updated = True
+                  break
+          if not updated:
+              variants.append({
+                  'id': 'fabric-1.21.11',
+                  'loaders': ['fabric', 'quilt'],
+                  'minecraft': {'from': '1.21.11', 'to': '1.21.12'},
+                  'artifact': target,
+                  'javaMajor': 21,
+                  'sha256': sha,
+                  'size': size,
+              })
+          cat_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          print(f"Actualizado variants.json: fabric-1.21.11 -> {target} ({size} B, sha256={sha})")
+          PY
           ls -lh release-assets/ | head -40
       - name: Generar descripción con Gemini (solo millida-mod-decompiled)
         env:
