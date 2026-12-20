@@ -495,6 +495,13 @@
 .lobby-mode-change { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 2px; font: 800 12px/1 var(--m-font); color: #fff; }
 .lobby-mode-change svg { width: 12px; height: 12px; }
 .lobby-mode:hover .lobby-mode-change { text-decoration: underline; }
+.lobby-mode:has(.lobby-mode-pvp:hover) .lobby-mode-change { text-decoration: none; }
+/* «Под PvP» — segundo enlace de la placa: en dorado, con espadas pixeladas (conjunto de visuales del mod). */
+.lobby-mode-pvp { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; font: 800 12px/1 var(--m-font); color: var(--m-gold); cursor: pointer; }
+.lobby-mode-pvp svg { width: 12px; height: 12px; flex: none; }
+.lobby-mode-pvp:hover { text-decoration: underline; }
+.lobby-mode-pvp:focus-visible { outline: 2px solid var(--m-gold); outline-offset: 2px; }
+.lobby-mode:has(.lobby-mode-pvp:hover) .lobby-mode-card { background: var(--mode-bg, var(--m-surface)); }
 .lobby-mode-swap { width: 36px; height: 36px; color: #fff; background: rgba(0, 0, 0, 0.25); }
 .lobby-mode:hover .lobby-mode-swap { color: #fff; background: rgba(0, 0, 0, 0.4); }
 @media (prefers-reduced-motion: reduce) { .lobby-mode-card.empty { animation: none; } }

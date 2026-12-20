@@ -43,7 +43,10 @@ pub struct ServerEntry {
     pub icon: Option<String>,
 }
 
-pub(crate) fn servers_file(profile: &str) -> PathBuf { profile_dir(profile).join("millida-servers.json") }
+/// Lista de servidores guardados por el launcher. El nombre nuevo; el legado `millida-servers.json`
+/// se sigue leyendo una vez: instalaciones anteriores conservan sus servidores.
+pub(crate) fn servers_file(profile: &str) -> PathBuf { profile_dir(profile).join("fabiclient-servers.json") }
+pub(crate) fn legacy_servers_file(profile: &str) -> PathBuf { profile_dir(profile).join("millida-servers.json") }
 
 fn norm_server_ip(ip: &str) -> String {
     let s = ip.trim().to_ascii_lowercase();
@@ -51,9 +54,12 @@ fn norm_server_ip(ip: &str) -> String {
 }
 
 fn read_json_servers(profile: &str) -> Vec<ServerEntry> {
-    std::fs::read(servers_file(profile)).ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default()
+    let bytes = match std::fs::read(servers_file(profile)) {
+        Ok(b) => Some(b),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => std::fs::read(legacy_servers_file(profile)).ok(),
+        Err(_) => None,
+    };
+    bytes.and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
 fn read_dat_servers(profile: &str) -> Vec<ServerRecord> {
@@ -82,18 +88,42 @@ pub fn list_servers(profile: &str) -> Vec<ServerEntry> {
     out
 }
 
+/// Edita la lista JSON bajo el mismo candado que el resto de escritores: una lista ilegible no se
+/// pisa con una vacía, el error llega a la interfaz y el archivo se reescribe de forma atómica.
+fn edit_servers(path: &std::path::Path, edit: impl FnOnce(&mut Vec<ServerEntry>)) -> Result<Vec<ServerEntry>, String> {
+    let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list = match std::fs::read(path) {
+        Ok(data) => serde_json::from_slice(&data).map_err(|e| e.to_string())?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(e.to_string()),
+    };
+    edit(&mut list);
+    write_json_atomic(path, &list)?;
+    Ok(list)
+}
+
+#[cfg(test)]
+#[test]
+fn unreadable_local_servers_are_never_replaced_with_an_empty_list() {
+    let path = std::env::temp_dir().join(format!("fabiclient-invalid-servers-{}.json", std::process::id()));
+    std::fs::write(&path, b"[{").unwrap();
+    assert!(edit_servers(&path, |list| list.clear()).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), b"[{");
+    std::fs::remove_file(path).unwrap();
+}
+
 /// Dedup by name as well as by address: a hosting server keeps its name while
 /// its address follows the entry it is routed through (PL, MSK, direct), and
 /// matching on the address alone left one duplicate per route in the list.
-pub fn add_server(profile: &str, name: String, ip: String) -> Vec<ServerEntry> {
-    let mut all = read_json_servers(profile);
-    let same_name = !name.trim().is_empty();
-    let key = norm_server_ip(&ip);
-    all.retain(|s| norm_server_ip(&s.ip) != key && !(same_name && s.name == name));
-    all.insert(0, ServerEntry { name: name.clone(), ip: ip.clone(), icon: None });
-    write_json_quiet(&servers_file(profile), &all);
-    let _ = pin_server_dat(profile, &name, &ip);
-    list_servers(profile)
+pub fn add_server(profile: &str, name: String, ip: String) -> Result<Vec<ServerEntry>, String> {
+    edit_servers(&servers_file(profile), |all| {
+        let same_name = !name.trim().is_empty();
+        let key = norm_server_ip(&ip);
+        all.retain(|s| norm_server_ip(&s.ip) != key && !(same_name && s.name == name));
+        all.insert(0, ServerEntry { name: name.clone(), ip: ip.clone(), icon: None });
+    })?;
+    let _ = pin_server_dat(profile, &name, &ip, false);
+    Ok(list_servers(profile))
 }
 
 pub fn edit_server(profile: &str, old_ip: String, name: String, ip: String) -> Vec<ServerEntry> {
@@ -144,11 +174,9 @@ pub fn edit_server(profile: &str, old_ip: String, name: String, ip: String) -> V
     list_servers(profile)
 }
 
-pub fn remove_server(profile: &str, ip: &str) -> Vec<ServerEntry> {
+pub fn remove_server(profile: &str, ip: &str) -> Result<Vec<ServerEntry>, String> {
     let key = norm_server_ip(ip);
-    let mut all = read_json_servers(profile);
-    all.retain(|s| norm_server_ip(&s.ip) != key);
-    write_json_quiet(&servers_file(profile), &all);
+    edit_servers(&servers_file(profile), |all| all.retain(|s| norm_server_ip(&s.ip) != key))?;
 
     let dat_path = profile_dir(profile).join("servers.dat");
     {
@@ -164,7 +192,7 @@ pub fn remove_server(profile: &str, ip: &str) -> Vec<ServerEntry> {
         }
     }
 
-    list_servers(profile)
+    Ok(list_servers(profile))
 }
 
 pub fn reorder_servers(profile: &str, ips: Vec<String>) -> Vec<ServerEntry> {
@@ -215,29 +243,20 @@ pub fn reorder_servers(profile: &str, ips: Vec<String>) -> Vec<ServerEntry> {
 }
 
 /// Pins a server to the first slot of the in-game servers.dat list, keeping the
-/// player's other entries and creating the file when missing.
-pub fn pin_server_dat(profile: &str, name: &str, ip: &str) -> Result<(), String> {
+/// player's other entries and creating the file when missing. `auto_add` marks
+/// the pin as ours-with-a-deadline: it expires when the offer ends (serversdat.rs).
+pub fn pin_server_dat(profile: &str, name: &str, ip: &str, auto_add: bool) -> Result<(), String> {
     if ip.trim().is_empty() { return Ok(()); }
     let path = profile_dir(profile).join("servers.dat");
     let _guard = SERVER_FILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut list = load_server_file(&path)?.unwrap_or_default();
-    // Same reason as in add_server: the address changes with the entry the
-    // server is routed through, the name does not.
-    let prev = list
-        .iter()
-        .position(|s| s.ip == ip || (!name.is_empty() && s.name == name))
-        .map(|idx| list.remove(idx));
-    list.retain(|s| s.ip != ip && (name.is_empty() || s.name != name));
-    let pinned = prev
-        .map(|prev| ServerRecord { name: name.to_string(), ip: ip.to_string(), ..prev })
-        .unwrap_or_else(|| ServerRecord::new(name, ip));
-    list.insert(0, pinned);
+    pin_record(&mut list, name, ip, auto_add)?;
     if let Some(par) = path.parent() { std::fs::create_dir_all(par).ok(); }
     write_bytes_atomic(&path, &write_servers(&list)?)
 }
 
 /// Removes servers.dat entries the launcher itself pinned (paid auto-add that
-/// expired). Matches by address only and leaves an unreadable file untouched.
+/// expired). Edited and manual entries stay; an unreadable file is untouched.
 pub fn unpin_server_dat(profile: &str, ips: &[String]) -> Result<(), String> {
     if ips.is_empty() { return Ok(()); }
     let path = profile_dir(profile).join("servers.dat");
@@ -245,7 +264,7 @@ pub fn unpin_server_dat(profile: &str, ips: &[String]) -> Result<(), String> {
     let Some(mut list) = load_server_file(&path)? else { return Ok(()) };
     if list.is_empty() { return Ok(()); }
     let before = list.len();
-    list.retain(|s| !ips.iter().any(|ip| ip == &s.ip));
+    expire_records(&mut list, ips);
     if list.len() == before { return Ok(()); }
     write_bytes_atomic(&path, &write_servers(&list)?)
 }

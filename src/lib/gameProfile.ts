@@ -309,6 +309,10 @@ export interface CosmeticItem {
   priceRise?: { at: string; pct: number }
   /// Вещь отдаёт только календарь сезона: цены нет, вместо неё — день клетки.
   calendar?: { tier: string; day: number }
+  /// Solo desde cajas (servicio): sin precio; en vez de «Comprar» — «Abrir caja».
+  caseOnly?: boolean
+  /// Código de la caja de la que cae la cosa «solo desde cajas».
+  caseCode?: string
   /// v3.1: код исходной вещи у вещи-расцветки («ANGEL_WINGS» у «ANGEL_WINGS~red»).
   baseId?: string
   /// v3.1: цвет своей расцветки и базовой — превью перекрашивается из второго в первый.

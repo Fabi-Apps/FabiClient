@@ -8,6 +8,7 @@ import type { UnlistenFn } from '../ipc/tauri'
 import type { LaunchAuth } from '../ipc/commands'
 import { api } from './api'
 import { pinAutoAdd } from './autoadd'
+import { VISUALS_PRESET_ON, handVisualsPreset } from './visualsPreset'
 import { joinPageUrl } from './invite'
 import { beatStatus } from './presence'
 import { effectiveNick, getAccount, profileSlug } from '../state/accounts'
@@ -371,7 +372,10 @@ function doJoin(profile: string, world: string | null, server: string | null, se
     .then((a) => {
       if (epoch !== cancelEpoch) throw new Error(CANCELLED_TEXT)
       void claimJoin(server ?? null)
-      return quickPlay(profile, a.nick, ramMbFor(profile), world, server, a.auth, Math.round(performance.now() - clickedAt))
+      // El conjunto de visuales queda en la carpeta de la build antes de que arranque el juego: el mod lo lee una vez al inicio.
+      return (VISUALS_PRESET_ON ? handVisualsPreset(profile) : Promise.resolve()).then(() =>
+        quickPlay(profile, a.nick, ramMbFor(profile), world, server, a.auth, Math.round(performance.now() - clickedAt)),
+      )
     })
     .then((res) => {
       // The build was already running (or already starting): its window came forward, nothing new started.
@@ -590,10 +594,12 @@ function doLaunch(name: string) {
   }).then((a) => {
     if (epoch !== cancelEpoch) throw new Error(CANCELLED_TEXT)
     void claimJoin(null)
-    const prepMs = Math.round(performance.now() - launchStartedAt)
-    return prof
-      ? launchProfile(prof, a.nick, ramMbFor(prof), a.auth, prepMs)
-      : launchGame('latest', a.nick, false, ramMbFor('default'), a.auth, prepMs)
+    if (!prof) return launchGame('latest', a.nick, false, ramMbFor('default'), a.auth, Math.round(performance.now() - launchStartedAt))
+    // El conjunto de visuales queda en la carpeta de la build antes de que arranque el juego: el mod lo lee una vez al inicio.
+    return (VISUALS_PRESET_ON ? handVisualsPreset(prof) : Promise.resolve()).then(() => {
+      if (epoch !== cancelEpoch) throw new Error(CANCELLED_TEXT)
+      return launchProfile(prof, a.nick, ramMbFor(prof), a.auth, Math.round(performance.now() - launchStartedAt))
+    })
   })
   inv
     .then((res) => {

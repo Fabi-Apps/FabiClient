@@ -24,6 +24,51 @@ export interface ProblemPlan {
 /** Имя мода без версии и расширения: sodium-fabric-0.5.3.jar → sodium-fabric. */
 const bare = (file: string) => file.replace(/\.jar(\.disabled)?$/i, '').replace(/[-_+ ]v?\d.*$/, '') || file
 
+/** Rango Maven de un mod en forma legible: «[1.20,1.20.2]» → «1.20–1.20.2», «[1.20,)» → «≥1.20». */
+function mavenText(spec: string): string {
+  const parts: string[] = []
+  const re = /([[(])([^\])]*)([\])])/g
+  for (let m = re.exec(spec); m; m = re.exec(spec)) {
+    const [, open, inner, close] = m
+    const items = inner.split(',').map((x) => x.trim())
+    const lo = items[0]
+    const hi = items.length > 1 ? items[items.length - 1] : ''
+    if (items.length === 1) parts.push(lo)
+    else if (lo && hi && open === '[' && close === ']') parts.push(`${lo}–${hi}`)
+    else parts.push([lo && `${open === '[' ? '≥' : '>'}${lo}`, hi && `${close === ']' ? '≤' : '<'}${hi}`].filter(Boolean).join(' ') || '*')
+  }
+  return parts.join(', ')
+}
+
+/** Rango de versiones del juego del manifiesto del mod para personas: los corchetes maven se leen, el resto tal cual. */
+export function readableRange(need: string): string {
+  return need
+    .split('||')
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((a) => (/^[[(]/.test(a) && /[\])]$/.test(a) ? mavenText(a) : a))
+    .join(', ')
+}
+
+const verNum = (v: string) => v.split('.').map((x) => parseInt(x, 10) || 0)
+function cmpVer(a: string, b: string): number {
+  const [x, y] = [verNum(a), verNum(b)]
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0)
+  return 0
+}
+
+/** Rango que Maven (y con él Forge) no acepta: más de dos fronteras entre corchetes o la inferior por encima de la superior.
+ *  Forge con tal descripción no carga el mod, así que es un error del autor del mod, no un rango para mostrar. */
+export function brokenRange(need: string): boolean {
+  const re = /[[(]([^\])]*)[\])]/g
+  for (let m = re.exec(need); m; m = re.exec(need)) {
+    const items = m[1].split(',').map((x) => x.trim())
+    if (items.length > 2) return true
+    if (items.length === 2 && items[0] && items[1] && cmpVer(items[0], items[1]) > 0) return true
+  }
+  return false
+}
+
 export function planFor(p: ModProblem, game: string): ProblemPlan {
   const name = p.title && p.title !== p.file ? p.title : bare(p.file)
   const off: ProblemStep = { kind: 'fix', step: 'disable-mod', arg: p.file }
@@ -40,7 +85,9 @@ export function planFor(p: ModProblem, game: string): ProblemPlan {
   }
   return {
     title: t('{mod} — не для {game}', { mod: name, game }),
-    message: t('Мод собран под {range}. Игра с ним не запустится.', { range: p.need.replace(/\s*\|\|\s*/g, ', ') }),
+    message: brokenRange(p.need)
+      ? t('У мода ошибка в описании версий — Forge его не загрузит. Выключи мод или дождись исправления от автора')
+      : t('Мод собран под {range}. Игра с ним не запустится.', { range: readableRange(p.need) }),
     primaryLabel: t('Обновить'),
     primary: { kind: 'fix', step: 'set-mod-version', arg: `${p.file}|*` },
     offLabel,

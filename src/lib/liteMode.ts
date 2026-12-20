@@ -5,6 +5,7 @@ import { slowLite } from './slowLite'
 import { cachedHardware, learnHardware } from './hardwareHint'
 import { hasTauri } from '../ipc/tauri'
 import { whenIdle } from './idle'
+import { useGame } from '../state/game'
 
 /**
  * Лёгкий режим интерфейса (26.10.2026). Класс `m-lite` на <html> включает
@@ -13,6 +14,9 @@ import { whenIdle } from './idle'
  * (по данным ядра: ≤6 ГБ, ≤2 физических ядра, а на Linux/WebKitGTK — ≤4, нет
  * аппаратной или слабая видеокарта, упавший WebGL) заранее, до первых тормозов,
  * ручной выбор в настройках («Авто / Полное / Слабый ПК») главнее.
+ * Mientras hay una partida en curso, el modo también es ligero (20.12.2026): la nieve, la ola del lobby
+ * y el baile del personaje no reparten la GPU con el juego, aunque el launcher esté abierto al lado
+ * y con el foco. «Полное» en ajustes manda también aquí.
  */
 
 export const LITE_CLASS = 'm-lite'
@@ -28,6 +32,7 @@ const input = (): LiteInput => ({
   slowLite: slowLite(),
   gpu: webviewGpu(),
   hw: cachedHardware(),
+  game: gameOn,
 })
 
 /** Лёгкий ли режим сейчас — по железу, ручному выбору и упавшему WebGL. */
@@ -42,6 +47,8 @@ export function weakOn(): boolean {
 
 const subs = new Set<() => void>()
 let on = false
+/** ¿Hay una partida en curso; lo marca la suscripción de initLiteMode, no leer el store al cargar el módulo (viewPrefs llama a liteOn al instante). */
+let gameOn = false
 let started = false
 
 /** Подписка на смену режима (настройка «Графика», упавший WebGL). */
@@ -68,6 +75,12 @@ export function initLiteMode(): void {
   // Настройка «Графика» шлёт это событие (state/viewPrefs); имя видеокарты приходит от первой сцены WebGL.
   window.addEventListener('m-view-prefs', apply)
   onGpuLite(apply)
+  const followGame = (s: { list: unknown[] }) => {
+    gameOn = s.list.length > 0
+    apply()
+  }
+  followGame(useGame.getState())
+  useGame.subscribe(followGame)
   // Первый запуск на этом ПК: железа в памяти ещё нет — спрашиваем ядро в простое и пересчитываем.
   // Уже знакомый ПК освежает сведения без спешки (сменили видеокарту).
   if (hasTauri()) whenIdle(() => void learnHardware().then(apply), cachedHardware() ? 5000 : 300)

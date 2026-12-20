@@ -14,7 +14,7 @@ globalThis.fetch = (async (url: string) => {
   return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
 }) as unknown as typeof fetch
 
-const { catalog, CATALOG_API } = await import('./millidaCatalog')
+const { catalog, CATALOG_API } = await import('./fabiclient_millidaCatalog')
 
 describe('the catalog card, listing and install plan are asked in the interface language', () => {
   const cases: { why: string; lang: string; call: () => Promise<unknown>; want: string }[] = [

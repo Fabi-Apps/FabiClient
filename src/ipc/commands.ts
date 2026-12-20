@@ -1193,10 +1193,13 @@ export const removeServer = (profile: string, ip: string) =>
 export const reorderServers = (profile: string, ips: string[]) =>
   invoke<ServerEntry[]>('reorder_servers', { profile, ips })
 
-export const pinServerDat = (profile: string, name: string, ip: string) =>
-  invoke<void>('pin_server_dat', { profile, name, ip })
+export const pinServerDat = (profile: string, name: string, ip: string, autoAdd = false) =>
+  invoke<void>('pin_server_dat', { profile, name, ip, autoAdd })
 export const unpinServerDat = (profile: string, ips: string[]) =>
   invoke<void>('unpin_server_dat', { profile, ips })
+/** Conjunto de visuales para el mod FabiClient: el núcleo deja `config/fabiclient-preset.json` en la carpeta de la build (lib/visualsPreset.ts). */
+export const writeVisualsPreset = (profile: string, preset: 'pvp189' | 'crystals' | 'anarchy') =>
+  invoke<void>('write_visuals_preset', { profile, preset })
 
 export const saveProfileSettings = (
   profile: string,

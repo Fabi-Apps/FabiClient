@@ -37,6 +37,9 @@ import java.util.zip.ZipInputStream;
  *  - <clinit>      → nunca se emite
  *  - bytecode: V1_8 (52) para cargar en cualquier JVM soportada
  *  - closure: si el super/interfaz de un stub también es social, se stubbea también
+ *  - <init>: llama al constructor REAL del super con su descriptor (findSuperCtor);
+ *    llamarlo con la firma del constructor del stub lanzaba NoSuchMethodError, y la
+ *    ruta «super desconocido» no apilaba el receptor (ALOAD 0) y no verificaba.
  */
 public class SocialStubs {
 
@@ -175,17 +178,18 @@ public class SocialStubs {
         org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(desc);
         org.objectweb.asm.Type ret = org.objectweb.asm.Type.getReturnType(desc);
         if (isCtor) {
+            // Constructor del SUPER real (findSuperCtor): llamar al <init> del super con la firma del
+            // propio constructor del stub lanzaba NoSuchMethodError cuando ambas firmas no coincidían.
+            // El receptor (ALOAD 0) se apila SIEMPRE: sin él, la ruta «super desconocido» no verificaba.
             String superName = SUPER_OF.get(owner);
-            if (superName == null) {
-                // super desconocido: Object.<init>() sin argumentos (evita NoSuchMethodError)
-                mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
-            } else {
-                mv.visitVarInsn(Opcodes.ALOAD, 0);
-                for (org.objectweb.asm.Type t : args) {
-                    pushDefault(mv, t);
-                }
-                mv.visitMethodInsn(Opcodes.INVOKESPECIAL, superName, "<init>", args.length == 0 ? "()V" : sigOf(args), false);
+            String target = superName == null || "java/lang/Object".equals(superName) ? "java/lang/Object" : superName;
+            String superCtor = findSuperCtor(superName, args);
+            mv.visitVarInsn(Opcodes.ALOAD, 0);
+            org.objectweb.asm.Type[] superArgs = org.objectweb.asm.Type.getArgumentTypes(superCtor);
+            for (org.objectweb.asm.Type t : superArgs) {
+                pushDefault(mv, t);
             }
+            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, target, "<init>", superCtor, false);
             mv.visitInsn(Opcodes.RETURN);
             return;
         }
@@ -198,6 +202,30 @@ public class SocialStubs {
         }
         pushDefault(mv, ret);
         mv.visitInsn(ret.getOpcode(Opcodes.IRETURN));
+    }
+
+    /**
+     * Descriptor del <init> del super con el que el stub puede enlazar:
+     *  - super ausente u Object → "()V" (siempre existe);
+     *  - java/lang/Enum → "(Ljava/lang/String;I)V" (la firma que conserva el stub del enum);
+     *  - super de origin.jar → el constructor con el MISMO número de argumentos que el del stub;
+     *    si no hay ninguno de igual aridad, el primer <init> del super; si no hay ninguno, "()V".
+     * Los cuerpos por defecto solo necesitan un <init> REAL del super: la aridad es una
+     * coincidencia simple, suficiente para que el enlace no muera con NoSuchMethodError.
+     */
+    private static String findSuperCtor(String superName, org.objectweb.asm.Type[] args) {
+        if (superName == null || "java/lang/Object".equals(superName)) return "()V";
+        if ("java/lang/Enum".equals(superName)) return "(Ljava/lang/String;I)V";
+        byte[] data = originClasses.get(superName);
+        if (data == null) return "()V";
+        String first = null;
+        for (org.objectweb.asm.tree.MethodNode m : readMethods(new ClassReader(data))) {
+            if (!m.name.equals("<init>")) continue;
+            if (first == null) first = m.desc;
+            int ctorArgs = org.objectweb.asm.Type.getArgumentTypes(m.desc).length;
+            if (ctorArgs == args.length) return m.desc;
+        }
+        return first != null ? first : "()V";
     }
 
     private static String sigOf(org.objectweb.asm.Type[] args) {

@@ -118,14 +118,20 @@ pub(crate) fn parse_answers(msg: &[u8]) -> Vec<IpAddr> {
     found
 }
 
+/// Las raíces propias del sistema además de las incluidas, como el cliente principal (http.rs): un
+/// antivirus que revisa HTTPS re-firma la respuesta de 1.1.1.1 con su propia raíz, y con solo las raíces
+/// incluidas la reserva fallaba justo en los equipos cuyo DNS había roto el antivirus o el proveedor.
 fn doh_client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .timeout(DOH_TIMEOUT)
-            .tls_built_in_webpki_certs(true)
-            .build()
-            .unwrap_or_else(|_| reqwest::Client::new())
+        let build = |native: bool| {
+            reqwest::Client::builder()
+                .timeout(DOH_TIMEOUT)
+                .tls_built_in_webpki_certs(true)
+                .tls_built_in_native_certs(native)
+                .build()
+        };
+        build(true).or_else(|_| build(false)).unwrap_or_else(|_| reqwest::Client::new())
     })
 }
 
@@ -144,8 +150,8 @@ async fn send_query(endpoint: &str, query: &[u8]) -> Result<reqwest::Response, S
     Ok(resp)
 }
 
-/// The name asked when only the line itself is in question: the one the launcher resolves anyway.
-const REACH_NAME: &str = "api.millida.net";
+/// El nombre que se pregunta cuando solo está en juego la línea: el que el launcher resuelve de todos modos.
+const REACH_NAME: &str = "api.fabiapps.us.ci";
 
 /// Whether the public internet answers at all: any reply of one of the resolvers above, whatever
 /// it says about the name. They are reached by address with their certificates checked, so neither
@@ -247,8 +253,23 @@ where
     }
 }
 
+/// La reserva corre como tarea propia: el connect timeout del llamador (5 s para la API, api_hosts::API_CONNECT)
+/// puede soltar la consulta mientras los servidores públicos siguen respondiendo, y la respuesta que llegaba
+/// un momento después se perdía con ella. Ahora cae en memoria de todos modos, y el siguiente intento (el
+/// reintento, la siguiente ronda) conecta al instante.
+async fn doh_detached(host: String) -> Result<Vec<IpAddr>, String> {
+    let task = tokio::spawn(async move {
+        let found = doh_race(host.clone()).await;
+        if let Ok(ips) = &found {
+            remember(&host, ips);
+        }
+        found
+    });
+    task.await.unwrap_or_else(|e| Err(e.to_string()))
+}
+
 pub(crate) async fn lookup(host: &str) -> Result<Vec<IpAddr>, String> {
-    resolve_with(host, system_lookup, doh_race, PATIENCE).await
+    resolve_with(host, system_lookup, doh_detached, PATIENCE).await
 }
 
 /// Plugged into the HTTP client as its name resolver.

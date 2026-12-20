@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { SkinModState } from '../ipc/commands'
-import { isOwnModFile, keepAfterOwnModConfirm, skinModOff } from './millidaModGuard'
+import { isOwnModFile, keepAfterOwnModConfirm, skinModOff } from './fabiclient_millidaModGuard'
 
 describe('which file is our mod', () => {
   const cases: Array<{ name: string; want: boolean; why: string }> = [

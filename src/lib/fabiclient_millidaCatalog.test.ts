@@ -5,8 +5,8 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
 })
 
-const m = await import('./millidaCatalog')
-type CatalogFile = import('./millidaCatalog').CatalogFile
+const m = await import('./fabiclient_millidaCatalog')
+type CatalogFile = import('./fabiclient_millidaCatalog').CatalogFile
 
 // millida://open/<slug> can be fired by any web page: only a plain catalog slug may reach the pack page.
 describe('parseOpenLink', () => {

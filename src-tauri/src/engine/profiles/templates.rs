@@ -53,9 +53,12 @@ fn save_all(all: &[BuildTemplate]) -> Result<(), String> {
     write_json_atomic(&path(), all).map_err(|e| format!("Не удалось сохранить шаблон: {}", e))
 }
 
-/// The catalogue a manifest entry can be fetched from again, by id.
+/// The catalogue a manifest entry can be fetched from again, by id. El prefijo del catálogo propio
+/// y el legado `millida:` (ids que sigue sirviendo el backend) cuentan igual.
 pub(crate) fn item_of(e: &ContentEntry) -> Option<TemplateItem> {
-    if !KINDS.contains(&e.kind.as_str()) || e.project_id.is_empty() || e.project_id.starts_with("millida:") {
+    if !KINDS.contains(&e.kind.as_str()) || e.project_id.is_empty()
+        || e.project_id.starts_with("fabiclient:") || e.project_id.starts_with("millida:")
+    {
         return None;
     }
     let (source, project) = match e.project_id.strip_prefix("cf:") {
@@ -185,6 +188,7 @@ mod tests {
         assert_eq!(item_of(&entry("mod", "cf:238222")).map(|i| (i.source, i.project_id)), Some(("curseforge".into(), "238222".into())), "a CurseForge mod keeps its numeric id");
         assert!(item_of(&entry("mod", "")).is_none(), "a hand-added jar has nothing to fetch it by");
         assert!(item_of(&entry("mod", "millida:pack")).is_none(), "a catalogue pack file needs its own access check");
+        assert!(item_of(&entry("mod", "fabiclient:pack")).is_none(), "the renamed catalogue prefix needs its own access check too");
         assert!(item_of(&entry("world", "cf:1")).is_none(), "worlds are not part of a template");
     }
 

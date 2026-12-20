@@ -574,13 +574,53 @@ fn note_outcome(done: &Result<Value, ApiFailure>) {
     });
 }
 
+/// Pausas antes de volver a preguntar cuando ninguna dirección de la API resolvió. El launcher arrancó
+/// con Windows o el portátil despertó antes que su red: la telemetría del 18.12.2026 mostró que el 62 % de
+/// los errores «host desconocido» llegan en los primeros 30 s de sesión, y el 72 % de esas sesiones alcanzó
+/// la API poco después por sí sola. Una resolución fallida no envió nada al servicio, así que esperar la red
+/// no cuesta nada, a diferencia de repetir una llamada que no obtuvo respuesta.
+const NETWORK_WAITS: [Duration; 5] =
+    [Duration::from_secs(1), Duration::from_secs(2), Duration::from_secs(3), Duration::from_secs(4), Duration::from_secs(5)];
+
+/// Tiempo que necesita una ronda más para valer la pena empezar.
+const NETWORK_TRY: Duration = Duration::from_secs(2);
+
+/// Cuánto esperar la red antes de la ronda `round + 1`, o None cuando el fallo no es un nombre que no
+/// resolvió o el presupuesto del llamador no tiene sitio para otra ronda.
+fn network_wait(failure: &ApiFailure, spent: Duration, budget: Duration, round: usize) -> Option<Duration> {
+    if failure.status.is_some() || !name_unresolved(failure.text()) {
+        return None;
+    }
+    let pause = *NETWORK_WAITS.get(round)?;
+    (spent + pause + NETWORK_TRY <= budget).then_some(pause)
+}
+
+/// Una llamada a una dirección base; cuando el nombre no resolvió, otra vez tras una pausa
+/// (`network_wait`) mientras el presupuesto del llamador aguante.
 async fn exchange_at(base: &str, call: &Call<'_>, token: Option<String>) -> Result<Value, ApiFailure> {
-    let done = match tokio::time::timeout(call.budget, exchange_unbounded(base, call, token, None)).await {
+    let started = std::time::Instant::now();
+    let mut round = 0;
+    loop {
+        let left = call.budget.saturating_sub(started.elapsed());
+        let done = exchange_round(base, call, token.clone(), left).await;
+        if let Err(failure) = &done {
+            if let Some(pause) = network_wait(failure, started.elapsed(), call.budget, round) {
+                round += 1;
+                tokio::time::sleep(pause).await;
+                continue;
+            }
+        }
+        note_outcome(&done);
+        return done;
+    }
+}
+
+/// Una llamada a la dirección base con lo que quede de presupuesto. La espera de la red la repite (`exchange_at`).
+async fn exchange_round(base: &str, call: &Call<'_>, token: Option<String>, left: Duration) -> Result<Value, ApiFailure> {
+    match tokio::time::timeout(left, exchange_unbounded(base, call, token, None)).await {
         Ok(done) => done,
-        Err(_) => Err(ApiFailure::unanswered(no_answer_within(call.budget))),
-    };
-    note_outcome(&done);
-    done
+        Err(_) => Err(ApiFailure::unanswered(no_answer_within(left))),
+    }
 }
 
 /// The token never leaves this module: only a call without one can be aimed at a test server.
@@ -1464,6 +1504,24 @@ pub async fn millida_login_poll(device_code: String) -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_a_name_that_did_not_resolve_waits_for_the_network() {
+        use super::{network_wait, ApiFailure, NETWORK_WAITS};
+        use std::time::Duration;
+        let s = Duration::from_secs;
+        let dns = ApiFailure::unanswered(format!("нет связи (Этот хост неизвестен. (os error 11001) — {})", crate::engine::DNS_HINT));
+        let slow = ApiFailure::unanswered("нет связи (operation timed out — сервер не ответил вовремя: проверь интернет и VPN)".into());
+        let answered = ApiFailure::answered(502, "", None);
+        assert_eq!(network_wait(&dns, s(0), s(20), 0), Some(s(1)), "the first wait is short: the network is usually a moment away");
+        assert_eq!(network_wait(&dns, s(3), s(20), 2), Some(s(3)), "the waits grow");
+        assert_eq!(network_wait(&dns, s(16), s(20), 3), None, "no room in the budget: the player gets the answer, not a hung screen");
+        assert_eq!(network_wait(&dns, s(0), s(60), NETWORK_WAITS.len()), None, "the rounds end even for a held poll");
+        assert_eq!(network_wait(&slow, s(0), s(20), 0), None, "a call that got no answer may have reached the service: no free repeat");
+        assert_eq!(network_wait(&answered, s(0), s(20), 0), None, "an answer of the service is final");
+        let total: Duration = NETWORK_WAITS.iter().sum();
+        assert!(total + super::NETWORK_TRY < Duration::from_secs(25), "all the waits fit in about one read budget");
+    }
+
     #[test]
     fn a_busy_server_names_its_wait_in_the_failure() {
         assert_eq!(retry_after_of(&failure_text(429, "", Some(7))), Some(7));

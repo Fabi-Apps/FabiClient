@@ -154,6 +154,8 @@ export interface LiteInput extends DeviceProfile {
   gpu?: string
   /** Сведения ядра; пока их нет (первый запуск), решают только подсказки вебвью. */
   hw?: HardwareHint | null
+  /** Hay una partida en curso: los fotogramas de la GPU son para ella, no para la nieve ni la ola del lobby tras su ventana (quejas de FPS 13–19.12.2026). */
+  game?: boolean
 }
 
 /**
@@ -230,6 +232,7 @@ function webkitLinuxLite(p: Pick<LiteInput, 'hw' | 'hardwareConcurrency'>): bool
 export function liteVerdict(p: LiteInput): boolean {
   if (p.forced === 'low') return true
   if (p.forced === 'high') return false
+  if (p.game) return true
   if (weakVerdict(p)) return true
   if (webkitLinuxLite(p)) return true
   if (weakWindowGpu(p.gpu, p.hw?.gpus)) return true

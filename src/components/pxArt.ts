@@ -1267,6 +1267,21 @@ const ART: Record<string, Art | Derived> = {
     '............',
     '............',
   ],
+  // Espadas cruzadas: hojas de hierro, guardas doradas, empuñaduras (botón «Para PvP» del lobby).
+  swords: [
+    '............',
+    '.w........w.',
+    '..w......w..',
+    '...w....w...',
+    '....w..w....',
+    '.....ss.....',
+    '.....ss.....',
+    '..y.w..w.y..',
+    '...y....y...',
+    '..o.y..y.o..',
+    '.O........O.',
+    '............',
+  ],
   tap: [
     '............',
     '.c..........',

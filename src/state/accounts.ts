@@ -302,6 +302,11 @@ export function lookOwner(account: Account | null = getAccount()): string {
   return account ? account.id + ':' + account.nick : ''
 }
 
+/** Una sesión de Millida viva sin fila propia conservó una salida: hay botón de salida aunque no haya fila que borrar. */
+export function needsMillidaExit(list: Account[], signedIn: boolean): boolean {
+  return signedIn && !list.some((a) => isMillidaKind(a.kind))
+}
+
 export function getMillidaAccount(): Account | null {
   return null
 }

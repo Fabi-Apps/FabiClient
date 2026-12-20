@@ -36,13 +36,14 @@ import { gpuClass } from '../lib/perfTier'
 import { ShortcutRow } from '../components/ShortcutRow'
 import { CommonShareRows } from '../components/CommonShareRows'
 import { PackAutoUpdateRow } from '../components/PackAutoUpdateRow'
+import { VoiceChatRow } from '../components/VoiceChatRow'
 import { TunePanel } from '../components/TunePanel'
 import { buildRamGb, ramGbOf, setBuildRamMb } from '../lib/ramPref'
 import { jvmHeapMb, withoutHeapArgs } from '../lib/jvmHeap'
 import { IconEditor } from '../components/IconEditor'
 import { recallIconRecipe, rememberIconRecipe } from '../lib/iconArt'
 import { uiConfirm } from '../state/confirm'
-import { isOwnModFile, keepAfterOwnModConfirm, skinModOff } from '../lib/millidaModGuard'
+import { isOwnModFile, keepAfterOwnModConfirm, skinModOff } from '../lib/fabiclient_millidaModGuard'
 import { isFabiModFile } from '../lib/fabiModGuard'
 import { copyText } from '../lib/clipboard'
 import { hasTauri } from '../ipc/tauri'
@@ -1738,7 +1739,7 @@ export function InstancePage() {
                 <div className="bx-mini-empty pr-locked" id="bsGuarded">
                   <Icon id="i-lock" />
                   <b>{t('Эту сборку менять нельзя')}</b>
-                  <span>{t('Моды в ней ставит сервер — так она всегда совпадает с ним')}</span>
+                  <span>{t('Моды в ней ставит сервер — так сборка всегда совпадает с сервером')}</span>
                   <button
                     type="button"
                     className="btn md primary"
@@ -2636,8 +2637,7 @@ export function InstancePage() {
                   id="bsLogCopy"
                   style={{ flex: 1 }}
                   onClick={() => {
-                    void copyText(logBody)
-                    showToast(t('Лог скопирован'))
+                    void copyText(logBody).then((ok) => (ok ? showToast(t('Лог скопирован')) : showToast(t('Не удалось скопировать'), 'error')))
                   }}
                 >
                   <Icon id="i-copy" /> {t('Скопировать')}
@@ -2903,6 +2903,7 @@ export function InstancePage() {
                 </div>
               ) : null}
               {profile ? <PackAutoUpdateRow profile={profile} revision={contentRev} /> : null}
+              {profile ? <VoiceChatRow profile={profile} revision={contentRev} running={thisRunning} /> : null}
               {profile ? <PackwizRow profile={profile} running={thisRunning} onUpdated={() => loadMods()} /> : null}
               {profile ? <FtbUpdateRow profile={profile} running={thisRunning} onUpdated={() => loadMods()} /> : null}
               <div className="bx-opts-cap">{t('Игра')}</div>

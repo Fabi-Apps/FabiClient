@@ -17,7 +17,11 @@ pub struct BuildFile {
 const LIST_CAP: usize = 2000;
 
 pub(crate) fn service_entry(rel: &str) -> bool {
-    rel.replace('\\', "/").split('/').any(|seg| seg.to_ascii_lowercase().starts_with("millida-"))
+    // Archivos de servicio del launcher: el prefijo nuevo y el legado (instalaciones anteriores).
+    rel.replace('\\', "/").split('/').any(|seg| {
+        let seg = seg.to_ascii_lowercase();
+        seg.starts_with("fabiclient-") || seg.starts_with("millida-")
+    })
 }
 
 fn build_path(profile: &str, rel: &str) -> Result<PathBuf, String> {
@@ -111,9 +115,10 @@ mod tests {
     /// (path inside the build) -> refused for deletion from the tab.
     #[test]
     fn launcher_bookkeeping_stays() {
-        let cases: [(&str, bool, &str); 5] = [
-            ("millida-settings.json", true, "the build's settings hold its Java and memory"),
-            ("mods/millida-content.json", true, "a service name deeper down is still a service file"),
+        let cases: [(&str, bool, &str); 6] = [
+            ("fabiclient-settings.json", true, "the build's settings hold its Java and memory"),
+            ("millida-settings.json", true, "the legacy settings name is a service file too"),
+            ("mods/fabiclient-content.json", true, "a service name deeper down is still a service file"),
             ("Millida-pack-launch.json", true, "case does not hide a service file on Windows"),
             ("mods/sodium.jar", false, "an ordinary mod is the player's to remove"),
             ("saves/Мой мир", false, "a world is the player's to remove"),

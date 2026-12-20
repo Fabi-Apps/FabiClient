@@ -29,7 +29,7 @@ pub(crate) fn zip_add_overrides(
     for sub in subs {
         for entry in walk(&pdir.join(sub)) {
             let name = entry.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            if name.ends_with(".disabled") || name.starts_with("millida-") { continue }
+            if name.ends_with(".disabled") || name.starts_with("fabiclient-") || name.starts_with("millida-") { continue }
             let rel = match entry.strip_prefix(pdir) {
                 Ok(r) => r.to_string_lossy().replace('\\', "/"),
                 Err(_) => continue,
@@ -94,7 +94,9 @@ fn is_zero(v: &u32) -> bool {
     *v == 0
 }
 
-pub const AUTHOR_META_FILE: &str = "millida.json";
+pub const AUTHOR_META_FILE: &str = "fabiclient.json";
+/// Meta del autor con el nombre legado: archivos creados antes del renombrado siguen leyéndose.
+pub const AUTHOR_META_FILE_LEGACY: &str = "millida.json";
 /// The author asked that mods are not added to the build; a copy of it is the player's own.
 pub const AUTHOR_LOCK_KEY: &str = "authorLocked";
 const AUTHOR_RAM_MIN_MB: u32 = 1024;
@@ -161,9 +163,10 @@ pub(crate) fn author_lock_blocks(settings: &serde_json::Value, kind: &str) -> bo
     kind == "mod" && settings[AUTHOR_LOCK_KEY].as_bool() == Some(true)
 }
 
-/// Reads `millida.json` from an unpacked archive; a missing or broken file means no wishes.
+/// Reads `fabiclient.json` (or the legacy `millida.json`) from an unpacked archive; a missing or broken file means no wishes.
 pub(crate) fn read_author_meta(root: &Path) -> AuthorMeta {
     std::fs::read(root.join(AUTHOR_META_FILE))
+        .or_else(|_| std::fs::read(root.join(AUTHOR_META_FILE_LEGACY)))
         .ok()
         .and_then(|b| serde_json::from_slice::<AuthorMeta>(&b).ok())
         .unwrap_or_default()
@@ -344,7 +347,7 @@ pub fn export_multimc(profile: String, out_path: String, name: String, loader_bu
         let entries = if root.is_file() { vec![root.clone()] } else { walk(&root) };
         for entry in entries {
             let fname = entry.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            if fname.starts_with("millida-") { continue }
+            if fname.starts_with("fabiclient-") || fname.starts_with("millida-") { continue }
             let Ok(rel) = entry.strip_prefix(&pdir) else { continue };
             zip.start_file(format!(".minecraft/{}", rel.to_string_lossy().replace('\\', "/")), opts).map_err(|e| e.to_string())?;
             let data = std::fs::read(&entry).map_err(|e| e.to_string())?;

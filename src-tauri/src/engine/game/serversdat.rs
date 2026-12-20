@@ -41,6 +41,56 @@ impl ServerRecord {
     }
 }
 
+/// Etiquetas NBT con las que el launcher marca un servidor fijado por él: `name` de la fijación,
+/// `name` del servidor y `ip`. El prefijo distingue una fijación manual de una automática.
+fn pin_tags(prefix: &str, name: &str, ip: &str, auto_add: bool) -> Result<Vec<u8>, String> {
+    let mut tags = vec![8];
+    put_str_raw(&mut tags, if auto_add { &format!("{prefix}AutoName") } else { &format!("{prefix}PinName") })?;
+    put_str_raw(&mut tags, name)?;
+    tags.push(8);
+    put_str_raw(&mut tags, &format!("{prefix}PinAddress"))?;
+    put_str_raw(&mut tags, ip)?;
+    Ok(tags)
+}
+
+/// Prefijo con el que se escriben las fijaciones nuevas. El legado `millida` sigue reconocido:
+/// las fijaciones hechas antes del renombrado siguen contando como gestionadas por el launcher.
+pub(crate) const PIN_PREFIX_NEW: &str = "fabiclient";
+const PIN_PREFIXES: [&str; 2] = [PIN_PREFIX_NEW, "millida"];
+
+fn matches_pin(record: &ServerRecord, auto_add: bool) -> bool {
+    !record.extra.is_empty()
+        && PIN_PREFIXES
+            .iter()
+            .any(|p| pin_tags(p, &record.name, &record.ip, auto_add).is_ok_and(|tags| tags == record.extra))
+}
+
+/// Fija un servidor al principio de `servers.dat`. Una entrada del jugador en la misma dirección
+/// solo se reordena al frente; una fijación nuestra se reescribe.
+pub(crate) fn pin_record(list: &mut Vec<ServerRecord>, name: &str, ip: &str, auto_add: bool) -> Result<(), String> {
+    if let Some(i) = list.iter().position(|s| s.ip == ip) {
+        let entry = &list[i];
+        let managed = matches_pin(entry, auto_add) || (!auto_add && matches_pin(entry, true));
+        if !managed {
+            list[..=i].rotate_right(1);
+            return Ok(());
+        }
+        list.remove(i);
+    } else if !auto_add && !name.is_empty() {
+        if let Some(i) = list.iter().position(|s| s.name == name && matches_pin(s, false)) {
+            list.remove(i);
+        }
+    }
+    let extra = pin_tags(PIN_PREFIX_NEW, name, ip, auto_add)?;
+    list.insert(0, ServerRecord { name: name.into(), ip: ip.into(), extra });
+    Ok(())
+}
+
+/// Retira las fijaciones automáticas cuya oferta expiró; las manuales y las editadas se quedan.
+pub(crate) fn expire_records(list: &mut Vec<ServerRecord>, ips: &[String]) {
+    list.retain(|s| !ips.contains(&s.ip) || !matches_pin(s, true));
+}
+
 pub(crate) static SERVER_FILE_LOCK: Mutex<()> = Mutex::new(());
 
 struct ParsedServers {
@@ -304,6 +354,58 @@ impl<'a> Reader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auto_add_never_claims_manual_servers_or_removes_duplicates() {
+        let mut own = ServerRecord::new("Mine", "play.example");
+        own.extra = vec![1, 0, 6, 104, 105, 100, 100, 101, 110, 1];
+        let other = ServerRecord::new("Offer", "other.example");
+        let mut list = vec![own.clone(), other.clone()];
+        pin_record(&mut list, "Offer", "play.example", true).unwrap();
+        expire_records(&mut list, &["play.example".into()]);
+        assert_eq!(list, [own.clone(), other.clone()]);
+        pin_record(&mut list, "Offer", "new.example", true).unwrap();
+        let mut list = read_servers(&write_servers(&list).unwrap());
+        let manual = ServerRecord::new("Offer", "new.example");
+        list.push(manual.clone());
+        expire_records(&mut list, &["new.example".into()]);
+        assert_eq!(list, [own, other, manual]);
+    }
+
+    #[test]
+    fn edited_and_rewritten_pins_survive_expiration() {
+        let mut list = Vec::new();
+        for ip in ["renamed.example", "rewritten.example", "changed.example", "paid.example"] {
+            pin_record(&mut list, "Offer", ip, true).unwrap();
+        }
+        list[3].name = "Mine".into();
+        list[2].extra.clear();
+        list[1].ip = "edited.example".into();
+        pin_record(&mut list, "Offer", "renamed.example", true).unwrap();
+        let expired = list.iter().map(|s| s.ip.clone()).collect::<Vec<_>>();
+        expire_records(&mut list, &expired);
+        assert_eq!(list.len(), 3);
+        assert_eq!(list[0].name, "Mine");
+        assert!(!list.iter().any(|s| s.ip == "paid.example"));
+    }
+
+    #[test]
+    fn pins_written_with_the_legacy_prefix_are_still_managed() {
+        let mut legacy = Vec::new();
+        for ip in ["old.example", "expired.example"] {
+            pin_record(&mut legacy, "Offer", ip, true).unwrap();
+        }
+        // Rewrites the tags to the legacy marker, as if the file came from a previous build.
+        for rec in &mut legacy {
+            rec.extra = pin_tags("millida", &rec.name, &rec.ip, true).unwrap();
+        }
+        let mut list = read_servers(&write_servers(&legacy).unwrap());
+        expire_records(&mut list, &["expired.example".into()]);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].ip, "old.example", "a legacy pin survives the expiry of another");
+        pin_record(&mut list, "Offer", "old.example", false).unwrap();
+        assert_eq!(list[0].extra, pin_tags(PIN_PREFIX_NEW, "Offer", "old.example", false).unwrap(), "a re-pin writes the new marker");
+    }
 
     #[test]
     fn roundtrip() {

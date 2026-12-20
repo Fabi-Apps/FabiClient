@@ -568,7 +568,9 @@ pub(crate) async fn launch(app: AppHandle, ask: LaunchAsk, perf: LaunchPerf) -> 
     if let Some(outcome) = super::launch::bring_forward_or_adopt(&app, &profile) {
         return Ok(outcome);
     }
-    if let Err(e) = repair_server_file(&profile_dir(&profile).join("servers.dat")) {
+    if let Err(e) = repair_server_file(&profile_dir(&profile).join("servers.dat"))
+        .and_then(|()| super::launch::restore_server_list_quarantine(&profile))
+    {
         eprintln!("[servers] {}: {}", profile, e);
     }
     // What the in-game mod manager queued goes in before anything reads mods/.
@@ -798,7 +800,10 @@ pub(crate) async fn launch(app: AppHandle, ask: LaunchAsk, perf: LaunchPerf) -> 
     // Millida mod token: short, separate from the Microsoft account token, taken from the Millida API (/launcher/mod-session).
     let fabi_mod = has_fabianclient_mod(&profile);
     if fabi_mod {
+        // Siempre ANTES de start_game: el mod del juego lee el puente y el catálogo al arrancar.
         sync_fabi_bridge(&profile);
+        // Paso visible en la web: cosméticos y puente escritos en la instancia (fabi_bridge.rs).
+        crate::background::emit_main(&app, "cosmetics-sync", &profile);
     }
     let mod_token = if mods.own_mod {
         let got = pre.mod_token(pending && who.auth.token.is_empty()).await;

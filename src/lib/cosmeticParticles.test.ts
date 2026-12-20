@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { compileMolang } from './molang'
-import { particlePack, startParticles, type ParticleShow } from './cosmeticParticles'
+import { particlePack, startParticles, texelRect, type ParticleShow } from './cosmeticParticles'
 import { hasParticles, particleKey, pickParticles } from './cosmeticParticleData'
 import BOOK from './cosmeticParticles.json'
 
@@ -119,6 +119,28 @@ describe('the engine stays within its limits', () => {
       expect(peak, `${name}: a worn aura that never emits looks like a broken item`).toBeGreaterThan(0)
       expect(peak).toBeLessThanOrEqual(MAX_PARTICLES)
       show!.dispose()
+    })
+  }
+})
+
+describe('texels del fotograma de partículas', () => {
+  const cases: { why: string; rect: [number, number, number, number]; atlas: [number, number] }[] = [
+    { why: 'un fotograma en mitad de un flipbook no muestrea los fotogramas vecinos', rect: [16, 0, 16, 16], atlas: [64, 16] },
+    { why: 'un fotograma espejado (tamaño negativo) también se queda en sus texels', rect: [32, 16, -16, -16], atlas: [64, 32] },
+  ]
+  for (const c of cases) {
+    it(c.why, () => {
+      const [u, v, du, dv] = c.rect
+      const [w, h] = c.atlas
+      const [u0, v0, u1, v1] = texelRect(u, v, du, dv, w, h)
+      const lo = (a: number, b: number) => Math.min(a, b)
+      const hi = (a: number, b: number) => Math.max(a, b)
+      expect(lo(u0, u1) * w, 'el borde izquierdo cae dentro del fotograma, no en el límite del vecino').toBeGreaterThan(lo(u, u + du))
+      expect(hi(u0, u1) * w, 'el borde derecho cae dentro del fotograma').toBeLessThan(hi(u, u + du))
+      expect(lo(v0, v1) * h, 'el borde superior cae dentro del fotograma').toBeGreaterThan(lo(v, v + dv))
+      expect(hi(v0, v1) * h, 'el borde inferior cae dentro del fotograma').toBeLessThan(hi(v, v + dv))
+      expect(Math.abs(u1 - u0) * w, 'el fotograma conserva casi todo su ancho').toBeGreaterThan(Math.abs(du) - 0.1)
+      expect(Math.sign(u1 - u0), 'el espejado se conserva').toBe(Math.sign(du))
     })
   }
 })

@@ -2,7 +2,7 @@
 
 [English version: ARCHITECTURE.md](ARCHITECTURE.md)
 
-Documento para quienes planean modificar el código. FabiClient es un fork independiente derivado del Millida Launcher upstream; aquí se describe el estado actual del repositorio FabiClient: capas, límites entre ellas, reglas de seguridad, proceso de inicio del juego y pasos para añadir un comando IPC.
+Documento para quienes planean modificar el código. FabiClient es un fork independiente derivado del launcher upstream; aquí se describe el estado actual del repositorio FabiClient: capas, límites entre ellas, reglas de seguridad, proceso de inicio del juego y pasos para añadir un comando IPC.
 
 ## Tres capas
 
@@ -99,7 +99,7 @@ Modo por instancia: instala mods de rendimiento para el cargador correspondiente
 
 ### cloud — [src-tauri/src/engine/cloud.rs](src-tauri/src/engine/cloud.rs)
 
-El motor de sincronización en la nube (`cloud.rs`) se hereda de la integración upstream de Millida. Este repositorio no documenta ni configura un servicio de sincronización en la nube de FabiClient, por lo que la carga y restauración de perfiles no está disponible como función compatible de FabiClient; no dependas del servicio upstream. `cloud_pull` es un comando heredado del motor, no una garantía de que exista un endpoint de FabiClient.
+El motor de sincronización en la nube (`cloud.rs`) se hereda de la integración del launcher upstream. Este repositorio no documenta ni configura un servicio de sincronización en la nube de FabiClient, por lo que la carga y restauración de perfiles no está disponible como función compatible de FabiClient; no dependas del servicio upstream. `cloud_pull` es un comando heredado del motor, no una garantía de que exista un endpoint de FabiClient.
 
 ### media — [src-tauri/src/engine/media](src-tauri/src/engine/media)
 
@@ -146,7 +146,7 @@ El punto de entrada es `install_and_launch_into` ([launch.rs](src-tauri/src/engi
 2. **Versión y cargador.** `prepare_version` (`install.rs`) descarga el manifiesto, `version.json`, cliente, bibliotecas y recursos (en paralelo y con comprobación de hashes); después instala el cargador: Fabric y Quilt desde sus meta-API, Forge y NeoForge mediante el instalador oficial de Maven. El resultado es el `version.json` final, la clase principal y el classpath en el orden de `version.json`.
 3. **Java.** `ensure_java` obtiene la versión principal de `version.json`, busca un JRE ya descargado, comprueba su integridad y, si hace falta, descarga Temurin.
 4. **Argumentos.** `plan::jvm_args` aplica las sustituciones de Mojang sobre `build_args_on` (rutas, recursos, nativos y sesión). Añade `-Xmx`, una mitigación de Log4Shell (`-Dlog4j2.formatMsgNoLookups=true` y, para 1.7–1.11.2, una configuración alternativa del logger), los argumentos de JVM personalizados, el perfil GC de FPS Boost (`fpsboost.rs`; si el usuario especifica un indicador, prevalece sobre el añadido por el launcher), el tamaño de ventana y Quick Play.
-5. **Sesión.** Para una cuenta Microsoft con licencia se añaden token, uuid y xuid. El mod dentro del juego con marca FabiClient deriva del mod Millida upstream; la integración heredada con su servicio de skins no es un servicio compatible de FabiClient, salvo que se configure explícitamente un endpoint de FabiClient. En instancias con mods se instala CustomSkinLoader si es necesario, pero solo si nunca se instaló antes y no existe otro mod de skins. Si no se puede instalar el agente, el inicio continúa sin conexión y muestra una advertencia en vez de fingir que está en línea.
+5. **Sesión.** Para una cuenta Microsoft con licencia se añaden token, uuid y xuid. El mod dentro del juego con marca FabiClient deriva del mod upstream; la integración heredada con su servicio de skins no es un servicio compatible de FabiClient, salvo que se configure explícitamente un endpoint de FabiClient. En instancias con mods se instala CustomSkinLoader si es necesario, pero solo si nunca se instaló antes y no existe otro mod de skins. Si no se puede instalar el agente, el inicio continúa sin conexión y muestra una advertencia en vez de fingir que está en línea.
 6. **Proceso.** La JVM se inicia en la carpeta de la instancia, sin ventana de consola en Windows. stdout y stderr se leen en `logs/launcher-latest.log` y se transmiten a la interfaz. Una salida inmediata se considera un fallo de inicio, no una sesión. Los juegos iniciados se registran en `RUNNING` (perfil → pid); una parada solicitada marca el pid para que un código de salida distinto de cero no se interprete como fallo.
 
 Durante todo el proceso se emite `launch-progress`; las advertencias se envían mediante `launch-warning`.

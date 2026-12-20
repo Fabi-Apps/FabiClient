@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test'
-import { cfProjectOf, cfSourceRef } from '../../lib/millidaCatalog'
+import { cfProjectOf, cfSourceRef } from '../../lib/fabiclient_millidaCatalog'
 import { resolveHit, sourceOf, sourcePlatform, type SiteCard } from './site'
 
 describe('cfSourceRef', () => {

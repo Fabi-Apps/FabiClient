@@ -33,6 +33,7 @@ import {
   AccountAddModal,
   AccountManagerModal,
   BuildPicker,
+  VisualsPicker,
   CommandPalette,
   ConfirmModal,
   CrashModal,
@@ -651,6 +652,7 @@ export function App() {
         <ModpackVersionsOverlay />
         <MigrateBuildModal />
         <BuildPicker />
+        <VisualsPicker />
         <DepPlanModal />
         <ServerModsModal />
         <ChangelogModal />

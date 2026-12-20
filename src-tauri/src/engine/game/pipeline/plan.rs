@@ -251,14 +251,14 @@ pub(crate) fn merge(vjson: &Value, plan: &VersionPlan, loader: Option<LoaderPart
     if let Some(part) = loader {
         // Legacy Minecraft carries the monolithic ASM jar. Fabric's Knot supplies modular ASM
         // under different Maven artifact names and rejects duplicate classes at startup.
-        if part.main_class.starts_with("net.fabricmc.loader.")
-            && part.libs.iter().any(|lib| lib.rel.starts_with("org/ow2/asm/asm/"))
-        {
-            cp.retain(|(key, _)| key != "org/ow2/asm/asm-all");
-        }
+        let modular_asm = part.main_class.starts_with("net.fabricmc.loader.")
+            && part.libs.iter().any(|lib| lib.rel.starts_with("org/ow2/asm/asm/"));
         main_class = part.main_class;
         for j in &part.libs {
             cp_put(&mut cp, &j.rel, j.path.clone());
+        }
+        if modular_asm {
+            cp.retain(|(key, _)| key != "org/ow2/asm/asm-all");
         }
         apply_loader_args(&mut v, part.json);
     }
@@ -611,6 +611,24 @@ mod tests {
         let forge = LoaderPart { json: &profile, main_class: "net.minecraft.launchwrapper.Launch".into(), libs: vec![] };
         assert_eq!(merge(&vanilla, &plan, Some(forge), None, None).classpath, plain.classpath);
         assert!(plain.classpath[0].ends_with("asm-all-4.1.jar"));
+
+        // El propio perfil del cargador trae asm-all (Legacy Fabric en 1.5.x): el ASM modular del
+        // perfil se coloca ANTES de quitar asm-all, o Knot arranca con dos ASM y se niega a cargar.
+        let own_asm_all = json!({"mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient", "libraries": [
+            {"name": "org.ow2.asm:asm:9.10.1"},
+            {"name": "org.ow2.asm:asm-all:4.1"}
+        ]});
+        for mc in ["1.3.1", "1.5.1", "1.5.2"] {
+            let mut base = vanilla.clone();
+            base["id"] = json!(mc);
+            let libs = if mc == "1.5.1" { &[][..] } else { std::slice::from_ref(&legacy) };
+            let plan = version_plan(&base, libs, mc, root, &platform).unwrap();
+            let (main_class, libs) = fabric_plan(&own_asm_all, "legacyfabric", mc, root).unwrap();
+            let fabric = merge(&base, &plan, Some(LoaderPart { json: &own_asm_all, main_class, libs }), None, None);
+            assert_eq!(fabric.classpath.len(), 2, "Legacy Fabric {mc} no debe reintroducir asm-all del perfil del cargador");
+            assert!(fabric.classpath[0].ends_with("asm-9.10.1.jar"), "Knot necesita ASM modular en {mc}");
+            assert_eq!(fabric.classpath.last(), Some(&plan.client.path));
+        }
     }
 
     #[test]

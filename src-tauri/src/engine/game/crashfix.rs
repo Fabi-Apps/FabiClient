@@ -407,6 +407,9 @@ fn finding_actions(findings: &[LoaderFinding], file_of: FileOf, has_source: HasS
     let mut out: Vec<(CrashAction, Option<String>)> = vec![];
     for f in findings {
         match f {
+            // El cliente en sí falta: «Cambiar versión» de cada mod sería un plan erróneo, la
+            // reparación general («Починить сборку») comprueba los archivos del juego.
+            LoaderFinding::MissingMinecraft => return Vec::new(),
             LoaderFinding::Requires { by, dep, range, present } => {
                 if is_own(by) || dep.id == "java" {
                     continue;
@@ -753,7 +756,8 @@ pub fn diagnose(profile: &str, reason: &str, tail: &str, log_text: &str) -> Cras
     let windows_blocked = reason == APP_CONTROL_REASON;
     let mut found = if windows_blocked { vec![] } else { finding_actions(&findings, &|name: &str| file_for_mod(profile, name), &has_source) };
     let java_verdict = low.contains("java") && (low.contains("верси") || low.contains("нужна"));
-    let elsewhere = low.contains("оператив")
+    let elsewhere = findings.contains(&LoaderFinding::MissingMinecraft)
+        || low.contains("оператив")
         || low.contains("памяти")
         || low.contains("драйвер")
         || java_verdict
@@ -1142,6 +1146,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn missing_minecraft_repairs_the_client_instead_of_changing_every_mod() {
+        let log = "[main/ERROR] [net.neoforged.fml.loading.ModSorter/LOADING]: Missing or unsupported mandatory dependencies:\n\
+                   Mod ID: 'minecraft', Requested by: 'apotheosis', Expected range: '[1.21.1,)', Actual version: '[MISSING]'\n\
+                   Mod ID: 'minecraft', Requested by: 'promenade', Expected range: '[1.21.1,)', Actual version: '[MISSING]'\n\
+                   java.lang.NoClassDefFoundError: net/minecraft/client/gui/screens/LoadingOverlay";
+        let verdict = super::super::launch::crash_verdict(log);
+        assert_eq!(verdict.kind, "corrupt_files");
+        let diag = diagnose("Test-no-such-profile", &verdict.reason, "", log);
+        assert!(diag.culprits.is_empty());
+        let kinds: Vec<_> = diag.actions.iter().map(|action| action.kind.as_str()).collect();
+        assert_eq!(kinds, ["repair", "share-log"], "a missing client must not generate a mod repair plan");
+        let files = |id: &str| Some(format!("{id}.jar"));
+        let sourced = |_: &str| true;
+        assert!(finding_actions(&loader_findings(log), &files, &sourced).is_empty());
+        let mismatch = log.replace("[MISSING]", "1.20.1");
+        assert!(!finding_actions(&loader_findings(&mismatch), &files, &sourced).is_empty());
+        assert_eq!(super::super::launch::crash_verdict(&mismatch).kind, "wrong_mc");
+    }
+
+    #[test]
     fn memory_button_rounds_to_the_nearest_gigabyte() {
         for (mb, gb, why) in [(8088, 8, "the offer after 6040 MB read «7 ГБ»"), (6011, 6, "8 GB machine at its reserve"), (8192, 8, "whole gigabytes stay as they are"), (2560, 3, "a half rounds up")] {
             assert_eq!(gb_label(mb), gb, "{why}");
@@ -1219,7 +1243,7 @@ mod tests {
         let cases: [(&str, &str, Option<&str>, &str); 3] = [
             (
                 "Caused by: java.lang.NullPointerException: No fabric renderer found
-	at net.mehvahdjukaar.supplementaries.common.utils.fabric.VibeCheckerImpl.vibeCheckModels(VibeCheckerImpl.java:131)",
+        at net.mehvahdjukaar.supplementaries.common.utils.fabric.VibeCheckerImpl.vibeCheckModels(VibeCheckerImpl.java:131)",
                 "missing_renderer",
                 Some("indium"),
                 "Supplementaries с Sodium 0.5 без Indium",

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 
 import { clearCatalogCache } from './catalogCache'
-import { cfProjectId } from './millidaCatalog'
+import { cfProjectId } from './fabiclient_millidaCatalog'
 import { PROXY_TIMINGS, ProxyBackoff, cfProxyBackoff, proxyVerdict, type ProxyVerdict } from './proxyBackoff'
 
 describe('proxyVerdict', () => {

@@ -10,7 +10,10 @@ import { EmoteBubble } from '../components/lobby/EmoteBubble'
 import { SkinCta } from '../components/lobby/SkinCta'
 import { Recommend } from '../components/lobby/Recommend'
 import { AnarchyArt } from '../components/playhub/AnarchyTile'
-import { targetsAnarchy } from '../lib/ownServer'
+import { targetsAnarchy, anarchyServer } from '../lib/ownServer'
+import { VISUALS_PRESET_ON, chosenPreset, openVisualsPicker, presetTitle, setVisualsTarget, useVisuals, visualsTarget } from '../lib/visualsPreset'
+import { PxIcon } from '../components/PxIcon'
+import { loaderTitle } from '../lib/versionBuild'
 import { PixelField } from '../components/lobby/PixelField'
 import { LobbyAmbience } from '../components/lobby/LobbyAmbience'
 import { festiveActive, useFestive } from '../lib/festiveStore'
@@ -171,7 +174,17 @@ export function Play({ on }: { on: boolean }) {
         <BuildIcon icon={sel?.icon} name={sel?.name || mode.name} size={104} />
       </span>
     ) : mode?.kind === 'version' ? (
-      <img src={'/versions/' + mode.version + '.webp'} alt="" onError={(e) => (e.currentTarget.style.display = 'none')} />
+      <img
+        src={'/versions/' + mode.version + '.webp'}
+        alt=""
+        onError={(e) => {
+          // Sin portada propia (1.8.9, adonde lleva «Para PvP»): la portada de su línea de la pantalla de versiones.
+          const img = e.currentTarget
+          const line = '/version-covers/' + mode.version.split('.').slice(0, mode.version.startsWith('1.') ? 2 : 1).join('') + '.jpg'
+          if (img.getAttribute('src') !== line) img.src = line
+          else img.style.display = 'none'
+        }}
+      />
     ) : mode?.kind === 'premium' ? (
       mode.cover ? <img src={mode.cover} alt="" /> : null
     ) : mode?.kind === 'server' ? (
@@ -183,6 +196,11 @@ export function Play({ on }: { on: boolean }) {
     )
   const modeTitle =
     mode?.kind === 'build' ? mode.name : mode?.kind === 'version' ? 'Minecraft ' + mode.version : mode?.kind === 'premium' ? mode.title : mode?.kind === 'server' ? mode.name : t('Ещё не выбрано')
+  // El conjunto de visuales del mod va con la build que arrancará «Jugar»: propia, build de versión o
+  // build de la versión de la anarquía (lib/anarchy.ts crea «Minecraft <versión>» y entra con ella).
+  const vTarget = visualsTarget(targetsAnarchy(mode) ? { kind: 'version', version: anarchyServer().version } : mode, profiles)
+  const vChosen = useVisuals((s) => chosenPreset(s, vTarget?.profile))
+  useEffect(() => setVisualsTarget(vTarget), [vTarget?.profile, vTarget?.mc])
   const modeMeta =
     mode?.kind === 'build' && sel ? (
       <>
@@ -195,7 +213,7 @@ export function Play({ on }: { on: boolean }) {
         ) : null}
       </>
     ) : mode?.kind === 'version' ? (
-      'Fabric'
+      loaderTitle(mode.version)
     ) : mode?.kind === 'premium' ? (
       mode.meta
     ) : null
@@ -291,6 +309,32 @@ export function Play({ on }: { on: boolean }) {
                     {t('Сменить сборку')}
                     <Icon id="i-chev-r" />
                   </span>
+                  {/* Segundo enlace de la placa (dueño 15.12.2026): conjunto de visuales del mod según el estilo de juego.
+                      La placa es un botón, así que el enlace es un span con rol de botón y su propio clic. */}
+                  {VISUALS_PRESET_ON && vTarget ? (
+                    <span
+                      className={'lobby-mode-pvp' + (vChosen ? ' on' : '')}
+                      role="button"
+                      tabIndex={0}
+                      data-track="visuals_open"
+                      data-id={vChosen || undefined}
+                      data-sound="open"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        openVisualsPicker(vTarget)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return
+                        e.preventDefault()
+                        e.stopPropagation()
+                        openVisualsPicker(vTarget)
+                      }}
+                    >
+                      <PxIcon name="swords" size={12} />
+                      {vChosen ? presetTitle(vChosen) : t('Под PvP')}
+                      <Icon id="i-chev-r" />
+                    </span>
+                  ) : null}
                   {packUpdate ? (
                     <span className="meta" id="lobbyPackUpdate">
                       <span className="hero-num">

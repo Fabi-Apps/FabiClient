@@ -390,8 +390,8 @@ fn net_hint(low: &str, timeout: bool, connect: bool, ours: bool) -> Option<&'sta
         Some("на компьютере неверные дата и время: включи их автоматическую установку в настройках системы и перезапусти лаунчер")
     } else if low.contains("certificate") || low.contains("tls") || low.contains("handshake") {
         Some("соединение подменяет антивирус или прокси: отключи проверку HTTPS/SSL или добавь лаунчер в исключения")
-    } else if low.contains("dns") || low.contains("failed to lookup") || low.contains("resolve") {
-        Some("адрес сервера не определился: проверь DNS, VPN и антивирус")
+    } else if name_not_found(low) {
+        Some(DNS_HINT)
     } else if timeout || low.contains("timed out") {
         Some(SLOW_HINT)
     } else if connect && ours {
@@ -404,6 +404,41 @@ fn net_hint(low: &str, timeout: bool, connect: bool, ours: bool) -> Option<&'sta
 }
 
 const SLOW_HINT: &str = "сервер не ответил вовремя: проверь интернет и VPN";
+
+/// El nombre del servidor no se resolvió: ni el sistema ni los resolvers públicos de doh.rs dieron una
+/// dirección. Nada salió del ordenador, así que la llamada puede repetirse sin carga para el servicio
+/// (`name_unresolved`).
+pub(crate) const DNS_HINT: &str = "адрес сервера не определился: проверь DNS, VPN и антивирус";
+
+/// Un fallo de resolución de nombre, en las palabras de cada sistema. El resolver propio (doh.rs)
+/// entrega el error del sistema tal cual, así que en Windows el texto es solo «Этот хост неизвестен.
+/// (os error 11001)» en el idioma del sistema, sin «dns» ni «lookup»: tales fallos salían sin pista
+/// alguna, o con el consejo del cortafuegos en la dirección de reserva.
+fn name_not_found(low: &str) -> bool {
+    const MARKERS: [&str; 10] = [
+        "dns",
+        "failed to lookup",
+        "resolve",
+        "os error 11001",
+        "os error 11004",
+        "no such host",
+        "name or service not known",
+        "nodename nor servname",
+        "name resolution",
+        "requested name is valid",
+    ];
+    // The system's own words, matched where they stand: the translation scan skips a literal inside contains().
+    MARKERS.iter().any(|m| low.contains(m))
+        || low.contains("хост неизвестен")
+        || low.contains("разрешении имен")
+        || low.contains("имя или служба")
+        || low.contains("запрошенное имя верно")
+}
+
+/// Si el texto de un fallo del core dice que el nombre del servidor no se resolvió (ver `DNS_HINT`).
+pub(crate) fn name_unresolved(text: &str) -> bool {
+    text.contains(DNS_HINT)
+}
 
 /// A call that got no answer within its whole budget. Spelled like a timeout of the client, so
 /// the page's classifier and the launch's outage checks read it the same way.
@@ -3013,13 +3048,17 @@ mod launch_speed_tests {
     #[test]
     fn a_refused_connection_to_our_own_service_does_not_blame_the_player() {
         let firewall = net_hint("connection refused", false, true, false);
-        let cases: [HintCase; 6] = [
+        let cases: [HintCase; 10] = [
             ("connection refused", false, true, true, None, "our service refusing is our outage: no firewall advice, no word about the outage"),
             ("connection refused", false, true, false, firewall, "another host keeps the advice to check the firewall"),
             ("operation timed out", true, true, true, Some(SLOW_HINT), "a timeout keeps its own hint"),
             ("invalid peer certificate: unknownissuer", false, true, true, net_hint("certificate", false, false, false), "a certificate swapped on the way is the player's antivirus even on our host"),
             ("failed to lookup address information", false, true, true, net_hint("dns", false, false, false), "a name that did not resolve is the player's DNS"),
             ("connection reset by peer", false, false, true, None, "anything else carries no hint"),
+            ("этот хост неизвестен. (os error 11001)", false, true, true, Some(DNS_HINT), "the Russian Windows text of a failed lookup is a DNS failure"),
+            ("no such host is known. (os error 11001)", false, true, false, Some(DNS_HINT), "on the reserve address it is a DNS failure too, not the firewall"),
+            ("failed to lookup address information: nodename nor servname provided, or not known", false, true, true, Some(DNS_HINT), "macOS"),
+            ("failed to lookup address information: временный сбой в разрешении имен", false, true, true, Some(DNS_HINT), "Linux in Russian"),
         ];
         for (cause, timeout, connect, ours, want, why) in cases {
             assert_eq!(net_hint(cause, timeout, connect, ours), want, "{cause}: {why}");
@@ -3028,6 +3067,8 @@ mod launch_speed_tests {
         let host = |u: &str| our_host(reqwest::Url::parse(u).ok().as_ref());
         assert!(host("https://api.fabiapps.us.ci/v2/x") && host("https://launcher-storage.fabiapps.us.ci/a") && host("https://fabiapps.us.ci/"));
         assert!(!host("https://fabiapps.us.ci.evil.example/") && !host("https://notfabiapps.us.ci/") && !our_host(None), "only our own domain counts");
+        assert!(name_unresolved(&format!("нет связи (Этот хост неизвестен. (os error 11001) — {DNS_HINT})")));
+        assert!(!name_unresolved("нет связи (operation timed out — сервер не ответил вовремя: проверь интернет и VPN)"));
     }
 
     #[tokio::test]

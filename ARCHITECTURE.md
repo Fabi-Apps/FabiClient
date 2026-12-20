@@ -142,7 +142,7 @@ Turning FPS Boost off removes exactly its own mods and restores the previous set
 
 ### cloud: [src-tauri/src/engine/cloud.rs](src-tauri/src/engine/cloud.rs)
 
-The cloud-sync engine (`cloud.rs`) is inherited from the upstream Millida integration. This repository does not document or configure a FabiClient cloud-sync service, so cloud-profile upload/restore is unavailable as a supported FabiClient feature; do not rely on the upstream service. `cloud_pull` is a legacy engine command, not a promise of an active FabiClient endpoint.
+The cloud-sync engine (`cloud.rs`) is inherited from the upstream launcher integration. This repository does not document or configure a FabiClient cloud-sync service, so cloud-profile upload/restore is unavailable as a supported FabiClient feature; do not rely on the upstream service. `cloud_pull` is a legacy engine command, not a promise of an active FabiClient endpoint.
 
 ### media: [src-tauri/src/engine/media](src-tauri/src/engine/media)
 

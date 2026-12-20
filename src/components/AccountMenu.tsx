@@ -4,8 +4,8 @@ import type { RefObject } from 'react'
 import { Icon } from './Icon'
 import { AccountHead } from './AccountHead'
 import { accKindLabel } from '../lib/format'
-import { getMillidaAccount, hasLicenseSession, msTokenExpired, useAccounts, type Account } from '../state/accounts'
-import { SECRETS_CHANGED_EVENT } from '../lib/secure'
+import { getMillidaAccount, hasLicenseSession, isMillidaKind, msTokenExpired, needsMillidaExit, useAccounts, type Account } from '../state/accounts'
+import { hasMillidaSession, SECRETS_CHANGED_EVENT } from '../lib/secure'
 import { refreshMsAccounts, startMsLogin } from '../state/msLogin'
 import { openModal, showToast } from '../state/ui'
 import { uiConfirm } from '../state/confirm'
@@ -137,7 +137,9 @@ export function AccountMenu({
                     // отдельной «Выйти из Millida» больше нет).
                     if (await uiConfirm(t('Выйти из аккаунта «{nick}»?', { nick: a.nick }), { confirmLabel: t('Выйти') })) {
                       remove(a.id)
-                      if (!getMillidaAccount() && !useAccounts.getState().list.length) signOut()
+                      // Sin cuenta Millida el launcher no funciona (dueño 27.10.2026):
+                      // al salir de ella, a la pantalla de entrada; las cuentas de juego se quedan en la lista.
+                      if (isMillidaKind(a.kind) && !getMillidaAccount() && !useAccounts.getState().list.length) signOut()
                     }
                   }}
                 >
@@ -173,6 +175,21 @@ export function AccountMenu({
           <Icon id="i-plus" />
           {t('Добавить аккаунт')}
         </button>
+        {needsMillidaExit(list, hasMillidaSession()) && (
+          <button
+            type="button"
+            className="acc-add-btn acc-logout-btn"
+            onClick={async () => {
+              if (!(await uiConfirm(t('Выйти из аккаунта «{nick}»?', { nick: 'Millida' }), { confirmLabel: t('Выйти') }))) return
+              if (!needsMillidaExit(useAccounts.getState().list, hasMillidaSession())) return
+              onClose()
+              signOut()
+            }}
+          >
+            <Icon id="i-logout" />
+            {t('Выйти из аккаунта')} Millida
+          </button>
+        )}
       </div>
     </>,
     document.body,

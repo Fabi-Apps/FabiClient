@@ -358,16 +358,38 @@ pub fn clip_path(name: &str) -> Result<std::path::PathBuf, String> {
 }
 
 pub fn open_folder() -> Result<(), String> {
-    let folder = clips::folder();
-    // The Millida Clips folder inside the system "Videos" folder.
-    std::fs::create_dir_all(&folder).map_err(|e| format!("Не удалось создать папку клипов: {}", e))?;
-    crate::engine::open_path(&folder.to_string_lossy());
-    Ok(())
+    open_clips_with(&clips::folder(), |path| {
+        #[cfg(target_os = "linux")]
+        if crate::engine::is_flatpak() {
+            return crate::engine::core::open_with_host_opener_checked(path)
+                .map_err(|e| format!("Не удалось открыть папку: {e}"));
+        }
+        crate::engine::try_open_path(path)
+    })
+}
+
+/// Abre la carpeta de clips tras crearla, con el abridor inyectado para el test: un fallo del
+/// abridor ahora se informa en vez de quedarse en silencio (23.12.2026, Flatpak).
+fn open_clips_with(folder: &std::path::Path, open: impl FnOnce(&str) -> Result<(), String>) -> Result<(), String> {
+    // La carpeta de clips dentro de la carpeta «Vídeos» del sistema.
+    std::fs::create_dir_all(folder).map_err(|e| format!("Не удалось создать папку клипов: {}", e))?;
+    open(&folder.to_string_lossy())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opening_clips_creates_the_folder_and_reports_opener_failure() {
+        let folder = std::env::temp_dir().join(format!("fabiclient-open-clips-{}", std::process::id()));
+        let result = open_clips_with(&folder, |path| {
+            assert!(std::path::Path::new(path).is_dir());
+            Err("opener refused".into())
+        });
+        std::fs::remove_dir(&folder).unwrap();
+        assert_eq!(result, Err("opener refused".into()));
+    }
 
     #[test]
     fn which_changes_reopen_the_recording() {

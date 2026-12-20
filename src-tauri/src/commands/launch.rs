@@ -120,25 +120,31 @@ pub fn delete_world(profile: String, folder: String) -> Result<(), String> { eng
 pub fn list_servers(profile: String) -> Vec<engine::ServerEntry> { engine::list_servers(&profile) }
 
 #[tauri::command(async)]
-pub fn add_server(profile: String, name: String, ip: String) -> Vec<engine::ServerEntry> { engine::add_server(&profile, name, ip) }
+pub fn add_server(profile: String, name: String, ip: String) -> Result<Vec<engine::ServerEntry>, String> { engine::add_server(&profile, name, ip) }
 
 #[tauri::command(async)]
 pub fn edit_server(profile: String, old_ip: String, name: String, ip: String) -> Vec<engine::ServerEntry> { engine::edit_server(&profile, old_ip, name, ip) }
 
 #[tauri::command(async)]
-pub fn remove_server(profile: String, ip: String) -> Vec<engine::ServerEntry> { engine::remove_server(&profile, &ip) }
+pub fn remove_server(profile: String, ip: String) -> Result<Vec<engine::ServerEntry>, String> { engine::remove_server(&profile, &ip) }
 
 #[tauri::command(async)]
 pub fn reorder_servers(profile: String, ips: Vec<String>) -> Vec<engine::ServerEntry> { engine::reorder_servers(&profile, ips) }
 
 #[tauri::command(async)]
-pub fn pin_server_dat(profile: String, name: String, ip: String) -> Result<(), String> {
-    engine::pin_server_dat(&profile, &name, &ip)
+pub fn pin_server_dat(profile: String, name: String, ip: String, auto_add: Option<bool>) -> Result<(), String> {
+    engine::pin_server_dat(&profile, &name, &ip, auto_add.unwrap_or(false))
 }
 
 #[tauri::command(async)]
 pub fn unpin_server_dat(profile: String, ips: Vec<String>) -> Result<(), String> {
     engine::unpin_server_dat(&profile, &ips)
+}
+
+/// El conjunto de visuales que el jugador eligió para esta build: el mod de FabiClient lo aplica en el siguiente inicio.
+#[tauri::command(async)]
+pub fn write_visuals_preset(profile: String, preset: String) -> Result<(), String> {
+    engine::write_visuals_preset(&profile, &preset)
 }
 
 #[tauri::command]
