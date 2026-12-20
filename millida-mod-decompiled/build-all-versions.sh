@@ -81,7 +81,7 @@ import json, sys, re
 cat = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else 'variants.json'
 ids = []
 for v in json.load(open(cat))['variants']:
-    m = re.match(r'^(?:fabiclient|millida-mod)-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])
+    m = re.match(r'^(?:fabianclient-mod|fabiclient-mod|fabiclient|millida-mod)-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])
     if not m:
         continue
     if m.group(2).startswith('26.'):

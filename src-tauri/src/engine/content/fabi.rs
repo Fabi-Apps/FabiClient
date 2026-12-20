@@ -118,8 +118,7 @@ fn select_variant<'a>(manifest: &'a Value, loader: &str, game_version: &str) -> 
 /// Solo se descarga un nombre que el catálogo puede publicar: sin rutas ni
 /// segmentos que se escapen de la carpeta del CDN.
 fn artifact_allowed(name: &str) -> bool {
-    name.len() > FILE_PREFIX.len() + 4
-        && name.starts_with(FILE_PREFIX)
+    strip_mod_prefix(name).is_some_and(|rest| rest.len() > 4)
         && name.ends_with(".jar")
         && !name.contains('/')
         && !name.contains('\\')
@@ -548,6 +547,8 @@ mod tests {
     fn downloads_are_limited_to_the_catalog_and_our_hosts() {
         let good = "fabianclient-mod-fabric-1.21.11-0.3.35.jar";
         assert!(artifact_allowed(good));
+        assert!(artifact_allowed("fabiclient-mod-fabric-1.21.11-0.3.41.jar"));
+        assert!(parse_installed("fabiclient-mod-fabric-1.21.11-0.3.41.jar").is_some());
         for bad in [
             "fabianclient-mod-x/../y.jar",
             "fabianclient-mod-x\\y.jar",

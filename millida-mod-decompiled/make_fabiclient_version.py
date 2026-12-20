@@ -206,7 +206,7 @@ def main():
     ap.add_argument('--catalog', default=None)
     ap.add_argument('--origin-jar', default=None)
     ap.add_argument('--out', default=str(BASE / 'build/versions'))
-    ap.add_argument('--version', default='0.3.40')
+    ap.add_argument('--version', default='0.3.41')
     args = ap.parse_args()
 
     loader = args.loader
@@ -219,7 +219,7 @@ def main():
         if not cand:
             print(f'!! la variante {args.variant} no está en el catálogo'); return 1
         loader = cand[0]['loaders'][0]
-        m = re.match(r'^(?:fabiclient|millida-mod)-[a-z]+-(.+)-[\d.]+\.jar$', cand[0]['artifact'])
+        m = re.match(r'^(?:fabianclient-mod|fabiclient-mod|fabiclient|millida-mod)-[a-z]+-(.+)-[\d.]+\.jar$', cand[0]['artifact'])
         if m:
             mc = m.group(1)
     if not mc:
@@ -240,7 +240,7 @@ def main():
             cand = [v for v in cat['variants'] if v['id'] == args.variant]
         else:
             cand = [v for v in cat['variants'] if v['loaders'][0] == loader
-                    and re.match(r'^(?:fabiclient|millida-mod)-' + loader + re.escape('-' + mc) + r'-[\d.]+\.jar$', v['artifact'])]
+                    and re.match(r'^(?:fabianclient-mod|fabiclient-mod|fabiclient|millida-mod)-' + loader + re.escape('-' + mc) + r'-[\d.]+\.jar$', v['artifact'])]
         if not cand:
             print(f'!! sin variante {loader} para {mc} en el catálogo'); return 1
         v = cand[0]
@@ -391,7 +391,7 @@ def main():
             patched_meta[toml] = txt.encode('utf-8')
 
     # --- 7. empaquetar ---------------------------------------------------------
-    out_jar = jars_dir / f'fabiclient-{loader}-{mc}-{args.version}.jar'
+    out_jar = jars_dir / f'fabiclient-mod-{loader}-{mc}-{args.version}.jar'
     with zipfile.ZipFile(out_jar, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zo:
         for n in names:
             if n.endswith('.class') and n[:-6] in social_int:

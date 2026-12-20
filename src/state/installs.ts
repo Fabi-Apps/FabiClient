@@ -10,6 +10,7 @@ import { showToast } from './ui'
 import { registerUnloadHold } from '../lib/unloadHold'
 import { t, tx } from '../i18n'
 import { CORE_INSTALL_CANCELLED, CORE_PICK_CANCELLED } from '../lib/coreErrors'
+import { apiErrorText } from '../lib/apiError'
 
 // Install jobs live in the core and outlive the component that started them, so
 // state is global and keyed exactly like the core job registry. A second attempt
@@ -194,10 +195,11 @@ export function runInstall<T>(o: RunOptions<T>): boolean {
       }
       void reportInstallFailure(o.key, o.title, e)
       trackInstallFailure(o.key, e)
-      useInstalls.getState().patch(o.key, { label: '', msg: String(e), state: 'error' })
+      const friendly = apiErrorText(e, String(e))
+      useInstalls.getState().patch(o.key, { label: '', msg: friendly, state: 'error' })
       fade(o.key, 4000)
       if (o.onError) o.onError(e)
-      else showToast('' + e, 'error')
+      else showToast(friendly, 'error')
     })
   return true
 }

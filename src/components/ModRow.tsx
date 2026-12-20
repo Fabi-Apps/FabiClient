@@ -19,6 +19,7 @@ import { trackTimed } from '../lib/telemetry'
 import { useProfiles } from '../state/profiles'
 import { uiConfirm } from '../state/confirm'
 import { showToast } from '../state/ui'
+import { apiErrorText } from '../lib/apiError'
 import { useMods } from '../state/mods'
 import { isInstalledInBuild } from '../lib/catalogInstalled'
 import type { ModHit } from '../state/mods'
@@ -37,7 +38,7 @@ export function installReviewCandidate(slug: string, title: string, version: str
     title: title + ' ' + version,
     running: t('Скачивание…'),
     run: () => installPackCandidate(slug),
-    onError: (e) => showToast(String(e), 'error'),
+    onError: (e) => showToast(apiErrorText(e, t('Не удалось поставить')), 'error'),
     onDone: (p) => {
       useProfiles.getState().setSelected(p.name)
       void useProfiles.getState().refresh()
@@ -250,7 +251,7 @@ export function useModAction(h: ModHit, game?: string | null, kind?: string) {
           setKeyFor(text.slice(PACK_ACCESS_PREFIX.length))
           return
         }
-        showToast(text, 'error')
+        showToast(apiErrorText(e, t('Не удалось поставить')), 'error')
       },
       onDone: (p) => {
         trackTimed('modpack_install', startedAt, {

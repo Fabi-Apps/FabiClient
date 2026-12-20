@@ -17,6 +17,7 @@ import {
 } from '../ipc/commands'
 import type { CatalogInstallReq, ContentInstall, Profile } from '../ipc/commands'
 import { MODRINTH_API, hasMillidaAccount, openExt, sharedFetch } from './api'
+import { apiErrorText } from './apiError'
 import {
   KIND_OF_SECTION,
   catalog,
@@ -92,6 +93,9 @@ export interface CatalogInstallOpts {
 
 const profiles = () => useProfiles.getState().profiles
 const buildOf = (name: string) => profiles().find((p) => p.name === name)
+
+const installErrorText = (e: unknown, fallback?: string): string =>
+  apiErrorText(e, fallback || t('Не удалось поставить'))
 
 function notFound(section: string, slug: string) {
   showToast(t('В каталоге Millida нет «{slug}»', { slug }), 'error', undefined, {
@@ -178,7 +182,7 @@ async function viaModrinth(prof: string, kind: string, mr: string, file: Catalog
       installExtras(prof, kind, extras)
       done(prof, kind, r.file, r.warning)
     },
-    onError: (e) => showToast('' + e, 'error'),
+    onError: (e) => showToast(installErrorText(e), 'error'),
   })
 }
 
@@ -196,7 +200,7 @@ function viaCurseforge(prof: string, kind: string, cfid: number, file: CatalogFi
       trackTimed('content_install', startedAt, { name: title, kind, mc: (pr && pr.version) || '', source: 'millida-cf' })
       done(prof, kind, r.file, r.warning)
     },
-    onError: (e) => showToast('' + e, 'error'),
+    onError: (e) => showToast(installErrorText(e), 'error'),
   })
 }
 
@@ -236,7 +240,7 @@ function viaMirror(prof: string, kind: string, item: CatalogItem, file: CatalogF
         void installFromCatalog('mods', d.slug!, { profile: prof, seen })
       }
     },
-    onError: (e) => showToast('' + e, 'error'),
+    onError: (e) => showToast(installErrorText(e), 'error'),
   })
 }
 
@@ -276,7 +280,7 @@ async function viaPlan(prof: string, kind: string, item: CatalogItem): Promise<b
           run: () => openExt(sitePage(item.section || 'mods', item.slug)),
         })
     },
-    onError: (e) => showToast('' + e, 'error'),
+    onError: (e) => showToast(installErrorText(e), 'error'),
   })
 }
 
@@ -364,7 +368,7 @@ export async function installPackCode(code: string, title: string, opts: Catalog
     running: t('Скачивание…'),
     run: () => installSharedPack(code),
     onDone: (p) => packDone(p, title, startedAt, 'millida-code'),
-    onError: (e) => showToast('' + e, 'error'),
+    onError: (e) => showToast(installErrorText(e), 'error'),
   })
 }
 
@@ -389,7 +393,6 @@ async function installModpackItem(slug: string, opts: CatalogInstallOpts): Promi
       toSite('modpacks', slug, t('У сборки «{name}» нет файла для игры', { name: pack.title }))
       return false
     }
-    if (!hasMillidaAccount()) return false
     if (!(await confirmPack(pack.title, [pack.game, pack.loader].filter(Boolean).join(' · '), opts))) return false
     return installOwnPack(slug, pack.title)
   }
@@ -422,7 +425,7 @@ async function installModpackItem(slug: string, opts: CatalogInstallOpts): Promi
           loader: file.loaders[0] || '',
         }),
       onDone: (r) => packDone(r.profile, item.title, startedAt, 'millida'),
-      onError: (e) => showToast('' + e, 'error'),
+      onError: (e) => showToast(installErrorText(e), 'error'),
     })
   }
   if (mr) {
@@ -435,7 +438,7 @@ async function installModpackItem(slug: string, opts: CatalogInstallOpts): Promi
       versionId: vid || undefined,
       run: () => (vid ? installModpackVersion(mr, vid) : installModpack(mr)),
       onDone: (p) => packDone(p, item.title, startedAt, 'millida-mr'),
-      onError: (e) => showToast('' + e, 'error'),
+      onError: (e) => showToast(installErrorText(e), 'error'),
     })
   }
   const cfid = await cfProjectOf(item)
@@ -448,7 +451,7 @@ async function installModpackItem(slug: string, opts: CatalogInstallOpts): Promi
       running: t('Скачивание…'),
       run: () => cfInstallModpack(cfid, cfFile ?? undefined),
       onDone: (p) => packDone(p, item.title, startedAt, 'millida-cf'),
-      onError: (e) => showToast('' + e, 'error'),
+      onError: (e) => showToast(installErrorText(e), 'error'),
     })
   }
   toSite('modpacks', slug, t('Файла сборки «{name}» нет на зеркале Millida', { name: item.title }))
@@ -549,7 +552,7 @@ export function installOwnPack(slug: string, title: string): boolean {
         usePackKey.getState().show(slug, title, text.slice(PACK_ACCESS_PREFIX.length), () => installOwnPack(slug, title))
         return
       }
-      showToast(text, 'error')
+      showToast(installErrorText(e), 'error')
     },
     onDone: (p) => packDone(p, title, startedAt, 'millida'),
   })

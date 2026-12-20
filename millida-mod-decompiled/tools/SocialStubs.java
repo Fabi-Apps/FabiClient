@@ -104,7 +104,7 @@ public class SocialStubs {
                     queue.add(itf);
                 }
             }
-            emitStub(name, cr);
+            emitStub(name, cr, socialSet);
         }
 
         try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(reportPath, StandardCharsets.UTF_8))) {
@@ -114,12 +114,16 @@ public class SocialStubs {
         for (String r : report) System.out.println("  " + r);
     }
 
-    private static void emitStub(String name, ClassReader cr) throws IOException {
+    private static void emitStub(String name, ClassReader cr, Set<String> socialSet) throws IOException {
         int access = cr.getAccess();
         boolean isInterface = (access & Opcodes.ACC_INTERFACE) != 0;
         boolean isAnnotation = (access & Opcodes.ACC_ANNOTATION) != 0;
         boolean isEnum = (access & Opcodes.ACC_ENUM) != 0;
         String kind = isAnnotation ? "anotacion" : isInterface ? "interfaz" : isEnum ? "enum" : "clase";
+
+        org.objectweb.asm.tree.ClassNode cn = new org.objectweb.asm.tree.ClassNode();
+        cr.accept(cn, 0);
+        SUPER_OF.put(name, cn.superName);
 
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS) {
             @Override
@@ -135,34 +139,42 @@ public class SocialStubs {
         if (isInterface) stubAccess |= Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT;
         if (isAnnotation) stubAccess |= Opcodes.ACC_ANNOTATION;
         if (!isInterface) stubAccess |= Opcodes.ACC_SUPER;
-        cw.visit(Opcodes.V1_8, stubAccess, name, null, cr.getSuperName(), cr.getInterfaces());
+        cw.visit(Opcodes.V1_8, stubAccess, name, null, cn.superName,
+                cn.interfaces == null ? null : cn.interfaces.toArray(new String[0]));
         cw.visitSource("SocialStub", null);
 
+        // anotaciones de clase (p. ej. @ModuleInfo en subclases de HudModule)
+        copyClassAnnotations(cn.visibleAnnotations, true, cw, socialSet);
+        copyClassAnnotations(cn.invisibleAnnotations, false, cw, socialSet);
+
         // campos: mismos accesos (sin final para permitir defaults)
-        for (org.objectweb.asm.tree.FieldNode f : readFields(cr)) {
-            int fa = f.access & ~Opcodes.ACC_FINAL;
-            cw.visitField(fa, f.name, f.desc, f.signature, null).visitEnd();
+        if (cn.fields != null) {
+            for (org.objectweb.asm.tree.FieldNode f : cn.fields) {
+                int fa = f.access & ~Opcodes.ACC_FINAL;
+                cw.visitField(fa, f.name, f.desc, f.signature, null).visitEnd();
+            }
         }
 
         // métodos: todos menos <clinit>
-        for (org.objectweb.asm.tree.MethodNode m : readMethods(cr)) {
-            if (m.name.equals("<clinit>")) continue;
-            int ma = m.access;
-            if (isInterface && (ma & Opcodes.ACC_STATIC) == 0) {
-                // interfaz: métodos de instancia abstractos
-                ma = (ma & ~(Opcodes.ACC_FINAL | Opcodes.ACC_SYNCHRONIZED | Opcodes.ACC_NATIVE))
-                        | Opcodes.ACC_ABSTRACT;
-                MethodVisitor mv = cw.visitMethod(ma, m.name, m.desc, m.signature,
-                        m.exceptions.toArray(new String[0]));
+        if (cn.methods != null) {
+            for (org.objectweb.asm.tree.MethodNode m : cn.methods) {
+                if (m.name.equals("<clinit>")) continue;
+                int ma = m.access;
+                String[] ex = m.exceptions == null ? null : m.exceptions.toArray(new String[0]);
+                if (isInterface && (ma & Opcodes.ACC_STATIC) == 0) {
+                    // interfaz: métodos de instancia abstractos
+                    ma = (ma & ~(Opcodes.ACC_FINAL | Opcodes.ACC_SYNCHRONIZED | Opcodes.ACC_NATIVE))
+                            | Opcodes.ACC_ABSTRACT;
+                    MethodVisitor mv = cw.visitMethod(ma, m.name, m.desc, m.signature, ex);
+                    mv.visitEnd();
+                    continue;
+                }
+                ma = ma & ~(Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_SYNCHRONIZED);
+                MethodVisitor mv = cw.visitMethod(ma, m.name, m.desc, m.signature, ex);
+                emitDefaultBody(cw, mv, name, m.name, m.desc, m.access);
+                mv.visitMaxs(0, 0);
                 mv.visitEnd();
-                continue;
             }
-            ma = ma & ~(Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_SYNCHRONIZED);
-            MethodVisitor mv = cw.visitMethod(ma, m.name, m.desc, m.signature,
-                    m.exceptions.toArray(new String[0]));
-            emitDefaultBody(cw, mv, name, m.name, m.desc, m.access);
-            mv.visitMaxs(0, 0);
-            mv.visitEnd();
         }
 
         cw.visitEnd();
@@ -170,6 +182,56 @@ public class SocialStubs {
         Files.createDirectories(out.getParent());
         Files.write(out, cw.toByteArray());
         report.add(kind + "\t" + name);
+    }
+
+    private static void copyClassAnnotations(List<org.objectweb.asm.tree.AnnotationNode> list,
+                                             boolean visible, ClassWriter cw, Set<String> socialSet) {
+        if (list == null) return;
+        for (org.objectweb.asm.tree.AnnotationNode an : list) {
+            if (annotationSafe(an, socialSet)) {
+                an.accept(cw.visitAnnotation(an.desc, visible));
+            }
+        }
+    }
+
+    private static boolean annotationSafe(org.objectweb.asm.tree.AnnotationNode an, Set<String> socialSet) {
+        if (an == null || !descriptorSafe(an.desc, socialSet)) return false;
+        if (an.values == null) return true;
+        for (int i = 1; i < an.values.size(); i += 2) {
+            if (!annotationValueSafe(an.values.get(i), socialSet)) return false;
+        }
+        return true;
+    }
+
+    private static boolean annotationValueSafe(Object val, Set<String> socialSet) {
+        if (val instanceof org.objectweb.asm.Type) {
+            return descriptorSafe(((org.objectweb.asm.Type) val).getDescriptor(), socialSet);
+        }
+        if (val instanceof String[]) {
+            String[] e = (String[]) val;
+            return e.length == 0 || descriptorSafe(e[0], socialSet);
+        }
+        if (val instanceof org.objectweb.asm.tree.AnnotationNode) {
+            return annotationSafe((org.objectweb.asm.tree.AnnotationNode) val, socialSet);
+        }
+        if (val instanceof List<?>) {
+            for (Object item : (List<?>) val) {
+                if (!annotationValueSafe(item, socialSet)) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean descriptorSafe(String desc, Set<String> socialSet) {
+        if (desc == null) return true;
+        if (desc.startsWith("L") && desc.endsWith(";")) {
+            String internal = desc.substring(1, desc.length() - 1);
+            return !socialSet.contains(internal) || done.contains(internal);
+        }
+        if (desc.startsWith("[")) {
+            return descriptorSafe(desc.substring(1), socialSet);
+        }
+        return true;
     }
 
     private static void emitDefaultBody(ClassWriter cw, MethodVisitor mv, String owner,

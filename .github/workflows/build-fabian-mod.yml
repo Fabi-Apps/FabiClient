@@ -147,7 +147,7 @@ jobs:
                           raise SystemExit(0)
               except Exception:
                   pass
-          print('0.3.40')
+          print('0.3.41')
           PY
           )"
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
@@ -166,8 +166,8 @@ jobs:
             echo "::error::No se encontró el jar universal en universal-jar/"
             exit 1
           fi
-          TARGET_NAME="fabianclient-mod-fabric-1.21.11-${MOD_VER}.jar"
-          rm -f release-assets/fabiclient-fabric-1.21.11-*.jar
+          TARGET_NAME="fabiclient-mod-fabric-1.21.11-${MOD_VER}.jar"
+          rm -f release-assets/fabiclient-fabric-1.21.11-*.jar release-assets/fabiclient-mod-fabric-1.21.11-*.jar
           cp "$UNIVERSAL_JAR" "release-assets/${TARGET_NAME}"
           TARGET_NAME="$TARGET_NAME" python3 - <<'PY'
           import hashlib, json, os
@@ -205,6 +205,7 @@ jobs:
           ls -lh release-assets/ | head -40
       - name: Generar descripción con Gemini (solo millida-mod-decompiled)
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           COUNT: ${{ steps.ver.outputs.count }}
           MOD_VER: ${{ steps.ver.outputs.mod_ver }}
@@ -221,18 +222,32 @@ jobs:
             exit 0
           fi
 
-          PREV_TAG=$(git tag --sort=-v:refname | head -n 1 || true)
-          if [ -n "$PREV_TAG" ] && git rev-parse "${PREV_TAG}^{commit}" >/dev/null 2>&1; then
-            COMMIT_DETAILS=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- "$SCOPE_PATH" | head -c 14000)
-            FILES_LIST=$(git diff --name-only "${PREV_TAG}..HEAD" -- "$SCOPE_PATH" | awk -F'/' '{print $NF}' | sort -u | head -n 80)
+          PREV_TAG="mod-latest"
+          PREV_REF=""
+          if TAG_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/mod-latest" --jq '.object.sha' 2>/dev/null) && [ -n "$TAG_SHA" ]; then
+            git fetch --no-tags --depth=50 origin "$TAG_SHA" 2>/dev/null || true
+            if git rev-parse --verify "${TAG_SHA}^{commit}" >/dev/null 2>&1; then
+              PREV_REF=$(git rev-parse "${TAG_SHA}^{commit}")
+            fi
+          fi
+          if [ -z "$PREV_REF" ] && git rev-parse --verify "refs/tags/mod-latest^{commit}" >/dev/null 2>&1; then
+            PREV_REF=$(git rev-parse "refs/tags/mod-latest^{commit}")
+          fi
+
+          HEAD_SHA=$(git rev-parse HEAD)
+          if [ -n "$PREV_REF" ] && [ "$PREV_REF" != "$HEAD_SHA" ]; then
+            echo "Comparando ${SCOPE_PATH} contra release mod-latest (${PREV_REF}..${HEAD_SHA})"
+            COMMIT_DETAILS=$(git log "${PREV_REF}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- "$SCOPE_PATH" | head -c 14000)
+            FILES_LIST=$(git diff --name-only "${PREV_REF}..HEAD" -- "$SCOPE_PATH" | awk -F'/' '{print $NF}' | sort -u | head -n 80)
           else
+            echo "Sin commit previo distinto en mod-latest; usando los últimos commits de ${SCOPE_PATH}"
             COMMIT_DETAILS=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- "$SCOPE_PATH" | head -c 14000)
             FILES_LIST=$(git diff --name-only HEAD~20..HEAD -- "$SCOPE_PATH" 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 80 || true)
           fi
 
           if [ -z "${COMMIT_DETAILS// }" ] && [ -z "${FILES_LIST// }" ]; then
-            echo "::warning::No se detectaron cambios en ${SCOPE_PATH} desde ${PREV_TAG:-inicio}."
-            printf '%s\n\nSin cambios registrados en %s desde %s.\n' "$RELEASE_TITLE" "$SCOPE_PATH" "${PREV_TAG:-inicio}" > notes.md
+            echo "::warning::No se detectaron cambios en ${SCOPE_PATH} desde ${PREV_TAG}."
+            printf '%s\n\nSin cambios registrados en %s desde %s.\n' "$RELEASE_TITLE" "$SCOPE_PATH" "${PREV_TAG}" > notes.md
             exit 0
           fi
 

@@ -8,6 +8,7 @@ import { runInstall, useInstalls } from '../../state/installs'
 import { trackTimed } from '../../lib/telemetry'
 import { useProfiles } from '../../state/profiles'
 import { showToast } from '../../state/ui'
+import { apiErrorText } from '../../lib/apiError'
 import type { PremiumPack } from '../../lib/premium'
 import { DEMO_USER } from '../../lib/demo'
 import { catalogInstallTracker } from '../../lib/install'
@@ -55,7 +56,7 @@ export function PackInstallButton({ pack, size, ghost, label: idle }: { pack: Pr
           setKeyFor(text.slice(PACK_ACCESS_PREFIX.length))
           return
         }
-        showToast(text, 'error')
+        showToast(apiErrorText(e, t('Не удалось поставить')), 'error')
       },
       onDone: (p) => {
         trackTimed('modpack_install', startedAt, {

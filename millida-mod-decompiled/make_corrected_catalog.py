@@ -26,7 +26,7 @@ def main():
     ap.add_argument('--catalog', default='variants.json')
     ap.add_argument('--jars-dir', default=None)
     ap.add_argument('--out', default='variants.json')
-    ap.add_argument('--version', default='0.3.40')
+    ap.add_argument('--version', default='0.3.41')
     args = ap.parse_args()
     jars_dir = Path(args.jars_dir) if args.jars_dir else Path(__file__).resolve().parent / 'build/versions/jars'
     ver = args.version
@@ -35,7 +35,7 @@ def main():
     out, skipped = [], []
     for v in cat['variants']:
         loader = v['loaders'][0]
-        m = re.match(r'^(?:fabiclient|millida-mod)-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])
+        m = re.match(r'^(?:fabianclient-mod|fabiclient-mod|fabiclient|millida-mod)-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])
         if not m:
             skipped.append(v['id'])
             continue
@@ -47,8 +47,8 @@ def main():
         if mc.startswith(PARKED_26):
             skipped.append(v['id'] + ' (26.x aparcada)')
             continue
-        jar = jars_dir / f'fabiclient-{ld}-{mc}-{ver}.jar'
-        meta_p = jars_dir / f'fabiclient-{ld}-{mc}-{ver}.meta.json'
+        jar = jars_dir / f'fabiclient-mod-{ld}-{mc}-{ver}.jar'
+        meta_p = jars_dir / f'fabiclient-mod-{ld}-{mc}-{ver}.meta.json'
         if not jar.exists() or not meta_p.exists():
             skipped.append(f"{v['id']} (sin build)")
             continue
@@ -74,6 +74,7 @@ def main():
     catalog = {
         'formatVersion': 1,
         'modId': 'fabiclient',
+        'version': ver,
         'comment': ('FabiClient (fork social-free de Millida): variante por versión y '
                     'loader, de 1.7.10 a 1.21.11. Rango de versiones cerrado a la '
                     'izquierda y abierto a la derecha, igual que el catálogo original. '
