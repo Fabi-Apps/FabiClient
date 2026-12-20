@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Registro: {log}",
   "не выгрузился ({error})": "no se pudo subir ({error})",
   "Данные о системе собрать не вышло ({error})": "No se pudieron recopilar los datos del sistema ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Los registros de este inicio están vacíos: el juego se cerró sin escribir nada"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Los registros de este inicio están vacíos: el juego se cerró sin escribir nada",
+  "Без премиума": "No premium"
 }

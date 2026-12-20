@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Journal : {log}",
   "не выгрузился ({error})": "échec de l’envoi ({error})",
   "Данные о системе собрать не вышло ({error})": "Impossible de collecter les infos système ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Les journaux de ce lancement sont vides — le jeu s’est fermé sans rien écrire"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Les journaux de ce lancement sont vides — le jeu s’est fermé sans rien écrire",
+  "Без премиума": "Non premium"
 }

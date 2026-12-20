@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Günlük: {log}",
   "не выгрузился ({error})": "yüklenemedi ({error})",
   "Данные о системе собрать не вышло ({error})": "Sistem bilgileri toplanamadı ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Bu başlatmanın günlükleri boş — oyun hiçbir şey yazmadan kapandı"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Bu başlatmanın günlükleri boş — oyun hiçbir şey yazmadan kapandı",
+  "Без премиума": "Premium değil"
 }

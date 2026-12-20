@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Log: {log}",
   "не выгрузился ({error})": "nie wysłano ({error})",
   "Данные о системе собрать не вышло ({error})": "Nie udało się zebrać danych systemu ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Logi tego uruchomienia są puste — gra zamknęła się bez zapisania czegokolwiek"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Logi tego uruchomienia są puste — gra zamknęła się bez zapisania czegokolwiek",
+  "Без премиума": "Non-premium"
 }

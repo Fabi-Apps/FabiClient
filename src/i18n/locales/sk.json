@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Log: {log}",
   "не выгрузился ({error})": "nepodarilo sa nahrať ({error})",
   "Данные о системе собрать не вышло ({error})": "Nepodarilo sa zhromaždiť údaje o systéme ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Logy tohto spustenia sú prázdne — hra sa zavrela bez zapísania čohokoľvek"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Logy tohto spustenia sú prázdne — hra sa zavrela bez zapísania čohokoľvek",
+  "Без премиума": "Bez prémia"
 }

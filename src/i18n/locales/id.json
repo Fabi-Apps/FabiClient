@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Log: {log}",
   "не выгрузился ({error})": "gagal diunggah ({error})",
   "Данные о системе собрать не вышло ({error})": "Gagal mengumpulkan info sistem ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Log peluncuran ini kosong — game tertutup sebelum menulis apa pun"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Log peluncuran ini kosong — game tertutup sebelum menulis apa pun",
+  "Без премиума": "Non-premium"
 }

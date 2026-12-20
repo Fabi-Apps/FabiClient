@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Log: {log}",
   "не выгрузился ({error})": "failed to upload ({error})",
   "Данные о системе собрать не вышло ({error})": "Could not collect system info ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Logs for this launch are empty — the game closed before writing anything"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Logs for this launch are empty — the game closed before writing anything",
+  "Без премиума": "Non-premium"
 }

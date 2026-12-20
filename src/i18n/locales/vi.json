@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Nhật ký: {log}",
   "не выгрузился ({error})": "không tải lên được ({error})",
   "Данные о системе собрать не вышло ({error})": "Không thể thu thập thông tin hệ thống ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Nhật ký lần chạy này trống — trò chơi đã đóng trước khi ghi bất kỳ dữ liệu nào"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Nhật ký lần chạy này trống — trò chơi đã đóng trước khi ghi bất kỳ dữ liệu nào",
+  "Без премиума": "Không premium"
 }

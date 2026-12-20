@@ -7672,5 +7672,6 @@
   "Лог: {log}": "Log: {log}",
   "не выгрузился ({error})": "falha ao enviar ({error})",
   "Данные о системе собрать не вышло ({error})": "Não foi possível coletar dados do sistema ({error})",
-  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Os logs desta execução estão vazios — o jogo fechou sem gravar nada"
+  "Логи этого запуска пустые — игра закрылась, ничего не записав": "Os logs desta execução estão vazios — o jogo fechou sem gravar nada",
+  "Без премиума": "Não premium"
 }
