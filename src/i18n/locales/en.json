@@ -7102,7 +7102,6 @@
   "Двойное убийство": "Double kill",
   "Тройное убийство": "Triple kill",
   "Запускаем без мода, он догрузится к следующему запуску": "Launching without the mod — it will finish downloading for the next launch",
-  "Мод Millida догружается — запустим с ним через {0} с": "Millida mod is still downloading — launching with it in {0} s",
   "Вернуться на стабильную {version}?": "Return to stable {version}?",
   "Вернуться": "Return",
   "Остаться на бете": "Stay on beta",
@@ -7572,5 +7571,7 @@
   "Неизвестный набор визуалов": "Unknown visuals set",
   "Скорее всего виноват {title}": "Most likely {title} is to blame",
   "Голосовой чат": "Voice chat",
-  "У мода ошибка в описании версий — Forge его не загрузит. Выключи мод или дождись исправления от автора": "The mod's version info has an error — Forge will not load it. Turn the mod off or wait for the author to fix it"
+  "У мода ошибка в описании версий — Forge его не загрузит. Выключи мод или дождись исправления от автора": "The mod's version info has an error — Forge will not load it. Turn the mod off or wait for the author to fix it",
+  "Мод Millida · {0}%": "Millida mod · {0}%",
+  "Мод Millida · подключаемся": "Millida mod · connecting"
 }
