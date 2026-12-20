@@ -1,0 +1,231 @@
+{
+ "version": 1,
+ "servers": [
+  {
+   "id": "funtime",
+   "domains": [
+    "funtime.su"
+   ],
+   "mode": "display",
+   "markApproved": false
+  },
+  {
+   "id": "holyworld",
+   "domains": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "mode": "timers",
+   "markApproved": false
+  },
+  {
+   "id": "reallyworld",
+   "domains": [
+    "reallyworld.ru",
+    "reallyworld.me"
+   ],
+   "mode": "timers",
+   "markApproved": false
+  },
+  {
+   "id": "spookytime",
+   "domains": [
+    "spookytime.net",
+    "spookytime.su"
+   ],
+   "mode": "timers",
+   "markApproved": false
+  }
+ ],
+ "ignore": [
+  "^\\s*<[^>]{1,32}>",
+  "^(?!\\s*(?:\\[[^\\]]*\\]\\s*)?(?:анонс|ивент|event|эвент|сервер|server|инфо|info|объявление|оповещение|уведомление|система|alert))\\s*(?:\\[[^\\]]{1,24}\\]\\s*)*[\\w§]{3,16}\\s*(?:»|>>|›|:|>)\\s"
+ ],
+ "coords": [
+  "(?<![\\p{L}\\d])[xх]\\s*[:=]?\\s*(?<x>-?\\d{1,6})\\s*[,;]?\\s*[yу]\\s*[:=]?\\s*(?<y>-?\\d{1,4})\\s*[,;]?\\s*[zз]\\s*[:=]?\\s*(?<z>-?\\d{1,6})(?!\\d)",
+  "(?<![\\p{L}\\d])[xх]\\s*[:=]?\\s*(?<x>-?\\d{1,6})\\s*[,;]?\\s*[zз]\\s*[:=]?\\s*(?<z>-?\\d{1,6})(?!\\d)",
+  "(?<![\\d-])(?<x>-?\\d{1,6})\\s*[,;]\\s*(?<y>-?\\d{1,4})\\s*[,;]\\s*(?<z>-?\\d{1,6})(?!\\d)"
+ ],
+ "times": [
+  "(?:через|спустя|осталось|менее|менее\\s+чем|до|за|in)(?![\\p{L}\\d])\\D{0,14}?(?<minutes>\\d{1,3})\\s*(?:мин|min)\\p{L}*(?:\\s*(?:и\\s*)?(?<seconds>\\d{1,2})\\s*(?:сек|sec)\\p{L}*)?",
+  "(?:через|спустя|осталось|менее|менее\\s+чем|до|за|in)(?![\\p{L}\\d])\\D{0,14}?(?<seconds>\\d{1,3})\\s*(?:сек|sec)\\p{L}*"
+ ],
+ "rules": [
+  {
+   "id": "hw_end_capture",
+   "name": "Захват Энда",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "end",
+   "regex": "захват\\p{L}*\\s+энд\\p{L}*.{0,60}?(?:заверш(?:ил\\p{L}*|ен\\p{L}*|ён)|закончил\\p{L}*|окончен\\p{L}*)"
+  },
+  {
+   "id": "hw_start_capture",
+   "name": "Захват Энда",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "start",
+   "regex": "захват\\p{L}*\\s+энд\\p{L}*.{0,60}?(?:начал\\p{L}*|стартова\\p{L}*|открыт\\p{L}*)",
+   "time": true
+  },
+  {
+   "id": "hw_soon_capture",
+   "name": "Захват Энда",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "soon",
+   "regex": "захват\\p{L}*\\s+энд\\p{L}*.{0,60}?(?:через|начн[её]тся|за\\s+\\d)",
+   "time": true
+  },
+  {
+   "id": "hw_end_ancient",
+   "name": "Древний город",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "end",
+   "regex": "(?:древн\\p{L}*\\s+город\\p{L}*|хранител\\p{L}*).{0,60}?(?:заверш(?:ил\\p{L}*|ен\\p{L}*|ён)|закончил\\p{L}*|побежд\\p{L}*|убит\\p{L}*)"
+  },
+  {
+   "id": "hw_start_ancient",
+   "name": "Древний город",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "start",
+   "regex": "(?:древн\\p{L}*\\s+город\\p{L}*|хранител\\p{L}*).{0,60}?(?:появил\\p{L}*|начал\\p{L}*|открыл\\p{L}*)",
+   "coords": true
+  },
+  {
+   "id": "hw_soon_ancient",
+   "name": "Древний город",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "soon",
+   "regex": "(?:древн\\p{L}*\\s+город\\p{L}*|хранител\\p{L}*).{0,100}?(?:через|появит\\p{L}*|начн[её]тся|за\\s+\\d)",
+   "coords": true,
+   "time": true
+  },
+  {
+   "id": "hw_soon_ancient_b",
+   "name": "Древний город",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "soon",
+   "regex": "(?:через|за)\\s+\\d{1,2}\\s*мин\\p{L}*.{0,100}?(?:древн\\p{L}*\\s+город\\p{L}*|хранител\\p{L}*)",
+   "coords": true,
+   "time": true
+  },
+  {
+   "id": "hw_named_coords",
+   "name": "Ивент",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "kind": "start",
+   "regex": "(?<name>таинственн\\p{L}*\\s+(?:груз|корабль)|цветочн\\p{L}*\\s+поляна|опытн\\p{L}*\\s+тыпо|контейнер\\p{L}*|замок\\s+на\\s+нулевых|ядро\\s+солнца)",
+   "requireCoords": true
+  },
+  {
+   "id": "g_end",
+   "name": "Ивент",
+   "server": [
+    "*"
+   ],
+   "kind": "end",
+   "regex": "(?<![\\p{L}\\d_])(?:ивент(?:а|у|е|ом|ы)?|эвент(?:а|у|е|ом|ы)?|events?|событи(?:е|я|ю|и))(?![\\p{L}\\d_])(?:\\s*[«\\\"“]\\s*(?<name>[^»\\\"”]{2,32}?)\\s*[»\\\"”])?.{0,50}?(?:заверш(?:ил\\p{L}*|ен\\p{L}*|ён)|закончил\\p{L}*|окончен\\p{L}*|исчез\\p{L}*|закрыт(?:а|ы|о)?(?![\\p{L}])|ended|finished)"
+  },
+  {
+   "id": "g_start",
+   "name": "Ивент",
+   "server": [
+    "*"
+   ],
+   "kind": "start",
+   "regex": "(?<![\\p{L}\\d_])(?:ивент(?:а|у|е|ом|ы)?|эвент(?:а|у|е|ом|ы)?|events?|событи(?:е|я|ю|и))(?![\\p{L}\\d_])(?:\\s*[«\\\"“]\\s*(?<name>[^»\\\"”]{2,32}?)\\s*[»\\\"”])?.{0,50}?(?:начал\\p{L}*|появил\\p{L}*|заспавн\\p{L}*|открыл\\p{L}*|стартова\\p{L}*|активен|started|spawned)",
+   "coords": true,
+   "time": true
+  },
+  {
+   "id": "g_soon",
+   "name": "Ивент",
+   "server": [
+    "*"
+   ],
+   "kind": "soon",
+   "regex": "(?<![\\p{L}\\d_])(?:ивент(?:а|у|е|ом|ы)?|эвент(?:а|у|е|ом|ы)?|events?|событи(?:е|я|ю|и))(?![\\p{L}\\d_])(?:\\s*[«\\\"“]\\s*(?<name>[^»\\\"”]{2,32}?)\\s*[»\\\"”])?.{0,60}?(?:через|спустя|начн[её]тся|появится|стартует|in)(?![\\p{L}])",
+   "coords": true,
+   "time": true
+  },
+  {
+   "id": "g_soon_before",
+   "name": "Ивент",
+   "server": [
+    "*"
+   ],
+   "kind": "soon",
+   "regex": "до\\s+(?:спавна|начала|появления|старта)\\s+(?<![\\p{L}\\d_])(?:ивент(?:а|у|е|ом|ы)?|эвент(?:а|у|е|ом|ы)?|events?|событи(?:е|я|ю|и))(?![\\p{L}\\d_])(?:\\s*[«\\\"“]\\s*(?<name>[^»\\\"”]{2,32}?)\\s*[»\\\"”])?",
+   "coords": true,
+   "time": true
+  },
+  {
+   "id": "g_where",
+   "name": "Ивент",
+   "server": [
+    "*"
+   ],
+   "kind": "start",
+   "regex": "(?<![\\p{L}\\d_])(?:ивент(?:а|у|е|ом|ы)?|эвент(?:а|у|е|ом|ы)?|events?|событи(?:е|я|ю|и))(?![\\p{L}\\d_])(?:\\s*[«\\\"“]\\s*(?<name>[^»\\\"”]{2,32}?)\\s*[»\\\"”])?.{0,100}",
+   "requireCoords": true
+  }
+ ],
+ "schedules": [
+  {
+   "id": "hw_end_capture",
+   "name": "Захват Энда",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "type": "weekly",
+   "day": "SUNDAY",
+   "start": "16:00",
+   "minutes": 90,
+   "zone": "Europe/Moscow",
+   "text": "Каждое воскресенье, 16:00 по Москве"
+  },
+  {
+   "id": "hw_ancient_city",
+   "name": "Древний город",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "type": "hint",
+   "text": "Раз в день. Сервер предупреждает за 10, 5, 4, 3, 2 и 1 минуту"
+  },
+  {
+   "id": "hw_vote",
+   "name": "Голосование /vote",
+   "server": [
+    "holyworld.ru",
+    "holyworld.me"
+   ],
+   "type": "hint",
+   "text": "Раз в 65 минут. Сервер сам открывает голосование"
+  }
+ ]
+}

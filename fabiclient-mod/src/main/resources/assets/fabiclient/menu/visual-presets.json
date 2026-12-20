@@ -1,0 +1,150 @@
+{
+  "v": 1,
+  "about": "Ready sets of the visuals menu: the three audiences of the first run and the quick asks Milli answers without the model. A step is [module, on] or [module, option, value]. Modules the anarchy servers forbid (AnarchyProfile) and modules the server or the version does not allow drop out when a set is played.",
+  "new": ["swing_trail", "hit_stop", "killcam", "death_moments", "photo_mode", "trajectory", "cinema_mode", "pickup_burst", "step_effects", "rare_flare", "armor_color", "fall_damage"],
+  "presets": [
+    {
+      "id": "pvp189",
+      "audience": true,
+      "chips": ["keystrokes", "cps", "combo", "hit_color"],
+      "steps": [
+        ["keystrokes", true],
+        ["cps", true],
+        ["combo", true],
+        ["armor_status", true],
+        ["potion_counter", true],
+        ["ping", true],
+        ["fps", true],
+        ["toggle_sprint", true],
+        ["hit_color", true],
+        ["no_hurt_cam", true],
+        ["old_animations", true],
+        ["block_outline", true]
+      ]
+    },
+    {
+      "id": "crystals",
+      "audience": true,
+      "chips": ["totem_tracker", "item_cooldowns", "damage_tint", "end_crystals"],
+      "steps": [
+        ["totem_tracker", true],
+        ["item_cooldowns", true],
+        ["attack_cooldown", true],
+        ["armor_status", true],
+        ["potion_effects", true],
+        ["hit_color", true],
+        ["damage_tint", true],
+        ["damage_tint", "heart", true],
+        ["no_hurt_cam", true],
+        ["low_fire", true],
+        ["no_fluid_overlay", true],
+        ["end_crystals", true],
+        ["end_crystals", "glow", 90],
+        ["cps", true],
+        ["fps", true]
+      ]
+    },
+    {
+      "id": "anarchy",
+      "audience": true,
+      "chips": ["trails", "jump_circles", "body_glow", "sky"],
+      "steps": [
+        ["trails", true],
+        ["trails", "length", 4],
+        ["trails", "glow", 80],
+        ["jump_circles", true],
+        ["jump_circles", "size", 6],
+        ["body_glow", true],
+        ["sky", true],
+        ["hit_particles", true],
+        ["hit_particles", "count", 14],
+        ["kill_effect", true],
+        ["kill_effect", "glow", 80],
+        ["aura", true],
+        ["potion_effects", true],
+        ["armor_status", true],
+        ["item_cooldowns", true],
+        ["totem_tracker", true],
+        ["hotkeys", true]
+      ]
+    },
+    {
+      "id": "funtime_pvp",
+      "steps": [
+        ["hit_particles", true],
+        ["hit_particles", "count", 14],
+        ["kill_effect", true],
+        ["body_glow", true],
+        ["body_glow", "intensity", 120],
+        ["potion_effects", true],
+        ["armor_status", true],
+        ["item_cooldowns", true],
+        ["totem_tracker", true],
+        ["hotkeys", true],
+        ["combo", true],
+        ["no_hurt_cam", true]
+      ]
+    },
+    {
+      "id": "crystal_pvp",
+      "steps": [
+        ["totem_tracker", true],
+        ["item_cooldowns", true],
+        ["attack_cooldown", true],
+        ["damage_tint", true],
+        ["hit_color", true],
+        ["no_hurt_cam", true],
+        ["low_fire", true]
+      ]
+    },
+    {
+      "id": "classic",
+      "steps": [
+        ["keystrokes", true],
+        ["cps", true],
+        ["combo", true],
+        ["armor_status", true],
+        ["old_animations", true],
+        ["hit_color", true],
+        ["no_hurt_cam", true]
+      ]
+    },
+    {
+      "id": "fps",
+      "steps": [
+        ["optimization", true],
+        ["culling", true],
+        ["unfocused_fps", true],
+        ["unfocused_fps", "menus", true],
+        ["motion_blur", false],
+        ["graphics", false],
+        ["world_particles", false],
+        ["fireflies", false],
+        ["falling_leaves", false],
+        ["cave_dust", false],
+        ["sky", false],
+        ["aura", false],
+        ["fps", true]
+      ]
+    },
+    {
+      "id": "stream",
+      "steps": [
+        ["streamer_mode", true],
+        ["keystrokes", true],
+        ["cps", true],
+        ["fps", true],
+        ["ping", true]
+      ]
+    },
+    {
+      "id": "clean",
+      "steps": [
+        ["no_hurt_cam", true],
+        ["low_fire", true],
+        ["no_fluid_overlay", true],
+        ["no_bobbing", true]
+      ]
+    }
+  ]
+}

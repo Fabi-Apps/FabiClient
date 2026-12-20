@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.fabiclient.mod.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractClientPlayerMixin",
+    "AvatarRendererMixin",
+    "CameraMixin",
+    "ClientLevelDataMixin",
+    "ClientLevelWeatherMixin",
+    "FramerateLimitTrackerMixin",
+    "GameRendererMixin",
+    "GuiOverlayMixin",
+    "HumanoidArmorLayerMixin",
+    "ItemInHandRendererMixin",
+    "LevelRendererMixin",
+    "LightTextureMixin",
+    "MinecraftScreenMixin",
+    "MouseHandlerMixin",
+    "MultiPlayerGameModeMixin",
+    "PlayerInfoMixin",
+    "PlayerModelMixin",
+    "ScreenEffectRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

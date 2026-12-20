@@ -1,0 +1,779 @@
+{
+    "emote.harp": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/harp",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "emote.bass": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/bass",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "emote.snare": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/snare",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "emote.hat": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/hat",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "emote.pling": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "ui.click": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/xylobone",
+                "volume": 0.5,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "ui.tab": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/xylobone",
+                "volume": 0.5,
+                "pitch": 1.19,
+                "stream": false
+            }
+        ]
+    },
+    "ui.toggle_on": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/pop",
+                "volume": 0.45,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "ui.toggle_off": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/pop",
+                "volume": 0.45,
+                "pitch": 0.89,
+                "stream": false
+            }
+        ]
+    },
+    "ui.open": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.45,
+                "pitch": 1.335,
+                "stream": false
+            }
+        ]
+    },
+    "ui.close": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.45,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "ui.error": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/bass",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "notice.toast": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/bell",
+                "volume": 0.75,
+                "pitch": 1.12,
+                "stream": false
+            }
+        ]
+    },
+    "notice.message": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/bell",
+                "volume": 0.75,
+                "pitch": 1.12,
+                "stream": false
+            }
+        ]
+    },
+    "voice.join": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/flute",
+                "volume": 0.6,
+                "pitch": 1.26,
+                "stream": false
+            }
+        ]
+    },
+    "voice.leave": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/flute",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "voice.mute": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/pop",
+                "volume": 0.45,
+                "pitch": 0.8,
+                "stream": false
+            }
+        ]
+    },
+    "voice.unmute": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/pop",
+                "volume": 0.45,
+                "pitch": 1.2,
+                "stream": false
+            }
+        ]
+    },
+    "wardrobe.equip": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/orb",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "hit.click": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/hat",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "hit.pop": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/pop",
+                "volume": 0.5,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "hit.punch": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:damage/hit1",
+                "volume": 0.5,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "hit.coin": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/orb",
+                "volume": 0.45,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "hit.laser": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/successful_hit",
+                "volume": 0.45,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "kill.bell": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/bell",
+                "volume": 0.8,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "kill.chime": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/icechime",
+                "volume": 0.8,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "kill.boom": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:fireworks/blast1",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "low_health.heartbeat": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/bd",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "weather.blizzard": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/wind1",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/wind2",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/wind3",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/wind4",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "weather.halloween": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/mood1",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/mood2",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/mood3",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/nether/soulsand_valley/mood4",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/cave/cave1",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/cave/cave3",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/cave/cave5",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/cave/cave8",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:ambient/cave/cave13",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "weather.bats": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:mob/bat/idle1",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/bat/idle2",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/bat/idle3",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/bat/idle4",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/bat/takeoff",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "weather.autumn": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:block/dry_grass/wind1",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind2",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind3",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind4",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind5",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind6",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind7",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind8",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind9",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind10",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind11",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/dry_grass/wind12",
+                "volume": 1.0,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "weather.leaves": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:block/leaf_litter/step1",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/leaf_litter/step2",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/leaf_litter/step3",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/leaf_litter/step4",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/leaf_litter/step5",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:block/leaf_litter/step6",
+                "volume": 0.7,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "old.ui.click": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/click",
+                "volume": 0.5,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "old.ui.tab": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:random/click",
+                "volume": 0.5,
+                "pitch": 1.19,
+                "stream": false
+            }
+        ]
+    },
+    "old.notice.toast": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.75,
+                "pitch": 1.12,
+                "stream": false
+            }
+        ]
+    },
+    "old.notice.message": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.75,
+                "pitch": 1.12,
+                "stream": false
+            }
+        ]
+    },
+    "old.voice.join": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.6,
+                "pitch": 1.26,
+                "stream": false
+            }
+        ]
+    },
+    "old.voice.leave": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.6,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "old.kill.bell": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.8,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "old.kill.chime": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/pling",
+                "volume": 0.8,
+                "pitch": 1.5,
+                "stream": false
+            }
+        ]
+    },
+    "mid.ui.tab": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:note/xylobone",
+                "volume": 0.5,
+                "pitch": 1.19,
+                "stream": false
+            }
+        ]
+    },
+    "phrase.no": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:mob/villager/no1",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/no2",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/no3",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "phrase.careful": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:mob/villager/hit1",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/hit2",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "phrase.thanks": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:mob/villager/yes1",
+                "volume": 0.9,
+                "pitch": 1.15,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/yes2",
+                "volume": 0.9,
+                "pitch": 1.15,
+                "stream": false
+            }
+        ]
+    },
+    "phrase.follow": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:mob/villager/haggle1",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/haggle2",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "phrase.hello": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:mob/villager/idle1",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/idle2",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/idle3",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "phrase.yes": {
+        "category": "master",
+        "sounds": [
+            {
+                "name": "minecraft:mob/villager/yes1",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/yes2",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            },
+            {
+                "name": "minecraft:mob/villager/yes3",
+                "volume": 0.9,
+                "pitch": 1.0,
+                "stream": false
+            }
+        ]
+    },
+    "music.menu": {
+        "category": "music",
+        "sounds": [
+            {
+                "name": "fabiclient:music/menu",
+                "stream": true
+            }
+        ]
+    }
+}

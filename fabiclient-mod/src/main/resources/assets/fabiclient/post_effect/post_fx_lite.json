@@ -1,0 +1,127 @@
+{
+  "targets": {
+    "swap": {},
+    "focus": {
+      "width": 1,
+      "height": 1,
+      "persistent": true
+    },
+    "focus_next": {
+      "width": 1,
+      "height": 1
+    }
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "fabiclient:post/post_fx_focus",
+      "inputs": [
+        {
+          "sampler_name": "Depth",
+          "target": "fabiclient:world_depth",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Prev",
+          "target": "focus"
+        },
+        {
+          "sampler_name": "Data",
+          "location": "fabiclient:post_fx_data",
+          "width": 32,
+          "height": 1,
+          "bilinear": false
+        }
+      ],
+      "output": "focus_next"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "focus_next"
+        }
+      ],
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      },
+      "output": "focus"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "fabiclient:post/post_fx",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Depth",
+          "target": "fabiclient:world_depth",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Hand",
+          "target": "minecraft:main",
+          "use_depth_buffer": true
+        },
+        {
+          "sampler_name": "Bloom",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "Data",
+          "location": "fabiclient:post_fx_data",
+          "width": 32,
+          "height": 1,
+          "bilinear": false
+        },
+        {
+          "sampler_name": "Focus",
+          "target": "focus_next"
+        }
+      ],
+      "output": "swap"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "swap"
+        }
+      ],
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        ]
+      },
+      "output": "minecraft:main"
+    }
+  ]
+}

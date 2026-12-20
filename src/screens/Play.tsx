@@ -271,14 +271,13 @@ export function Play({ on }: { on: boolean }) {
         </div>
         <div className="lobby-who" ref={dock.who}>
           <SkinCta />
-          <LobbyChips on={on} mode={mode} />
         </div>
 
         <div className={'lobby-side' + (dayZero ? ' day0' : '')} ref={dock.side}>
           <Installs inLobby />
           <RunningGames />
           <div className="lobby-side-top">
-            <span />
+            <LobbyChips on={on} mode={mode} />
             <span className="lobby-tools" />
           </div>
           {btn.kind === 'installing' ? <MilliRunner pct={btn.pct} /> : null}

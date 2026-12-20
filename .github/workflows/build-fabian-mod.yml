@@ -70,24 +70,46 @@ jobs:
           retention-days: 7
 
   universal:
-    name: Compilar universal 1.21.11 (fuente-limpio, opcional)
+    name: Compilar FabiClient Mod 1.21.11 (fabiclient-mod)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - name: Setup JDK 21
+      - name: Setup JDK 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
-      - name: Compilar el mod base (1.21.11)
-        working-directory: millida-mod-decompiled
-        run: bash build-mod.sh
+          java-version: "25"
+      - name: Cache Gradle y Loom
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-loom-${{ hashFiles('fabiclient-mod/**/*.gradle*', 'fabiclient-mod/gradle/wrapper/*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-loom-
+      - name: Compilar FabiClient Mod
+        working-directory: fabiclient-mod
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --console=plain
+      - name: Preparar JAR universal
+        run: |
+          mkdir -p out-universal
+          JAR_FILE="$(find fabiclient-mod/build/libs -maxdepth 1 -name 'fabiclient-mod-fabric-1.21.11-*.jar' ! -name '*-sources.jar' | head -n 1)"
+          if [ -z "$JAR_FILE" ]; then
+            echo "::error::No se encontró el JAR generado en fabiclient-mod/build/libs/"
+            exit 1
+          fi
+          echo "JAR universal seleccionado: $JAR_FILE"
+          cp "$JAR_FILE" out-universal/
+          ls -lh out-universal/
       - name: Subir jar universal
         uses: actions/upload-artifact@v6
         with:
           name: universal-jar
-          path: millida-mod-decompiled/build/jars/*.jar
+          path: out-universal/*.jar
           if-no-files-found: error
           retention-days: 7
 
@@ -135,6 +157,7 @@ jobs:
           MOD_VER="$(python3 - <<'PY'
           import json
           for path, keys in [
+              ('fabiclient-mod/src/main/resources/fabric.mod.json', ['version']),
               ('millida-mod-decompiled/src/main/resources/fabric.mod.json', ['version']),
               ('all-jars/variants.json', ['version', 'modVersion']),
           ]:
@@ -147,7 +170,7 @@ jobs:
                           raise SystemExit(0)
               except Exception:
                   pass
-          print('0.3.41')
+          print('1.0.0')
           PY
           )"
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
@@ -203,7 +226,7 @@ jobs:
           print(f"Actualizado variants.json: fabric-1.21.11 -> {target} ({size} B, sha256={sha})")
           PY
           ls -lh release-assets/ | head -40
-      - name: Generar descripción con Gemini (solo millida-mod-decompiled)
+      - name: Generar descripción con Gemini
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -212,9 +235,8 @@ jobs:
         run: |
           set -eu
           BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
-          SCOPE_PATH="millida-mod-decompiled"
           RELEASE_TITLE="v${MOD_VER} - FabiClient Mod"
-          FALLBACK="${RELEASE_TITLE} — ${COUNT} variantes. Revisa los cambios de ${SCOPE_PATH} en el repositorio."
+          FALLBACK="${RELEASE_TITLE} — ${COUNT} variantes. Revisa los cambios de FabiClient Mod en el repositorio."
 
           if [ -z "${GEMINI_API_KEY:-}" ]; then
             echo "::warning::GEMINI_API_KEY no configurada; se usa descripción base."
@@ -224,30 +246,55 @@ jobs:
 
           PREV_TAG="mod-latest"
           PREV_REF=""
-          if TAG_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/mod-latest" --jq '.object.sha' 2>/dev/null) && [ -n "$TAG_SHA" ]; then
-            git fetch --no-tags --depth=50 origin "$TAG_SHA" 2>/dev/null || true
-            if git rev-parse --verify "${TAG_SHA}^{commit}" >/dev/null 2>&1; then
-              PREV_REF=$(git rev-parse "${TAG_SHA}^{commit}")
+
+          # 1. Obtener el commit del release mod-latest directamente desde la API de GitHub Releases
+          if REL_TARGET=$(gh release view "$PREV_TAG" --json targetCommitish -q .targetCommitish 2>/dev/null) && [ -n "$REL_TARGET" ]; then
+            if RESOLVED_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${REL_TARGET}" --jq '.sha' 2>/dev/null) && [ -n "$RESOLVED_SHA" ]; then
+              PREV_REF="$RESOLVED_SHA"
             fi
           fi
-          if [ -z "$PREV_REF" ] && git rev-parse --verify "refs/tags/mod-latest^{commit}" >/dev/null 2>&1; then
-            PREV_REF=$(git rev-parse "refs/tags/mod-latest^{commit}")
+
+          # 2. Si no se resolvió por release, consultar el commit de la referencia mod-latest
+          if [ -z "$PREV_REF" ]; then
+            if TAG_COMMIT=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${PREV_TAG}" --jq '.sha' 2>/dev/null) && [ -n "$TAG_COMMIT" ]; then
+              PREV_REF="$TAG_COMMIT"
+            fi
+          fi
+
+          # 3. Forzar actualización del tag y descargar el commit objetivo en el historial local
+          git fetch origin "+refs/tags/${PREV_TAG}:refs/tags/${PREV_TAG}" 2>/dev/null || true
+          if [ -n "$PREV_REF" ]; then
+            git fetch origin "$PREV_REF" 2>/dev/null || true
+          elif git rev-parse --verify "refs/tags/${PREV_TAG}^{commit}" >/dev/null 2>&1; then
+            PREV_REF=$(git rev-parse "refs/tags/${PREV_TAG}^{commit}")
+          fi
+
+          # 4. Validar si el commit previo está disponible en git
+          if [ -n "$PREV_REF" ] && ! git cat-file -e "${PREV_REF}^{commit}" 2>/dev/null; then
+            echo "::warning::Commit previo ${PREV_REF} no alcanzable localmente; trayendo historial completo"
+            git fetch --unshallow 2>/dev/null || git fetch --depth=200 origin 2>/dev/null || true
+            if ! git cat-file -e "${PREV_REF}^{commit}" 2>/dev/null; then
+              PREV_REF=""
+            fi
           fi
 
           HEAD_SHA=$(git rev-parse HEAD)
+          # Carpetas relevantes del mod para documentar cambios
+          SCOPE_PATHS=("fabiclient-mod" "millida-mod-decompiled")
+
           if [ -n "$PREV_REF" ] && [ "$PREV_REF" != "$HEAD_SHA" ]; then
-            echo "Comparando ${SCOPE_PATH} contra release mod-latest (${PREV_REF}..${HEAD_SHA})"
-            COMMIT_DETAILS=$(git log "${PREV_REF}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- "$SCOPE_PATH" | head -c 14000)
-            FILES_LIST=$(git diff --name-only "${PREV_REF}..HEAD" -- "$SCOPE_PATH" | awk -F'/' '{print $NF}' | sort -u | head -n 80)
+            echo "Comparando ${SCOPE_PATHS[*]} contra release mod-latest (${PREV_REF}..${HEAD_SHA})"
+            COMMIT_DETAILS=$(git log "${PREV_REF}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- "${SCOPE_PATHS[@]}" | head -c 14000)
+            FILES_LIST=$(git diff --name-only "${PREV_REF}..HEAD" -- "${SCOPE_PATHS[@]}" | awk -F'/' '{print $NF}' | sort -u | head -n 80)
           else
-            echo "Sin commit previo distinto en mod-latest; usando los últimos commits de ${SCOPE_PATH}"
-            COMMIT_DETAILS=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- "$SCOPE_PATH" | head -c 14000)
-            FILES_LIST=$(git diff --name-only HEAD~20..HEAD -- "$SCOPE_PATH" 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 80 || true)
+            echo "Sin commit previo distinto en mod-latest; usando los últimos commits de ${SCOPE_PATHS[*]}"
+            COMMIT_DETAILS=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- "${SCOPE_PATHS[@]}" | head -c 14000)
+            FILES_LIST=$(git diff --name-only HEAD~20..HEAD -- "${SCOPE_PATHS[@]}" 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 80 || true)
           fi
 
           if [ -z "${COMMIT_DETAILS// }" ] && [ -z "${FILES_LIST// }" ]; then
-            echo "::warning::No se detectaron cambios en ${SCOPE_PATH} desde ${PREV_TAG}."
-            printf '%s\n\nSin cambios registrados en %s desde %s.\n' "$RELEASE_TITLE" "$SCOPE_PATH" "${PREV_TAG}" > notes.md
+            echo "::warning::No se detectaron cambios en ${SCOPE_PATHS[*]} desde ${PREV_TAG}."
+            printf '%s\n\nSin cambios registrados en el mod desde %s.\n' "$RELEASE_TITLE" "${PREV_TAG}" > notes.md
             exit 0
           fi
 
@@ -258,7 +305,7 @@ jobs:
           Genera la descripción para "${RELEASE_TITLE}" en español, en Markdown limpio, completo y específico.
 
           Reglas obligatorias:
-          - Documenta EXCLUSIVAMENTE los cambios dentro de ${SCOPE_PATH}. Ignora cualquier archivo o commit fuera de esa carpeta.
+          - Documenta los cambios dentro de fabiclient-mod y millida-mod-decompiled. Ignora cualquier archivo o commit fuera de esas carpetas.
           - No escribas un resumen genérico de 1 o 2 líneas; separa los cambios reales por viñetas.
           - Si mencionas archivos, usa SOLO el nombre del archivo, nunca la ruta completa.
           - Agrupa en secciones solo si aplican: **Variantes y Jars**, **Novedades**, **Correcciones**, **Build**.
@@ -266,10 +313,10 @@ jobs:
           - Al final, agrega **Archivos** con máximo 6 nombres de archivos en una sola línea separados por coma y una línea con el commit ${{ github.sha }} (${BUILD_DATE}).
           - No inventes nada que no esté en el contexto. Sin saludos ni despedidas.
 
-          Commits y estadísticas (solo ${SCOPE_PATH}):
+          Commits y estadísticas (mod):
           ${COMMIT_DETAILS}
 
-          Archivos modificados (solo nombres, solo ${SCOPE_PATH}):
+          Archivos modificados (solo nombres):
           ${FILES_LIST}
           EOF
 
