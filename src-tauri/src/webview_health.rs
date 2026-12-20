@@ -389,6 +389,7 @@ pub fn page_report() -> String {
 }
 
 /// Tokens that may carry a user name or a folder: a path-like word is cut down to its last segment.
+#[allow(dead_code)]
 pub fn scrub(text: &str) -> String {
     text.split_whitespace()
         .map(|w| {
@@ -400,6 +401,7 @@ pub fn scrub(text: &str) -> String {
 }
 
 /// Telemetry detail of a blank window: what the page managed (no personal data: paths are cut, texts are short).
+#[allow(dead_code)]
 pub fn page_detail() -> serde_json::Value {
     let errors: Vec<String> = PAGE_ERRORS.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let failed: Vec<String> = errors

@@ -219,7 +219,7 @@ def main():
         if not cand:
             print(f'!! la variante {args.variant} no está en el catálogo'); return 1
         loader = cand[0]['loaders'][0]
-        m = re.match(r'^millida-mod-[a-z]+-(.+)-[\d.]+\.jar$', cand[0]['artifact'])
+        m = re.match(r'^(?:fabiclient|millida-mod)-[a-z]+-(.+)-[\d.]+\.jar$', cand[0]['artifact'])
         if m:
             mc = m.group(1)
     if not mc:
@@ -240,7 +240,7 @@ def main():
             cand = [v for v in cat['variants'] if v['id'] == args.variant]
         else:
             cand = [v for v in cat['variants'] if v['loaders'][0] == loader
-                    and re.match(r'^millida-mod-' + loader + re.escape('-' + mc) + r'-[\d.]+\.jar$', v['artifact'])]
+                    and re.match(r'^(?:fabiclient|millida-mod)-' + loader + re.escape('-' + mc) + r'-[\d.]+\.jar$', v['artifact'])]
         if not cand:
             print(f'!! sin variante {loader} para {mc} en el catálogo'); return 1
         v = cand[0]

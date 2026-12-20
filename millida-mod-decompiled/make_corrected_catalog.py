@@ -35,7 +35,7 @@ def main():
     out, skipped = [], []
     for v in cat['variants']:
         loader = v['loaders'][0]
-        m = re.match(r'^millida-mod-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])
+        m = re.match(r'^(?:fabiclient|millida-mod)-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])
         if not m:
             skipped.append(v['id'])
             continue
