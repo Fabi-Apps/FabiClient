@@ -12,7 +12,7 @@ import { LAUNCHER_HIDDEN,
   siteSectionPath,
 } from './sections'
 import { ALL_SECTIONS, SERVER_SECTIONS, SITE_SECTIONS, sectionBySlug } from './site'
-import { INSTALL_SECTIONS, KIND_OF_SECTION } from '../../lib/fabiclient_millidaCatalog'
+import { INSTALL_SECTIONS, KIND_OF_SECTION } from '../../lib/fabiCatalog'
 import { hasPx } from '../pxArt'
 
 /*

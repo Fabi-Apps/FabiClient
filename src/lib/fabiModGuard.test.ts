@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import type { SkinModState } from '../ipc/commands'
-import { isOwnModFile, keepAfterOwnModConfirm, skinModOff } from './millidaModGuard'
+import { isFabiModFile, isOwnModFile, keepAfterOwnModConfirm, skinModOff } from './fabiModGuard'
 
 describe('which file is our mod', () => {
   const cases: Array<{ name: string; want: boolean; why: string }> = [
+    { name: 'fabiclient-mod-fabric-1.21.11-0.3.41.jar', want: true, why: 'FabiClient renamed mod jar' },
+    { name: 'fabianclient-mod-fabric-1.21.11-0.3.35.jar', want: true, why: 'FabiClient CDN mod jar' },
+    { name: 'fabiclient-mod-fabric-1.21.11-0.3.41.jar.disabled', want: true, why: 'disabled FabiClient jar is still ours' },
     { name: 'millida-mod-fabric-1.20.1-0.2.18.jar', want: true, why: 'the name the core gives the jar it installs' },
     { name: 'millida-mod-forge-1.20.1-0.2.18.jar.disabled', want: true, why: 'a switched-off copy is still ours' },
     { name: 'sodium-fabric-0.6.jar', want: false, why: 'the player removes ordinary mods without our question' },
@@ -15,6 +18,12 @@ describe('which file is our mod', () => {
     test(c.name, () => {
       expect(isOwnModFile(c.name), c.why).toBe(c.want)
     })
+
+  test('isFabiModFile matches fabiclient and fabianclient jars', () => {
+    expect(isFabiModFile('fabiclient-mod-fabric-1.21.11-0.3.41.jar')).toBe(true)
+    expect(isFabiModFile('fabianclient-mod-fabric-1.21.11-0.3.35.jar.disabled')).toBe(true)
+    expect(isFabiModFile('millida-mod-fabric-1.20.1-0.2.18.jar')).toBe(false)
+  })
 })
 
 describe('removing our mod asks first', () => {

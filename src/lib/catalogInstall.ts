@@ -32,8 +32,8 @@ import {
   nickSkinTextureUrl,
   sitePage,
   skinTextureUrl,
-} from './fabiclient_millidaCatalog'
-import type { CatalogFile, CatalogItem } from './fabiclient_millidaCatalog'
+} from './fabiCatalog'
+import type { CatalogFile, CatalogItem } from './fabiCatalog'
 import { askPlanForVersion, installExtras } from './install'
 import { keyCatalogPack, keyCfModpack, keyContent, keyMillida, keyMillidaModpack, keyMrModpack } from './installKeys'
 import { LOADER_NAME, loaderId } from './format'

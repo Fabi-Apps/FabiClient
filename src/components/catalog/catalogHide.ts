@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { SiteCard } from './site'
-import { millidaPid } from './millidaInstall'
+import { millidaPid } from './fabiInstall'
 
 const KEY = 'm-catalog-hide'
 

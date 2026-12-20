@@ -32,7 +32,7 @@ import {
 import { activateOnKey, stopClick } from '../../lib/a11yActions'
 import type { SiteCard, SiteSection } from './site'
 import { BuyBar, NativeBar, PriceMark, nativeKind, usePaidCard } from './PaidActs'
-import { installMillidaItem } from './millidaInstall'
+import { installMillidaItem } from './fabiInstall'
 import { isPaid } from './paid'
 import { SECTION_VISUAL } from './sections'
 import type { SectionSlug } from './sections'

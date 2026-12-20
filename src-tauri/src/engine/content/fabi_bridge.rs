@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 const FILE_PREFIX: &str = "fabianclient-mod-";
+const ALT_FILE_PREFIX: &str = "fabiclient-mod-";
 const BRIDGE_DIR: &str = "fabianclient";
 const BRIDGE_FILE: &str = "fabianclient-bridge.properties";
 const CATALOG_FILE: &str = "cosmetics.json";
@@ -38,7 +39,7 @@ pub(crate) fn has_fabianclient_mod(profile: &str) -> bool {
     for entry in rd.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
         let lower = name.to_ascii_lowercase();
-        if lower.starts_with(FILE_PREFIX) && lower.ends_with(".jar") {
+        if (lower.starts_with(FILE_PREFIX) || lower.starts_with(ALT_FILE_PREFIX)) && lower.ends_with(".jar") {
             return true;
         }
     }
@@ -51,7 +52,7 @@ fn build_bridge_properties(version: &str, with_api: bool) -> String {
         version
     );
     if with_api {
-        out.push_str("api_base=https://api.millida.net\n");
+        out.push_str("api_base=https://api.fabiapps.us.ci/v2\n");
     }
     out
 }
@@ -238,7 +239,7 @@ mod tests {
         assert!(!off.contains("api_base="));
 
         let on = build_bridge_properties("2.23.0", true);
-        assert!(on.contains("api_base=https://api.millida.net\n"));
+        assert!(on.contains("api_base=https://api.fabiapps.us.ci/v2\n"));
     }
 
     #[test]

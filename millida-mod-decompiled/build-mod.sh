@@ -254,7 +254,7 @@ find "$SRC_DIR/java" -name '*.java' > "$OUT_DIR/sources.txt"
 # --- 8. Empaquetar -------------------------------------------------------------
 # 100% fuente: clases compiladas + recursos del repo (sin merges del original).
 mkdir -p "$OUT_DIR/jars"
-JAR_NAME="fabiclient-$MC_VERSION-sin-social-$(python3 -c "
+JAR_NAME="fabiclient-mod-fabric-$MC_VERSION-$(python3 -c "
 import json
 print(json.load(open('$SRC_DIR/resources/fabric.mod.json'))['version'])
 ").jar"

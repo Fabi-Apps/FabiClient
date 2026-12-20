@@ -25,6 +25,11 @@ const GITHUB_MOD_BASE: &str = "https://github.com/Fabi-Apps/FabiClient/releases/
 const MANIFEST_TTL: Duration = Duration::from_secs(30 * 60);
 /// Inicio del nombre del archivo del mod en `mods/`: por él se busca el FabiClient instalado.
 const FILE_PREFIX: &str = "fabianclient-mod-";
+const FILE_PREFIXES: [&str; 2] = [FILE_PREFIX, "fabiclient-mod-"];
+
+fn strip_mod_prefix(name: &str) -> Option<&str> {
+    FILE_PREFIXES.iter().find_map(|p| name.strip_prefix(p))
+}
 
 /// Qué hay instalado en `mods/` y qué variante ofrece el catálogo para esta instancia.
 #[derive(Clone, serde::Serialize, Default)]
@@ -208,7 +213,7 @@ fn mods_dir_of(profile: &str) -> PathBuf {
 /// `fabianclient-mod-fabric-1.21.11-0.3.35.jar` (formato del catálogo) ->
 /// (versión del mod, versión de Minecraft).
 fn parse_installed(name: &str) -> Option<(String, String)> {
-    let rest = name.strip_prefix(FILE_PREFIX)?.strip_suffix(".jar")?;
+    let rest = strip_mod_prefix(name)?.strip_suffix(".jar")?;
     if let Some((client, mc)) = rest.split_once('+') {
         let (client, mc) = (client.trim(), mc.trim());
         if client.is_empty() || mc.is_empty() || client.contains('/') || mc.contains('/') {
@@ -242,7 +247,7 @@ fn fabi_files(profile: &str) -> Vec<PathBuf> {
         for e in rd.flatten() {
             let raw = e.file_name().to_string_lossy().to_string();
             let plain = raw.strip_suffix(".disabled").unwrap_or(&raw);
-            if plain.starts_with(FILE_PREFIX) && parse_installed(plain).is_some() {
+            if strip_mod_prefix(plain).is_some() && parse_installed(plain).is_some() {
                 out.push(dir.join(&raw));
             }
         }

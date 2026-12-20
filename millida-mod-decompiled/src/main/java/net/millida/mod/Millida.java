@@ -43,7 +43,9 @@ public final class Millida {
     private static Wardrobe wardrobe;
     private static CosmeticItem pendingEmote;
     private static long pendingEmoteUntil;
+    private static long nextWardrobeSyncAt;
     static final long EMOTE_WAIT_MILLIS = 8000L;
+    static final long WARDROBE_SYNC_MILLIS = 10000L;
 
     private Millida() {
     }
@@ -51,8 +53,20 @@ public final class Millida {
     public static void start(Platform host) {
         configFile = host.configFile();
         MillidaSettings settings = SettingsFile.load(host.configFile());
+        Path gameDir = configFile != null && configFile.getParent() != null ? configFile.getParent().getParent() : null;
+        settings.applyBridgeProperties(gameDir);
         settings.tokenFromEnvironment();
-        host.logger().info("FabiClient: launcher session " + (settings.hasToken() ? "present" : "absent") + (System.getenv("MILLIDA_TOKEN") != null ? " (env)" : (System.getProperty("millida.token") != null ? " (property)" : "")));
+        nextWardrobeSyncAt = 0L;
+        String tokenSource = System.getProperty("fabiclient.token") != null
+            || System.getProperty("fabianclient.token") != null
+            || System.getProperty("millida.token") != null
+            ? " (property)"
+            : (System.getenv("FABICLIENT_TOKEN") != null
+                || System.getenv("FABIANCLIENT_TOKEN") != null
+                || System.getenv("MILLIDA_TOKEN") != null
+                ? " (env)"
+                : "");
+        host.logger().info("FabiClient: launcher session " + (settings.hasToken() ? "present" : "absent") + tokenSource);
         runtime = new MillidaRuntime(host, settings, new Bridge());
         textures = new TextureBridge(runtime.core());
         skins = new SkinBridge(runtime.core(), textures);
@@ -126,6 +140,11 @@ public final class Millida {
     public static void tick() {
         if (runtime != null) {
             runtime.tick();
+            long now = System.currentTimeMillis();
+            if (wardrobe != null && wardrobe.owner() != null && now >= nextWardrobeSyncAt) {
+                nextWardrobeSyncAt = now + WARDROBE_SYNC_MILLIS;
+                wardrobe.sync();
+            }
             Millida.startPendingEmote();
             CombatGlue.tick();
             if (SelfTest.active()) {
@@ -136,6 +155,7 @@ public final class Millida {
 
     public static void reload() {
         if (runtime != null) {
+            nextWardrobeSyncAt = 0L;
             runtime.reload();
         }
     }

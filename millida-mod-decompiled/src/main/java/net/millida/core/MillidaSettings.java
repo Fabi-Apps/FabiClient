@@ -3,12 +3,19 @@
  */
 package net.millida.core;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.Set;
 import net.millida.core.hud.HudRegistry;
 import net.millida.core.hud.HudSettings;
@@ -239,13 +246,61 @@ public final class MillidaSettings {
     }
 
     public MillidaSettings tokenFromEnvironment() {
-        String fromProperty = System.getProperty("millida.token");
-        if (fromProperty != null && !fromProperty.trim().isEmpty()) {
-            return this.token(fromProperty);
+        String[] props = new String[]{"fabiclient.token", "fabianclient.token", "millida.token"};
+        for (String name : props) {
+            String value = System.getProperty(name);
+            if (value != null && !value.trim().isEmpty()) {
+                return this.token(value);
+            }
         }
-        String fromEnvironment = System.getenv("MILLIDA_TOKEN");
-        if (fromEnvironment != null && !fromEnvironment.trim().isEmpty()) {
-            return this.token(fromEnvironment);
+        String[] envs = new String[]{"FABICLIENT_TOKEN", "FABIANCLIENT_TOKEN", "MILLIDA_TOKEN"};
+        for (String name : envs) {
+            String value = System.getenv(name);
+            if (value != null && !value.trim().isEmpty()) {
+                return this.token(value);
+            }
+        }
+        return this;
+    }
+
+    public MillidaSettings applyBridgeProperties(Path gameDir) {
+        if (gameDir == null) {
+            return this;
+        }
+        Path[] candidates = new Path[]{
+            gameDir.resolve("fabianclient").resolve("fabianclient-bridge.properties"),
+            gameDir.resolve("fabiclient").resolve("fabiclient-bridge.properties")
+        };
+        for (Path file : candidates) {
+            if (!Files.isRegularFile(file, new LinkOption[0])) {
+                continue;
+            }
+            Properties props = new Properties();
+            try (InputStream in = Files.newInputStream(file)) {
+                props.load(in);
+            }
+            catch (IOException ignored) {
+                continue;
+            }
+            String candidate = props.getProperty("api_base");
+            if (candidate == null) {
+                continue;
+            }
+            String trimmed = candidate.trim();
+            if (trimmed.isEmpty() || trimmed.toLowerCase(Locale.ROOT).contains("millida")) {
+                continue;
+            }
+            try {
+                URI uri = URI.create(trimmed);
+                String scheme = uri.getScheme();
+                String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+                if ("https".equalsIgnoreCase(scheme) && (host.equals("fabiapps.us.ci") || host.endsWith(".fabiapps.us.ci"))) {
+                    this.apiRoot(trimmed);
+                    return this;
+                }
+            }
+            catch (IllegalArgumentException ignored) {
+            }
         }
         return this;
     }

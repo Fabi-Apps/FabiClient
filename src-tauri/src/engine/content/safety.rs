@@ -184,6 +184,7 @@ fn counted_findings(disguised: u32, nested: u32) -> Vec<(String, bool)> {
 
 const MILLIDA_PATCH: &str = "Подменяет проверки мода Millida, чтобы открыть косметику без покупки. С ним косметика Millida не работает";
 const MILLIDA_MOD_ID: &str = "millida";
+const MOD_IDS: [&str; 2] = [MILLIDA_MOD_ID, "fabiclient"];
 const LOADER_METADATA: [&str; 4] = ["fabric.mod.json", "quilt.mod.json", "META-INF/mods.toml", "META-INF/neoforge.mods.toml"];
 const MAX_METADATA_BYTES: u64 = 256 * 1024;
 
@@ -207,16 +208,22 @@ fn names_millida(meta: &str, text: &str) -> bool {
     if meta.ends_with(".toml") {
         return text.lines().any(|line| {
             let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
-            compact.starts_with("modId=\"millida\"") || compact.starts_with("modId='millida'")
+            MOD_IDS.iter().any(|id| {
+                compact.starts_with(&format!("modId=\"{id}\"")) || compact.starts_with(&format!("modId='{id}'"))
+            })
         });
     }
     let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else { return false };
-    let fabric = ["depends", "recommends", "suggests"].iter().any(|key| v[key].get(MILLIDA_MOD_ID).is_some());
+    let fabric = ["depends", "recommends", "suggests"]
+        .iter()
+        .any(|key| MOD_IDS.iter().any(|id| v[key].get(id).is_some()));
     let quilt = v["quilt_loader"]["depends"]
         .as_array()
         .into_iter()
         .flatten()
-        .any(|dep| dep.as_str() == Some(MILLIDA_MOD_ID) || dep["id"].as_str() == Some(MILLIDA_MOD_ID));
+        .any(|dep| {
+            MOD_IDS.iter().any(|id| dep.as_str() == Some(id) || dep["id"].as_str() == Some(id))
+        });
     fabric || quilt
 }
 

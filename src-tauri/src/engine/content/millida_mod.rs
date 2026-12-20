@@ -21,6 +21,7 @@ fn mod_base_allowed(base: &str) -> bool {
     b == MOD_BASE || (b.starts_with(&format!("{}/", MOD_BASE)) && !b.contains(".."))
 }
 const FILE_PREFIX: &str = "millida-mod-";
+const MOD_PREFIXES: [&str; 3] = [FILE_PREFIX, "fabiclient-mod-", "fabianclient-mod-"];
 
 /// Our jar under any name it reached the build with: the launcher writes `millida-mod-…`, a
 /// hand-dropped test copy comes as `test-millida-mod-…-release.jar`. 09.12.2026 such a copy (0.2.54)
@@ -28,7 +29,10 @@ const FILE_PREFIX: &str = "millida-mod-";
 /// it while the channel was on 0.2.89: a jar the launcher does not recognise is a jar it never replaces.
 pub(crate) fn is_millida_mod_file(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
-    n.ends_with(".jar") && (n.starts_with(FILE_PREFIX) || n.contains(&format!("-{FILE_PREFIX}")) || n.contains(&format!("_{FILE_PREFIX}")))
+    n.ends_with(".jar")
+        && MOD_PREFIXES.iter().any(|p| {
+            n.starts_with(p) || n.contains(&format!("-{p}")) || n.contains(&format!("_{p}"))
+        })
 }
 
 #[derive(serde::Serialize, Default, Clone)]
