@@ -69,9 +69,6 @@ public final class HudMenuScreen extends Screen {
         FabiConfig cfg = FabiClientMod.config();
         ThemeManager.Palette p = ThemeManager.current(cfg);
 
-        if (cfg.menuBlur()) {
-            renderBlurredBackground(gfx);
-        }
         gfx.fill(0, 0, width, height, 0x72090B0F);
 
         int winW = Math.min(640, Math.max(420, width - 36));

@@ -106,9 +106,6 @@ public final class FabiPauseScreen extends Screen {
         FabiConfig cfg = FabiClientMod.config();
         ThemeManager.Palette p = ThemeManager.current(cfg);
 
-        if (cfg.menuBlur()) {
-            renderBlurredBackground(gfx);
-        }
         gfx.fill(0, 0, width, height, 0x800B0D12);
         UiGfx.drawVignette(gfx, width, height, 90);
 

@@ -80,11 +80,8 @@ public final class FabiMainMenuScreen extends Screen {
         FabiConfig cfg = FabiClientMod.config();
         ThemeManager.Palette p = ThemeManager.current(cfg);
 
-        // Fondo panorámico real de Minecraft + tinte/blur opcional + viñeta
+        // Fondo panorámico real de Minecraft + viñeta
         renderPanorama(gfx, delta);
-        if (cfg.menuBlur()) {
-            renderBlurredBackground(gfx);
-        }
         gfx.fill(0, 0, width, height, 0x7A090B0F);
         UiGfx.drawVignette(gfx, width, height, 115);
 
