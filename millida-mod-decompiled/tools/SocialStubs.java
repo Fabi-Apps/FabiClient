@@ -175,17 +175,17 @@ public class SocialStubs {
         org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(desc);
         org.objectweb.asm.Type ret = org.objectweb.asm.Type.getReturnType(desc);
         if (isCtor) {
-            mv.visitVarInsn(Opcodes.ALOAD, 0);
-            int slot = 1;
-            for (org.objectweb.asm.Type t : args) {
-                pushDefault(mv, t);
-                slot += t.getSize();
+            String superName = SUPER_OF.get(owner);
+            if (superName == null) {
+                // super desconocido: Object.<init>() sin argumentos (evita NoSuchMethodError)
+                mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+            } else {
+                mv.visitVarInsn(Opcodes.ALOAD, 0);
+                for (org.objectweb.asm.Type t : args) {
+                    pushDefault(mv, t);
+                }
+                mv.visitMethodInsn(Opcodes.INVOKESPECIAL, superName, "<init>", args.length == 0 ? "()V" : sigOf(args), false);
             }
-            String superName = null;
-            // super ctor: el writer ya conoce el super via visit; usar el superName real
-            superName = SUPER_OF.get(owner);
-            mv.visitMethodInsn(Opcodes.INVOKESPECIAL, superName != null ? superName : "java/lang/Object",
-                    "<init>", args.length == 0 ? "()V" : sigOf(args), false);
             mv.visitInsn(Opcodes.RETURN);
             return;
         }

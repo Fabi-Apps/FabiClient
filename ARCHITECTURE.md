@@ -2,7 +2,7 @@
 
 Spanish version: [ARCHITECTURE.es.md](ARCHITECTURE.es.md)
 
-This document is for people who are going to change the code. FabiClient is an independent fork derived from the upstream Millida Launcher; this describes the current state of the FabiClient repository: its layers, boundaries, security rules, game-start path and steps for adding an IPC command.
+This document is for people who are going to change the code. FabiClient is an independent fork derived from the upstream FabiClient Launcher; this describes the current state of the FabiClient repository: its layers, boundaries, security rules, game-start path and steps for adding an IPC command.
 
 ## Three layers
 
@@ -300,7 +300,7 @@ Play skips the files. The command line of 20 reference builds is pinned by snaps
    config), user JVM arguments, the GC profile of the "FPS Boost" mode
    (`fpsboost.rs`, placed before the user ones, so the player's own flag wins), window
    size, Quick Play.
-5. **Session.** For a licensed Microsoft account, the token, uuid and xuid are filled in. The FabiClient-rebranded in-game mod derives from the upstream Millida mod; its inherited skin-service integration is not a FabiClient-supported service unless a FabiClient endpoint is explicitly configured. On modded instances, CustomSkinLoader is installed if needed, but only into an instance that has not yet received it and has no skin mod of its own. If the agent could not be installed, launch continues offline with a warning rather than pretending to be online.
+5. **Session.** For a licensed Microsoft account, the token, uuid and xuid are filled in. The FabiClient-rebranded in-game mod derives from the upstream FabiClient mod; its inherited skin-service integration is not a FabiClient-supported service unless a FabiClient endpoint is explicitly configured. On modded instances, CustomSkinLoader is installed if needed, but only into an instance that has not yet received it and has no skin mod of its own. If the agent could not be installed, launch continues offline with a warning rather than pretending to be online.
 6. **Process.** The JVM starts with the instance folder as the working directory, without a console window on
    Windows. stdout and stderr are read into `logs/launcher-latest.log` and streamed to
    the interface. An instant exit counts as a failed launch, not as a session.
