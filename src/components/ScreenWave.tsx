@@ -24,6 +24,7 @@ const TONE: Record<ScreenId, [string, string]> = {
   play: ['#155f2a', '#3fbf5c'],
   playhub: ['#155f2a', '#3fbf5c'],
   builds: ['#155f2a', '#3fbf5c'],
+  worlds: ['#126862', '#2ec4b6'],
   mods: ['#155f2a', '#3fbf5c'],
   servers: ['#155f2a', '#3fbf5c'],
   skins: ['#1c5a8f', '#4cb8f5'],

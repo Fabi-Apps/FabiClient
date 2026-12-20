@@ -691,7 +691,7 @@ export function Settings({ on }: { on: boolean }) {
 
       <A11yRows />
 
-      <Block keys="анимация движение персонаж танцует фон переход между вкладками скорость плавность оптимизация качество слабый пк производительность лаги fps топ серверы сервера главная скрыть показать">
+      <Block keys="анимация движение персонаж танцует фон переход между вкладками скорость плавность оптимизация качество слабый пк производительность лаги fps">
         <Group title={t('Анимация')}>
           <Row title={t('Оптимизация')} keys="оптимизация качество слабый пк производительность лаги fps плавность">
             <Segs<PerfMode>
@@ -710,9 +710,6 @@ export function Settings({ on }: { on: boolean }) {
           <Row title={t('Живой фон')} keys="фон анимация сцена лобби волна искры">
             <Toggle label={t('Живой фон')} on={bgAnim} onChange={() => useViewPrefs.getState().setBgAnim(!bgAnim)} />
           </Row>
-          <Row title={t('Показывать топ серверов')} keys="топ серверы сервера главная скрыть показать">
-            <Toggle label={t('Показывать топ серверов')} on={showTopServers} onChange={() => useViewPrefs.getState().setShowTopServers(!showTopServers)} />
-          </Row>
           <AmbienceRows />
           <Row title={t('Переход между вкладками')} keys="переход вкладки скорость длительность плавность анимация">
             <Segs<number>
@@ -725,6 +722,18 @@ export function Settings({ on }: { on: boolean }) {
               ]}
               onPick={(v) => useViewPrefs.getState().setTabMs(v)}
             />
+          </Row>
+        </Group>
+      </Block>
+
+      <Block keys="топ серверы сервера главная скрыть показать рейтинг">
+        <Group title={t('Серверы')}>
+          <Row
+            title={t('Показывать топ серверов')}
+            hint="Muestra la pestaña Top en Mis servidores ordenada por jugadores en línea"
+            keys="топ серверы сервера главная скрыть показать рейтинг"
+          >
+            <Toggle label={t('Показывать топ серверов')} on={showTopServers} onChange={() => useViewPrefs.getState().setShowTopServers(!showTopServers)} />
           </Row>
         </Group>
       </Block>

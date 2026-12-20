@@ -49,10 +49,10 @@ export const IDLE_SHOW: { id: SkinAnimId; ms: number }[] = [
   { id: 'victory', ms: 4054 },
 ]
 
-export const IDLE_SHOW_FIRST_MIN = 1200
-export const IDLE_SHOW_FIRST_MAX = 2500
-export const IDLE_SHOW_GAP_MIN = 2500
-export const IDLE_SHOW_GAP_MAX = 5000
+export const IDLE_SHOW_FIRST_MIN = 4000
+export const IDLE_SHOW_FIRST_MAX = 10000
+export const IDLE_SHOW_GAP_MIN = 4000
+export const IDLE_SHOW_GAP_MAX = 10000
 
 export const between = (min: number, max: number) => min + Math.random() * (max - min)
 

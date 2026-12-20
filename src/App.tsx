@@ -15,6 +15,7 @@ import {
   PlayHub,
   Play,
   Servers,
+  Worlds,
   Settings,
   Skins,
   preloadScreens,
@@ -596,6 +597,11 @@ export function App() {
               {screen === 'builds' && (
                 <Guard what="Сборки">
                   <Builds on />
+                </Guard>
+              )}
+              {screen === 'worlds' && (
+                <Guard what="Mis mundos">
+                  <Worlds on />
                 </Guard>
               )}
               {screen === 'servers' && (

@@ -9,7 +9,7 @@ import { EMOTE_SHOW_MAX_MS, EMOTE_SHOW_MIN_MS, emoteShowMs, showPicker, skinMask
  * worn emote in the fitting room    loops                            trying an emote on must keep it visible
  * long looping emote                show ends by the cap             an endless clip must still hand back to rest
  * short loop                        repeats up to the minimum        a 0.5 s loop flashed by unread
- * worn emote and catalogue emotes   worn first, then every one       the worn emote is the one the person chose
+ * worn emote and catalogue emotes   shuffled round with every one    forcing the worn emote first repeated it on every load
  * nothing to show                   no emote                         the figure only rests
  */
 describe('the home-screen figure rests between emotes', () => {
@@ -33,16 +33,17 @@ describe('the home-screen figure rests between emotes', () => {
     })
   }
 
-  it('plays the worn emote first, then a round of every emote with it once', () => {
-    const next = showPicker(['wave', 'clap', 'dab'], 'no', () => 0.5)
-    expect(next(), 'the worn emote opens the show').toBe('no')
+  it('plays a shuffled round of every emote with the worn one included once', () => {
+    let i = 0
+    const seq = [0.8, 0.2, 0.6, 0.4]
+    const next = showPicker(['wave', 'clap', 'dab'], 'no', () => seq[i++ % seq.length]!)
     const round = [next(), next(), next(), next()]
+    expect(round[0], 'does not force the worn emote first').not.toBe('no')
     expect([...round].sort(), 'a round holds every emote exactly once').toEqual(['clap', 'dab', 'no', 'wave'])
   })
 
   it('does not repeat a worn emote that is also in the catalogue list', () => {
     const next = showPicker(['wave', 'no'], 'no', () => 0.5)
-    expect(next()).toBe('no')
     expect([next(), next()].sort(), 'the worn emote is not doubled in a round').toEqual(['no', 'wave'])
   })
 

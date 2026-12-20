@@ -419,6 +419,7 @@ export function InstancePage() {
   const [servers, setServers] = useState<ServerEntry[]>([])
   const [pings, setPings] = useState<Record<string, PingResult | null>>({})
   const [repairBusy, setRepairBusy] = useState(false)
+  const [reloadBusy, setReloadBusy] = useState(false)
   const [wFilter, setWFilter] = useState('all')
   const [wsName, setWsName] = useState('')
   const [wsIp, setWsIp] = useState('')
@@ -2031,6 +2032,30 @@ export function InstancePage() {
                       ))}
                     </div>
                     <span className="bpg-grow" />
+                    <button
+                      type="button"
+                      className={'bpg-status' + (reloadBusy ? ' busy' : '')}
+                      disabled={reloadBusy}
+                      aria-label={t('Обновить')}
+                      title={t('Обновить')}
+                      onClick={() => {
+                        if (!hasTauri()) {
+                          showToast(t('Доступно в приложении'))
+                          return
+                        }
+                        setReloadBusy(true)
+                        loadMods(kind)
+                        if (kind === 'mod') {
+                          autoRound.current = 0
+                          runAudit(false, true)
+                        }
+                        showToast('Lista recargada', 'ok')
+                        window.setTimeout(() => setReloadBusy(false), 550)
+                      }}
+                    >
+                      <Icon id="i-restart" className={'icon' + (reloadBusy ? ' mr-spin' : '')} />
+                      {reloadBusy ? 'Recargando…' : 'Recargar'}
+                    </button>
                     {kind === 'mod' ? (
                       <button
                         type="button"

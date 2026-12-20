@@ -27,12 +27,12 @@ export function emoteShowMs(introSeconds: number, loopSeconds: number): number {
 }
 
 /**
- * The emotes the figure plays now and then: the worn one first, then a shuffled
- * round of every emote, the worn one included once per round.
+ * The emotes the figure plays now and then: a shuffled round of every emote,
+ * the worn one included once per round without forcing it first.
  */
 export function showPicker<T>(show: readonly T[], worn: T | null, random: () => number = Math.random): () => T | null {
   const all = worn && !show.includes(worn) ? [worn, ...show] : [...show]
-  let bag: T[] = worn ? [worn] : []
+  let bag: T[] = []
   return () => {
     if (!all.length) return null
     if (!bag.length) bag = all.map((item) => ({ item, key: random() })).sort((a, b) => a.key - b.key).map((x) => x.item)

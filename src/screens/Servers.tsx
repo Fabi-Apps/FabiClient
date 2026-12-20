@@ -18,6 +18,7 @@ import { useT } from '../i18n'
 import { LOADER_NAME } from '../lib/format'
 import { joinWithAuth, showLaunchError } from '../lib/launch'
 import { useProfiles } from '../state/profiles'
+import { useViewPrefs } from '../state/viewPrefs'
 import { setScreen, showToast } from '../state/ui'
 import '../styles/pixel/servers.css'
 
@@ -61,6 +62,7 @@ export function Servers({ on }: { on: boolean }) {
   const [pings, setPings] = useState<Record<string, PingResult | null>>({})
   const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const showTopServers = useViewPrefs((s) => s.showTopServers)
   const [filterProfile, setFilterProfile] = useState<string>('all')
   const [query, setQuery] = useState('')
 
@@ -105,9 +107,11 @@ export function Servers({ on }: { on: boolean }) {
     }
   }, [])
 
-  // Keep selected profile valid when profiles list changes
+  // Keep selected profile valid when profiles list or top tab visibility changes
   useEffect(() => {
-    if (filterProfile !== 'all' && !profiles.some((p) => p.name === filterProfile)) {
+    if (filterProfile === 'top' && !showTopServers) {
+      setFilterProfile('all')
+    } else if (filterProfile !== 'all' && filterProfile !== 'top' && !profiles.some((p) => p.name === filterProfile)) {
       setFilterProfile('all')
     }
     if (!newProfile && profiles.length) {
@@ -115,7 +119,7 @@ export function Servers({ on }: { on: boolean }) {
     } else if (newProfile && !profiles.some((p) => p.name === newProfile)) {
       setNewProfile(profiles[0]?.name || '')
     }
-  }, [profiles, filterProfile, newProfile])
+  }, [profiles, filterProfile, newProfile, showTopServers])
 
   const pingAddresses = useCallback(async (addrs: string[]) => {
     if (!hasTauri() || !addrs.length) return
@@ -194,7 +198,7 @@ export function Servers({ on }: { on: boolean }) {
   const openCreateFor = (profileName?: string) => {
     const target =
       profileName ||
-      (filterProfile !== 'all' ? filterProfile : '') ||
+      (filterProfile !== 'all' && filterProfile !== 'top' ? filterProfile : '') ||
       profiles[0]?.name ||
       ''
     setNewProfile(target)
@@ -265,6 +269,7 @@ export function Servers({ on }: { on: boolean }) {
     try {
       const updated = await addServer(newProfile, name, ip)
       setByProfile((prev) => ({ ...prev, [newProfile]: Array.isArray(updated) ? updated : [] }))
+      window.dispatchEvent(new Event('m-servers-changed'))
       setShowCreate(false)
       setNewName('')
       setNewIp('')
@@ -302,6 +307,7 @@ export function Servers({ on }: { on: boolean }) {
         ...prev,
         [editing.profile]: Array.isArray(updated) ? updated : [],
       }))
+      window.dispatchEvent(new Event('m-servers-changed'))
       setEditing(null)
       showToast('Servidor actualizado', 'ok')
       void pingAddresses([ip])
@@ -323,6 +329,7 @@ export function Servers({ on }: { on: boolean }) {
         ...prev,
         [profileName]: Array.isArray(updated) ? updated : [],
       }))
+      window.dispatchEvent(new Event('m-servers-changed'))
       setConfirmDel(null)
       showToast('Servidor eliminado', 'ok')
     } catch {
@@ -342,6 +349,7 @@ export function Servers({ on }: { on: boolean }) {
       )
       if (aliveRef.current && Array.isArray(saved) && saved.length) {
         setByProfile((prev) => ({ ...prev, [profileName]: saved }))
+        window.dispatchEvent(new Event('m-servers-changed'))
       }
     } catch {
       if (aliveRef.current) {
@@ -453,9 +461,59 @@ export function Servers({ on }: { on: boolean }) {
       })
   }, [profiles, filterProfile, byProfile, q, pings])
 
+  const uniqueTotal = useMemo(() => {
+    const seen = new Set<string>()
+    for (const p of profiles) {
+      for (const s of byProfile[p.name] || []) {
+        if (s.ip) seen.add(normIp(s.ip))
+      }
+    }
+    return seen.size
+  }, [profiles, byProfile])
+
+  const topItems = useMemo(() => {
+    const seen = new Set<string>()
+    const list: { profile: Profile; srv: ServerEntry }[] = []
+    for (const profile of profiles) {
+      for (const srv of byProfile[profile.name] || []) {
+        const key = normIp(srv.ip || '')
+        if (!key || seen.has(key)) continue
+        const motd = (pings[srv.ip]?.motd || '').toLowerCase()
+        if (
+          q &&
+          !(
+            (srv.name || '').toLowerCase().includes(q) ||
+            (srv.ip || '').toLowerCase().includes(q) ||
+            motd.includes(q) ||
+            profile.name.toLowerCase().includes(q) ||
+            (profile.version || '').toLowerCase().includes(q)
+          )
+        ) {
+          continue
+        }
+        seen.add(key)
+        list.push({ profile, srv })
+      }
+    }
+    return list.sort((a, b) => {
+      const pa = pings[a.srv.ip]
+      const pb = pings[b.srv.ip]
+      const oa = pingOnline(pa)
+      const ob = pingOnline(pb)
+      if (oa !== ob) return oa ? -1 : 1
+      const diff = (pb?.online ?? -1) - (pa?.online ?? -1)
+      if (diff !== 0) return diff
+      const ma = pa?.ms && pa.ms > 0 ? pa.ms : Number.MAX_SAFE_INTEGER
+      const mb = pb?.ms && pb.ms > 0 ? pb.ms : Number.MAX_SAFE_INTEGER
+      return ma - mb
+    })
+  }, [profiles, byProfile, pings, q])
+
+  const isTopView = filterProfile === 'top' && showTopServers
+
   const shownCount = useMemo(
-    () => visibleGroups.reduce((sum, g) => sum + g.items.length, 0),
-    [visibleGroups],
+    () => (isTopView ? topItems.length : visibleGroups.reduce((sum, g) => sum + g.items.length, 0)),
+    [isTopView, topItems.length, visibleGroups],
   )
 
   return (
@@ -465,7 +523,11 @@ export function Servers({ on }: { on: boolean }) {
           <h1>{t('Серверы')}</h1>
           {hasTauri() && totalCount > 0 ? (
             <span className="srv-head-count">
-              {q || filterProfile !== 'all' ? `${shownCount} / ${totalCount}` : `${totalCount}`}
+              {isTopView
+                ? `${topItems.length}`
+                : q || filterProfile !== 'all'
+                  ? `${shownCount} / ${totalCount}`
+                  : `${totalCount}`}
             </span>
           ) : null}
         </div>
@@ -526,6 +588,18 @@ export function Servers({ on }: { on: boolean }) {
                 <span>{t('Все')}</span>
                 <b>{totalCount}</b>
               </button>
+              {showTopServers ? (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isTopView}
+                  className={'srv-chip srv-chip-top' + (isTopView ? ' on' : '')}
+                  onClick={() => setFilterProfile('top')}
+                >
+                  <span>{t('Топ')}</span>
+                  <b>{uniqueTotal}</b>
+                </button>
+              ) : null}
               {profiles.map((p) => {
                 const count = byProfile[p.name]?.length || 0
                 return (
@@ -672,6 +746,121 @@ export function Servers({ on }: { on: boolean }) {
               <span className="spin" />
               <span>Cargando servidores…</span>
             </div>
+          ) : isTopView ? (
+            topItems.length === 0 ? (
+              q ? (
+                <div className="srv-empty">
+                  <span className="srv-empty-ic">
+                    <Icon id="i-search" />
+                  </span>
+                  <b>No se encontraron servidores</b>
+                  <span>No hay servidores que coincidan con “{query}”.</span>
+                  <button type="button" className="btn sm secondary" onClick={() => setQuery('')}>
+                    Limpiar búsqueda
+                  </button>
+                </div>
+              ) : (
+                <div className="srv-empty">
+                  <span className="srv-empty-ic">
+                    <Icon id="i-server" />
+                  </span>
+                  <b>Aún no tienes servidores añadidos</b>
+                  <span>Añade servidores a tus modpacks para verlos ordenados aquí por jugadores en línea.</span>
+                  <button type="button" className="btn sm primary" onClick={() => openCreateFor()}>
+                    <Icon id="i-plus" /> {t('Добавить сервер')}
+                  </button>
+                </div>
+              )
+            ) : (
+              <div className="srv-list">
+                {topItems.map(({ profile, srv }, idx) => {
+                  const pg = pings[srv.ip]
+                  const hasPing = Object.prototype.hasOwnProperty.call(pings, srv.ip)
+                  const online = pingOnline(pg)
+                  const iconUrl = faviconSrc(pg?.favicon || srv.icon)
+                  const rank = idx + 1
+                  return (
+                    <div className="srv-card" key={`top::${normIp(srv.ip)}`}>
+                      <span className={'srv-rank' + (rank <= 3 ? ` r${rank}` : '')}>#{rank}</span>
+                      <span className="srv-favicon">
+                        {iconUrl ? (
+                          <img src={iconUrl} alt="" draggable={false} />
+                        ) : (
+                          <Icon id="i-server" />
+                        )}
+                      </span>
+                      <div className="srv-info">
+                        <div className="srv-title-row">
+                          <b>
+                            {srv.name || srv.ip}
+                            <span
+                              className={
+                                'srv-ping-dot ' +
+                                (!hasPing ? 'loading' : online ? 'on' : 'off')
+                              }
+                              title={
+                                !hasPing
+                                  ? 'Comprobando…'
+                                  : online
+                                    ? 'En línea'
+                                    : 'Sin respuesta'
+                              }
+                            />
+                          </b>
+                          <button
+                            type="button"
+                            className="srv-ip-btn"
+                            title={t('Копировать')}
+                            onClick={() => copyAddress(srv.ip)}
+                          >
+                            <span>{srv.ip}</span>
+                            <Icon id="i-copy" />
+                          </button>
+                          <span className="srv-ver" title={profile.name}>
+                            {profile.name}
+                          </span>
+                        </div>
+                        {online && pg?.motd ? (
+                          <div className="srv-motd">{stripMcCodes(pg.motd) || pg.motd}</div>
+                        ) : !hasPing ? (
+                          <div className="srv-motd muted">Comprobando estado y MOTD…</div>
+                        ) : online ? (
+                          <div className="srv-motd muted">Sin MOTD</div>
+                        ) : (
+                          <div className="srv-motd muted">No responde</div>
+                        )}
+                      </div>
+                      {online && pg ? (
+                        <div className="srv-stats">
+                          <span className="srv-players">
+                            {pg.online}/{pg.max}
+                          </span>
+                          <span className="srv-meta-row">
+                            {pg.ms > 0 ? (
+                              <span className={'srv-ms ' + msTone(pg.ms)}>{pg.ms} ms</span>
+                            ) : null}
+                            {pg.version ? (
+                              <span className="srv-ver" title={pg.version}>
+                                {pg.version}
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      ) : null}
+                      <div className="srv-acts">
+                        <button
+                          type="button"
+                          className="btn sm primary"
+                          onClick={() => handleJoin(profile.name, srv)}
+                        >
+                          <Icon id="i-play" /> {t('Играть')}
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )
           ) : visibleGroups.length === 0 ? (
             q ? (
               <div className="srv-empty">

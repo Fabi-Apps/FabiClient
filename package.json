@@ -1,7 +1,7 @@
 {
   "name": "fabiclient",
   "private": true,
-  "version": "2.34.3",
+  "version": "2.37.0",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {

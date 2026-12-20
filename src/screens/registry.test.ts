@@ -23,7 +23,7 @@ describe('preloadPlan', () => {
     expect(preloadPlan('skins', false, none).slice(0, 3)).toEqual(['play', 'playhub', 'settings'])
   })
 
-  it('в порядке все 7 экранов ровно по разу', () => {
-    expect(new Set(PRELOAD_ORDER).size).toBe(7)
+  it('в порядке все 8 экранов ровно по разу', () => {
+    expect(new Set(PRELOAD_ORDER).size).toBe(8)
   })
 })

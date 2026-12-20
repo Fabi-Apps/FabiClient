@@ -264,6 +264,7 @@ export function Play({ on }: { on: boolean }) {
         <div className="lobby-left">
           <nav className="lobby-nav" aria-label={t('Разделы')}>
             <HubTile kind="wardrobe" />
+            <HubTile kind="worlds" />
             <HubTile kind="server" />
             <ServersTile on={!!on} />
           </nav>

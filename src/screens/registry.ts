@@ -12,6 +12,7 @@ export const PRELOAD_GAP_MS = 400
 const loaders = {
   play: () => import('./Play'),
   builds: () => import('./Builds'),
+  worlds: () => import('./Worlds'),
   servers: () => import('./Servers'),
   mods: () => import('./Mods'),
   skins: () => import('./Skins'),
@@ -34,6 +35,7 @@ function open<K extends ScreenId>(id: K): ReturnType<(typeof loaders)[K]> {
 export const ClassicHome = lazy(() => import('./ClassicHome').then((m) => ({ default: m.ClassicHome })))
 export const Play = lazy(() => open('play').then((m) => ({ default: m.Play })))
 export const Builds = lazy(() => open('builds').then((m) => ({ default: m.Builds })))
+export const Worlds = lazy(() => open('worlds').then((m) => ({ default: m.Worlds })))
 export const Servers = lazy(() => open('servers').then((m) => ({ default: m.Servers })))
 export const Mods = lazy(() => open('mods').then((m) => ({ default: m.Mods })))
 export const Skins = lazy(() => open('skins').then((m) => ({ default: m.Skins })))
@@ -51,6 +53,7 @@ export const PRELOAD_ORDER: readonly ScreenId[] = [
   'skins',
   'settings',
   'servers',
+  'worlds',
   'mods',
   'builds',
 ]

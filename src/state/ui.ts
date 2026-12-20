@@ -9,6 +9,7 @@ import type { SoundEvent } from '../lib/sound'
 export type ScreenId =
   | 'play'
   | 'builds'
+  | 'worlds'
   | 'servers'
   | 'mods'
   | 'skins'

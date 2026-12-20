@@ -782,6 +782,36 @@
   }
 }
 
+.srv-rank {
+  flex: none;
+  min-width: 34px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+  font: 900 12.5px/1 var(--m-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--m-fg-muted);
+  background: var(--m-inset);
+  --px-n: 4px;
+  clip-path: var(--px-4);
+}
+
+.srv-rank.r1 {
+  color: #1f1400;
+  background: #f5b935;
+}
+
+.srv-rank.r2 {
+  color: #14191e;
+  background: #c7d2de;
+}
+
+.srv-rank.r3 {
+  color: #1d0e05;
+  background: #cf8a57;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .srv-spin {
     animation: none;

@@ -1575,6 +1575,11 @@ button.ph-hs:hover > .ph-hs-img { transform: scale(1.03); }
 /* «Для тебя» — ровно две строки; лишнее прячется. */
 .hub-grid.fy-grid { grid-template-rows: auto auto; grid-auto-rows: 0; row-gap: 10px; overflow: hidden; }
 .hub-grid.fy-grid > * { min-height: 0; }
+/* Recomendaciones en Librería: 6 columnas en pantalla ancha como en el diseño original. */
+.hub-grid.rec-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1200px) { .hub-grid.rec-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 1040px) { .hub-grid.rec-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .hub-grid.rec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Свой сервер — на две клетки, как баннер. */
 .ph-card.fy-wide { grid-column: span 2; }
 .ph-card.fy-wide .ph-card-art img { object-fit: cover; object-position: center 30%; }

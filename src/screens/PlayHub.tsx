@@ -13,7 +13,9 @@ import type { LobbyMode } from '../state/lobbyMode'
 import { packFromCatalog } from '../lib/premium'
 import { playMode } from '../lib/lobbyPlay'
 import type { MillidaPack } from '../ipc/commands'
-import { loadCatalogPacks, loadModrinthPacks, type HubPack } from '../components/playhub/data'
+import { exclusiveOrder, isOwnServerPack, loadCatalogPacks, loadModrinthPacks, ownServerTagline, type HubPack } from '../components/playhub/data'
+import { PackTileArt } from '../components/playhub/packArt'
+import { PremiumSkinCard } from '../components/arcania/ArcaniaCard'
 import { PackPage, prefetchPackPage } from '../components/playhub/PackPage'
 import { diskGet, diskSet } from '../lib/diskCache'
 import { backfillPackIcons } from '../lib/packIcons'
@@ -213,6 +215,36 @@ export function PlayHub({ on }: { on?: boolean }) {
   // Витрина раздела «Сборки» каталога: Arcania первой, дальше все сборки —
   // платные и бесплатные вперемешку, от самых скачиваемых. Без переключателей
   // «Платные/Сливы» — они режут конверсию (владелец 24.09, 11:28).
+  const partnerOf = useMemo(() => {
+    const map = new Map<string, { slug: string; name: string }>()
+    for (const c of packs || []) {
+      if (c.partner?.slug && c.partner?.name) map.set(c.slug, c.partner)
+    }
+    return map
+  }, [packs])
+
+  // Real recommendations feed: Arcania and featured premium packs first, then Millida packs by downloads, then Modrinth.
+  const recPacks = useMemo<HubPack[]>(() => {
+    const seen = new Set<string>()
+    const out: HubPack[] = []
+    const push = (p: HubPack) => {
+      const k = (p.slug || p.id).toLowerCase()
+      if (!k || seen.has(k)) return
+      seen.add(k)
+      out.push(p)
+    }
+    const arcList = premiumPacks.filter(isArcania)
+    const otherPrem = exclusiveOrder(premiumPacks.filter((p) => !isArcania(p)), 0)
+    const free = catalogPacks
+      .filter((p) => p.origin === 'millida')
+      .sort((a, b) => (b.downloads || 0) - (a.downloads || 0))
+    for (const p of arcList) push(p)
+    for (const p of otherPrem) push(p)
+    for (const p of free) push(p)
+    for (const p of catalogPacks) if (p.origin !== 'millida') push(p)
+    return out
+  }, [premiumPacks, catalogPacks])
+
   const allPacks = useMemo<HubPack[]>(() => {
     const dl = new Map((packs || []).map((c) => [c.slug, c.downloads] as const))
     const paid = premiumPacks.map((p) => (p.downloads == null && p.slug && dl.has(p.slug) ? { ...p, downloads: dl.get(p.slug) ?? null } : p))
@@ -414,7 +446,72 @@ export function PlayHub({ on }: { on?: boolean }) {
             <VersionsView />,
           )}
       <HubFind onSearch={(q) => openSection('modpack', q)} />
-      {/* 3. Рекомендуем: хостинг, эксклюзивы, OneBlock, дальше лента в четыре ряда. */}
+      {/* Recomendaciones: packs reales del catálogo (Arcania/premium primero) y Modrinth. */}
+      {packs === null && mrPacks === null
+        ? head(
+            'foryou',
+            t('Рекомендации'),
+            <div className="hub-grid rec-grid" data-section="for_you">
+              <CardSkel n={12} />
+            </div>,
+          )
+        : recPacks.length
+          ? head(
+              'foryou',
+              t('Рекомендации'),
+              <div className="hub-grid rec-grid" data-section="for_you" data-src="foryou">
+                {recPacks.slice(0, 24).map((p, i) => {
+                  const partner = p.slug ? partnerOf.get(p.slug) : undefined
+                  if (p.premiumCard) {
+                    return (
+                      <PremiumSkinCard
+                        key={p.id}
+                        id={p.slug || p.id}
+                        video={p.coverVideo}
+                        poster={p.coverUrl}
+                        title={p.title}
+                        meta={t('Премиум')}
+                        pos={i}
+                        onClick={() => openPack(p)}
+                      />
+                    )
+                  }
+                  const own = isOwnServerPack(p.slug)
+                  const prem = !!p.premium && !own
+                  const meta = prem
+                    ? t('Премиум')
+                    : (own && ownServerTagline(p.slug)) || [p.loader, p.mcVersion].filter(Boolean).join(' · ') || p.author || ''
+                  return (
+                    <button
+                      key={p.id}
+                      className={'ph-card fy-card' + (prem ? ' is-excl' : own ? ' is-own' : '')}
+                      data-sound="open"
+                      data-kind={own ? 'own_server' : prem ? 'premium' : 'pack'}
+                      data-id={p.slug || p.id}
+                      data-pos={i}
+                      data-src="foryou"
+                      onClick={() => openPack(p)}
+                    >
+                      <span className="ph-card-art">
+                        <PackTileArt slug={p.slug} title={p.title} cover={p.coverUrl} />
+                        {prem ? (
+                          <span className="ph-card-tag gold">
+                            <Icon id="i-crown" /> {partner?.name || t('Премиум')}
+                          </span>
+                        ) : own ? (
+                          <span className="ph-card-tag own">{t('Наш сервер')}</span>
+                        ) : null}
+                      </span>
+                      <span className="ph-card-body">
+                        <b>{p.title}</b>
+                        {meta ? <span className="ph-card-meta">{meta}</span> : null}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>,
+            )
+          : null}
       {/* Плитки режимов с экрана убраны (24.11.2026): наши серверы — в «Рекомендациях», остальные — строками в «Серверах». Код режимов и страницы входа живут: ModePage, pickMode. */}
       {head(
         'together',
