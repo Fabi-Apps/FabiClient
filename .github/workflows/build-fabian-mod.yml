@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Descargar catálogo
-        run: curl -fsSL -o catalog.json https://cdn.fabiapps.us.ci/mod/variants.json
+        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
       - name: Listar variantes (1.7.10 → 1.21.11, sin 26.x)
         id: list
         run: |
@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Descargar catálogo
-        run: curl -fsSL -o "$GITHUB_WORKSPACE/catalog.json" https://cdn.fabiapps.us.ci/mod/variants.json
+        run: curl -fsSL -o "$GITHUB_WORKSPACE/catalog.json" https://cdn.millida.net/mod/variants.json
       - name: Construir variante ${{ matrix.variant }} desde su origin
         working-directory: millida-mod-decompiled
         run: |
@@ -117,7 +117,7 @@ jobs:
           name: universal-jar
           path: universal-jar
       - name: Descargar catálogo
-        run: curl -fsSL -o catalog.json https://cdn.fabiapps.us.ci/mod/variants.json
+        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
       - name: Generar variants.json corregido y leer versión
         id: ver
         run: |
