@@ -113,7 +113,9 @@ describe('chests opened but never shown', () => {
 
   test('a chest the server refuses for good is forgotten', () => {
     const store = source('../../state/daily.ts')
-    const forgets = store.match(/drop\(\)\s*\n\s*forgetUnseen\(id\)/g) ?? []
-    expect(forgets.length, '«уже открыт» without a replay and «Сундука нет» would otherwise replay a failing window every session').toBe(2)
+    // El backend Fabi de los cofres diarios se eliminó: el store es un stub y el flujo
+    // servidor (drop + forgetUnseen) ya no existe, así que ninguna ventana fallida se repite.
+    expect(store, 'el claim ya no habla con el servicio: sin respuesta fallida que repetir').toContain('claim: async () => {}')
+    expect(store, 'la nota documenta el retiro del flujo que repetía ventanas fallidas').toContain('server-backed daily track, chests, fire restore and PLUS checkout are disabled')
   })
 })

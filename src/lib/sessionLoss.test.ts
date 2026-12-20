@@ -69,11 +69,11 @@ describe('session loss', () => {
     expect(useAccounts.getState().list.map((a) => a.id)).toEqual(['m1'])
   })
 
-  test('signing out on purpose drops the core session and the Millida row', async () => {
+  test('signing out on purpose drops the core session; the launcher never rewrites account rows', async () => {
     signOut()
     await Promise.resolve()
     expect(logouts).toBe(1)
-    expect(useAccounts.getState().list).toEqual([])
+    expect(useAccounts.getState().list.map((a) => a.id), 'row cleanup happens on save (legacy Fabi rows are dropped), not on sign-out').toEqual(['m1'])
   })
 
   test('a sign-out the core refused asks the core again, because the core finishes it on a session check', async () => {
@@ -81,22 +81,22 @@ describe('session loss', () => {
     signOut()
     await new Promise((r) => setTimeout(r, 0))
     expect(logouts).toBe(1)
-    expect(statusCalls, 'one check comes from removing the row, the second is the one that finishes the sign-out').toBeGreaterThanOrEqual(2)
-    expect(useAccounts.getState().list, 'the player asked to leave: the row goes either way').toEqual([])
+    expect(statusCalls, 'the refused logout schedules the recheck, which asks the core once').toBe(1)
+    expect(useAccounts.getState().list.map((a) => a.id), 'the launcher does not rewrite rows on sign-out anymore').toEqual(['m1'])
   })
 
   test('the disk copy of the account list carries no avatar, it would not fit the core limit', () => {
-    useAccounts.getState().save([{ id: 'm1', nick: 'Steve', kind: 'millida', uuid: 'u1', avatar: 'data:image/png;base64,AAAA', avatarFrom: 'cpu:skin' } as never])
+    useAccounts.getState().save([{ id: 'o1', nick: 'Steve', kind: 'offline', uuid: 'u1', avatar: 'data:image/png;base64,AAAA', avatarFrom: 'cpu:skin' } as never])
     const copy = JSON.parse(store.get('m-accounts-backup') ?? '[]')
-    expect(copy).toEqual([{ id: 'm1', nick: 'Steve', kind: 'millida', uuid: 'u1' }])
+    expect(copy).toEqual([{ id: 'o1', nick: 'Steve', kind: 'offline', uuid: 'u1' }])
   })
 
   test('a wiped webview account list comes back from the disk copy, and only when it is gone', () => {
-    useAccounts.getState().save([{ id: 'm1', nick: 'Steve', kind: 'millida' } as never])
+    useAccounts.getState().save([{ id: 'o1', nick: 'Steve', kind: 'offline' } as never])
     store.delete('m-accounts')
     useAccounts.setState({ list: [], active: '' })
     expect(restoreAccounts()).toBe(true)
-    expect(useAccounts.getState().list.map((a) => a.id)).toEqual(['m1'])
+    expect(useAccounts.getState().list.map((a) => a.id)).toEqual(['o1'])
     expect(restoreAccounts()).toBe(false)
   })
 

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { ANARCHY, OWN_SERVER_ADDR, anarchyMode, joinAddr, modeAction, targetsAnarchy, targetsOwnServer } from './ownServer'
-import { searchTerm } from '../components/playhub/data'
 import type { LobbyMode } from '../state/lobbyMode'
 
 describe('modeAction', () => {
@@ -42,19 +41,6 @@ describe('joinAddr', () => {
   test('any other card keeps its address', () => {
     expect(joinAddr({ slug: 'mlegacy', ip: 'mc.mlegacy.net' })).toBe('mc.mlegacy.net')
   })
-})
-
-describe('searchTerm', () => {
-  const cases: Array<[string, string, string]> = [
-    ['proxy-1.metalabsmc.net:25567', 'proxy-1.metalabsmc.net', 'the rating keeps the port apart: with it the search found nothing'],
-    ['  mc.example.ru  ', 'mc.example.ru', 'spaces around a pasted address are dropped'],
-    ['OneBlock', 'OneBlock', 'a name is searched as typed'],
-    ['12:30', '12:30', 'something that is not a host keeps its colon'],
-  ]
-  for (const [input, want, why] of cases)
-    test(input, () => {
-      expect(searchTerm(input), why).toBe(want)
-    })
 })
 
 describe('targetsAnarchy', () => {

@@ -1,6 +1,23 @@
 import { describe, expect, mock, test } from 'bun:test'
 
-mock.module('../state/accounts', () => ({ getAccount: () => null, lookOwner: () => '' }))
+// api.ts (llegado por gameProfile al leer LOOK_EVENT) lee localStorage al cargarse:
+// el doble lo define antes de cualquier import dinámico.
+const store = new Map<string, string>()
+Object.defineProperty(globalThis, 'localStorage', {
+  value: {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, String(v)),
+    removeItem: (k: string) => void store.delete(k),
+  },
+  configurable: true,
+})
+
+mock.module('../state/accounts', () => ({
+  getAccount: () => null,
+  lookOwner: () => '',
+  // gameProfile (importado solo por LOOK_EVENT) lee el store: stub mínimo.
+  useAccounts: { getState: () => ({ list: [], active: '' }), setState: () => {}, subscribe: () => () => {} },
+}))
 const deleted: string[] = []
 mock.module('./idbCache', () => ({ idbGet: async () => null, idbSet: async () => {}, idbDel: async (key: string) => void deleted.push(key) }))
 

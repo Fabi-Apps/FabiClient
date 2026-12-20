@@ -20,6 +20,12 @@ jobs:
         id: list
         run: |
           VARIANTS="$(python3 millida-mod-decompiled/tools/plan_variants.py catalog.json)"
+          COUNT="$(echo "$VARIANTS" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::El catálogo no produjo variantes: revisa el patrón de artifact en tools/plan_variants.py y el contenido de variants.json del CDN."
+            exit 1
+          fi
+          echo "Variantes detectadas: $COUNT"
           echo "variants=$VARIANTS" >> "$GITHUB_OUTPUT"
 
   origin:

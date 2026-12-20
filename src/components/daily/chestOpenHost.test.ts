@@ -19,11 +19,11 @@ describe('chest opening window', () => {
     ).toBeGreaterThan(-1)
   })
 
-  it('the lobby button opens the claimed chest through the shared queue', () => {
+  it('the lobby button claims through the shared store, whose backend is a stub now', () => {
     const lobby = source('../lobby/PlayChest.tsx')
     const store = source('../../state/playChests.ts')
     expect(lobby, 'the lobby button must claim through the shared store').toContain('usePlayChests.getState().claim()')
-    expect(store, 'a claimed chest must be handed to the opening queue, otherwise it silently lands in «Мои сундуки»').toContain('openChestFlow(')
+    expect(store, 'the Fabi chest backend is removed: claim is a no-op stub, nothing lands in «Мои сундуки»').toContain('claim: async () => {}')
   })
 
   it('only the last mounted host draws, so the pass and the app never show two windows', () => {

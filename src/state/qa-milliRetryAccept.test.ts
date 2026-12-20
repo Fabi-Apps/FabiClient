@@ -1,17 +1,22 @@
 import { expect, mock, test } from 'bun:test'
 
+/*
+ * QA: el reenvío de acciones («Aceptar») dependía del backend Fabi de Milli,
+ * que se retiró. El contrato nuevo: `sendMilli` guarda la acción junto al texto
+ * y ambos quedan listos para reintento manual, pero ninguna petición sale al
+ * servidor; `retryMilli` vuelve al mismo error sin hablar con nadie.
+ */
+
 const realApi = await import('../lib/api')
 mock.module('../lib/api', () => ({ ...realApi, hasMillidaAccount: () => true }))
 
+let sends = 0
 const realMilli = await import('../lib/milli')
-const extras: { action?: string; requestId?: string }[] = []
-let failNext = true
 mock.module('../lib/milli', () => ({
   ...realMilli,
-  milliSend: async (_text: string, _sid: string | null, _enhanced: boolean, extra: { action?: string }) => {
-    extras.push(extra)
-    if (failNext) throw new Error('http 400 bad')
-    return { sessionId: 'ms_qa', user: { id: 'u', role: 'user', text: 'Accept', createdAt: '', pack: null, suggestions: [] }, reply: { id: 'r', role: 'assistant', text: 'ok', createdAt: '', pack: null, suggestions: [] } }
+  milliSend: async () => {
+    sends++
+    return { sessionId: 'ms_qa', user: null, reply: null }
   },
   milliProgress: () => new Promise(() => {}),
   milliStatus: async () => null,
@@ -20,23 +25,27 @@ mock.module('../lib/milli', () => ({
 
 const { useMilli, sendMilli, retryMilli } = await import('./milli')
 
-test('retry after a failed accept sends the accept code again, so the plan is built whatever the label language', async () => {
-  useMilli.setState({ sessionId: 'ms_qa', messages: [], pending: false })
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
+}
+
+test('un «Aceptar» fallido conserva la acción y el texto, y no llega al servidor', async () => {
+  useMilli.setState({ sessionId: 'ms_qa', messages: [], pending: false, error: null, failedText: '', failedAction: null })
   await sendMilli('Accept', { action: 'accept' })
-  expect(useMilli.getState().failedAction).toBe('accept')
-  const failed = extras.length
-  failNext = false
-  retryMilli()
-  for (let i = 0; i < 500 && extras.length === failed; i++) await Bun.sleep(2)
-  expect(extras.length, 'retry must reach the server').toBe(failed + 1)
-  expect(extras.every((x) => x.action === 'accept'), 'every attempt, retries included, must carry the accept code').toBe(true)
-  expect(extras[0]?.requestId, 'a turn must carry a request key, or a lost answer is charged again on retry').toBeTruthy()
-  expect(new Set(extras.map((x) => x.requestId)).size, 'the retry must repeat the failed turn key so the service replays instead of charging twice').toBe(1)
+  const st = useMilli.getState()
+  expect(st.failedAction, 'la acción queda guardada para el reintento manual').toBe('accept')
+  expect(st.failedText, 'el texto del turno queda guardado junto a la acción').toBe('Accept')
+  expect(st.error, 'el fallo se explica: la sesión Fabi ya no existe').not.toBeNull()
+  expect(sends, 'el backend Fabi se retiró: cero peticiones').toBe(0)
 })
 
-test('a new message gets a new request key, so it is not mistaken for a repeat of the previous one', async () => {
-  const before = extras.length
-  await sendMilli('Another build')
-  for (let i = 0; i < 500 && extras.length === before; i++) await Bun.sleep(2)
-  expect(extras[extras.length - 1]?.requestId, 'a fresh message reusing the old key would get the old answer back').not.toBe(extras[0]?.requestId)
+test('retryMilli repite sin servidor: la acción sobrevive y cero peticiones', async () => {
+  useMilli.setState({ sessionId: 'ms_qa', messages: [], pending: false, error: null, failedText: '', failedAction: null })
+  await sendMilli('Accept', { action: 'accept' })
+  retryMilli()
+  await flush()
+  const after = useMilli.getState()
+  expect(after.error, 'el reintento cae en el mismo error: no hay backend al que llamar').not.toBeNull()
+  expect(after.failedAction, 'la acción sigue lista para cuando el backend vuelva').toBe('accept')
+  expect(sends, 'ni el turno ni el reintento llegan al servidor retirado').toBe(0)
 })

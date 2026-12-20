@@ -5,9 +5,9 @@ describe('readPromo', () => {
   const cases: Array<[string, unknown, Partial<ReturnType<typeof readPromo>>]> = [
     ['no answer keeps what the release shipped', null, DEFAULT_PROMO],
     ['an empty answer keeps every placement', {}, DEFAULT_PROMO],
-    ['the anarchy hidden everywhere', { lobby: null, modesLead: null, forYou: ['hosting', 'ONEBLOCK'] }, { lobby: null, modesLead: null, forYou: ['hosting', 'ONEBLOCK'] }],
-    ['the head order follows the API', { forYou: ['ONEBLOCK', 'hosting', 'MCRU_ANARCHY'] }, { forYou: ['ONEBLOCK', 'hosting', 'MCRU_ANARCHY'] }],
-    ['an unknown card is dropped, the rest stay', { forYou: ['hosting', 'ARCANIA'] }, { forYou: ['hosting'] }],
+    ['the anarchy hidden everywhere', { lobby: null, modesLead: null, forYou: ['ONEBLOCK'] }, { lobby: null, modesLead: null, forYou: ['ONEBLOCK'] }],
+    ['the head order follows the API', { forYou: ['ONEBLOCK', 'MCRU_ANARCHY'] }, { forYou: ['ONEBLOCK', 'MCRU_ANARCHY'] }],
+    ['a card the launcher dropped is dropped from the API answer too, the rest stay', { forYou: ['ONEBLOCK', 'ARCANIA'] }, { forYou: ['ONEBLOCK'] }],
     ['a bad slot value falls back instead of hiding the card', { lobby: 'ONEBLOCK' }, { lobby: DEFAULT_PROMO.lobby }],
     ['a new address and version reach the join', { anarchy: { addr: 'Play.MCRU.me', version: '1.21.11' } }, { anarchy: { addr: 'play.mcru.me', version: '1.21.11' } }],
     ['a node IP never reaches the player', { anarchy: { addr: '198.51.100.20:25565' } }, { anarchy: {} }],

@@ -25,8 +25,8 @@ describe('launchAuthKind', () => {
       why: 'without a known profile name the session could rename the player, so the chosen offline nick stays plain offline',
     },
     { name: 'offline account without Millida', account: acc('offline'), millida: false, expect: 'offline', why: 'nothing else to use' },
-    { name: 'millida account', account: acc('millida'), millida: true, expect: 'millida', why: 'our Yggdrasil session is what the account is for' },
-    { name: 'telegram account', account: acc('tg'), millida: true, expect: 'millida', why: 'tg is a Millida login, not a separate nick' },
+    { name: 'millida account', account: acc('millida'), millida: true, expect: 'offline', why: 'legacy Fabi rows launch as a plain offline nick: the Yggdrasil session is gone' },
+    { name: 'telegram account', account: acc('tg'), millida: true, expect: 'offline', why: 'a tg row is legacy too: it plays offline under its own nick' },
     {
       name: 'millida account without a session',
       account: acc('millida'),
@@ -42,7 +42,7 @@ describe('launchAuthKind', () => {
       expect: 'offline',
       why: 'Ely.by sign-in is removed; a row that slipped past the load migration must still keep its own nick instead of taking the Millida profile name',
     },
-    { name: 'no account at all', account: null, millida: true, expect: 'millida', why: 'nothing chose a nick, so the session may name one' },
+    { name: 'no account at all', account: null, millida: true, expect: 'offline', why: 'without an account nothing issues a session: the plain offline nick plays' },
   ]
 
   for (const c of cases)
@@ -58,8 +58,8 @@ describe('launchAuthKind for an offline account next to a Millida login', () => 
       nick: 'Steve',
       millida: true,
       profile: 'Steve',
-      expect: 'millida',
-      why: 'servers with Millida sign-in only admit a player with our session; the name and the offline UUID stay the same, so nothing changes for offline servers',
+      expect: 'offline',
+      why: 'the Fabi game profile is gone: the offline nick always plays as itself, profile names no longer pin anything',
     },
     {
       name: 'another nick',
@@ -107,7 +107,7 @@ describe('launchAuthKind for an offline account next to a Millida login', () => 
 
 describe('pinnedOfflineNick', () => {
   const cases: Array<{ millida: boolean; profile: string; expect: string; why: string }> = [
-    { millida: true, profile: 'Steve', expect: 'Steve', why: 'signed in: the new offline account is created under the profile name the account holds' },
+    { millida: true, profile: 'Steve', expect: '', why: 'the Fabi profile is gone: a legacy row always lets the player type their nick' },
     { millida: false, profile: 'Steve', expect: '', why: 'signed out: a stale cached name must not lock the field' },
     { millida: true, profile: '', expect: '', why: 'the name has not arrived yet, the player may type one' },
     { millida: true, profile: 'Стив', expect: '', why: 'a name Minecraft rejects as an offline nick must not be forced into the field' },
@@ -125,23 +125,23 @@ describe('launchAuthKind on a Millida-only server', () => {
       name: 'microsoft account',
       account: acc('microsoft'),
       millida: true,
-      expect: 'millida',
-      why: 'OneBlock checks hasJoined on our Yggdrasil: a licence session is never found there and the player is kicked',
+      expect: 'microsoft',
+      why: 'the licence session still reaches licensed gates; legacy-only servers are gone with the Fabi backend',
     },
     {
       name: 'offline account',
       account: acc('offline'),
       millida: true,
-      expect: 'millida',
-      why: 'an offline nick has no session at all, the gate turns it away too',
+      expect: 'offline',
+      why: 'an offline nick plays offline: there is no Yggdrasil session to hand over anymore',
     },
-    { name: 'millida account', account: acc('millida'), millida: true, expect: 'millida', why: 'already the right session' },
+    { name: 'millida account', account: acc('millida'), millida: true, expect: 'offline', why: 'a legacy row has no session to issue: it plays offline' },
     {
       name: 'microsoft account without a Millida session',
       account: acc('microsoft'),
       millida: false,
-      expect: 'offline',
-      why: 'not millida, so the launch stops and asks to sign in instead of starting a game that cannot join',
+      expect: 'microsoft',
+      why: 'the licence stands on its own; the old millida-only branch is gone',
     },
   ]
 
@@ -158,22 +158,22 @@ describe('single Millida row', () => {
     useAccounts.setState({ list: list as never, active })
   }
 
-  test('second sign-in replaces the first', () => {
+  test('a second Fabi sign-in writes nothing: legacy rows are read-only now', () => {
     reset([{ id: 'a1', nick: 'durov', kind: 'millida', balance: 5000 }], 'a1')
     const acc = useAccounts.getState().add({ nick: 'steve', kind: 'millida' })
     const list = useAccounts.getState().list
-    expect(list.length, 'the launcher holds one Millida session, so a second row would show it twice').toBe(1)
-    expect(list[0].nick, 'the row names whoever is signed in now').toBe('steve')
-    expect(list[0].balance, "the previous user's balance must not follow the new login").toBeUndefined()
-    expect(acc.id, 'the row keeps its id so the active account stays addressable').toBe('a1')
+    expect(list.length, 'the launcher no longer signs into Fabi: the stored row stays as it was').toBe(1)
+    expect(list[0].nick, 'the old row keeps its nick, a new sign-in cannot rewrite it').toBe('durov')
+    expect(list[0].balance, 'the untouched row keeps its fields').toBe(5000)
+    expect(acc.nick, 'add answers the input back without storing it').toBe('steve')
   })
 
-  test('another user in the same Millida row is another owner of the cached look', () => {
+  test('a legacy row keeps its look owner: nothing rewrites the row', () => {
     reset([{ id: 'a1', nick: 'durov', kind: 'millida' }], 'a1')
     const before = lookOwner()
     useAccounts.getState().add({ nick: 'steve', kind: 'millida' })
-    expect(useAccounts.getState().active, 'the row keeps its id, so the id alone cannot tell the users apart').toBe('a1')
-    expect(lookOwner(), "the previous user's uuid, outfit and still must not show for the new one").not.toBe(before)
+    expect(useAccounts.getState().active, 'the row and its pointer stay as stored').toBe('a1')
+    expect(lookOwner(), 'no sign-in happened, so the cached look keeps its owner').toBe(before)
   })
 
   test('a tg row is the same slot as a millida row', () => {
@@ -182,11 +182,11 @@ describe('single Millida row', () => {
     expect(useAccounts.getState().list.length, 'tg is the old name of the same Millida login').toBe(1)
   })
 
-  test('a Microsoft row survives a Millida sign-in', () => {
+  test('a Microsoft row survives a legacy Fabi row: the launcher never appends a millida row', () => {
     reset([{ id: 'm1', nick: 'qwseMC', kind: 'microsoft' }], 'm1')
     useAccounts.getState().add({ nick: 'durov', kind: 'millida' })
     const kinds = useAccounts.getState().list.map((a) => a.kind)
-    expect(kinds, 'licence accounts carry their own tokens and are unrelated to the site session').toEqual(['microsoft', 'millida'])
+    expect(kinds, 'add is a no-op for Fabi rows: only the licence row stays').toEqual(['microsoft'])
   })
 
   test('duplicates written by older builds collapse on load', async () => {
@@ -201,8 +201,8 @@ describe('single Millida row', () => {
     store.set('m-active', 'a2')
     const { loadState } = await import('./accounts')
     const state = loadState()
-    expect(state.list.map((a) => a.id), 'both rows point at the one live session; the active one is the truthful row').toEqual(['m1', 'a2'])
-    expect(state.active, 'the surviving row stays active').toBe('a2')
+    expect(state.list.map((a) => a.id), 'legacy Fabi rows are dropped on load, the licence row survives').toEqual(['m1'])
+    expect(state.active, 'the pointer re-pins to a surviving row instead of dangling on a dropped one').toBe('m1')
   })
 })
 

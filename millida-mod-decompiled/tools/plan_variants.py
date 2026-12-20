@@ -11,8 +11,11 @@ import sys
 
 cat = json.load(open(sys.argv[1]))
 ids = []
+# El catálogo del CDN usa `fabiclient-<loader>-<mc>-<mod>.jar`; se sigue
+# reconociendo el nombre legado `millida-mod-...` por si el CDN aún lo sirve.
+pat = re.compile(r'^(?:fabiclient|millida-mod)-([a-z]+)-(.+)-[\d.]+\.jar$')
 for v in cat['variants']:
-    m = re.match(r'^millida-mod-([a-z]+)-(.+)-[\d.]+\.jar$', v['artifact'])
+    m = pat.match(v['artifact'])
     if not m or m.group(2).startswith('26.'):
         continue
     if v['id'] not in ids:

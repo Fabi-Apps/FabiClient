@@ -595,7 +595,7 @@ mod tests {
             "path": "org/ow2/asm/asm-all/4.1/asm-all-4.1.jar",
             "url": "https://libraries.minecraft.net/org/ow2/asm/asm-all/4.1/asm-all-4.1.jar"
         }}});
-        let plan = version_plan(&vanilla, &[legacy], "1.5.2", root, &platform).unwrap();
+        let plan = version_plan(&vanilla, &[legacy.clone()], "1.5.2", root, &platform).unwrap();
         let profile = json!({"mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient", "libraries": [
             {"name": "org.ow2.asm:asm:9.10.1"},
             {"name": "org.ow2.asm:asm-tree:9.10.1"}

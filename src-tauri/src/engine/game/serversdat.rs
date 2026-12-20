@@ -45,7 +45,8 @@ impl ServerRecord {
 /// `name` del servidor y `ip`. El prefijo distingue una fijación manual de una automática.
 fn pin_tags(prefix: &str, name: &str, ip: &str, auto_add: bool) -> Result<Vec<u8>, String> {
     let mut tags = vec![8];
-    put_str_raw(&mut tags, if auto_add { &format!("{prefix}AutoName") } else { &format!("{prefix}PinName") })?;
+    let tag_key = if auto_add { format!("{prefix}AutoName") } else { format!("{prefix}PinName") };
+    put_str_raw(&mut tags, &tag_key)?;
     put_str_raw(&mut tags, name)?;
     tags.push(8);
     put_str_raw(&mut tags, &format!("{prefix}PinAddress"))?;

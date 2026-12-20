@@ -1,6 +1,11 @@
 import { describe, expect, it, mock } from 'bun:test'
 
-mock.module('../state/accounts', () => ({ getAccount: () => null, lookOwner: () => '' }))
+mock.module('../state/accounts', () => ({
+  getAccount: () => null,
+  lookOwner: () => '',
+  // gameProfile importa el store completo: stub mínimo sin estado real.
+  useAccounts: { getState: () => ({ list: [], active: '' }), setState: () => {}, subscribe: () => () => {} },
+}))
 mock.module('./api', () => ({ api: async () => null, hasMillidaAccount: () => false }))
 
 const { expandCatalog } = await import('./gameProfile')

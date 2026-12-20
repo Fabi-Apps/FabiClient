@@ -4,8 +4,36 @@ let locale = 'en'
 const asked: string[] = []
 const stored: string[] = []
 
-mock.module('../state/accounts', () => ({ getAccount: () => null, lookOwner: () => '' }))
-mock.module('../i18n', () => ({ getLocale: () => locale }))
+mock.module('../state/accounts', () => ({
+  getAccount: () => null,
+  lookOwner: () => '',
+  // gameProfile importa el store completo: stub mínimo sin estado real.
+  useAccounts: { getState: () => ({ list: [], active: '' }), setState: () => {}, subscribe: () => () => {} },
+}))
+// El grafo de gameProfile (api → money/demo → format…) usa casi todos los exports de
+// i18n: el mock los cubre todos con valores inertes y solo getLocale es variable.
+const i18nMock = {
+  useI18n: { getState: () => ({ locale }), setState: () => {}, subscribe: () => () => {} },
+  setLocale: async () => {},
+  hasChosenLocale: () => false,
+  syncLocaleFromPrefs: () => {},
+  i18nReady: async () => {},
+  getLocale: () => locale,
+  getMarket: () => 'global',
+  useMarket: () => 'global',
+  useMarketOffers: () => false,
+  t: (key: string) => key,
+  tx: () => '',
+  useLocale: () => locale,
+  useT: () => (key: string) => key,
+  intlTag: () => 'en',
+  formatNumber: (value: number) => String(value),
+  formatFixed: (value: number) => String(value),
+  formatDate: () => '',
+  formatRelative: () => '',
+  pluralForm: (_n: number, one: string) => one,
+}
+mock.module('../i18n', () => i18nMock)
 mock.module('./idbCache', () => ({
   idbGet: async () => null,
   idbSet: async (key: string) => {

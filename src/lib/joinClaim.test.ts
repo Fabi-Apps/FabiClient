@@ -17,9 +17,9 @@ const acc = (kind: string, nick = 'Steve') => ({ id: 'a1', nick, kind })
 
 describe('which account vouches for its nick to the reserve login check', () => {
   const cases: Array<{ name: string; account: ReturnType<typeof acc> | null; millida: boolean; profile: string; expect: boolean; why: string }> = [
-    { name: 'Millida account', account: acc('millida'), millida: true, profile: 'Steve', expect: true, why: 'an existing Millida game account plays under the profile name the claim vouches for' },
-    { name: 'Telegram Millida account', account: acc('tg'), millida: true, profile: '', expect: true, why: 'tg is a Millida login too, the server names the nick itself' },
-    { name: 'offline nick of the profile', account: acc('offline'), millida: true, profile: 'Steve', expect: true, why: 'the offline account linked to the login must reach servers in reserve mode' },
+    { name: 'Millida account', account: acc('millida'), millida: true, profile: 'Steve', expect: false, why: 'the Fabi game profile is removed: no login sends a claim anymore' },
+    { name: 'Telegram Millida account', account: acc('tg'), millida: true, profile: '', expect: false, why: 'the Fabi game profile is removed: tg rows are legacy rows without a claim' },
+    { name: 'offline nick of the profile', account: acc('offline'), millida: true, profile: 'Steve', expect: false, why: 'offline/Microsoft launches no longer send a claim: the join goes as the plain nick' },
     { name: 'offline nick of someone else', account: acc('offline', 'Alex'), millida: true, profile: 'Steve', expect: false, why: 'the claim would vouch for Steve while the game joins as Alex' },
     { name: 'offline nick in another case', account: acc('offline', 'steve'), millida: true, profile: 'Steve', expect: false, why: 'the game joins as steve, a different player to the server' },
     { name: 'offline nick, profile unknown', account: acc('offline'), millida: true, profile: '', expect: false, why: 'no proof the nick belongs to this login' },

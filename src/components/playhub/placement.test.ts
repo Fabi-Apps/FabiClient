@@ -4,22 +4,20 @@ import { ANARCHY } from '../../lib/ownServer'
 import { ANARCHY_ID, DEFAULT_PROMO } from '../../state/promo'
 
 describe('«Рекомендуем» head', () => {
-  test('hosting, then the anarchy, then OneBlock by default', () => {
-    expect([...DEFAULT_PROMO.forYou], 'the owner put the anarchy right after the hosting banner and before OneBlock').toEqual([
-      'hosting',
+  test('the anarchy first, then OneBlock by default', () => {
+    expect([...DEFAULT_PROMO.forYou], 'hosting left the launcher; the anarchy opens the head and OneBlock follows').toEqual([
       'MCRU_ANARCHY',
       'ONEBLOCK',
     ])
   })
-  test('the hosting banner is the only wide card of the head', () => {
-    expect(FY_HEAD_CELLS, 'the anarchy and OneBlock are ordinary cards; a wide one pushed the feed out of the rows').toEqual({
-      hosting: 2,
+  test('every head card is an ordinary one-cell card', () => {
+    expect(FY_HEAD_CELLS, 'without the wide hosting banner the anarchy and OneBlock take one cell each').toEqual({
       MCRU_ANARCHY: 1,
       ONEBLOCK: 1,
     })
   })
   test('a hidden card frees its cell for the feed', () => {
-    expect(headCells(['hosting', 'ONEBLOCK']), 'the feed fills what the head does not take').toBe(3)
+    expect(headCells(['ONEBLOCK']), 'the feed fills what the head does not take').toBe(1)
   })
   test('the promo id is the anarchy mode key', () => {
     expect(ANARCHY_ID, 'the API names the anarchy by the key the cards and clicks use').toBe(ANARCHY.mode)
