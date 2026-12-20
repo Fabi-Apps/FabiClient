@@ -3,6 +3,7 @@
 import { listLogs, shareLog } from '../ipc/commands'
 import type { CrashInfo } from '../ipc/events'
 import { buildDiagnostics } from './diag'
+import { t, tx } from '../i18n'
 
 const LAUNCH_LOG = 'logs/launcher-latest.log'
 const GAME_LOG = 'logs/latest.log'
@@ -34,7 +35,7 @@ export async function shareCrashLog(profile: string, crashLog?: string): Promise
       sawEmpty = true
     }
   }
-  throw new Error(sawEmpty ? 'Логи этого запуска пустые — игра закрылась, ничего не записав' : 'Лога от этого запуска нет')
+  throw new Error(sawEmpty ? t('Логи этого запуска пустые — игра закрылась, ничего не записав') : t('Лога от этого запуска нет'))
 }
 
 // A failed part is written into the report instead of being dropped: support
@@ -43,12 +44,19 @@ export async function buildCrashReport(info: CrashInfo): Promise<string> {
   const [log, diag] = await Promise.all([
     shareCrashLog(info.profile, info.logFile).then(
       (url) => url,
-      (e) => 'не выгрузился (' + e + ')',
+      (e) => t('не выгрузился ({error})', { error: tx(e) }),
     ),
     buildDiagnostics().then(
       (text) => text,
-      (e) => 'Данные о системе собрать не вышло (' + e + ')',
+      (e) => t('Данные о системе собрать не вышло ({error})', { error: tx(e) }),
     ),
   ])
-  return ['Игра вылетела.', 'Сборка: ' + info.profile, 'Причина: ' + info.reason, 'Лог: ' + log, '', diag].join('\n')
+  return [
+    t('Игра вылетела.'),
+    t('Сборка: {profile}', { profile: info.profile }),
+    t('Причина: {reason}', { reason: tx(info.reason) }),
+    t('Лог: {log}', { log }),
+    '',
+    diag,
+  ].join('\n')
 }

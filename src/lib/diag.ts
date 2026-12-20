@@ -21,6 +21,7 @@ import { hasTray, launchWindowMode, restoreOnGameExit, trayCloseEnabled } from '
 import { statsShared } from '../state/playStats'
 import { getAccount, getMillidaAccount, useAccounts } from '../state/accounts'
 import { accKindLabel } from './format'
+import { t, tx } from '../i18n'
 
 const MAX_BUILDS = 20
 const MAX_ISSUES = 8
@@ -44,11 +45,11 @@ function accentId(): string {
 
 function windowModeLabel(): string {
   const m = launchWindowMode()
-  return m === 'tray' ? 'в трей' : m === 'minimize' ? 'свернуть' : 'оставить'
+  return m === 'tray' ? t('в трей') : m === 'minimize' ? t('свернуть') : t('оставить')
 }
 
 function yesNo(v: boolean): string {
-  return v ? 'да' : 'нет'
+  return v ? t('да') : t('нет')
 }
 
 function clock(at: number): string {
@@ -56,49 +57,55 @@ function clock(at: number): string {
 }
 
 function specsLine(s: DeviceSpecs | null): string {
-  if (!s) return 'ОС: ' + navigator.platform + ' (данные ядра недоступны)'
+  if (!s) return t('ОС: {value}', { value: t('{platform} (данные ядра недоступны)', { platform: navigator.platform }) })
   const os = [s.os, s.os_version, s.arch].filter(Boolean).join(' ')
-  return 'ОС: ' + (os || 'неизвестно')
+  return t('ОС: {value}', { value: os || t('неизвестно') })
 }
 
 function javaLine(list: JavaRuntime[] | null): string {
-  if (!list || !list.length) return 'Java: не установлена'
-  return (
-    'Java: ' +
-    list
-      .map((j) => j.major + ' (' + Math.round(j.size / 1024 / 1024) + ' МБ' + (j.in_use ? ', используется' : '') + ')')
-      .join(', ')
-  )
+  if (!list || !list.length) return t('Java: не установлена')
+  return t('Java: {value}', {
+    value: list
+      .map(
+        (j) =>
+          j.major +
+          ' (' +
+          t('{mb} МБ', { mb: Math.round(j.size / 1024 / 1024) }) +
+          (j.in_use ? t(', используется') : '') +
+          ')',
+      )
+      .join(', '),
+  })
 }
 
 function buildsBlock(list: Profile[] | null): string[] {
-  if (!list) return ['Сборки: список недоступен']
-  if (!list.length) return ['Сборки: нет']
+  if (!list) return [t('Сборки: список недоступен')]
+  if (!list.length) return [t('Сборки: нет')]
   const shown = list.slice(0, MAX_BUILDS)
   const rows = shown.map((p) => '  - ' + p.name + ' — ' + p.version + ' · ' + (p.loader || (p.fabric ? 'fabric' : 'vanilla')))
   const rest = list.length - shown.length
-  return ['Сборки (' + list.length + '):', ...rows, ...(rest > 0 ? ['  - …ещё ' + rest] : [])]
+  return [t('Сборки ({count}):', { count: list.length }), ...rows, ...(rest > 0 ? ['  - ' + t('…ещё {count}', { count: rest })] : [])]
 }
 
 function issuesBlock(pending: CrashEntry[] | null): string[] {
   const recent = recentIssues().slice(-MAX_ISSUES).reverse()
   const native = (pending || []).map((c) => c.file + ': ' + c.message)
-  if (!recent.length && !native.length) return ['Ошибки за сессию: нет']
-  const out = ['Ошибки за сессию (' + recent.length + '):']
-  recent.forEach((i) => out.push('  - ' + clock(i.at) + ' ' + (i.kind === 'crash' ? '[ядро] ' : '') + i.text))
+  if (!recent.length && !native.length) return [t('Ошибки за сессию: нет')]
+  const out = [t('Ошибки за сессию ({count}):', { count: recent.length })]
+  recent.forEach((i) => out.push('  - ' + clock(i.at) + ' ' + (i.kind === 'crash' ? t('[ядро]') + ' ' : '') + tx(i.text)))
   if (native.length) {
-    out.push('Незакрытые падения ядра (' + native.length + '):')
+    out.push(t('Незакрытые падения ядра ({count}):', { count: native.length }))
     native.slice(0, MAX_ISSUES).forEach((n) => out.push('  - ' + n))
   }
   return out
 }
 
 function skinBlock(d: SkinDiag | null): string[] {
-  if (!d) return ['Скин в игре: проверка недоступна']
-  const out = ['Скин в игре: ' + d.verdict + ' — ' + d.text]
+  if (!d) return [t('Скин в игре: проверка недоступна')]
+  const out = [t('Скин в игре: {verdict} — {text}', { verdict: d.verdict, text: tx(d.text) })]
   d.builds
     .filter((b) => b.state !== 'ok' && b.state !== 'never_launched')
-    .forEach((b) => out.push('  - ' + b.build + ' (' + b.mc + ' · ' + b.loader + '): ' + b.text))
+    .forEach((b) => out.push('  - ' + b.build + ' (' + b.mc + ' · ' + b.loader + '): ' + tx(b.text)))
   return out
 }
 
@@ -121,48 +128,66 @@ export async function buildDiagnostics(): Promise<string> {
   const acc = getAccount()
   const millida = getMillidaAccount()
   const skin = tauri && acc ? await safe(() => skinDiagnose(acc.nick, !!millida, acc.kind)) : null
+  const unknown = t('неизвестно')
 
   const lines: (string | null)[] = [
-    '=== FabiClient · diagnóstico ===',
-    'Снято: ' + new Date().toISOString(),
-    'Версия: ' + (ver || 'неизвестна') + (tauri ? '' : ' (веб-режим, без ядра)'),
-    upd ? 'Обновление: доступна ' + upd.version + (updateReady() ? ' (готова к установке)' : ' (качается)') : 'Обновление: нет',
+    t('=== FabiClient · диагностика ==='),
+    t('Снято: {value}', { value: new Date().toISOString() }),
+    t('Версия: {value}', {
+      value: (ver || t('неизвестна')) + (tauri ? '' : ' ' + t('(веб-режим, без ядра)')),
+    }),
+    upd
+      ? t('Обновление: доступна {version}{state}', {
+          version: upd.version,
+          state: ' ' + (updateReady() ? t('(готова к установке)') : t('(качается)')),
+        })
+      : t('Обновление: нет'),
     'Install ID: ' + installId(),
-    flatpak ? 'Упаковка: flatpak' : null,
+    flatpak ? t('Упаковка: flatpak') : null,
     '',
-    '--- Система ---',
+    t('--- Система ---'),
     specsLine(specs),
-    'CPU: ' + (specs?.cpu || 'неизвестно') + (specs?.cpu_cores ? ' · ' + specs.cpu_cores + 'C/' + specs.cpu_threads + 'T' : ''),
-    'RAM: ' + (specs?.ram_mb ? specs.ram_mb + ' МБ' : 'неизвестно'),
-    'GPU: ' + (detectGpu() || 'неизвестно'),
-    'Экран: ' + (window.screen?.width || 0) + 'x' + (window.screen?.height || 0) + ' @' + (window.devicePixelRatio || 1),
-    'Окно: ' + window.innerWidth + 'x' + window.innerHeight,
-    'Локаль: ' + (navigator.language || '—') + ' · ' + (Intl.DateTimeFormat().resolvedOptions().timeZone || '—'),
-    'Сеть: ' + (navigator.onLine ? 'онлайн' : 'офлайн'),
+    'CPU: ' + (specs?.cpu || unknown) + (specs?.cpu_cores ? ' · ' + specs.cpu_cores + 'C/' + specs.cpu_threads + 'T' : ''),
+    'RAM: ' + (specs?.ram_mb ? t('{mb} МБ', { mb: specs.ram_mb }) : unknown),
+    'GPU: ' + (detectGpu() || unknown),
+    t('Экран: {value}', {
+      value: (window.screen?.width || 0) + 'x' + (window.screen?.height || 0) + ' @' + (window.devicePixelRatio || 1),
+    }),
+    t('Окно: {value}', { value: window.innerWidth + 'x' + window.innerHeight }),
+    t('Локаль: {value}', {
+      value: (navigator.language || '—') + ' · ' + (Intl.DateTimeFormat().resolvedOptions().timeZone || '—'),
+    }),
+    t('Сеть: {value}', { value: navigator.onLine ? t('онлайн') : t('офлайн') }),
     'WebView: ' + navigator.userAgent,
     '',
-    '--- Игра ---',
-    'Папка игры: ' + (dir || 'неизвестно'),
-    'Кэш: ' + (cache === null ? 'неизвестно' : Math.round(cache / 1024 / 1024) + ' МБ'),
+    t('--- Игра ---'),
+    t('Папка игры: {value}', { value: dir || unknown }),
+    t('Кэш: {value}', { value: cache === null ? unknown : t('{mb} МБ', { mb: Math.round(cache / 1024 / 1024) }) }),
     javaLine(javas),
     ...buildsBlock(profiles),
     '',
-    '--- Аккаунты ---',
-    'Всего: ' + accounts.length,
-    'Активный: ' + (acc ? acc.nick + ' · ' + accKindLabel(acc.kind) : 'не выбран'),
-    'Millida: ' + (millida ? 'вход выполнен' : 'не выполнен вход'),
-    'Скины: ' + (skinSource() === 'millida' ? 'Millida' : 'Mojang'),
+    t('--- Аккаунты ---'),
+    t('Всего: {count}', { count: accounts.length }),
+    t('Активный: {value}', { value: acc ? acc.nick + ' · ' + accKindLabel(acc.kind) : t('не выбран') }),
+    'Millida: ' + (millida ? t('вход выполнен') : t('не выполнен вход')),
+    t('Скины: {value}', { value: skinSource() === 'millida' ? 'Millida' : 'Mojang' }),
     ...skinBlock(skin),
     '',
-    '--- Настройки ---',
-    'Акцент: ' + accentId(),
-    'Звук: ' + soundMode() + ' · громкость ' + soundVolume() + '%',
-    'При запуске игры: ' + windowModeLabel() + ' · возврат после игры: ' + yesNo(restoreOnGameExit()),
-    'Трей: ' + (hasTray() ? 'доступен' : 'недоступен') + ' · закрывать в трей: ' + yesNo(trayCloseEnabled()),
-    'Статистика друзьям: ' + yesNo(statsShared()),
+    t('--- Настройки ---'),
+    t('Акцент: {value}', { value: accentId() }),
+    t('Звук: {mode} · громкость {volume}%', { mode: soundMode(), volume: soundVolume() }),
+    t('При запуске игры: {mode} · возврат после игры: {restore}', {
+      mode: windowModeLabel(),
+      restore: yesNo(restoreOnGameExit()),
+    }),
+    t('Трей: {state} · закрывать в трей: {close}', {
+      state: hasTray() ? t('доступен') : t('недоступен'),
+      close: yesNo(trayCloseEnabled()),
+    }),
+    t('Статистика друзьям: {value}', { value: yesNo(statsShared()) }),
     '',
-    '--- Диагностика ---',
-    'Сессия: ' + Math.round(performance.now() / 1000) + ' с',
+    t('--- Диагностика ---'),
+    t('Сессия: {seconds} с', { seconds: Math.round(performance.now() / 1000) }),
     ...issuesBlock(crashes),
   ]
 
