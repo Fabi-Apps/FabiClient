@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLayout, type Layout } from '../state/layout'
 import type { ReactNode } from 'react'
-import { showToast, useUi } from '../state/ui'
+import { openModal, setScreen, showToast, useUi } from '../state/ui'
 import type { SettingsTab } from '../state/ui'
 import { hasTauri } from '../ipc/tauri'
 import {
@@ -73,7 +73,10 @@ import { LangPicker } from '../components/LangPicker'
 import { readPref, writePref } from '../lib/prefs'
 import { musicAutostartOn, setMusicAutostart } from '../state/music'
 import { trackFailure } from '../lib/telemetry'
-import { getAccount, getMillidaAccount, useAccounts } from '../state/accounts'
+import { getAccount, getMillidaAccount, hasLicenseSession, msTokenExpired, useAccounts, type Account } from '../state/accounts'
+import { AccountHead } from '../components/AccountHead'
+import { SECRETS_CHANGED_EVENT } from '../lib/secure'
+import { refreshMsAccounts, startMsLogin } from '../state/msLogin'
 import { balanceText, openTopup, useMoney } from '../lib/useMoney'
 // Наличие аккаунта берём из стора, а не вызовом hasMillidaAccount(): вызов не
 // реактивен, и вкладка «Приватность», открытая до готовности хранилища сессий
@@ -277,7 +280,7 @@ export function Settings({ on }: { on: boolean }) {
   const [soundMd, setSoundMd] = useState<SoundMode>(soundMode)
   const [soundVol, setSoundVol] = useState(soundVolume)
   const [soundBusy, setSoundBusy] = useState(false)
-  const [notifyLv, setNotifyLv] = useState<Partial<Record<NotifyKind, NotifyLevel>>>(() => ({
+  const [notifyLv, setNotifyLv] = useState<Record<NotifyKind, NotifyLevel>>(() => ({
     update: notifyLevel('update'),
     mods: notifyLevel('mods'),
     install: notifyLevel('install'),
@@ -307,6 +310,13 @@ export function Settings({ on }: { on: boolean }) {
   const layout = useLayout((s) => s.layout)
   const accounts = useAccounts((s) => s.list)
   const activeAccId = useAccounts((s) => s.active)
+  const [, bumpSecrets] = useState(0)
+  useEffect(() => {
+    if (!on) return
+    const onChange = () => bumpSecrets((n) => n + 1)
+    window.addEventListener(SECRETS_CHANGED_EVENT, onChange)
+    return () => window.removeEventListener(SECRETS_CHANGED_EVENT, onChange)
+  }, [on])
   useMoney()
   const acc = getAccount()
   const millidaAcc = getMillidaAccount()
@@ -1192,61 +1202,108 @@ export function Settings({ on }: { on: boolean }) {
     gameAccounts.find((a) => a.id === activeAccId) || (acc && (acc.kind === 'microsoft' || acc.kind === 'offline') ? acc : null)
   const otherAccounts = activeGameAcc ? gameAccounts.filter((a) => a.id !== activeGameAcc.id) : gameAccounts
   const kindLabel = (kind: string) => (kind === 'microsoft' ? t('Лицензия Microsoft') : t('Офлайн-аккаунт'))
+  const msLost = (a: Account) => a.kind === 'microsoft' && (!hasLicenseSession(a) || msTokenExpired(a))
+  const selectAccount = (a: Account) => {
+    useAccounts.getState().setActive(a.id)
+    if (!msLost(a)) {
+      showToast(t('Активный аккаунт: {nick}', { nick: a.nick }))
+      return
+    }
+    showToast(t('Проверяем лицензию Microsoft…'))
+    void refreshMsAccounts(true).then(() => {
+      const now = useAccounts.getState().list.find((x) => x.id === a.id)
+      if (now && !msLost(now)) {
+        showToast(t('Активный аккаунт: {nick}', { nick: a.nick }))
+        return
+      }
+      showToast(t('Вход по лицензии слетел — подтверди аккаунт Microsoft заново'), 'error')
+      void startMsLogin()
+    })
+  }
+  const removeAccount = (a: Account) => {
+    void uiConfirm(t('Выйти из аккаунта «{nick}»?', { nick: a.nick }), {
+      confirmLabel: t('Выйти'),
+      danger: true,
+    }).then((ok) => {
+      if (ok) useAccounts.getState().remove(a.id)
+    })
+  }
 
   const account = (
     <>
-      <Group title={t('Аккаунт')}>
+      <Block keys="аккаунт cuenta microsoft offline лицензия офлайн вход сессия скин гардероб">
         {activeGameAcc ? (
-          <Row
-            title={activeGameAcc.nick}
-            hint={kindLabel(activeGameAcc.kind)}
-            keys="аккаунт cuenta microsoft offline лицензия офлайн вход сессия"
-          >
-            <button className="btn sm secondary" onClick={() => openAccountAdd()}>
-              <Icon id="i-users" /> {t('Сменить')}
+          <div className="s2-hero">
+            <AccountHead account={activeGameAcc} nick={activeGameAcc.nick} kind={activeGameAcc.kind} src={activeGameAcc.avatar} size={48} style={{ flex: 'none', objectFit: 'cover' }} />
+            <span className="s2-hero-txt">
+              <b>{activeGameAcc.nick}</b>
+              <small>
+                {kindLabel(activeGameAcc.kind)}
+                {msLost(activeGameAcc) ? (
+                  <>
+                    {' '}
+                    <span className="pill warn">{t('Войти заново')}</span>
+                  </>
+                ) : null}
+              </small>
+            </span>
+            {msLost(activeGameAcc) ? (
+              <button className="btn sm primary" onClick={() => selectAccount(activeGameAcc)}>
+                <Icon id="i-restart" /> {t('Войти заново')}
+              </button>
+            ) : null}
+            <button className="btn sm secondary" onClick={() => setScreen('skins')}>
+              <Icon id="i-shirt" /> {t('Сменить скин')}
             </button>
-          </Row>
+            <button className="btn sm ghost" aria-label={t('Выйти из аккаунта')} title={t('Выйти из аккаунта')} onClick={() => removeAccount(activeGameAcc)}>
+              <Icon id="i-trash" />
+            </button>
+          </div>
         ) : (
-          <Row title={t('Нет активного аккаунта')} hint={t('Вход через Microsoft или офлайн-ник')} keys="аккаунт cuenta microsoft offline">
+          <div className="s2-hero">
+            <span style={{ display: 'grid', placeItems: 'center', width: 48, height: 48, flex: 'none', color: 'var(--m-fg-subtle)' }}>
+              <Icon id="i-mo-user" />
+            </span>
+            <span className="s2-hero-txt">
+              <b>{t('Нет активного аккаунта')}</b>
+              <small>{t('Вход через Microsoft или офлайн-ник')}</small>
+            </span>
             <button className="btn sm primary" onClick={() => openAccountAdd()}>
               <Icon id="i-plus" /> {t('Добавить аккаунт')}
             </button>
-          </Row>
+          </div>
         )}
+      </Block>
+
+      <Group title={t('Аккаунты')}>
         {otherAccounts.map((a) => (
-          <Row key={a.id} title={a.nick} hint={kindLabel(a.kind)} keys="аккаунт cuenta переключить">
-            <button
-              className="btn sm secondary"
-              onClick={() => {
-                useAccounts.getState().setActive(a.id)
-                showToast(t('Активен аккаунт: {nick}', { nick: a.nick }))
-              }}
-            >
+          <Row
+            key={a.id}
+            title={a.nick}
+            hint={msLost(a) ? t('Войти заново') : kindLabel(a.kind)}
+            keys="аккаунт cuenta переключить выбрать microsoft offline"
+          >
+            <AccountHead account={a} nick={a.nick} kind={a.kind} src={a.avatar} size={28} style={{ flex: 'none', objectFit: 'cover' }} />
+            <button className="btn sm secondary" onClick={() => selectAccount(a)}>
               {t('Выбрать')}
             </button>
-            <button
-              className="btn sm ghost"
-              aria-label={t('Удалить')}
-              onClick={() => {
-                void uiConfirm(t('Удалить аккаунт {nick}?', { nick: a.nick }), {
-                  confirmLabel: t('Удалить'),
-                  danger: true,
-                }).then((ok) => {
-                  if (ok) useAccounts.getState().remove(a.id)
-                })
-              }}
-            >
+            <button className="btn sm ghost" aria-label={t('Выйти из аккаунта')} title={t('Выйти из аккаунта')} onClick={() => removeAccount(a)}>
               <Icon id="i-trash" />
             </button>
           </Row>
         ))}
-        {activeGameAcc ? (
-          <Row title={t('Добавить аккаунт')} hint={t('Microsoft или офлайн')} keys="добавить аккаунт microsoft offline">
-            <button className="btn sm secondary" onClick={() => openAccountAdd('microsoft')}>
-              <PxIcon name="mc-grass" size={16} /> Microsoft
-            </button>
-            <button className="btn sm secondary" onClick={() => openAccountAdd('offline')}>
-              <Icon id="i-mo-user" /> {t('Офлайн')}
+        <Row title={t('Добавить аккаунт')} hint={t('Microsoft или офлайн')} keys="добавить аккаунт microsoft offline">
+          <button className="btn sm secondary" onClick={() => openAccountAdd('microsoft')}>
+            <PxIcon name="mc-grass" size={16} /> Microsoft
+          </button>
+          <button className="btn sm secondary" onClick={() => openAccountAdd('offline')}>
+            <Icon id="i-mo-user" /> {t('Офлайн')}
+          </button>
+        </Row>
+        {gameAccounts.length ? (
+          <Row title={t('Менеджер аккаунтов')} keys="менеджер аккаунты переключить">
+            <button className="btn sm secondary" onClick={() => openModal('amModal')}>
+              {t('Открыть')}
             </button>
           </Row>
         ) : null}

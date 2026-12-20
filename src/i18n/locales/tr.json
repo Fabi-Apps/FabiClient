@@ -7535,5 +7535,11 @@
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
   "Нужен аккаунт FabiClient": "A FabiClient account is required",
   "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (FabiClient yansısı üzerinden){2}",
-  "?????????? ??? ????????": "En iyi sunucular? g?ster"
+  "?????????? ??? ????????": "En iyi sunucular? g?ster",
+  "Доступно обновление": "Güncelleme mevcut",
+  "Обновления модов": "Mod güncellemeleri",
+  "Установка завершена": "Kurulum tamamlandı",
+  "Нет активного аккаунта": "Etkin hesap yok",
+  "Вход через Microsoft или офлайн-ник": "Microsoft ile giriş yapın veya çevrimdışı ad kullanın",
+  "Microsoft или офлайн": "Microsoft veya çevrimdışı"
 }

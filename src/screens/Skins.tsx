@@ -108,6 +108,7 @@ import {
   OUTFITS_LIMIT,
   removeOutfit,
   renameOutfit,
+  resolveOutfitSkinUrl,
   sameLook,
   saveOutfits,
 } from '../state/outfits'
@@ -2590,7 +2591,11 @@ export function Skins({ on }: { on: boolean }) {
     const id = activeId || ''
     let alive = true
     setOutfits(loadOutfits(id))
-    void hydrateOutfits(id).then((hydrated) => {
+    void hydrateOutfits(id, {
+      onDisk: (list) => {
+        if (alive) setOutfits(list)
+      },
+    }).then((hydrated) => {
       if (alive && hydrated) setOutfits(hydrated)
     })
     const onOutfits = (ev: Event) => {
@@ -2612,20 +2617,34 @@ export function Skins({ on }: { on: boolean }) {
   // Скин образа — тот, что на фигуре. Карточка гардероба запоминается, только
   // если это она и есть: до первого выбора фигура показывает скин по нику, а
   // карточка аккаунта уже отмечена активной.
-  const currentLook = (): Look => ({
+  const resolveMySkinData = (file: string) => mySkinOf(file)?.data
+  const normalizedOutfit = (o: Outfit): Outfit => ({
+    ...o,
     skin: {
-      url: skinSrc || skinUrl(nick),
-      slim: variant === 'slim',
-      wardrobeId:
-        activeWardrobe && wardrobe.some((i) => i.id === activeWardrobe && i.url === (skinSrc || skinUrl(nick)))
-          ? activeWardrobe
-          : undefined,
-      myFile: mySkinOf(activeMy)?.file,
+      ...o.skin,
+      url: resolveOutfitSkinUrl(o, resolveMySkinData),
     },
-    cape,
-    cosmetics: worn.map((w) => ({ id: w.id, slot: w.slot, variant: w.variant })),
+    cape: o.cape !== 'none' ? (capeById(capes, o.cape)?.id ?? o.cape) : 'none',
   })
-  const activeOutfit = outfits.find((o) => sameLook(o, currentLook()))?.id ?? null
+
+  const currentLook = (): Look => {
+    const localSkin = mySkinOf(activeMy)
+    const url = localSkin?.data || skinSrc || skinUrl(nick)
+    return {
+      skin: {
+        url,
+        slim: variant === 'slim',
+        wardrobeId:
+          activeWardrobe && wardrobe.some((i) => i.id === activeWardrobe && i.url === url)
+            ? activeWardrobe
+            : undefined,
+        myFile: localSkin?.file,
+      },
+      cape,
+      cosmetics: worn.map((w) => ({ id: w.id, slot: w.slot, variant: w.variant })),
+    }
+  }
+  const activeOutfit = outfits.find((o) => sameLook(normalizedOutfit(o), currentLook()))?.id ?? null
 
   const saveOutfit = () => {
     const same = outfits.find((o) => o.id === activeOutfit)
@@ -2660,7 +2679,8 @@ export function Skins({ on }: { on: boolean }) {
     const arms = o.skin.slim ? 'slim' : 'classic'
     setOutfitBusy(o.id)
     try {
-      if (now.skin.url !== o.skin.url || now.skin.slim !== o.skin.slim) {
+      const targetSkinUrl = resolveOutfitSkinUrl(o, resolveMySkinData)
+      if (now.skin.url !== targetSkinUrl || now.skin.slim !== o.skin.slim) {
         const item = o.skin.wardrobeId
           ? wardrobe.find((i) => i.id === o.skin.wardrobeId && i.kind === 'skin')
           : undefined
@@ -2669,7 +2689,7 @@ export function Skins({ on }: { on: boolean }) {
           chooseVariant('w:' + item.id, arms, false)
         } else {
           const my = o.skin.myFile ? mySkins.findIndex((s) => s.file === o.skin.myFile) : -1
-          const url = my >= 0 ? mySkins[my].data : o.skin.url
+          const url = my >= 0 ? mySkins[my].data : targetSkinUrl
           setSkinSrc(url)
           setActiveMy(my >= 0 ? mySkins[my].file : null)
           setActiveWardrobe(null)
@@ -2678,18 +2698,20 @@ export function Skins({ on }: { on: boolean }) {
         }
       }
 
-      if (o.cape !== now.cape) {
-        if (o.cape === 'none') {
+      const targetCape = o.cape !== 'none' ? capeById(capes, o.cape) : undefined
+      const targetCapeId = targetCape?.id ?? o.cape
+      if (targetCapeId !== now.cape) {
+        if (targetCapeId === 'none') {
           takeOffCape()
-        } else {
-          const c = capes.find((x) => x.id === o.cape)
-          if (c) pickCapeOption(c)
+        } else if (targetCape) {
+          pickCapeOption(targetCape)
         }
       }
 
       const wear = o.cosmetics.filter((c) => cosmetics.some((x) => x.id === c.id))
       const same =
-        wear.length === worn.length && wear.every((w) => worn.some((x) => x.id === w.id && x.variant === w.variant))
+        wear.length === worn.length &&
+        wear.every((w) => worn.some((x) => x.slot === w.slot && x.id === w.id && (x.variant ?? '') === (w.variant ?? '')))
       if (!same) {
         await applyWorn(wear)
         setWorn(wear)
@@ -2727,15 +2749,16 @@ export function Skins({ on }: { on: boolean }) {
     const items = o.cosmetics
       .map((c) => cosmetics.find((x) => x.id === c.id))
       .filter((c): c is CosmeticItem => !!c)
-    const capeUrl = o.cape !== 'none' ? capes.find((c) => c.id === o.cape)?.url : undefined
+    const capeUrl = o.cape !== 'none' ? capeById(capes, o.cape)?.url : undefined
+    const skinUrlForArt = resolveOutfitSkinUrl(o, resolveMySkinData)
     return (
       <span className="ch-look-art" style={{ '--look-tone': tone } as CSSProperties}>
         <SkinBody
-          url={o.skin.url}
+          url={skinUrlForArt}
           model={o.skin.slim ? 'slim' : 'default'}
           height={120}
           yaw={yaw}
-          fallback={<SkinThumb url={o.skin.url} slim={o.skin.slim} />}
+          fallback={<SkinThumb url={skinUrlForArt} slim={o.skin.slim} />}
         />
         {items.length || capeUrl ? (
           <span className="ch-look-items">

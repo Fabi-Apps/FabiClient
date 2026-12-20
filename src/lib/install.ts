@@ -9,6 +9,7 @@ import { useMods } from '../state/mods'
 import { pickBuild } from '../state/buildPicker'
 import { uiConfirm } from '../state/confirm'
 import { showToast } from '../state/ui'
+import { notifyAudible, notifyShown } from '../state/notifyPrefs'
 import { track, trackTimed } from './telemetry'
 import { runInstall } from '../state/installs'
 import { keyContent } from './installKeys'
@@ -117,7 +118,9 @@ export function installExtras(prof: string, kind: string, extras: PlanItem[], af
     run: () => installDepItems(prof, kind, extras),
     onDone: (r) => {
       if (r.failed.length) showToast(t('Не встало: {list}', { list: r.failed.join('; ') }), 'error')
-      else showToast(t('Дополнительно поставлено: {n}', { n: r.installed.length }), 'ok', 'install')
+      else if (notifyShown('install')) {
+        showToast(t('Дополнительно поставлено: {n}', { n: r.installed.length }), 'ok', notifyAudible('install') ? 'install' : false)
+      }
       if (after) after()
     },
     onError: (e) => showToast('' + e, 'error'),
@@ -197,11 +200,13 @@ export async function installContentFlow(src: Source, kind: string, title?: stri
         done()
         void useMods.getState().refreshInstalled()
         installExtras(prof, kind, extras)
-        showToast(
-          t('{kind} → «{pack}»: {file}', { kind: ruKind()[kind] || t('Контент'), pack: prof, file: r.file }) + (r.warning ? ' · ' + r.warning : ''),
-          'ok',
-          'install',
-        )
+        if (notifyShown('install')) {
+          showToast(
+            t('{kind} → «{pack}»: {file}', { kind: ruKind()[kind] || t('Контент'), pack: prof, file: r.file }) + (r.warning ? ' · ' + r.warning : ''),
+            'ok',
+            notifyAudible('install') ? 'install' : false,
+          )
+        }
       },
       onError: (err) => {
         trackTimed(

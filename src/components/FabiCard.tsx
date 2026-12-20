@@ -17,17 +17,16 @@ const LOADER_TITLE: Record<string, string> = {
 /*
  * Fila de FabiClient Mod en la página de la instancia (pestaña «Contenido»).
  * Usa exactamente la misma estructura de 5 columnas que el resto de mods:
- * checkbox vacío, icono, nombre + descripción, versión + origen (con acción
- * compacta .bpg-verup cuando hay actualización o botón primario para instalar),
- * interruptor (.tgl). No tiene papelera: el mod solo se puede desactivar.
+ * hueco de checkbox, icono, nombre + descripción, versión + origen (con acción
+ * compacta .bpg-verup solo cuando hay actualización), interruptor (.tgl).
+ * No tiene papelera: el mod se instala al activarlo y solo se puede desactivar.
  */
 
 export function FabiCard({ profile, onChanged }: { profile: string; onChanged?: () => void }) {
   const t = useT()
   const [status, setStatus] = useState<FabiStatus | null>(null)
   const [loaded, setLoaded] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [wantOn, setWantOn] = useState(false)
+  const [busy, setBusy] = useState<'install' | 'toggle' | null>(null)
   const seq = useRef(0)
 
   const refresh = useCallback(async () => {
@@ -43,7 +42,6 @@ export function FabiCard({ profile, onChanged }: { profile: string; onChanged?: 
   }, [profile])
 
   useEffect(() => {
-    setWantOn(false)
     void refresh()
   }, [refresh])
 
@@ -51,30 +49,33 @@ export function FabiCard({ profile, onChanged }: { profile: string; onChanged?: 
 
   const installed = !!status.file
   const available = !!status.url
-  const active = installed ? status.enabled : available && wantOn
+  const active = installed && status.enabled
   const update = installed && available && status.update
+  const installing = busy === 'install'
 
-  const act = async (run: () => Promise<unknown>, done?: string, fail?: string) => {
-    setBusy(true)
+  const act = async (kind: 'install' | 'toggle', run: () => Promise<unknown>, done?: string, fail?: string) => {
+    setBusy(kind)
     try {
       await run()
       onChanged?.()
       if (done) showToast(done, 'ok')
     } catch (e) {
       showToast(apiErrorText(e, fail || t('Не удалось выполнить действие')), 'error')
+    } finally {
+      await refresh()
+      setBusy(null)
     }
-    await refresh()
-    setBusy(false)
   }
 
-  const install = () => act(() => fabiInstall(profile), t('FabiClient Mod установлен'), t('Не удалось установить FabiClient Mod'))
+  const install = () =>
+    act('install', () => fabiInstall(profile), t('FabiClient Mod установлен'), t('Не удалось установить FabiClient Mod'))
   const toggle = () => {
     if (busy) return
     if (!installed) {
-      if (available) setWantOn((v) => !v)
+      if (available) void install()
       return
     }
-    void act(() => toggleContent(profile, 'mod', status.file, !status.enabled))
+    void act('toggle', () => toggleContent(profile, 'mod', status.file, !status.enabled))
   }
 
   const loader = LOADER_TITLE[status.loader] ?? status.loader
@@ -102,48 +103,37 @@ export function FabiCard({ profile, onChanged }: { profile: string; onChanged?: 
             <b>FabiClient Mod</b>
             {active ? null : <span className="bpg-tag">{t('выключен')}</span>}
           </span>
-          <span className="bpg-sub" title={status.reason || status.url || note}>
+          <span className="bpg-sub" title={status.reason || note}>
             {note}
           </span>
         </span>
         <span className="bpg-ver">
-          {!installed && available && wantOn ? (
+          <b title={status.client || status.file || 'FabiClient Mod'}>{status.client || '—'}</b>
+          {installing ? (
+            <small>{t('Ставим…')}</small>
+          ) : available && update ? (
             <button
-              className="btn sm primary"
-              data-track="fabi_install"
-              disabled={busy}
+              className="bpg-verup"
+              data-track="fabi_update"
+              disabled={!!busy}
+              title={t('Обновить {name} до {version}', { name: 'FabiClient Mod', version: status.version })}
               onClick={install}
             >
-              <Icon id="i-brush" />
-              {busy ? t('Ставим…') : t('Установить')}
+              <Icon id="i-arrow-up" />
+              <span>{t('до {version}', { version: status.version })}</span>
             </button>
           ) : (
-            <>
-              <b title={status.client || status.file || 'FabiClient Mod'}>{status.client || '—'}</b>
-              {available && update ? (
-                <button
-                  className="bpg-verup"
-                  data-track="fabi_update"
-                  disabled={busy}
-                  title={t('Обновить')}
-                  onClick={install}
-                >
-                  <Icon id="i-arrow-up" />
-                  <span>{busy ? t('Ставим…') : t('до {version}', { version: status.version })}</span>
-                </button>
-              ) : (
-                <small>FabiClient</small>
-              )}
-            </>
+            <small>FabiClient</small>
           )}
         </span>
         <span className="bpg-acts">
           {installed || available ? (
             <span
               className={'tgl' + (active ? ' on' : '') + (busy ? ' busy' : '')}
-              data-track="fabi_toggle"
+              data-track={installed ? 'fabi_toggle' : 'fabi_install'}
               role="switch"
               aria-checked={active}
+              aria-disabled={!!busy || undefined}
               aria-label={
                 active
                   ? t('Выключить {name}', { name: 'FabiClient Mod' })

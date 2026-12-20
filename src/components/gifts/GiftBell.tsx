@@ -3,7 +3,6 @@ import { Head } from '../Head'
 import { PxIcon } from '../PxIcon'
 import { showGift, useGifts } from '../../state/gifts'
 import { useChatNotify } from '../../state/chatNotify'
-import { notifyShown } from '../../state/notifyPrefs'
 import { useGiftSnooze } from './snooze'
 import { useT } from '../../i18n'
 
@@ -13,7 +12,7 @@ export function GiftBell() {
   const waiting = useMemo(() => received?.filter((g) => !g.opened) ?? [], [received])
   const later = useGiftSnooze((s) => s.later)
   const toasts = useChatNotify((s) => s.items)
-  const fresh = notifyShown('gift') ? waiting.find((g) => !later.includes(g.id)) : undefined
+  const fresh = waiting.find((g) => !later.includes(g.id))
 
   useEffect(() => {
     const dismiss = useChatNotify.getState().dismiss

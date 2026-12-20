@@ -7539,5 +7539,11 @@
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
   "Нужен аккаунт FabiClient": "A FabiClient account is required",
   "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (lewat mirror FabiClient){2}",
-  "?????????? ??? ????????": "Tampilkan server teratas"
+  "?????????? ??? ????????": "Tampilkan server teratas",
+  "Доступно обновление": "Pembaruan tersedia",
+  "Обновления модов": "Pembaruan mod",
+  "Установка завершена": "Instalasi selesai",
+  "Нет активного аккаунта": "Tidak ada akun aktif",
+  "Вход через Microsoft или офлайн-ник": "Masuk dengan Microsoft atau gunakan nama offline",
+  "Microsoft или офлайн": "Microsoft atau offline"
 }

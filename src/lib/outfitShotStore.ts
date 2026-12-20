@@ -74,13 +74,23 @@ function idbGet(key: string): Promise<string | StoredShot | null> {
 }
 
 function idbSet(key: string, value: StoredShot, replaces?: string): Promise<void> {
-  return db().then((d) => {
-    try {
-      const shots = d?.transaction('shots', 'readwrite').objectStore('shots')
-      shots?.put(value, SHOT_VER + '|' + key)
-      if (replaces) shots?.delete(SHOT_VER + '|' + replaces)
-    } catch {}
-  })
+  return db().then(
+    (d) =>
+      new Promise<void>((ok) => {
+        if (!d) return ok()
+        try {
+          const tx = d.transaction('shots', 'readwrite')
+          const shots = tx.objectStore('shots')
+          shots.put(value, SHOT_VER + '|' + key)
+          if (replaces) shots.delete(SHOT_VER + '|' + replaces)
+          tx.oncomplete = () => ok()
+          tx.onerror = () => ok()
+          tx.onabort = () => ok()
+        } catch {
+          ok()
+        }
+      }),
+  )
 }
 
 /** Cache key: skin, arm type and the set of items, in any order. */

@@ -41,12 +41,50 @@ export interface Outfit {
 export type Look = Omit<Outfit, 'id' | 'name'>
 
 const keyOf = (accountId: string) => 'm-outfits:' + (accountId || 'guest')
+const dirtyKeyOf = (accountId: string) => 'm-outfits-dirty:' + (accountId || 'guest')
 const ipc = () => import('../ipc/commands')
 const remoteStore = () => import('../lib/gameProfile')
 const saveQueues = new Map<string, Promise<void>>()
 const remoteQueues = new Map<string, Promise<void>>()
+const revisions = new Map<string, number>()
+const dirtyAccounts = new Set<string>()
 
 const isStr = (v: unknown): v is string => typeof v === 'string'
+
+const getRevision = (key: string): number => revisions.get(key) ?? 0
+const bumpRevision = (key: string): number => {
+  const next = getRevision(key) + 1
+  revisions.set(key, next)
+  return next
+}
+
+function isDirty(accountId: string): boolean {
+  const key = accountId || 'guest'
+  if (dirtyAccounts.has(key)) return true
+  try {
+    return localStorage.getItem(dirtyKeyOf(accountId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+function setDirty(accountId: string, dirty: boolean): void {
+  const key = accountId || 'guest'
+  if (dirty) dirtyAccounts.add(key)
+  else dirtyAccounts.delete(key)
+  try {
+    if (dirty) localStorage.setItem(dirtyKeyOf(accountId), '1')
+    else localStorage.removeItem(dirtyKeyOf(accountId))
+  } catch {}
+}
+
+function hasStoredOutfits(accountId: string): boolean {
+  try {
+    return localStorage.getItem(keyOf(accountId)) !== null
+  } catch {
+    return false
+  }
+}
 
 const emitOutfitsChanged = (accountId: string): void => {
   if (typeof window === 'undefined') return
@@ -62,26 +100,41 @@ export function parseOutfits(raw: unknown): Outfit[] {
     const { id, name, skin, cape, cosmetics } = o as Record<string, unknown>
     if (!isStr(id) || !isStr(name) || !skin || typeof skin !== 'object') continue
     const s = skin as Record<string, unknown>
-    if (!isStr(s.url) || !s.url) continue
+    const url = isStr(s.url) ? s.url : ''
+    const myFile = isStr(s.myFile) && s.myFile ? s.myFile : undefined
+    if (!url && !myFile) continue
     out.push({
       id,
       name: name.slice(0, OUTFIT_NAME_MAX),
       skin: {
-        url: s.url,
+        url,
         slim: s.slim === true,
-        wardrobeId: isStr(s.wardrobeId) ? s.wardrobeId : undefined,
-        myFile: isStr(s.myFile) ? s.myFile : undefined,
+        wardrobeId: isStr(s.wardrobeId) && s.wardrobeId ? s.wardrobeId : undefined,
+        myFile,
       },
-      cape: isStr(cape) ? cape : 'none',
+      cape: isStr(cape) && cape ? cape : 'none',
       cosmetics: Array.isArray(cosmetics)
         ? cosmetics
             .filter((c): c is OutfitCosmetic => !!c && isStr(c.id) && isStr(c.slot))
-            .map((c) => ({ id: c.id, slot: c.slot, variant: isStr(c.variant) ? c.variant : undefined }))
+            .map((c) => ({ id: c.id, slot: c.slot, variant: isStr(c.variant) && c.variant ? c.variant : undefined }))
         : [],
     })
     if (out.length >= OUTFITS_LIMIT) break
   }
   return out
+}
+
+/**
+ * Resolves the renderable skin URL for an outfit: prefers the on-disk local
+ * skin file when present so saved looks keep working across restarts even if
+ * the stored URL was stale or empty.
+ */
+export function resolveOutfitSkinUrl(outfit: Pick<Outfit, 'skin'>, resolveMyFile: (file: string) => string | undefined): string {
+  if (outfit.skin.myFile) {
+    const local = resolveMyFile(outfit.skin.myFile)
+    if (local) return local
+  }
+  return outfit.skin.url
 }
 
 /** Filtra URLs blob: (mueren al cerrar la ventana) antes de enviar los looks a Supabase. */
@@ -130,64 +183,109 @@ function queueOutfitsDiskSave(accountId: string, list: Outfit[]): void {
   saveQueues.set(key, next)
 }
 
-function queueOutfitsRemoteSave(accountId: string, list: Outfit[]): void {
+function queueOutfitsRemoteSave(accountId: string, list: Outfit[], rev: number): void {
   if (typeof window === 'undefined') return
   const key = accountId || 'guest'
   const snapshot = sanitizeOutfitsForRemote(list)
   const prev = remoteQueues.get(key) ?? Promise.resolve()
   const next = prev
     .then(() => remoteStore().then(({ syncOutfitsToStore }) => syncOutfitsToStore(accountId, snapshot)))
+    .then((ok) => {
+      if (ok && getRevision(key) === rev) setDirty(accountId, false)
+    })
     .catch((e) => console.warn('[outfits] no se pudieron guardar en la nube', e))
   remoteQueues.set(key, next)
 }
 
+/** Awaits all queued on-disk outfit writes (useful before shutdown/tests). */
+export async function flushOutfits(): Promise<void> {
+  await Promise.all([...saveQueues.values()])
+}
+
 export function saveOutfits(accountId: string, list: Outfit[], opts?: { syncRemote?: boolean }): void {
-  writeOutfitsLocal(accountId, list)
-  queueOutfitsDiskSave(accountId, list)
-  if (opts?.syncRemote !== false) queueOutfitsRemoteSave(accountId, list)
+  const key = accountId || 'guest'
+  const clean = list.slice(0, OUTFITS_LIMIT)
+  const rev = bumpRevision(key)
+  writeOutfitsLocal(accountId, clean)
+  queueOutfitsDiskSave(accountId, clean)
+  if (opts?.syncRemote !== false) {
+    setDirty(accountId, true)
+    queueOutfitsRemoteSave(accountId, clean, rev)
+  }
 }
 
 /**
  * Carga los looks guardados desde el disco del launcher (Tauri) y los sincroniza
- * con Supabase (/cosmetics/worn). Si la nube tiene looks guardados, se adoptan;
- * si la nube aún no tiene looks pero en local sí hay, se suben automáticamente.
+ * con Supabase (/cosmetics/worn). El disco protege contra limpiezas de localStorage
+ * y evita perder cambios locales no sincronizados (incluidas eliminaciones).
  */
-export async function hydrateOutfits(accountId: string): Promise<Outfit[] | null> {
+export async function hydrateOutfits(
+  accountId: string,
+  opts?: { onDisk?: (list: Outfit[]) => void },
+): Promise<Outfit[] | null> {
   const key = accountId || 'guest'
+  const rev = getRevision(key)
+  const hasLocalRecord = hasStoredOutfits(accountId)
   let base: Outfit[] = loadOutfits(accountId)
+  let hasDiskRecord = false
+  let fromDisk: Outfit[] = []
 
   if (hasTauri()) {
     try {
       const { loadOutfitsCore } = await ipc()
       const raw = await loadOutfitsCore(key)
-      const fromDisk = parseOutfits(raw)
-      if (fromDisk.length > 0) {
-        base = fromDisk
-        writeOutfitsLocal(accountId, fromDisk)
+      if (getRevision(key) !== rev) return null
+      hasDiskRecord = Array.isArray(raw)
+      if (hasDiskRecord) {
+        fromDisk = parseOutfits(raw)
+        const diskWins = fromDisk.length > 0 || !hasLocalRecord || !isDirty(accountId)
+        if (diskWins) {
+          const changed = JSON.stringify(fromDisk) !== JSON.stringify(base)
+          base = fromDisk
+          if (changed || !hasLocalRecord) {
+            writeOutfitsLocal(accountId, fromDisk)
+            if (changed) emitOutfitsChanged(accountId)
+          }
+          opts?.onDisk?.(base)
+        } else if (base.length > 0) {
+          queueOutfitsDiskSave(accountId, base)
+          opts?.onDisk?.(base)
+        }
       } else if (base.length > 0) {
         queueOutfitsDiskSave(accountId, base)
+        opts?.onDisk?.(base)
       }
     } catch (e) {
       console.warn('[outfits] no se pudieron leer desde disco', e)
     }
   }
 
+  if (getRevision(key) !== rev) return null
+
+  if (isDirty(accountId)) {
+    queueOutfitsRemoteSave(accountId, base, rev)
+    return base
+  }
+
   try {
     const { pullOutfitsFromStore } = await remoteStore()
     const pulled = await pullOutfitsFromStore(accountId)
+    if (getRevision(key) !== rev || isDirty(accountId)) return null
     if (pulled.found && pulled.outfits !== null) {
       const fromRemote = parseOutfits(pulled.outfits)
       if (fromRemote.length > 0) {
-        writeOutfitsLocal(accountId, fromRemote)
-        queueOutfitsDiskSave(accountId, fromRemote)
-        emitOutfitsChanged(accountId)
+        const remoteJson = JSON.stringify(fromRemote)
+        const changed = remoteJson !== JSON.stringify(base)
+        if (changed || !hasLocalRecord) writeOutfitsLocal(accountId, fromRemote)
+        if (!hasDiskRecord || remoteJson !== JSON.stringify(fromDisk)) queueOutfitsDiskSave(accountId, fromRemote)
+        if (changed) emitOutfitsChanged(accountId)
         return fromRemote
       }
       if (base.length > 0) {
-        queueOutfitsRemoteSave(accountId, base)
+        queueOutfitsRemoteSave(accountId, base, rev)
       }
     } else if (base.length > 0) {
-      queueOutfitsRemoteSave(accountId, base)
+      queueOutfitsRemoteSave(accountId, base, rev)
     }
   } catch (e) {
     console.warn('[outfits] no se pudieron leer desde la nube', e)
@@ -237,7 +335,12 @@ export function removeOutfit(list: Outfit[], id: string): Outfit[] {
  * косметики не важен — сервер отдаёт надетое в своём порядке.
  */
 export function sameLook(o: Look, look: Look): boolean {
-  if (o.skin.url !== look.skin.url || o.skin.slim !== look.skin.slim) return false
+  if (o.skin.slim !== look.skin.slim) return false
+  const sameSkin =
+    (!!o.skin.myFile && !!look.skin.myFile && o.skin.myFile === look.skin.myFile) ||
+    (!!o.skin.wardrobeId && !!look.skin.wardrobeId && o.skin.wardrobeId === look.skin.wardrobeId) ||
+    (!!o.skin.url && o.skin.url === look.skin.url)
+  if (!sameSkin) return false
   if (o.cape !== look.cape) return false
   if (o.cosmetics.length !== look.cosmetics.length) return false
   const mark = (c: OutfitCosmetic) => c.slot + '|' + c.id + '|' + (c.variant ?? '')

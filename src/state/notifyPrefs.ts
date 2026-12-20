@@ -1,28 +1,16 @@
 import { readPref, writePref } from '../lib/prefs'
 import type { PrefKey } from '../lib/prefs'
 
-export type NotifyKind = 'msg' | 'play' | 'online' | 'request' | 'room' | 'gift' | 'update' | 'mods' | 'install'
+export type NotifyKind = 'update' | 'mods' | 'install'
 export type NotifyLevel = 'sound' | 'silent' | 'off'
 
 const KEYS: Record<NotifyKind, PrefKey> = {
-  msg: 'm-notify-msg',
-  play: 'm-notify-play',
-  online: 'm-notify-online',
-  request: 'm-notify-request',
-  room: 'm-notify-room',
-  gift: 'm-notify-gift',
   update: 'm-notify-update',
   mods: 'm-notify-mods',
   install: 'm-notify-install',
 }
 
 const DEFAULTS: Record<NotifyKind, NotifyLevel> = {
-  msg: 'sound',
-  play: 'silent',
-  online: 'silent',
-  request: 'sound',
-  room: 'sound',
-  gift: 'sound',
   update: 'sound',
   mods: 'silent',
   install: 'sound',

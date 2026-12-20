@@ -7535,5 +7535,11 @@
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
   "Нужен аккаунт FabiClient": "A FabiClient account is required",
   "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (preko FabiClient ogledala){2}",
-  "?????????? ??? ????????": "Prika?i najbolje servere"
+  "?????????? ??? ????????": "Prika?i najbolje servere",
+  "Доступно обновление": "Dostupno ažuriranje",
+  "Обновления модов": "Ažuriranja modova",
+  "Установка завершена": "Instalacija je završena",
+  "Нет активного аккаунта": "Nema aktivnog naloga",
+  "Вход через Microsoft или офлайн-ник": "Prijavite se preko Microsoft-a ili koristite offline nadimak",
+  "Microsoft или офлайн": "Microsoft ili offline"
 }

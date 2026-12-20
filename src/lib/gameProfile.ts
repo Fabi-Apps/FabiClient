@@ -696,11 +696,19 @@ function resolveAccountById(accountId?: string) {
 function applyPulledOutfits(accountId: string, outfits: unknown[] | null): void {
   if (!outfits || !outfits.length || !accountId) return
   try {
+    // Do not overwrite unsynced local changes (e.g. a recent save/rename/delete
+    // whose remote POST has not landed yet).
+    if (localStorage.getItem('m-outfits-dirty:' + accountId) === '1') return
     const storageKey = 'm-outfits:' + accountId
     const prev = localStorage.getItem(storageKey)
     const next = JSON.stringify(outfits)
     if (prev === next) return
     localStorage.setItem(storageKey, next)
+    if (hasTauri()) {
+      void import('../ipc/commands')
+        .then(({ saveOutfitsCore }) => saveOutfitsCore(accountId, outfits))
+        .catch(() => {})
+    }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('m-outfits-changed', { detail: { accountId } }))
     }
@@ -787,16 +795,19 @@ export function syncLookToStore(look?: LocalLookPatch | null): Promise<void> {
 }
 
 /// Guarda los looks del armario en Supabase (/cosmetics/worn) preservando skin y cosméticos actuales.
-export function syncOutfitsToStore(accountId: string, outfits: unknown): Promise<void> {
+export function syncOutfitsToStore(accountId: string, outfits: unknown): Promise<boolean> {
   const acc = resolveAccountById(accountId)
   const key = wornKey(acc)
-  if (!key) return Promise.resolve()
+  if (!key) return Promise.resolve(false)
   const active = getAccount()
   const owner = acc && active && acc.id === active.id ? who() : ''
   const nick = acc?.nick || ''
   const items = owner ? loadLocalWorn(owner) : []
   const currentLook = owner ? loadLocalLook(owner) : null
-  return pushWornToStore(key, nick, items, currentLook, outfits).catch(() => {})
+  return pushWornToStore(key, nick, items, currentLook, outfits).then(
+    () => true,
+    () => false,
+  )
 }
 
 /// Recupera los looks guardados en Supabase (/cosmetics/worn) para la cuenta indicada.

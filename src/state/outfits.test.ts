@@ -7,6 +7,7 @@ import {
   parseOutfits,
   removeOutfit,
   renameOutfit,
+  resolveOutfitSkinUrl,
   sameLook,
   sanitizeOutfitsForRemote,
   saveOutfits,
@@ -106,5 +107,34 @@ describe('образы', () => {
     ]
     const clean = sanitizeOutfitsForRemote(list)
     expect(clean.map((o) => o.id)).toEqual(['ok-1', 'ok-2'])
+  })
+
+  it('сохраняет локальный скин по myFile и подставляет его данные с диска', () => {
+    const parsed = parseOutfits([
+      {
+        id: 'local-1',
+        name: 'Mira 1',
+        skin: { url: '', slim: true, myFile: 'custom-1234.png' },
+        cape: 'none',
+        cosmetics: [{ id: 'HAT', slot: 'HEAD' }],
+      },
+    ])
+    expect(parsed).toHaveLength(1)
+    expect(parsed[0].skin.myFile).toBe('custom-1234.png')
+    expect(resolveOutfitSkinUrl(parsed[0], (f) => (f === 'custom-1234.png' ? 'data:image/png;base64,DISK' : undefined))).toBe(
+      'data:image/png;base64,DISK',
+    )
+    expect(resolveOutfitSkinUrl(parsed[0], () => undefined)).toBe('')
+  })
+
+  it('sameLook узнаёт образ по myFile или wardrobeId при разном формате url', () => {
+    const saved = look({ skin: { url: 'blob:http://localhost/old', slim: false, myFile: 'hero.png' } })
+    const current = look({ skin: { url: 'data:image/png;base64,NEW', slim: false, myFile: 'hero.png' } })
+    expect(sameLook(saved, current)).toBe(true)
+    expect(sameLook(saved, { ...current, skin: { ...current.skin, slim: true } })).toBe(false)
+
+    const wSaved = look({ skin: { url: 'https://cdn.a/1.png', slim: true, wardrobeId: 'w-9' } })
+    const wCurrent = look({ skin: { url: 'https://cdn.b/1.png?v=2', slim: true, wardrobeId: 'w-9' } })
+    expect(sameLook(wSaved, wCurrent)).toBe(true)
   })
 })

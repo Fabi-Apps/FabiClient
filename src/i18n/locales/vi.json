@@ -7538,5 +7538,11 @@
   "Видно в профиле на FabiClient": "Visible on your FabiClient profile",
   "Нужен аккаунт FabiClient": "A FabiClient account is required",
   "{0}{1} (через зеркало FabiClient){2}": "{0}{1} (qua máy chủ phản chiếu FabiClient){2}",
-  "?????????? ??? ????????": "Hi?n th? m?y ch? h?ng ??u"
+  "?????????? ??? ????????": "Hi?n th? m?y ch? h?ng ??u",
+  "Доступно обновление": "Có bản cập nhật",
+  "Обновления модов": "Cập nhật mod",
+  "Установка завершена": "Cài đặt hoàn tất",
+  "Нет активного аккаунта": "Chưa có tài khoản hoạt động",
+  "Вход через Microsoft или офлайн-ник": "Đăng nhập bằng Microsoft hoặc dùng tên ngoại tuyến",
+  "Microsoft или офлайн": "Microsoft hoặc ngoại tuyến"
 }

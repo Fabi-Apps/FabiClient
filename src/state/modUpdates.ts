@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { checkUpdates, updateAll } from '../ipc/commands'
 import { hasTauri } from '../ipc/tauri'
 import { useProfiles } from './profiles'
+import { notifyAudible, notifyShown } from './notifyPrefs'
 import { showToast } from './ui'
 import { t } from '../i18n'
 
@@ -18,6 +19,22 @@ interface State {
 // Freshness window: the screen remounts on every visit, but mod releases are rare.
 const SCAN_TTL = 1800000
 let lastScan = 0
+let lastAnnounced = ''
+
+function notifyModUpdates(count: number, byProfile: Record<string, number>) {
+  if (!count) {
+    lastAnnounced = ''
+    return
+  }
+  const sig = Object.entries(byProfile)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}:${v}`)
+    .join(',')
+  if (!sig || sig === lastAnnounced) return
+  lastAnnounced = sig
+  if (!notifyShown('mods')) return
+  showToast(t('Обновления модов') + ': ' + count, 'ok', notifyAudible('mods') ? 'notify' : false)
+}
 
 export const useModUpdates = create<State>((set, get) => ({
   count: 0,
@@ -41,27 +58,31 @@ export const useModUpdates = create<State>((set, get) => ({
     found.forEach(([name, n]) => {
       if (n) by[name] = n
     })
+    const total = Object.values(by).reduce((a, b) => a + b, 0)
     lastScan = Date.now()
     set({
       byProfile: by,
-      count: Object.values(by).reduce((a, b) => a + b, 0),
+      count: total,
       scanning: false,
       scannedCount: profiles.length,
     })
+    notifyModUpdates(total, by)
   },
   runAll: async () => {
     if (!hasTauri() || get().updating) return
     const names = Object.keys(get().byProfile)
     if (!names.length) return
     set({ updating: true })
-    showToast(t('Обновляем моды во всех сборках…'))
+    if (notifyShown('mods')) showToast(t('Обновляем моды во всех сборках…'), 'ok', false)
     let done = 0
     for (const name of names) {
       try {
         done += await updateAll(name, 'mod')
       } catch {}
     }
-    showToast(done ? t('Обновлено модов: {n}', { n: done }) : t('Обновлять нечего'))
+    if (notifyShown('mods')) {
+      showToast(done ? t('Обновлено модов: {n}', { n: done }) : t('Обновлять нечего'), 'ok', notifyAudible('mods') ? 'notify' : false)
+    }
     set({ updating: false })
     await get().scan(true)
   },
