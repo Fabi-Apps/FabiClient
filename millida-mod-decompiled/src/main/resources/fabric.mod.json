@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fabiclient",
-  "version": "0.3.40",
+  "version": "0.3.41",
   "name": "FabiClient",
   "description": "Skins, capas, cosméticos, HUD y animaciones de FabiClient.",
   "authors": [
