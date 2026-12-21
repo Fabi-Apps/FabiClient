@@ -1,121 +1,186 @@
-name: Build FabiClient Mod (por variante, 1.7.10–1.21.11)
+name: Build FabiClient Mod (fabiclient-mod)
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publicar/actualizar el release mod-latest en GitHub"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: write
 
+concurrency:
+  group: build-fabian-mod
+  cancel-in-progress: false
+
 jobs:
-  plan:
-    name: Leer catálogo del CDN
-    runs-on: ubuntu-latest
-    outputs:
-      variants: ${{ steps.list.outputs.variants }}
-    steps:
-      - uses: actions/checkout@v6
-      - name: Descargar catálogo
-        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
-      - name: Listar variantes (1.7.10 → 1.21.11, sin 26.x)
-        id: list
-        run: |
-          VARIANTS="$(python3 millida-mod-decompiled/tools/plan_variants.py catalog.json)"
-          COUNT="$(echo "$VARIANTS" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')"
-          if [ "$COUNT" -eq 0 ]; then
-            echo "::error::El catálogo no produjo variantes: revisa el patrón de artifact en tools/plan_variants.py y el contenido de variants.json del CDN."
-            exit 1
-          fi
-          echo "Variantes detectadas: $COUNT"
-          echo "variants=$VARIANTS" >> "$GITHUB_OUTPUT"
-
-  origin:
-    name: Variante nativa ${{ matrix.variant }}
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
-    steps:
-      - uses: actions/checkout@v6
-      - name: Setup JDK 21 (compila y ejecuta SocialStubs)
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Descargar catálogo
-        run: curl -fsSL -o "$GITHUB_WORKSPACE/catalog.json" https://cdn.millida.net/mod/variants.json
-      - name: Construir variante ${{ matrix.variant }} desde su origin
-        working-directory: millida-mod-decompiled
-        run: |
-          bash build-all-versions.sh \
-            --mode origin \
-            --version "${{ matrix.variant }}" \
-            --catalog "$GITHUB_WORKSPACE/catalog.json" \
-            --out "$GITHUB_WORKSPACE/out-jars"
-      - name: Verificar variante
-        run: |
-          ls -lh "$GITHUB_WORKSPACE/out-jars/"
-          ls -lh "$GITHUB_WORKSPACE/out-jars/jars/"
-          python3 millida-mod-decompiled/tools/verify_meta.py "$GITHUB_WORKSPACE/out-jars/jars"
-      - name: Subir jar y meta
-        uses: actions/upload-artifact@v6
-        with:
-          name: jars-origin-${{ matrix.variant }}
-          path: |
-            out-jars/jars/*.jar
-            out-jars/jars/*.meta.json
-          if-no-files-found: error
-          retention-days: 7
-
-  universal:
-    name: Compilar FabiClient Mod 1.21.11 (fabiclient-mod)
+  build:
+    name: Compilar fabiclient-mod
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      mod_ver: ${{ steps.props.outputs.mod_ver }}
+      mc_ver: ${{ steps.props.outputs.mc_ver }}
+      artifact_name: ${{ steps.pack.outputs.artifact_name }}
     steps:
       - uses: actions/checkout@v6
+
+      - name: Leer propiedades de fabiclient-mod
+        id: props
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          from pathlib import Path
+
+          props = {}
+          for line in Path('fabiclient-mod/gradle.properties').read_text(encoding='utf-8').splitlines():
+              line = line.strip()
+              if not line or line.startswith('#') or '=' not in line:
+                  continue
+              k, v = line.split('=', 1)
+              props[k.strip()] = v.strip()
+
+          mod_ver = props.get('mod_version', '').lstrip('v')
+          mc_ver = props.get('minecraft_version', '')
+          archives = props.get('archives_base_name', '')
+          if not mod_ver or not mc_ver or not archives:
+              raise SystemExit(f'Faltan propiedades en fabiclient-mod/gradle.properties: {props}')
+
+          print(f'mod_ver={mod_ver}')
+          print(f'mc_ver={mc_ver}')
+          print(f'archives_base={archives}')
+          PY
+
       - name: Setup JDK 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
+
       - name: Cache Gradle y Loom
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-loom-${{ hashFiles('fabiclient-mod/**/*.gradle*', 'fabiclient-mod/gradle/wrapper/*') }}
+          key: ${{ runner.os }}-gradle-loom-${{ hashFiles('fabiclient-mod/**/*.gradle*', 'fabiclient-mod/gradle.properties', 'fabiclient-mod/gradle/wrapper/*') }}
           restore-keys: |
             ${{ runner.os }}-gradle-loom-
-      - name: Compilar FabiClient Mod
+
+      - name: Compilar fabiclient-mod
         working-directory: fabiclient-mod
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon --console=plain
-      - name: Preparar JAR universal
+
+      - name: Verificar JAR y generar variants.json
+        id: pack
+        env:
+          MOD_VER: ${{ steps.props.outputs.mod_ver }}
+          MC_VER: ${{ steps.props.outputs.mc_ver }}
+          ARCHIVES_BASE: ${{ steps.props.outputs.archives_base }}
         run: |
-          mkdir -p out-universal
-          JAR_FILE="$(find fabiclient-mod/build/libs -maxdepth 1 -name 'fabiclient-mod-fabric-1.21.11-*.jar' ! -name '*-sources.jar' | head -n 1)"
-          if [ -z "$JAR_FILE" ]; then
-            echo "::error::No se encontró el JAR generado en fabiclient-mod/build/libs/"
+          set -euo pipefail
+          mkdir -p out-mod
+
+          EXPECTED="fabiclient-mod/build/libs/${ARCHIVES_BASE}-${MOD_VER}.jar"
+          if [ -f "$EXPECTED" ]; then
+            JAR_FILE="$EXPECTED"
+          else
+            JAR_FILE="$(find fabiclient-mod/build/libs -maxdepth 1 -name "${ARCHIVES_BASE}-*.jar" ! -name '*-sources.jar' ! -name '*-dev.jar' ! -name '*-javadoc.jar' | sort | head -n 1)"
+          fi
+
+          if [ -z "${JAR_FILE:-}" ] || [ ! -f "$JAR_FILE" ]; then
+            echo "::error::No se encontró el JAR compilado en fabiclient-mod/build/libs/"
+            ls -la fabiclient-mod/build/libs/ || true
             exit 1
           fi
-          echo "JAR universal seleccionado: $JAR_FILE"
-          cp "$JAR_FILE" out-universal/
-          ls -lh out-universal/
-      - name: Subir jar universal
+
+          TARGET_NAME="fabiclient-mod-fabric-${MC_VER}-${MOD_VER}.jar"
+          cp "$JAR_FILE" "out-mod/${TARGET_NAME}"
+
+          TARGET_NAME="$TARGET_NAME" MOD_VER="$MOD_VER" MC_VER="$MC_VER" python3 - <<'PY'
+          import hashlib, json, os, zipfile
+          from pathlib import Path
+
+          target = os.environ['TARGET_NAME']
+          mod_ver = os.environ['MOD_VER']
+          mc_ver = os.environ['MC_VER']
+          jar_path = Path('out-mod') / target
+
+          with zipfile.ZipFile(jar_path, 'r') as zf:
+              if 'fabric.mod.json' not in zf.namelist():
+                  raise SystemExit('ERROR: el JAR no contiene fabric.mod.json')
+              meta = json.loads(zf.read('fabric.mod.json').decode('utf-8'))
+
+          mod_id = meta.get('id')
+          version = meta.get('version')
+          entrypoints = meta.get('entrypoints', {}).get('client', [])
+          print(f"fabric.mod.json -> id={mod_id} version={version} entrypoints={entrypoints}")
+
+          if mod_id != 'fabiclient':
+              raise SystemExit(f"ERROR: id inesperado en fabric.mod.json: {mod_id}")
+          if version != mod_ver:
+              raise SystemExit(f"ERROR: versión en fabric.mod.json ({version}) != gradle.properties ({mod_ver})")
+          if 'com.fabiclient.mod.FabiClientMod' not in entrypoints:
+              raise SystemExit(f"ERROR: entrypoint com.fabiclient.mod.FabiClientMod ausente: {entrypoints}")
+
+          sha = hashlib.sha256(jar_path.read_bytes()).hexdigest()
+          size = jar_path.stat().st_size
+
+          parts = [int(p) for p in mc_ver.split('.')]
+          parts[-1] += 1
+          next_mc = '.'.join(str(p) for p in parts)
+
+          catalog = {
+              'formatVersion': 1,
+              'modId': 'fabiclient',
+              'version': mod_ver,
+              'variants': [
+                  {
+                      'id': f'fabric-{mc_ver}',
+                      'loaders': ['fabric', 'quilt'],
+                      'minecraft': {'from': mc_ver, 'to': next_mc},
+                      'version': mod_ver,
+                      'artifact': target,
+                      'javaMajor': 21,
+                      'javaDep': '>=21',
+                      'sha256': sha,
+                      'size': size,
+                  }
+              ],
+          }
+
+          cat_path = Path('out-mod/variants.json')
+          cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+          # Validación final de integridad.
+          checked = json.loads(cat_path.read_text(encoding='utf-8'))
+          entry = checked['variants'][0]
+          assert entry['sha256'] == sha and entry['size'] == size and (Path('out-mod') / entry['artifact']).is_file()
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f"artifact_name={target}\n")
+          print(f"OK: {target} ({size} B, sha256={sha})")
+          PY
+
+          ls -lh out-mod/
+
+      - name: Subir artifact de FabiClient Mod
         uses: actions/upload-artifact@v6
         with:
-          name: universal-jar
-          path: out-universal/*.jar
+          name: fabiclient-mod-release
+          path: out-mod/*
           if-no-files-found: error
           retention-days: 7
 
   release:
-    name: variants.json corregido y release mod-latest
-    needs: [plan, origin, universal]
+    name: Actualizar release mod-latest
+    needs: build
+    if: ${{ inputs.publish_release != false }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -123,120 +188,25 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - name: Descargar jars por variante
+
+      - name: Descargar artifact de FabiClient Mod
         uses: actions/download-artifact@v7
         with:
-          pattern: jars-origin-*
-          merge-multiple: true
-          path: all-jars
-      - name: Descargar jar universal
-        uses: actions/download-artifact@v7
-        with:
-          name: universal-jar
-          path: universal-jar
-      - name: Descargar catálogo
-        run: curl -fsSL -o catalog.json https://cdn.millida.net/mod/variants.json
-      - name: Generar variants.json corregido y leer versión
-        id: ver
-        run: |
-          python3 millida-mod-decompiled/make_corrected_catalog.py \
-            --catalog catalog.json \
-            --jars-dir all-jars \
-            --out all-jars/variants.json
+          name: fabiclient-mod-release
+          path: release-assets
 
-          COUNT="$(python3 - <<'PY'
-          import json
-          data = json.load(open('all-jars/variants.json', encoding='utf-8'))
-          print(len(data.get('variants', [])))
-          PY
-          )"
-          MOD_VER="$(python3 - <<'PY'
-          import json
-          for path, keys in [
-              ('fabiclient-mod/src/main/resources/fabric.mod.json', ['version']),
-              ('millida-mod-decompiled/src/main/resources/fabric.mod.json', ['version']),
-              ('all-jars/variants.json', ['version', 'modVersion']),
-          ]:
-              try:
-                  data = json.load(open(path, encoding='utf-8'))
-                  for k in keys:
-                      v = str(data.get(k) or '').strip()
-                      if v and not v.startswith('${'):
-                          print(v.lstrip('v'))
-                          raise SystemExit(0)
-              except Exception:
-                  pass
-          print('1.0.0')
-          PY
-          )"
-          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
-          echo "mod_ver=$MOD_VER" >> "$GITHUB_OUTPUT"
-          echo "Versión detectada: $MOD_VER"
-      - name: Preparar contenido del release (solo jars + catálogo)
-        env:
-          MOD_VER: ${{ steps.ver.outputs.mod_ver }}
-        run: |
-          set -euo pipefail
-          mkdir -p release-assets
-          cp all-jars/variants.json release-assets/
-          cp all-jars/*.jar release-assets/
-          UNIVERSAL_JAR="$(find universal-jar -maxdepth 1 -name '*.jar' | sort | head -n 1)"
-          if [ -z "$UNIVERSAL_JAR" ]; then
-            echo "::error::No se encontró el jar universal en universal-jar/"
-            exit 1
-          fi
-          TARGET_NAME="fabiclient-mod-fabric-1.21.11-${MOD_VER}.jar"
-          rm -f release-assets/fabiclient-fabric-1.21.11-*.jar release-assets/fabiclient-mod-fabric-1.21.11-*.jar
-          cp "$UNIVERSAL_JAR" "release-assets/${TARGET_NAME}"
-          TARGET_NAME="$TARGET_NAME" python3 - <<'PY'
-          import hashlib, json, os
-          from pathlib import Path
-
-          target = os.environ['TARGET_NAME']
-          jar_path = Path('release-assets') / target
-          sha = hashlib.sha256(jar_path.read_bytes()).hexdigest()
-          size = jar_path.stat().st_size
-
-          cat_path = Path('release-assets/variants.json')
-          data = json.loads(cat_path.read_text(encoding='utf-8'))
-          variants = data.setdefault('variants', [])
-          updated = False
-          for v in variants:
-              if v.get('id') == 'fabric-1.21.11':
-                  v['artifact'] = target
-                  v['sha256'] = sha
-                  v['size'] = size
-                  updated = True
-                  break
-          if not updated:
-              variants.append({
-                  'id': 'fabric-1.21.11',
-                  'loaders': ['fabric', 'quilt'],
-                  'minecraft': {'from': '1.21.11', 'to': '1.21.12'},
-                  'artifact': target,
-                  'javaMajor': 21,
-                  'sha256': sha,
-                  'size': size,
-              })
-          cat_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-          print(f"Actualizado variants.json: fabric-1.21.11 -> {target} ({size} B, sha256={sha})")
-          PY
-          ls -lh release-assets/ | head -40
       - name: Generar descripción con Gemini
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          COUNT: ${{ steps.ver.outputs.count }}
-          MOD_VER: ${{ steps.ver.outputs.mod_ver }}
+          MOD_VER: ${{ needs.build.outputs.mod_ver }}
+          MC_VER: ${{ needs.build.outputs.mc_ver }}
+          ARTIFACT_NAME: ${{ needs.build.outputs.artifact_name }}
         run: |
-          set -eu
+          set -euo pipefail
           BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
-          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod"
-          FALLBACK="${RELEASE_TITLE} — ${COUNT} variantes. Revisa los cambios de FabiClient Mod en el repositorio."
+          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod (${MC_VER})"
+          FALLBACK="${RELEASE_TITLE} — ${ARTIFACT_NAME}. Revisa los cambios de fabiclient-mod en el repositorio."
 
           if [ -z "${GEMINI_API_KEY:-}" ]; then
             echo "::warning::GEMINI_API_KEY no configurada; se usa descripción base."
@@ -247,21 +217,18 @@ jobs:
           PREV_TAG="mod-latest"
           PREV_REF=""
 
-          # 1. Obtener el commit del release mod-latest directamente desde la API de GitHub Releases
           if REL_TARGET=$(gh release view "$PREV_TAG" --json targetCommitish -q .targetCommitish 2>/dev/null) && [ -n "$REL_TARGET" ]; then
             if RESOLVED_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${REL_TARGET}" --jq '.sha' 2>/dev/null) && [ -n "$RESOLVED_SHA" ]; then
               PREV_REF="$RESOLVED_SHA"
             fi
           fi
 
-          # 2. Si no se resolvió por release, consultar el commit de la referencia mod-latest
           if [ -z "$PREV_REF" ]; then
             if TAG_COMMIT=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${PREV_TAG}" --jq '.sha' 2>/dev/null) && [ -n "$TAG_COMMIT" ]; then
               PREV_REF="$TAG_COMMIT"
             fi
           fi
 
-          # 3. Forzar actualización del tag y descargar el commit objetivo en el historial local
           git fetch origin "+refs/tags/${PREV_TAG}:refs/tags/${PREV_TAG}" 2>/dev/null || true
           if [ -n "$PREV_REF" ]; then
             git fetch origin "$PREV_REF" 2>/dev/null || true
@@ -269,9 +236,7 @@ jobs:
             PREV_REF=$(git rev-parse "refs/tags/${PREV_TAG}^{commit}")
           fi
 
-          # 4. Validar si el commit previo está disponible en git
           if [ -n "$PREV_REF" ] && ! git cat-file -e "${PREV_REF}^{commit}" 2>/dev/null; then
-            echo "::warning::Commit previo ${PREV_REF} no alcanzable localmente; trayendo historial completo"
             git fetch --unshallow 2>/dev/null || git fetch --depth=200 origin 2>/dev/null || true
             if ! git cat-file -e "${PREV_REF}^{commit}" 2>/dev/null; then
               PREV_REF=""
@@ -279,41 +244,37 @@ jobs:
           fi
 
           HEAD_SHA=$(git rev-parse HEAD)
-          # Carpetas relevantes del mod para documentar cambios
-          SCOPE_PATHS=("fabiclient-mod" "millida-mod-decompiled")
-
           if [ -n "$PREV_REF" ] && [ "$PREV_REF" != "$HEAD_SHA" ]; then
-            echo "Comparando ${SCOPE_PATHS[*]} contra release mod-latest (${PREV_REF}..${HEAD_SHA})"
-            COMMIT_DETAILS=$(git log "${PREV_REF}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- "${SCOPE_PATHS[@]}" | head -c 14000)
-            FILES_LIST=$(git diff --name-only "${PREV_REF}..HEAD" -- "${SCOPE_PATHS[@]}" | awk -F'/' '{print $NF}' | sort -u | head -n 80)
+            echo "Comparando fabiclient-mod contra ${PREV_TAG} (${PREV_REF}..${HEAD_SHA})"
+            RAW_LOG=$(git log "${PREV_REF}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- fabiclient-mod)
+            COMMIT_DETAILS="${RAW_LOG:0:14000}"
+            FILES_LIST=$(git diff --name-only "${PREV_REF}..HEAD" -- fabiclient-mod | awk -F'/' '{print $NF}' | sort -u | awk 'NR<=80')
           else
-            echo "Sin commit previo distinto en mod-latest; usando los últimos commits de ${SCOPE_PATHS[*]}"
-            COMMIT_DETAILS=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- "${SCOPE_PATHS[@]}" | head -c 14000)
-            FILES_LIST=$(git diff --name-only HEAD~20..HEAD -- "${SCOPE_PATHS[@]}" 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 80 || true)
+            echo "Sin commit previo distinto en ${PREV_TAG}; usando últimos commits de fabiclient-mod"
+            RAW_LOG=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- fabiclient-mod)
+            COMMIT_DETAILS="${RAW_LOG:0:14000}"
+            FILES_LIST=$(git diff --name-only HEAD~20..HEAD -- fabiclient-mod 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | awk 'NR<=80' || true)
           fi
 
           if [ -z "${COMMIT_DETAILS// }" ] && [ -z "${FILES_LIST// }" ]; then
-            echo "::warning::No se detectaron cambios en ${SCOPE_PATHS[*]} desde ${PREV_TAG}."
-            printf '%s\n\nSin cambios registrados en el mod desde %s.\n' "$RELEASE_TITLE" "${PREV_TAG}" > notes.md
+            printf '%s\n\nSin cambios registrados en fabiclient-mod desde %s.\n' "$RELEASE_TITLE" "${PREV_TAG}" > notes.md
             exit 0
           fi
-
-          JAR_COUNT=$(find release-assets -maxdepth 1 -name '*.jar' | wc -l | tr -d ' ')
 
           cat <<EOF > prompt.txt
           Eres el redactor de releases de FabiClient Mod.
           Genera la descripción para "${RELEASE_TITLE}" en español, en Markdown limpio, completo y específico.
 
           Reglas obligatorias:
-          - Documenta los cambios dentro de fabiclient-mod y millida-mod-decompiled. Ignora cualquier archivo o commit fuera de esas carpetas.
+          - Documenta SOLO los cambios dentro de fabiclient-mod. Ignora cualquier archivo o commit fuera de esa carpeta.
           - No escribas un resumen genérico de 1 o 2 líneas; separa los cambios reales por viñetas.
           - Si mencionas archivos, usa SOLO el nombre del archivo, nunca la ruta completa.
-          - Agrupa en secciones solo si aplican: **Variantes y Jars**, **Novedades**, **Correcciones**, **Build**.
-          - Incluye ${COUNT} variantes y ${JAR_COUNT} jars si aplican al contexto.
+          - Agrupa en secciones solo si aplican: **Novedades**, **Correcciones**, **Build**.
+          - Menciona el archivo ${ARTIFACT_NAME} si aplica al contexto.
           - Al final, agrega **Archivos** con máximo 6 nombres de archivos en una sola línea separados por coma y una línea con el commit ${{ github.sha }} (${BUILD_DATE}).
           - No inventes nada que no esté en el contexto. Sin saludos ni despedidas.
 
-          Commits y estadísticas (mod):
+          Commits y estadísticas (fabiclient-mod):
           ${COMMIT_DETAILS}
 
           Archivos modificados (solo nombres):
@@ -337,15 +298,46 @@ jobs:
           else
             printf '%s\n' "$NOTES" > notes.md
           fi
-      - name: Actualizar release mod-latest
+
+      - name: Publicar release mod-latest de forma segura
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MOD_VER: ${{ steps.ver.outputs.mod_ver }}
+          MOD_VER: ${{ needs.build.outputs.mod_ver }}
+          MC_VER: ${{ needs.build.outputs.mc_ver }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
-          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod"
-          gh release delete mod-latest --yes --cleanup-tag || true
-          gh release create mod-latest \
-            --title "$RELEASE_TITLE" \
-            --notes-file notes.md \
-            --latest \
-            release-assets/*
+          set -euo pipefail
+          RELEASE_TAG="mod-latest"
+          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod (${MC_VER})"
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Actualizando release existente ${RELEASE_TAG} sin vaciarlo..."
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+            gh release edit "$RELEASE_TAG" \
+              --title "$RELEASE_TITLE" \
+              --notes-file notes.md \
+              --target "$TARGET_SHA" \
+              --latest
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -f "$RELEASE_TAG" "$TARGET_SHA"
+            git push origin "refs/tags/${RELEASE_TAG}" --force
+
+            gh release view "$RELEASE_TAG" --json assets -q '.assets[].name' | while IFS= read -r asset; do
+              [ -z "$asset" ] && continue
+              if [ -f "release-assets/${asset}" ]; then
+                continue
+              fi
+              echo "Eliminando asset obsoleto: ${asset}"
+              gh release delete-asset "$RELEASE_TAG" "$asset" --yes || true
+            done
+          else
+            echo "Creando release ${RELEASE_TAG}..."
+            gh release create "$RELEASE_TAG" \
+              --target "$TARGET_SHA" \
+              --title "$RELEASE_TITLE" \
+              --notes-file notes.md \
+              --latest \
+              release-assets/*
+          fi

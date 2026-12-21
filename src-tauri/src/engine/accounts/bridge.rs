@@ -1,7 +1,7 @@
 // The game's way back to the launcher's account list: a loopback HTTP server that lives as long as one game does.
 // The mod lists accounts, switches to another one, asks for the sign-in screen or removes an account through it.
 //
-// Safety: only 127.0.0.1, a random key per launch (header X-Millida-Key), a request with an Origin header
+// Safety: only 127.0.0.1, a random key per launch (header X-FabiClient-Key), a request with an Origin header
 // (a web page) or a foreign Host (DNS rebinding) is refused, and no token ever leaves: the list carries nick,
 // kind and uuid only. A Microsoft session is renewed here before the game is closed, so an expired one
 // is told to the player instead of costing them a running game.
@@ -17,9 +17,9 @@ use tauri::AppHandle;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
-pub const API_ENV: &str = "MILLIDA_LAUNCHER_API";
-pub const KEY_ENV: &str = "MILLIDA_LAUNCHER_KEY";
-pub const KIND_ENV: &str = "MILLIDA_ACCOUNT_KIND";
+pub const API_ENV: &str = "FABICLIENT_LAUNCHER_API";
+pub const KEY_ENV: &str = "FABICLIENT_LAUNCHER_KEY";
+pub const KIND_ENV: &str = "FABICLIENT_ACCOUNT_KIND";
 
 const KEY_BYTES: usize = 32;
 const MAX_HEAD: usize = 8 * 1024;
@@ -165,7 +165,7 @@ pub(crate) fn authorize(req: &Request, port: u16, key: &str) -> Result<(), u16> 
     if host != format!("127.0.0.1:{port}") && host != format!("localhost:{port}") {
         return Err(403);
     }
-    match req.header("x-millida-key") {
+    match req.header("x-fabiclient-key") {
         Some(given) if same_bytes(given.as_bytes(), key.as_bytes()) => Ok(()),
         _ => Err(401),
     }
@@ -446,27 +446,27 @@ mod tests {
 
     #[test]
     fn the_right_key_on_the_right_host_gets_in() {
-        let r = request(&[("Host", "127.0.0.1:5000"), ("X-Millida-Key", KEY)]);
+        let r = request(&[("Host", "127.0.0.1:5000"), ("X-FabiClient-Key", KEY)]);
         assert_eq!(authorize(&r, 5000, KEY), Ok(()));
-        let r = request(&[("host", "localhost:5000"), ("x-millida-key", KEY)]);
+        let r = request(&[("host", "localhost:5000"), ("x-fabiclient-key", KEY)]);
         assert_eq!(authorize(&r, 5000, KEY), Ok(()));
     }
 
     #[test]
     fn no_key_or_a_foreign_key_is_401() {
         assert_eq!(authorize(&request(&[("Host", "127.0.0.1:5000")]), 5000, KEY), Err(401));
-        assert_eq!(authorize(&request(&[("Host", "127.0.0.1:5000"), ("X-Millida-Key", "other")]), 5000, KEY), Err(401));
-        assert_eq!(authorize(&request(&[("Host", "127.0.0.1:5000"), ("X-Millida-Key", "k3y ")]), 5000, KEY), Ok(()), "header values are trimmed, not extended");
-        assert_eq!(authorize(&request(&[("Host", "127.0.0.1:5000"), ("X-Millida-Key", "k3")]), 5000, KEY), Err(401), "a prefix of the key is not the key");
+        assert_eq!(authorize(&request(&[("Host", "127.0.0.1:5000"), ("X-FabiClient-Key", "other")]), 5000, KEY), Err(401));
+        assert_eq!(authorize(&request(&[("Host", "127.0.0.1:5000"), ("X-FabiClient-Key", "k3y ")]), 5000, KEY), Ok(()), "header values are trimmed, not extended");
+        assert_eq!(authorize(&request(&[("Host", "127.0.0.1:5000"), ("X-FabiClient-Key", "k3")]), 5000, KEY), Err(401), "a prefix of the key is not the key");
     }
 
     #[test]
     fn a_web_page_or_a_rebound_host_is_403_even_with_the_key() {
-        let page = request(&[("Host", "127.0.0.1:5000"), ("X-Millida-Key", KEY), ("Origin", "https://evil.example")]);
+        let page = request(&[("Host", "127.0.0.1:5000"), ("X-FabiClient-Key", KEY), ("Origin", "https://evil.example")]);
         assert_eq!(authorize(&page, 5000, KEY), Err(403));
-        let rebound = request(&[("Host", "evil.example:5000"), ("X-Millida-Key", KEY)]);
+        let rebound = request(&[("Host", "evil.example:5000"), ("X-FabiClient-Key", KEY)]);
         assert_eq!(authorize(&rebound, 5000, KEY), Err(403));
-        let other_port = request(&[("Host", "127.0.0.1:5001"), ("X-Millida-Key", KEY)]);
+        let other_port = request(&[("Host", "127.0.0.1:5001"), ("X-FabiClient-Key", KEY)]);
         assert_eq!(authorize(&other_port, 5000, KEY), Err(403));
     }
 

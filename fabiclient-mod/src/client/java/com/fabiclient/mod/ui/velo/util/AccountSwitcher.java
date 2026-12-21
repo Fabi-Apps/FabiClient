@@ -5,14 +5,34 @@
  **************************************************************************/
 package com.fabiclient.mod.ui.velo.util;
 
-/** FabiClient shim for Velo's devbuild AccountSwitcher (single account). */
+import com.fabiclient.mod.ui.velo.AccountSwitcherScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+
+/** Opens the in-game account switcher synced with the FabiClient launcher. */
 public final class AccountSwitcher {
 
     private AccountSwitcher() {
     }
 
-    /** Velo toggles its account menu; FabiClient has one account, so nothing to open. */
     public static boolean toggle() {
-        return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) {
+            return false;
+        }
+        Screen current = mc.screen;
+        if (current instanceof AccountSwitcherScreen) {
+            current.onClose();
+            return false;
+        }
+        mc.setScreen(new AccountSwitcherScreen(current));
+        return true;
+    }
+
+    public static void open(Screen parent) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null) {
+            mc.setScreen(new AccountSwitcherScreen(parent));
+        }
     }
 }

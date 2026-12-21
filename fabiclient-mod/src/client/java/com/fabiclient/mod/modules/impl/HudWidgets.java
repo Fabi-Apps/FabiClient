@@ -636,27 +636,66 @@ public final class HudWidgets {
                 // Norte (N arriba = -Z)
                 gfx.drawString(mc.font, "N", cx - 3, 4, 0xE0E6EF, false);
 
-                // Flecha del jugador (apunta según el yaw)
-                float yaw = mc.player.getYRot();
-                double rad = Math.toRadians(yaw);
-                double fx = -Math.sin(rad);
-                double fz = Math.cos(rad);
-                int ax = cx + (int) Math.round(fx * 6);
-                int ay = cy + (int) Math.round(fz * 6);
-                gfx.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFF2F4F8);
-                gfx.fill(Math.min(cx, ax), Math.min(cy, ay), Math.max(cx, ax) + 1, Math.max(cy, ay) + 1, p.accent());
+                // Flecha del jugador: puntero triangular nítido rotado según el yaw
+                drawPlayerArrow(gfx, cx, cy, mc.player.getYRot(), p.accent());
             } else {
                 String lbl = "Radar";
                 gfx.drawString(mc.font, lbl, (size - mc.font.width(lbl)) / 2, size / 2 - 4, p.muted(), false);
             }
             gfx.pose().popMatrix();
         }
+
+        private static void drawPlayerArrow(GuiGraphics gfx, int cx, int cy, float yaw, int accent) {
+            double rad = Math.toRadians(yaw);
+            double fx = -Math.sin(rad);
+            double fz = Math.cos(rad);
+            double rx = -fz;
+            double rz = fx;
+
+            final double tip = 5.4;
+            final double base = -3.8;
+            final double span = tip - base;
+            final double maxHalfW = 4.0;
+            final double notch = 1.9;
+            final int outlineColor = 0xEE0B0E14;
+            final int bodyColor = 0xFFF7F9FC;
+
+            // Primera pasada: contorno oscuro
+            for (int oy = -7; oy <= 7; oy++) {
+                for (int ox = -7; ox <= 7; ox++) {
+                    double v = ox * fx + oy * fz;
+                    double u = Math.abs(ox * rx + oy * rz);
+                    if (inArrow(u, v, tip + 0.9, base - 0.9, span + 1.8, maxHalfW + 0.95, notch * 0.75)) {
+                        gfx.fill(cx + ox, cy + oy, cx + ox + 1, cy + oy + 1, outlineColor);
+                    }
+                }
+            }
+            // Segunda pasada: cuerpo blanco con punta de acento
+            for (int oy = -6; oy <= 6; oy++) {
+                for (int ox = -6; ox <= 6; ox++) {
+                    double v = ox * fx + oy * fz;
+                    double u = Math.abs(ox * rx + oy * rz);
+                    if (inArrow(u, v, tip, base, span, maxHalfW, notch)) {
+                        int col = v >= 1.8 ? (accent | 0xFF000000) : bodyColor;
+                        gfx.fill(cx + ox, cy + oy, cx + ox + 1, cy + oy + 1, col);
+                    }
+                }
+            }
+        }
+
+        private static boolean inArrow(double absU, double v, double tip, double base, double span, double maxHalfW, double notch) {
+            if (v > tip || v < base) return false;
+            double t = (tip - v) / span;
+            double halfW = t * maxHalfW;
+            if (absU > halfW) return false;
+            double tailY = base + (1.0 - Math.min(1.0, absU / maxHalfW)) * notch;
+            return v >= tailY;
+        }
     }
 
     /**
-     * Canvas del minimapa: 1 texel = 1 bloque, colores de mapa vanilla (con luz), chunks sin
-     * cargar en transparente. Se reconstruye cada ~600 ms o al moverse; el launcher usa el mismo
-     * esquema de color.
+     * Canvas del minimapa: 1 texel = 1 bloque, colores de mapa vanilla (con sombreado por altura),
+     * chunks sin cargar en transparente. Se reconstruye cada ~600 ms o al moverse.
      */
     final class MinimapCanvas {
         static final int TEX = 160;   // texels (bloques cubiertos = TEX, radio máx 79)
@@ -672,35 +711,51 @@ public final class HudWidgets {
             lastKey = key;
             lastBuild = now;
 
-            int r = Math.max(8, Math.min(TEX / 2 - 1, radius));
             int half = TEX / 2;
-            com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(TEX, TEX, false);
+            com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(TEX, TEX, true);
             try {
                 BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
                 BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+                int[] prevRowY = new int[TEX];
+                java.util.Arrays.fill(prevRowY, Integer.MIN_VALUE);
                 for (int tz = 0; tz < TEX; tz++) {
                     for (int tx = 0; tx < TEX; tx++) {
                         int bx = px + (tx - half) * (radius * 2) / TEX;
                         int bz = pz + (tz - half) * (radius * 2) / TEX;
                         if (!mc.level.hasChunk(bx >> 4, bz >> 4)) {
+                            prevRowY[tx] = Integer.MIN_VALUE;
                             continue;   // sin cargar: texel transparente
                         }
                         int wy = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
-                        if (wy < mc.level.getMinY()) continue;
+                        if (wy < mc.level.getMinY()) {
+                            prevRowY[tx] = Integer.MIN_VALUE;
+                            continue;
+                        }
                         mpos.set(bx, wy, bz);
                         above.set(bx, wy + 1, bz);
                         var st = mc.level.getBlockState(mpos);
                         int col = st.getMapColor(mc.level, mpos).col;
-                        if (col == 0) continue;
-                        // Sombreado como el mapa vanilla: luz máxima del bloque sobre la superficie
+                        if (col == 0) {
+                            prevRowY[tx] = wy;
+                            continue;
+                        }
+                        // Sombreado estilo mapa vanilla: luz del bloque y desnivel respecto al norte
                         int sky = mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, above);
                         int block = mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, above);
-                        float skyFactor = mc.level.dimensionType().hasSkyLight() ? 1f : 0.25f;
+                        float skyFactor = mc.level.dimensionType().hasSkyLight() ? 1f : 0.35f;
                         int lum = Math.max((int) (sky * skyFactor), block);
-                        float shade = 0.52f + 0.48f * (lum / 15f);
-                        int rr = (int) Math.min(255, ((col >> 16) & 0xFF) * shade);
-                        int gg = (int) Math.min(255, ((col >> 8) & 0xFF) * shade);
-                        int bb = (int) Math.min(255, (col & 0xFF) * shade);
+                        float lightShade = 0.62f + 0.38f * (lum / 15f);
+                        float heightShade = 1.0f;
+                        int northY = prevRowY[tx];
+                        if (northY != Integer.MIN_VALUE) {
+                            if (wy > northY) heightShade = 1.12f;
+                            else if (wy < northY) heightShade = 0.84f;
+                        }
+                        prevRowY[tx] = wy;
+                        float shade = lightShade * heightShade;
+                        int rr = Math.min(255, Math.max(0, Math.round(((col >> 16) & 0xFF) * shade)));
+                        int gg = Math.min(255, Math.max(0, Math.round(((col >> 8) & 0xFF) * shade)));
+                        int bb = Math.min(255, Math.max(0, Math.round((col & 0xFF) * shade)));
                         img.setPixel(tx, tz, (0xFF << 24) | (rr << 16) | (gg << 8) | bb);
                     }
                 }

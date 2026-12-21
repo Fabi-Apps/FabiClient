@@ -7,6 +7,7 @@ import com.fabiclient.mod.core.LangManager;
 import com.fabiclient.mod.core.MenuCommand;
 import com.fabiclient.mod.core.LauncherBridge;
 import com.fabiclient.mod.core.TextureCache;
+import com.fabiclient.mod.core.WindowIconHelper;
 import com.fabiclient.mod.cosmetics.CosmeticsService;
 import com.fabiclient.mod.cosmetics.EmoteManager;
 import com.fabiclient.mod.cosmetics.SkinCapeResolver;
@@ -30,6 +31,7 @@ import com.fabiclient.mod.waypoints.WorldVisualsRenderer;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -85,6 +87,7 @@ public final class FabiClientMod implements ClientModInitializer {
         modules = new ModuleRegistry(config);
         FabiModulesBridge.init();
 
+        ClientLifecycleEvents.CLIENT_STARTED.register(WindowIconHelper::applyIfNeeded);
         ClientTickEvents.END_CLIENT_TICK.register(FabiClientMod::onClientTick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud_overlay"), FabiClientMod::onHudRender);
         WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
@@ -94,10 +97,11 @@ public final class FabiClientMod implements ClientModInitializer {
 
         cosmetics.refreshCatalogAsync();
         MenuCommand.register();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.0.5", config.apiRoot());
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.1.1", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {
+        WindowIconHelper.applyIfNeeded(mc);
         modules.tickAll(mc);
         rewind.tick(mc);
         cosmetics.tickPlayers(mc);

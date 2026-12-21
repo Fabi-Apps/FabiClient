@@ -42,14 +42,18 @@ public final class ModuleScenes {
     }
 
     public static void push(GuiGraphics context) {
+        context.pose().pushMatrix();
     }
 
     public static void pop(GuiGraphics context) {
+        context.pose().popMatrix();
     }
 
     public static void move(GuiGraphics context, float x, float y) {
+        context.pose().translate(x, y);
     }
 
     public static void scale(GuiGraphics context, float x, float y) {
+        context.pose().scale(x, y);
     }
 }
