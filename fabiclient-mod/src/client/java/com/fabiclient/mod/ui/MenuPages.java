@@ -43,10 +43,14 @@ final class MenuPages {
             FabiClientMod.cosmetics().refreshCatalogAsync();
         }
 
-        // Sub-pestañas de slots
+        // Sub-pestañas de slots (los mismos grupos que el launcher)
         CosmeticSlot[] slots = {
-            CosmeticSlot.HAT, CosmeticSlot.WINGS, CosmeticSlot.BACK,
-            CosmeticSlot.CAPE, CosmeticSlot.PET, CosmeticSlot.AURA, CosmeticSlot.EMOTE
+            CosmeticSlot.HAT, CosmeticSlot.FACE, CosmeticSlot.EARS,
+            CosmeticSlot.WINGS, CosmeticSlot.BACK, CosmeticSlot.CAPE,
+            CosmeticSlot.PET, CosmeticSlot.AURA, CosmeticSlot.BODY,
+            CosmeticSlot.TOP, CosmeticSlot.PANTS, CosmeticSlot.SHOES,
+            CosmeticSlot.ARMS, CosmeticSlot.WAIST, CosmeticSlot.SHOULDERS,
+            CosmeticSlot.ACCESSORY, CosmeticSlot.EMOTE
         };
         int tx = x;
         for (CosmeticSlot s : slots) {

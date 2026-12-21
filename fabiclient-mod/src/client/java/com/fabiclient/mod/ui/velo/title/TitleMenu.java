@@ -14,6 +14,8 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import com.fabiclient.mod.ui.velo.PlayerHeads;
+import com.fabiclient.mod.ui.velo.VeloMultiplayerScreen;
+import com.fabiclient.mod.ui.velo.VeloSettingsScreen;
 import com.fabiclient.mod.ui.velo.store.WardrobeScreen;
 import com.fabiclient.mod.ui.velo.widget.VeloAnim;
 import com.fabiclient.mod.ui.velo.widget.VeloDraw;
@@ -75,6 +77,8 @@ public final class TitleMenu {
 	public static int[] deckAccountAnchor;
 	private static HotspotButton accountPill;
 	private static HotspotButton wardrobeRow;
+	private static HotspotButton settingsRow;
+	private static HotspotButton multiplayerRow;
 	private static HotspotButton jumpCard;
 	/** Easter egg: the logo, clicked 10 times, turns gold for the session. */
 	private static HotspotButton logoSpot;
@@ -114,10 +118,12 @@ public final class TitleMenu {
 			openedAt = System.nanoTime();
 		}
 		wardrobeRow = new HotspotButton(Component.literal("Armario"), () -> client.setScreen(new WardrobeScreen(screen)));
+		settingsRow = new HotspotButton(Component.literal("Configuración"), () -> client.setScreen(new VeloSettingsScreen(screen)));
+		multiplayerRow = new HotspotButton(Component.literal("Multijugador"), () -> client.setScreen(new VeloMultiplayerScreen(screen)));
 		jumpCard = new HotspotButton(Component.literal("Jump back in"), LastServer::join);
 		accountPill = new HotspotButton(Component.literal("Account"), () -> com.fabiclient.mod.ui.velo.util.AccountSwitcher.toggle());
 		logoSpot = new HotspotButton(Component.literal("Velo"), TitleMenu::logoClicked);
-		List<AbstractWidget> out = new ArrayList<>(List.of(wardrobeRow, jumpCard, accountPill, logoSpot));
+		List<AbstractWidget> out = new ArrayList<>(List.of(wardrobeRow, settingsRow, multiplayerRow, jumpCard, accountPill, logoSpot));
 		PROXIES.clear();
 		for (String key : MAIN_KEYS) {
 			if (!key.startsWith("$")) {
@@ -159,7 +165,7 @@ public final class TitleMenu {
 	private static int missingFrames;
 
 	private static boolean ready() {
-		return jumpCard != null && wardrobeRow != null && accountPill != null;
+		return jumpCard != null && wardrobeRow != null && settingsRow != null && multiplayerRow != null && accountPill != null;
 	}
 
 	/**
@@ -707,6 +713,8 @@ public final class TitleMenu {
 		// ---- the segment bar ----
 		List<Segment> segments = new ArrayList<>();
 		segments.add(new Segment(wardrobeRow, "Armario", "cosmetics"));
+		segments.add(new Segment(settingsRow, "Configuración", "settings"));
+		segments.add(new Segment(multiplayerRow, "Multijugador", "globe"));
 		AbstractWidget realms = deckButton(byKey, "menu.online", essential);
 		if (realms != null) {
 			// Realms deja de estar en la barra: el primer botón es ahora el Armario.

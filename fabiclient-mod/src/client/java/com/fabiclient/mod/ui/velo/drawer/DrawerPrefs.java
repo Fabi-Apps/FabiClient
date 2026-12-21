@@ -41,9 +41,9 @@ public final class DrawerPrefs {
 			return;
 		}
 		mode = LAST;
-		// new players (no drawer.json yet): the big full menu first - it's what people expect from a client menu (owner,
-		// 2026-11-29); "Last used" then remembers whatever they switch to
-		lastFull = true;
+		// FabiClient: el menú abre como panel lateral compacto (como el launcher); "Last used" recuerda si lo expanden.
+		// (Antes arrancaba con el menú completo y en pantallas grandes se veía enorme - reporte Fabi, 2026-12-21.)
+		lastFull = false;
 		try {
 			if (Files.exists(file())) {
 				JsonObject o = new Gson().fromJson(Files.readString(file(), StandardCharsets.UTF_8), JsonObject.class);
@@ -54,6 +54,14 @@ public final class DrawerPrefs {
 				lastFull = o != null && o.has("lastFull") && o.get("lastFull").getAsBoolean();
 				toured = o != null && o.has("toured") && o.get("toured").getAsBoolean();
 				size = o != null && o.has("size") ? Math.max(1f, Math.min(1.4f, o.get("size").getAsFloat())) : 1f;
+				// Migración 1.0.5: quien venía de la 1.0.4 tiene lastFull=true guardado; el panel compacto pasa a ser
+				// el default una vez (su elección se recuerda a partir de ahí).
+				int prefsVersion = o != null && o.has("prefsVersion") ? o.get("prefsVersion").getAsInt() : 1;
+				if (prefsVersion < 2) {
+					lastFull = false;
+					toured = true;
+					save();
+				}
 			}
 		} catch (Exception ignored) {
 			// unreadable: defaults
@@ -67,6 +75,7 @@ public final class DrawerPrefs {
 			o.addProperty("lastFull", lastFull);
 			o.addProperty("toured", toured);
 			o.addProperty("size", size);
+			o.addProperty("prefsVersion", 2);
 			Files.createDirectories(file().getParent());
 			Files.writeString(file(), o.toString(), StandardCharsets.UTF_8);
 		} catch (Exception ignored) {

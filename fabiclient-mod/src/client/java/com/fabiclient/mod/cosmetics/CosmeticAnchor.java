@@ -51,12 +51,16 @@ public enum CosmeticAnchor {
     public static CosmeticAnchor forSlot(CosmeticSlot slot, String apiSlot) {
         if (apiSlot != null && !apiSlot.isBlank()) {
             switch (apiSlot.trim().toUpperCase(Locale.ROOT)) {
-                case "HAT", "HEAD", "FACE", "EARS", "HAIR":
+                case "HAT", "HEAD", "HAIR", "FACE", "EARS", "GLASSES", "MASK":
                     return HEAD;
-                case "HAND", "ARMS":
+                case "HAND", "ARMS", "GLOVES":
                     return RIGHT_ARM;
-                case "FEET", "SHOES", "PANTS", "SKIRT":
+                case "FEET", "SHOES", "BOOTS":
                     return RIGHT_LEG;
+                case "PANTS", "SKIRT", "LEGS":
+                    return RIGHT_LEG;
+                case "TOP", "TORSO", "WAIST", "BELT", "SHOULDERS", "FULL_BODY", "BODY":
+                    return BODY;
                 case "CAPE":
                     return CAPE;
                 default:
@@ -64,7 +68,9 @@ public enum CosmeticAnchor {
             }
         }
         return switch (slot) {
-            case HAT -> HEAD;
+            case HAT, FACE, EARS, ACCESSORY -> HEAD;
+            case SHOES, PANTS -> RIGHT_LEG;
+            case ARMS -> RIGHT_ARM;
             case CAPE -> CAPE;
             default -> BODY;
         };

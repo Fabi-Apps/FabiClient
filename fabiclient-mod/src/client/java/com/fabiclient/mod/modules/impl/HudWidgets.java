@@ -14,6 +14,7 @@ import java.util.Date;
 import java.util.Deque;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -583,6 +584,7 @@ public final class HudWidgets {
         public MinimapModule() {
             super("minimap", ModuleGroup.WORLD, false, true, 0.86f, 0.04f);
             addOption(new ModuleOption.Range("size", "opt.map.size", "Tamaño del radar", 64, 140, 8, 96, " px"));
+            addOption(new ModuleOption.Range("zoom", "opt.map.zoom", "Zoom del mapa", 16, 79, 1, 64, " bloques"));
             addOption(new ModuleOption.Toggle("waypoints", "opt.map.wp", "Mostrar waypoints", true));
         }
 
@@ -607,47 +609,116 @@ public final class HudWidgets {
             if (mc.level != null && mc.player != null) {
                 int px = mc.player.blockPosition().getX();
                 int pz = mc.player.blockPosition().getZ();
-                int radius = 24;
-                int stepPx = Math.max(2, (size - 6) / (radius * 2));
-                int half = (radius * 2 * stepPx) / 2;
+                int radius = (int) Math.round(numOpt("zoom", 64));
                 int cx = size / 2;
                 int cy = size / 2;
-                BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
 
-                for (int dz = -radius; dz < radius; dz += 2) {
-                    for (int dx = -radius; dx < radius; dx += 2) {
-                        int wy = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px + dx, pz + dz) - 1;
-                        mpos.set(px + dx, wy, pz + dz);
-                        BlockState st = mc.level.getBlockState(mpos);
-                        int mapCol = st.getMapColor(mc.level, mpos).col;
-                        int argb = mapCol == 0 ? 0xFF1F242D : (0xFF000000 | mapCol);
-                        int rx = cx + dx * stepPx / 1;
-                        int ry = cy + dz * stepPx / 1;
-                        if (rx >= 3 && ry >= 3 && rx + 3 <= size - 3 && ry + 3 <= size - 3) {
-                            gfx.fill(rx, ry, rx + Math.max(2, stepPx * 2), ry + Math.max(2, stepPx * 2), argb);
-                        }
-                    }
+                Identifier canvas = MinimapCanvas.update(mc, px, pz, radius);
+                if (canvas != null) {
+                    // 1 texel = 1 bloque: nítido (nearest) y sin celdas gruesas
+                    com.fabiclient.mod.ui.velo.title.MenuKit.texture(gfx, canvas, 2, 2, size - 4, MinimapCanvas.TEX);
                 }
 
                 // Waypoints en radar
                 if (boolOpt("waypoints", true)) {
                     List<Waypoint> wps = FabiClientMod.waypoints().visibleInCurrentWorld(mc);
                     for (Waypoint wp : wps) {
-                        double relX = Math.max(-radius, Math.min(radius, wp.x - px));
-                        double relZ = Math.max(-radius, Math.min(radius, wp.z - pz));
-                        int wx = cx + (int) Math.round(relX * (half / (double) radius));
-                        int wy = cy + (int) Math.round(relZ * (half / (double) radius));
+                        double relX = (wp.x - px) * (size - 8) / (radius * 2.0);
+                        double relZ = (wp.z - pz) * (size - 8) / (radius * 2.0);
+                        if (Math.abs(relX) > (size - 10) / 2.0 || Math.abs(relZ) > (size - 10) / 2.0) continue;
+                        int wx = cx + (int) Math.round(relX);
+                        int wy = cy + (int) Math.round(relZ);
                         gfx.fill(wx - 2, wy - 2, wx + 2, wy + 2, wp.color);
+                        gfx.fill(wx - 1, wy - 1, wx + 1, wy + 1, 0xFF0B0D10);
                     }
                 }
 
-                // Punto central del jugador
-                gfx.fill(cx - 2, cy - 2, cx + 2, cy + 2, p.accent());
+                // Norte (N arriba = -Z)
+                gfx.drawString(mc.font, "N", cx - 3, 4, 0xE0E6EF, false);
+
+                // Flecha del jugador (apunta según el yaw)
+                float yaw = mc.player.getYRot();
+                double rad = Math.toRadians(yaw);
+                double fx = -Math.sin(rad);
+                double fz = Math.cos(rad);
+                int ax = cx + (int) Math.round(fx * 6);
+                int ay = cy + (int) Math.round(fz * 6);
+                gfx.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFFF2F4F8);
+                gfx.fill(Math.min(cx, ax), Math.min(cy, ay), Math.max(cx, ax) + 1, Math.max(cy, ay) + 1, p.accent());
             } else {
                 String lbl = "Radar";
                 gfx.drawString(mc.font, lbl, (size - mc.font.width(lbl)) / 2, size / 2 - 4, p.muted(), false);
             }
             gfx.pose().popMatrix();
+        }
+    }
+
+    /**
+     * Canvas del minimapa: 1 texel = 1 bloque, colores de mapa vanilla (con luz), chunks sin
+     * cargar en transparente. Se reconstruye cada ~600 ms o al moverse; el launcher usa el mismo
+     * esquema de color.
+     */
+    final class MinimapCanvas {
+        static final int TEX = 160;   // texels (bloques cubiertos = TEX, radio máx 79)
+        private static Identifier texId;
+        private static String lastKey = "";
+        private static long lastBuild;
+
+        static Identifier update(Minecraft mc, int px, int pz, int radius) {
+            if (mc.level == null || mc.player == null) return texId;
+            String key = mc.level.dimension().identifier() + "|" + (px >> 3) + "|" + (pz >> 3) + "|" + radius;
+            long now = System.currentTimeMillis();
+            if (key.equals(lastKey) && now - lastBuild < 600) return texId;
+            lastKey = key;
+            lastBuild = now;
+
+            int r = Math.max(8, Math.min(TEX / 2 - 1, radius));
+            int half = TEX / 2;
+            com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(TEX, TEX, false);
+            try {
+                BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
+                BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
+                for (int tz = 0; tz < TEX; tz++) {
+                    for (int tx = 0; tx < TEX; tx++) {
+                        int bx = px + (tx - half) * (radius * 2) / TEX;
+                        int bz = pz + (tz - half) * (radius * 2) / TEX;
+                        if (!mc.level.hasChunk(bx >> 4, bz >> 4)) {
+                            continue;   // sin cargar: texel transparente
+                        }
+                        int wy = mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
+                        if (wy < mc.level.getMinY()) continue;
+                        mpos.set(bx, wy, bz);
+                        above.set(bx, wy + 1, bz);
+                        var st = mc.level.getBlockState(mpos);
+                        int col = st.getMapColor(mc.level, mpos).col;
+                        if (col == 0) continue;
+                        // Sombreado como el mapa vanilla: luz máxima del bloque sobre la superficie
+                        int sky = mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, above);
+                        int block = mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, above);
+                        float skyFactor = mc.level.dimensionType().hasSkyLight() ? 1f : 0.25f;
+                        int lum = Math.max((int) (sky * skyFactor), block);
+                        float shade = 0.52f + 0.48f * (lum / 15f);
+                        int rr = (int) Math.min(255, ((col >> 16) & 0xFF) * shade);
+                        int gg = (int) Math.min(255, ((col >> 8) & 0xFF) * shade);
+                        int bb = (int) Math.min(255, (col & 0xFF) * shade);
+                        img.setPixel(tx, tz, (0xFF << 24) | (rr << 16) | (gg << 8) | bb);
+                    }
+                }
+                var textures = mc.getTextureManager();
+                if (texId != null) {
+                    textures.release(texId);
+                    texId = null;
+                }
+                texId = Identifier.fromNamespaceAndPath(FabiClientMod.MOD_ID, "minimap/live");
+                // DynamicTexture adopta la imagen (la libera con la textura)
+                textures.register(texId, new net.minecraft.client.renderer.texture.DynamicTexture(
+                        () -> "fabiclient minimap", img));
+                return texId;
+            } catch (Exception e) {
+                img.close();
+                FabiClientMod.LOGGER.debug("Minimapa no pudo refrescarse", e);
+                return texId;
+            }
         }
     }
 }
