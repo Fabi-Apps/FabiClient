@@ -35,6 +35,8 @@ public final class FabiConfig {
     private boolean menuBlur = true;
     private String menuSnow = "DECEMBER"; // DECEMBER | ALWAYS | NEVER
     private boolean menuCardShown = true;
+    private String menuTheme = "fabiclient_dark"; // fabiclient_dark | midnight | nord | monochrome | emerald | sunset | fabiclient
+    private String menuStyle = "glass"; // glass | solid
 
     private boolean skinsEnabled = true;
     private boolean capesEnabled = true;
@@ -198,6 +200,10 @@ public final class FabiConfig {
     public void menuSnow(String menuSnow) { this.menuSnow = menuSnow; }
     public boolean menuCardShown() { return menuCardShown; }
     public void menuCardShown(boolean menuCardShown) { this.menuCardShown = menuCardShown; }
+    public String menuTheme() { return menuTheme; }
+    public void menuTheme(String menuTheme) { this.menuTheme = (menuTheme == null || menuTheme.isBlank()) ? "fabiclient_dark" : menuTheme; }
+    public String menuStyle() { return menuStyle; }
+    public void menuStyle(String menuStyle) { this.menuStyle = "solid".equalsIgnoreCase(menuStyle) ? "solid" : "glass"; }
 
     public boolean skinsEnabled() { return skinsEnabled; }
     public void skinsEnabled(boolean v) { this.skinsEnabled = v; }
