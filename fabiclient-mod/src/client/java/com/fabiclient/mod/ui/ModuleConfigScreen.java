@@ -15,7 +15,6 @@ public class ModuleConfigScreen extends Screen {
         super(Component.literal("Configuración de Módulos · " + FabiClientMod.BRAND_NAME));
     }
 
-    @Override
     public void init() {
         // TODO: poblar lista de módulos y opciones de configuración desde ModuleRegistry
     }
@@ -29,7 +28,6 @@ public class ModuleConfigScreen extends Screen {
         }
     }
 
-    @Override
     public boolean keyPressed(KeyEvent evt) {
         if (evt.key() == GLFW.GLFW_KEY_ESCAPE) {
             minecraft.setScreen(null);
@@ -38,7 +36,6 @@ public class ModuleConfigScreen extends Screen {
         return super.keyPressed(evt);
     }
 
-    @Override
     public boolean shouldPause() {
         return false;
     }

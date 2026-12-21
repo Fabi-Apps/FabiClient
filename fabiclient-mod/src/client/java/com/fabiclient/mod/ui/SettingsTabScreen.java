@@ -13,8 +13,7 @@ public class SettingsTabScreen extends Screen {
         super(Component.literal("Ajustes · " + FabiClientMod.BRAND_NAME));
     }
 
-    @Override
-    public void init() {
+public void init() {
         // TODO: cargar pestañas de ajustes (Velo settings style)
     }
 
@@ -27,7 +26,6 @@ public class SettingsTabScreen extends Screen {
         }
     }
 
-    @Override
     public boolean keyPressed(KeyEvent evt) {
         if (evt.key() == GLFW.GLFW_KEY_ESCAPE) {
             minecraft.setScreen(null);
@@ -36,7 +34,6 @@ public class SettingsTabScreen extends Screen {
         return super.keyPressed(evt);
     }
 
-    @Override
     public boolean shouldPause() {
         return false;
     }

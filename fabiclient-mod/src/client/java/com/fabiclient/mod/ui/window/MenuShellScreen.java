@@ -4,7 +4,7 @@ import com.fabiclient.mod.FabiClientMod;
 import com.fabiclient.mod.core.FabiConfig;
 import com.fabiclient.mod.ui.MenuKit;
 import com.fabiclient.mod.ui.theme.MenuTheme;
-import com.fabiclient.mod.ui.theme.VeloStyle;
+import com.fabiclient.mod.ui.theme.MenuStyle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -65,7 +65,7 @@ public final class MenuShellScreen extends Screen {
         gfx.fill(0, 0, width, height, 0x80070A0D);
 
         FabiConfig cfg = FabiClientMod.config();
-        VeloStyle st = MenuTheme.style(cfg);
+        MenuStyle st = MenuTheme.style(cfg);
 
         // Dibujar barra lateral (rail)
         int railX = winX;
