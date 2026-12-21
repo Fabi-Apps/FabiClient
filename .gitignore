@@ -24,4 +24,10 @@ Keys
 .opencode
 fabiclient-mod/.gradle
 fabiclient-mod/Velo Client Ejemplo
+fabiclient-mod/build/classes
+fabiclient-mod/build/generated
+fabiclient-mod/build/loom-cache
+fabiclient-mod/build/reports
+fabiclient-mod/build/resources
+fabiclient-mod/build/tmp
 fabiclient-mod/build
