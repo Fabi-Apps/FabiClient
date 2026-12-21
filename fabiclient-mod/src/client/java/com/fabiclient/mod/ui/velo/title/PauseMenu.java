@@ -83,6 +83,7 @@ public final class PauseMenu {
 
 	private static HotspotButton veloMenu;
 	private static HotspotButton wardrobe;
+	private static HotspotButton accountsBtn;
 	private static HotspotButton bug;
 	private static HotspotButton tabFavorites;
 	private static HotspotButton tabRecent;
@@ -115,6 +116,7 @@ public final class PauseMenu {
 		Minecraft client = Minecraft.getInstance();
 		veloMenu = new HotspotButton(Component.literal("Velo menu"), () -> client.setScreen(new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen()));
 		wardrobe = new HotspotButton(Component.literal("Armario"), () -> client.setScreen(new WardrobeScreen(screen)));
+		accountsBtn = new HotspotButton(Component.literal("Cuentas"), () -> client.setScreen(new com.fabiclient.mod.ui.velo.AccountSwitcherScreen(screen)));
 		bug = new HotspotButton(Component.literal("Report a bug"), () -> client.setScreen(new BugReportScreen(screen)));
 		tabFavorites = new HotspotButton(Component.literal("Favorites"), () -> showRecent = false);
 		tabRecent = new HotspotButton(Component.literal("Recent"), () -> showRecent = true);
@@ -129,7 +131,7 @@ public final class PauseMenu {
 				}
 			}));
 		}
-		List<AbstractWidget> all = new ArrayList<>(List.of(veloMenu, wardrobe, bug, tabFavorites, tabRecent, allModules, clip));
+		List<AbstractWidget> all = new ArrayList<>(List.of(veloMenu, wardrobe, accountsBtn, bug, tabFavorites, tabRecent, allModules, clip));
 		all.addAll(toggles);
 		PROXIES.clear();
 		List<String> proxied = new ArrayList<>(List.of("menu.returnToGame", "menu.disconnect", "menu.returnToMenu", UKULIB));
@@ -284,7 +286,7 @@ public final class PauseMenu {
 		if (!menuShown) {
 			// F3+Esc pauses without a menu: nothing of ours either.
 			hideCards();
-			for (HotspotButton hotspot : List.of(veloMenu, wardrobe, bug)) {
+			for (HotspotButton hotspot : List.of(veloMenu, wardrobe, accountsBtn, bug)) {
 				hotspot.place(0, 0, 0, 0, false);
 			}
 			return;
@@ -424,6 +426,7 @@ public final class PauseMenu {
 			}
 			if (key.equals("gui.stats")) {
 				rows.add(new Row(wardrobe, "Armario", "cosmetics", null));
+				rows.add(new Row(accountsBtn, "Cuentas", "d_users", null));
 			}
 			if (key.equals("menu.options") && modsRow != null) {
 				rows.add(modsRow);

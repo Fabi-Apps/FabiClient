@@ -1961,15 +1961,19 @@ public final class ModuleScenes {
     }
 
     public static void push(GuiGraphics context) {
+        context.pose().pushMatrix();
     }
 
     public static void pop(GuiGraphics context) {
+        context.pose().popMatrix();
     }
 
     public static void move(GuiGraphics context, float x, float y) {
+        context.pose().translate(x, y);
     }
 
     public static void scale(GuiGraphics context, float x, float y) {
+        context.pose().scale(x, y);
     }
 }
 '''
@@ -2045,6 +2049,7 @@ def fabi_entries(content):
             "\t\tout.add(new Entry(\"modules\", \"grid\", \"Modules\", false, p -> new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen().full()));\n"
             "\t\tout.add(new Entry(\"hud\", \"hud\", \"Editor HUD\", false, p -> new com.fabiclient.mod.ui.HudEditorScreen(p)));\n"
             "\t\tout.add(new Entry(\"waypoints\", \"map\", \"Waypoints\", false, p -> new com.fabiclient.mod.waypoints.QuickWaypointScreen()));\n"
+            "\t\tout.add(new Entry(\"accounts\", \"d_users\", \"Cuentas\", true, p -> new com.fabiclient.mod.ui.velo.AccountSwitcherScreen(p)));\n"
             "\t\tout.add(new Entry(\"settings\", \"settings\", \"Settings\", true, p -> new com.fabiclient.mod.ui.velo.SettingsTabScreen(p)));\n"
             "\t\treturn out;\n"
             "\t}\n")

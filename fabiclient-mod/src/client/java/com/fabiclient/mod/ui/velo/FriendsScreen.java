@@ -5,46 +5,33 @@
  **************************************************************************/
 package com.fabiclient.mod.ui.velo;
 
-import com.fabiclient.mod.ui.velo.widget.VeloDraw;
-import com.fabiclient.mod.ui.velo.widget.VeloStyle;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** FabiClient replacement for Velo's FriendsScreen (no social backend yet). */
+/** The old Friends menu now opens the launcher-synced Account Switcher. */
 public final class FriendsScreen extends Screen {
 
     private final Screen parent;
 
     public FriendsScreen(Screen parent) {
-        super(Component.literal("Friends"));
+        super(Component.literal("Cuentas"));
         this.parent = parent;
     }
 
+    @Override
+    protected void init() {
+        Minecraft.getInstance().setScreen(new AccountSwitcherScreen(parent));
+    }
+
     public static void openParty() {
-        net.minecraft.client.Minecraft.getInstance().setScreen(new FriendsScreen(null));
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new AccountSwitcherScreen(mc.screen));
     }
 
     public static void openChat(String uuid) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(new FriendsScreen(null));
-    }
-
-    @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
-        int w = 320;
-        int x = (this.width - w) / 2;
-        int y = this.height / 2 - 44;
-        VeloDraw.fillRounded(context, x, y, w, 88, VeloStyle.RADIUS_WINDOW, VeloStyle.window());
-        VeloDraw.strokeRounded(context, x, y, w, 88, VeloStyle.RADIUS_WINDOW, 1, VeloStyle.border());
-        context.drawCenteredString(this.font, "Friends", x + w / 2, y + 14, VeloStyle.text());
-        context.drawCenteredString(this.font, "El sistema de amigos y party llega en una", x + w / 2, y + 36, VeloStyle.textMuted());
-        context.drawCenteredString(this.font, "futura versión de FabiClient.", x + w / 2, y + 48, VeloStyle.textMuted());
-    }
-
-    @Override
-    public void onClose() {
-        this.minecraft.setScreen(parent);
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new AccountSwitcherScreen(mc.screen));
     }
 
     @Override

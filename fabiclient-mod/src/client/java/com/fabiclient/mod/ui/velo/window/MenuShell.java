@@ -65,6 +65,7 @@ public final class MenuShell {
 		out.add(new Entry("modules", "grid", "Modules", false, p -> new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen().full()));
 		out.add(new Entry("hud", "hud", "Editor HUD", false, p -> new com.fabiclient.mod.ui.HudEditorScreen(p)));
 		out.add(new Entry("waypoints", "map", "Waypoints", false, p -> new com.fabiclient.mod.waypoints.QuickWaypointScreen()));
+		out.add(new Entry("accounts", "d_users", "Cuentas", true, p -> new com.fabiclient.mod.ui.velo.AccountSwitcherScreen(p)));
 		out.add(new Entry("settings", "settings", "Settings", true, p -> new com.fabiclient.mod.ui.velo.SettingsTabScreen(p)));
 		return out;
 	}
