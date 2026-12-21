@@ -10,7 +10,6 @@ import com.fabiclient.mod.ui.theme.MenuStyle;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -52,11 +51,12 @@ public final class MenuShellScreen extends Screen {
         gfx.fill(RAIL + GAP, 0, RAIL + GAP + 4, HEIGHT, st.border());
 
         // Título
-        if (font != null) {
-            String title = "Menú Fabi";
-            gfx.drawString(font, title, WIDTH / 2 - font.width(title) / 2, 60, st.accent());
-            gfx.drawString(font, "Fase 2 - Placeholder", WIDTH / 2 - font.width("Fase 2 - Placeholder") / 2, 85, st.textMuted());
-        }
+        Component title = Component.literal("Menú Fabi");
+        int titleX = WIDTH / 2 - font.width(title) / 2;
+        gfx.drawString(font, title, titleX, 60, st.accent());
+
+        Component subtitle = Component.literal("Fase 2 - Placeholder");
+        gfx.drawString(font, subtitle, titleX, 85, st.textMuted());
 
         // Menú principal (Fase 2 - visual placeholder)
         String[] menuItems = {
@@ -72,18 +72,14 @@ public final class MenuShellScreen extends Screen {
             String text = menuItems[i];
             int x = WIDTH / 2 - 100;
 
-            if (font instanceof net.minecraft.client.gui.font.Font f) {
-                gfx.drawString(f, text, x, y, 0xFFFFFFFF);
+            if (font != null) {
+                gfx.drawString(font, text, x, y, 0xFFFFFFFF);
             }
         }
 
         // Fase 3: Implementar rail lateral como componente de Velo
         // Fase 3: Implementar animaciones de entrada/salida
         // Fase 3: Conectar con ModuleConfigScreen y SettingsTabScreen
-    }
-
-    public boolean mouseClicked(MouseButtonEvent evt, boolean doubleClick) {
-        return super.mouseClicked(evt, doubleClick);
     }
 
     public boolean keyPressed(KeyEvent evt) {

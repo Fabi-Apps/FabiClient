@@ -37,21 +37,21 @@ public final class SettingsTabScreen extends Screen {
         LangManager lang = FabiClientMod.lang();
 
         // Título
-        if (font instanceof net.minecraft.client.gui.font.Font f) {
+        if (font instanceof net.minecraft.client.gui.Font f) {
             String title = "Ajustes";
-            int x = width / 2 - f.width(title) / 2;
-            gfx.drawString(f, title, x, 24, st.accent());
-            gfx.drawString(f, "Preferencias del cliente", x, 40, st.textMuted());
+            int titleX = width / 2 - f.width(title) / 2;
+            gfx.drawString(f, title, titleX, 24, st.accent());
+            gfx.drawString(f, "Preferencias del cliente", titleX, 40, st.textMuted());
         }
 
         // Mostrar selector de temas
-        mostrarSelectorTemas(st, gfx, font);
+        mostrarSelectorTemas(st, gfx, cfg);
     }
 
     private void mostrarSelectorTemas(
             com.fabiclient.mod.ui.theme.MenuStyle st,
             GuiGraphics gfx,
-            Object font
+            FabiConfig cfg
     ) {
         int startX = 16;
         int startY = 70;
@@ -84,10 +84,15 @@ public final class SettingsTabScreen extends Screen {
 
             // Icono de tema (placeholder)
             String icon = obtenerIconoTema(temas[i]);
-            gfx.drawString(font, icon, cardX + 12, cardY + 24, st.onAccent());
+            Component iconComponent = Component.literal(icon);
+            gfx.drawString(font, iconComponent, cardX + 12, cardY + 24, st.onAccent());
 
-            gfx.drawString(font, temas[i].replace("_", " ").toUpperCase(), cardX + 44, cardY + 16, st.text());
-            gfx.drawString(font, "Tema " + (i + 1), cardX + 44, cardY + 36, st.textMuted());
+            String themeName = temas[i].replace("_", " ").toUpperCase();
+            Component themeComponent = Component.literal(themeName);
+            gfx.drawString(font, themeComponent, cardX + 44, cardY + 16, st.text());
+
+            Component themeSubtitle = Component.literal("Tema " + (i + 1));
+            gfx.drawString(font, themeSubtitle, cardX + 44, cardY + 36, st.textMuted());
         }
     }
 
