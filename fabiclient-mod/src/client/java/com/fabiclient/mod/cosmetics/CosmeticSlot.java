@@ -27,7 +27,7 @@ public enum CosmeticSlot {
         if (up.contains("WING")) return WINGS;
         if (up.contains("BACK") || up.contains("PACK")) return BACK;
         if (up.contains("PET")) return PET;
-        if (up.contains("AURA") || up.contains("HALO") || up.contains("PARTICLE")) return AURA;
+        if (up.contains("AURA") || up.contains("HALO") || up.contains("PARTICLE") || up.contains("EFFECT")) return AURA;
         if (up.contains("EMOTE") || up.contains("DANCE")) return EMOTE;
         if (up.contains("BODY") || up.contains("SUIT") || up.contains("ONESIE")) return BODY;
         for (CosmeticSlot s : values()) {

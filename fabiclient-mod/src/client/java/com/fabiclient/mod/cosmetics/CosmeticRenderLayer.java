@@ -3,7 +3,9 @@ package com.fabiclient.mod.cosmetics;
 import com.fabiclient.mod.FabiClientMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -17,6 +19,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 public final class CosmeticRenderLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+    private static final int BROKEN_LIMIT = 3;
+    private final Map<String, Integer> broken = new ConcurrentHashMap<>();
+
     public CosmeticRenderLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
         super(parent);
     }
@@ -43,27 +48,69 @@ public final class CosmeticRenderLayer extends RenderLayer<AvatarRenderState, Pl
         if (worn.isEmpty()) return;
 
         float timeSec = state.ageInTicks / 20.0f;
+        PlayerModel parentModel = getParentModel();
+
         for (CosmeticItem.Equipped eq : worn) {
             if (eq.slot() == CosmeticSlot.CAPE || eq.slot() == CosmeticSlot.EMOTE) continue;
+            if (isBroken(eq.id())) continue;
 
-            BedrockCosmeticModel model = FabiClientMod.cosmetics().getOrRequestModel(eq.id());
+            CosmeticItem item = FabiClientMod.cosmetics().catalogItem(eq.id());
+            String modelId = item != null && !item.modelId.isBlank() ? item.modelId : eq.id();
+            CosmeticModel model = FabiClientMod.cosmetics().getOrRequestModel(modelId);
+            if (model == null && !eq.id().equals(modelId)) {
+                model = FabiClientMod.cosmetics().getOrRequestModel(eq.id());
+            }
             Identifier tex = FabiClientMod.cosmetics().getCosmeticTexture(eq);
             if (model == null || tex == null) continue;
+            final CosmeticModel renderModel = model;
 
             int tintArgb = parseTint(eq.color());
-            poseStack.pushPose();
-            if (eq.slot() == CosmeticSlot.HAT) {
-                getParentModel().head.translateAndRotate(poseStack);
-            } else if (eq.slot() == CosmeticSlot.WINGS || eq.slot() == CosmeticSlot.BACK) {
-                getParentModel().body.translateAndRotate(poseStack);
+            String apiSlot = (eq.apiSlot() == null || eq.apiSlot().isBlank()) && item != null
+                ? item.apiSlot
+                : eq.apiSlot();
+            CosmeticModel.PartProvider provider = model.hasAnchors ? anchor -> partMatrix(parentModel, anchor) : null;
+            float[] fallback = model.hasAnchors
+                ? null
+                : partMatrix(parentModel, CosmeticAnchor.forSlot(eq.slot(), apiSlot));
+            try {
+                collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> {
+                    try {
+                        renderModel.render(pose, vc, light, OverlayTexture.NO_OVERLAY, tintArgb, timeSec, fallback, provider);
+                    } catch (RuntimeException e) {
+                        noteBroken(eq.id(), e);
+                    }
+                });
+            } catch (RuntimeException e) {
+                noteBroken(eq.id(), e);
             }
+        }
+    }
 
-            collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(tex), (pose, vc) -> {
-                PoseStack local = new PoseStack();
-                local.last().set(pose);
-                model.render(local, vc, light, OverlayTexture.NO_OVERLAY, tintArgb, timeSec);
-            });
-            poseStack.popPose();
+    private static float[] partMatrix(PlayerModel model, CosmeticAnchor anchor) {
+        if (model == null || anchor == null) return null;
+        return switch (anchor) {
+            case HEAD -> CosmeticModel.partMatrix(model.head);
+            case BODY -> CosmeticModel.partMatrix(model.body);
+            case LEFT_ARM -> CosmeticModel.partMatrix(model.leftArm);
+            case RIGHT_ARM -> CosmeticModel.partMatrix(model.rightArm);
+            case LEFT_LEG -> CosmeticModel.partMatrix(model.leftLeg);
+            case RIGHT_LEG -> CosmeticModel.partMatrix(model.rightLeg);
+            case CAPE -> CosmeticModel.capeHang(CosmeticModel.partMatrix(model.body));
+            case ROOT -> null;
+        };
+    }
+
+    private boolean isBroken(String itemId) {
+        if (itemId == null) return false;
+        Integer times = broken.get(itemId);
+        return times != null && times >= BROKEN_LIMIT;
+    }
+
+    private void noteBroken(String itemId, RuntimeException error) {
+        if (itemId == null) return;
+        int now = broken.merge(itemId, 1, Integer::sum);
+        if (now == BROKEN_LIMIT) {
+            FabiClientMod.LOGGER.warn("Cosmético {} desactivado en esta sesión: {}", itemId, String.valueOf(error));
         }
     }
 

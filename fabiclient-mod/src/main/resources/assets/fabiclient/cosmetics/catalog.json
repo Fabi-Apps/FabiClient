@@ -1,0 +1,102 @@
+{
+  "items": [
+    {
+      "id": "demo_crown",
+      "name": "Corona",
+      "slot": "HAT",
+      "rarity": "plus",
+      "model": "geometry.crown"
+    },
+    {
+      "id": "demo_wings",
+      "name": "Alas",
+      "slot": "WINGS",
+      "rarity": "free",
+      "model": "geometry.wings"
+    },
+    {
+      "id": "demo_wings_neon",
+      "name": "Alas de neón",
+      "slot": "WINGS",
+      "rarity": "plus",
+      "model": "geometry.wings_neon"
+    },
+    {
+      "id": "demo_wings_violet",
+      "name": "Alas violeta",
+      "slot": "WINGS",
+      "rarity": "plus",
+      "model": "geometry.wings_violet"
+    },
+    {
+      "id": "demo_wings_angel",
+      "name": "Alas de ángel",
+      "slot": "WINGS",
+      "rarity": "free",
+      "model": "geometry.wings_angel"
+    },
+    {
+      "id": "millida_wings_demon",
+      "name": "Alas demoníacas",
+      "slot": "WINGS",
+      "rarity": "free",
+      "model": "geometry.wings_demon"
+    },
+    {
+      "id": "millida_backpack",
+      "name": "Mochila",
+      "slot": "BACK",
+      "rarity": "free",
+      "model": "geometry.backpack"
+    },
+    {
+      "id": "millida_backpack_dark",
+      "name": "Mochila oscura",
+      "slot": "BACK",
+      "rarity": "free",
+      "model": "geometry.backpack_dark"
+    },
+    {
+      "id": "millida_backpack_amber",
+      "name": "Mochila ámbar",
+      "slot": "BACK",
+      "rarity": "free",
+      "model": "geometry.backpack_amber"
+    },
+    {
+      "id": "millida_boombox",
+      "name": "Boombox",
+      "slot": "BACK",
+      "rarity": "free",
+      "model": "geometry.boombox"
+    },
+    {
+      "id": "millida_water_glasses",
+      "name": "Gafas de agua",
+      "slot": "FACE",
+      "rarity": "free",
+      "model": "geometry.water_glasses"
+    },
+    {
+      "id": "demo_pet_bunny",
+      "name": "Conejito",
+      "slot": "PET",
+      "rarity": "free",
+      "model": "geometry.pet_bunny"
+    },
+    {
+      "id": "demo_emote_dab",
+      "name": "Dab",
+      "slot": "EMOTE",
+      "rarity": "free",
+      "model": "geometry.emote_dab"
+    },
+    {
+      "id": "demo_effect_blossom",
+      "name": "Pétalos",
+      "slot": "EFFECT",
+      "rarity": "free",
+      "model": "geometry.effect_blossom"
+    }
+  ]
+}

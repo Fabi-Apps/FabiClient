@@ -87,7 +87,7 @@ public final class FabiClientMod implements ClientModInitializer {
         });
 
         cosmetics.refreshCatalogAsync();
-        LOGGER.info("{} v1.0.0 inicializado (API: {}).", BRAND_NAME, config.apiRoot());
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.0.1", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {
@@ -174,6 +174,7 @@ public final class FabiClientMod implements ClientModInitializer {
     }
 
     public static FabiConfig config() { return config; }
+    public static Path gameDir() { return gameDir; }
     public static void saveConfig() { if (config != null && gameDir != null) config.save(gameDir); }
     public static LauncherBridge bridge() { return bridge; }
     public static LangManager lang() { return lang; }
