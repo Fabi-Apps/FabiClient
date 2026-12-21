@@ -1,0 +1,22 @@
+{
+	"providers": [
+		{
+			"type": "ttf",
+			"file": "fabiclient:space_grotesk_bold.ttf",
+			"size": 9.5,
+			"oversample": 1,
+			"shift": [
+				0,
+				0
+			]
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:default"
+		},
+		{
+			"type": "reference",
+			"id": "fabiclient:unifont_fallback"
+		}
+	]
+}

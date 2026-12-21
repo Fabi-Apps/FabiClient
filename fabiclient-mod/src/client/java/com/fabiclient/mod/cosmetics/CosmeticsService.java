@@ -679,6 +679,13 @@ public final class CosmeticsService {
             return "uuid:" + mc.getUser().getProfileId().toString().replace("-", "").toLowerCase(Locale.ROOT);
         }
         String name = mc.getUser().getName();
-        return name == null || name.isBlank() ? "" : "offline:" + name.trim();
+        if (name == null || name.isBlank()) return "";
+        // Misma normalizacion que el launcher (src/lib/wornKey.ts): el guardarropa
+        // se guarda bajo offline:<nick en minusculas y slug>, hay que leer esa clave.
+        String slug = name.trim().toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9_-]+", "-")
+            .replaceAll("^-+|-+$", "");
+        if (slug.length() > 80) slug = slug.substring(0, 80);
+        return slug.isEmpty() ? "" : "offline:" + slug;
     }
 }

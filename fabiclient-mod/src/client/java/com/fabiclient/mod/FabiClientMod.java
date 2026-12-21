@@ -2,7 +2,9 @@ package com.fabiclient.mod;
 
 import com.fabiclient.mod.core.ApiClient;
 import com.fabiclient.mod.core.FabiConfig;
+import com.fabiclient.mod.core.FabiPaths;
 import com.fabiclient.mod.core.LangManager;
+import com.fabiclient.mod.core.MenuCommand;
 import com.fabiclient.mod.core.LauncherBridge;
 import com.fabiclient.mod.core.TextureCache;
 import com.fabiclient.mod.cosmetics.CosmeticsService;
@@ -14,6 +16,8 @@ import com.fabiclient.mod.rewind.RewindManager;
 import com.fabiclient.mod.ui.EmoteWheelOverlay;
 import com.fabiclient.mod.ui.HudEditorScreen;
 import com.fabiclient.mod.ui.HudMenuScreen;
+import com.fabiclient.mod.ui.velo.compat.FabiModulesBridge;
+import com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen;
 import com.fabiclient.mod.ui.QuickPanelOverlay;
 import com.fabiclient.mod.ui.ThemeManager;
 import com.fabiclient.mod.ui.ToastOverlay;
@@ -64,6 +68,7 @@ public final class FabiClientMod implements ClientModInitializer {
     public void onInitializeClient() {
         gameDir = FabricLoader.getInstance().getGameDir();
         config = FabiConfig.load(gameDir);
+        FabiPaths.init(gameDir);
         bridge = new LauncherBridge(gameDir);
         if (bridge.apiBase() != null && !bridge.apiBase().isBlank()) {
             config.apiRoot(bridge.apiBase());
@@ -78,6 +83,7 @@ public final class FabiClientMod implements ClientModInitializer {
         skinResolver = new SkinCapeResolver(api, textures);
         emotes = new EmoteManager();
         modules = new ModuleRegistry(config);
+        FabiModulesBridge.init();
 
         ClientTickEvents.END_CLIENT_TICK.register(FabiClientMod::onClientTick);
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "hud_overlay"), FabiClientMod::onHudRender);
@@ -87,7 +93,8 @@ public final class FabiClientMod implements ClientModInitializer {
         });
 
         cosmetics.refreshCatalogAsync();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.0.1", config.apiRoot());
+        MenuCommand.register();
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.0.2", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {
@@ -106,7 +113,7 @@ public final class FabiClientMod implements ClientModInitializer {
         boolean menuDown = isDown(mc, config.menuKey());
         if (menuDown && !prevMenuDown) {
             UiAudio.open();
-            mc.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.MODULES));
+            mc.setScreen(new VeloDrawerScreen());
         }
         prevMenuDown = menuDown;
 
@@ -187,4 +194,9 @@ public final class FabiClientMod implements ClientModInitializer {
     public static SkinCapeResolver skinResolver() { return skinResolver; }
     public static EmoteManager emotes() { return emotes; }
     public static boolean isSoundsEnabled() { return config != null && config.soundsEnabled(); }
+
+    /** Whether the ported Velo menus (title screen + pause menu) are active: the "menu_style" module gates them. */
+    public static boolean menuStyleEnabled() {
+        return config != null && modules != null && modules.isEnabled("menu_style");
+    }
 }

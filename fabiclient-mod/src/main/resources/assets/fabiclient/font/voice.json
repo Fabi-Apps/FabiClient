@@ -1,0 +1,39 @@
+{
+	"providers": [
+		{
+			"type": "bitmap",
+			"file": "fabiclient:font/voice_speaking.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": [""]
+		},
+		{
+			"type": "bitmap",
+			"file": "fabiclient:font/voice_muted.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": [""]
+		},
+		{
+			"type": "bitmap",
+			"file": "fabiclient:font/voice_deafened.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": [""]
+		},
+		{
+			"type": "bitmap",
+			"file": "fabiclient:font/voice_nomic.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": [""]
+		},
+		{
+			"type": "bitmap",
+			"file": "fabiclient:font/voice_live.png",
+			"ascent": 7,
+			"height": 8,
+			"chars": [""]
+		}
+	]
+}

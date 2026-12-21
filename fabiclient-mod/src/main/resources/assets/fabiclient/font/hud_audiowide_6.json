@@ -1,0 +1,22 @@
+{
+	"providers": [
+		{
+			"type": "ttf",
+			"file": "fabiclient:audiowide.ttf",
+			"size": 9,
+			"oversample": 6,
+			"shift": [
+				0,
+				0
+			]
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:default"
+		},
+		{
+			"type": "reference",
+			"id": "fabiclient:unifont_fallback"
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"providers": [
+		{
+			"type": "reference",
+			"id": "fabiclient:big_2"
+		},
+		{
+			"type": "reference",
+			"id": "fabiclient:unifont_fallback"
+		}
+	]
+}

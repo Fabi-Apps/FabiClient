@@ -2,15 +2,50 @@
 
 ## Velo Client
 
-Parte de la capa visual y de interaccion de los menus de FabiClient (tema, estilos,
-dibujo redondeado, animaciones y estructura de navegacion) esta portada y adaptada a
-las mappings de Mojang / Minecraft 1.21.11 desde **Velo Client**.
+La capa de menus de FabiClient es un **port directo** del stack de menus de
+**Velo Client**, adaptado de los mapeos Yarn 1.21.11 a los mapeos oficiales de
+Mojang para Minecraft 1.21.11.
 
 - Proyecto: Velo Client (`https://github.com/velo345/velo-client`)
 - Licencia: MIT
-- Uso en FabiClient: port de ideas/estructura visual y codigo adaptado al entorno de
-  FabiClient. Los cosmeticos, renderizadores de cosmeticos y lockers de cosmeticos de
-  Velo Client **no** se incluyen; FabiClient conserva su propio sistema de cosmeticos.
+- Copyright (c) 2026 Velo Client Contributors
+
+### Archivos portados (paquete `com.fabiclient.mod.ui.velo.*` y `modules.veloapi`)
+
+| Capa | Archivos |
+|------|----------|
+| Dibujo | `VeloDraw`, `VeloShapeElement`, `VeloAnim`, `VeloStyle`, `VeloUi` |
+| Widgets | `VeloButton`, `VeloToggle`, `VeloSlider`, `VeloLabel`, `VeloIconButton`, `VeloNavButton`, `VeloNavIcons`, `VeloScrollRegion`, `VeloSectionHeader`, `VeloValueRow`, `VeloContextMenu`, `DrawnCard`, `ModuleIcons`, `ModuleTags` |
+| Menú principal | `TitleMenu`, `TitleScreenTheme`, `MenuKit`, `GlassMenuButton`, `HotspotButton`, `ScreenLook`, `LookPicture`, `LastServer`, `MenuInfo`, `QuickToggles`, `EssentialAnchors` |
+| Menú de pausa | `PauseMenu` |
+| Ventana R-Shift | `VeloDrawerScreen`, `VeloWindow`, `MenuShell`, `MenuPage`, `ModuleShortcut`, `ModuleDashboard`, `ModulePreview`, `ModuleConfigScreen`, `DenseGui` |
+| Temas | `Theme`, `ThemeManager`, `ThemePresets`, `GlassPanel`, `CustomThemeStore`, `ThemeScreen`, `ThemeEditorScreen`, `MenuTheme`, `GlassPrefs`, `SharpFrame`, `GuiFrameCache` |
+| APIs | `Module`, `ModuleCategory`, `ConfigField`, `Configurable`, `SafetyTag`, `ModuleRegistry`, `AbstractModule`, `ModuleLocks`, `HudModule`, `HudPosition` |
+| Utilidades | `Keys`, `TypingClaim`, `ClientCompat`, `FileStamps`, `MenuFps`, `IBeamCursor`, `VeloFonts`, `PlayerHeads`, `RemoteTextureLoader`, `SettingsTabScreen`, `VeloColorPickerScreen`, `VeloConfirmScreen` |
+
+### Mixins glue portados
+
+`TitleScreenMixin`, `FabiEscapeMenuMixin` (EscapeMenu), `ScreenAccessMixin`,
+`FabiTitleLogoMixin` (LogoDrawer/LogoRenderer), `FabiTitleSplashMixin`
+(SplashTextRenderer), `FabiTitlePanoramaMixin` (panorama) y los accesores
+`GuiGraphicsAccessor`, `ScissorStackAccessor`, `RenderPipelinesAccessor`.
+
+### Assets
+
+Las fuentes de menú (Sora, Inter, Geist, JetBrains Mono, Space Grotesk, IBM Plex,
+Poppins, Audiowide, Archivo), los iconos del rail (`textures/icon/nav/*`), los
+iconos de módulo (`textures/icon/module/*`), los logos y el shader
+`core/frame_copy.fsh` son assets de Velo Client (MIT), renombrados al namespace
+`fabiclient`. Las texturas del panorama se generan a partir del arte del launcher
+de Velo (`assets/title-panorama.jpg`).
+
+### Sustituciones (backend de Velo sin equivalente en FabiClient)
+
+`SocialClient`, `StoreClient`, `StoreScreen`, `FriendsScreen`, `BugReportScreen`,
+`ClipRecorder`, `ProfileScreen`, `WorldHostScreen`, `VeloProfileStore`,
+`VeloProfileManager`, `EmoteCatalog`, `RemoteAssets` y demás clases de red/tienda
+de Velo se reemplazan por *stubs* locales: los menús conservan la estética exacta
+de Velo pero sin backend (FabiClient usa su propio sistema de cosméticos y config).
 
 MIT License
 
