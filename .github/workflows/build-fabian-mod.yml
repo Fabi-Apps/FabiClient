@@ -246,12 +246,16 @@ jobs:
           HEAD_SHA=$(git rev-parse HEAD)
           if [ -n "$PREV_REF" ] && [ "$PREV_REF" != "$HEAD_SHA" ]; then
             echo "Comparando fabiclient-mod contra ${PREV_TAG} (${PREV_REF}..${HEAD_SHA})"
-            COMMIT_DETAILS=$(git log "${PREV_REF}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- fabiclient-mod | head -c 14000)
-            FILES_LIST=$(git diff --name-only "${PREV_REF}..HEAD" -- fabiclient-mod | awk -F'/' '{print $NF}' | sort -u | head -n 80)
+            RAW_LOG=$(git log "${PREV_REF}..HEAD" --no-merges --pretty=format:"### %h %s%n%b" --stat -- fabiclient-mod)
+            COMMIT_DETAILS=$(printf '%s' "$RAW_LOG" | head -c 14000)
+            RAW_FILES=$(git diff --name-only "${PREV_REF}..HEAD" -- fabiclient-mod | awk -F'/' '{print $NF}' | sort -u)
+            FILES_LIST=$(printf '%s\n' "$RAW_FILES" | head -n 80)
           else
             echo "Sin commit previo distinto en ${PREV_TAG}; usando últimos commits de fabiclient-mod"
-            COMMIT_DETAILS=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- fabiclient-mod | head -c 14000)
-            FILES_LIST=$(git diff --name-only HEAD~20..HEAD -- fabiclient-mod 2>/dev/null | awk -F'/' '{print $NF}' | sort -u | head -n 80 || true)
+            RAW_LOG=$(git log -n 20 --no-merges --pretty=format:"### %h %s%n%b" --stat -- fabiclient-mod)
+            COMMIT_DETAILS=$(printf '%s' "$RAW_LOG" | head -c 14000)
+            RAW_FILES=$(git diff --name-only HEAD~20..HEAD -- fabiclient-mod 2>/dev/null | awk -F'/' '{print $NF}' | sort -u || true)
+            FILES_LIST=$(printf '%s\n' "$RAW_FILES" | head -n 80)
           fi
 
           if [ -z "${COMMIT_DETAILS// }" ] && [ -z "${FILES_LIST// }" ]; then
