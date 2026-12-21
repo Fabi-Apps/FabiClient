@@ -489,6 +489,7 @@ public final class CosmeticsService {
         if (eq == null || eq.id() == null || eq.id().isBlank()) return null;
         String id = eq.id();
         CosmeticItem item = catalogById.get(id);
+        textureKeyUsed = null;
 
         // 1. Textura de variante
         String variantSource = item != null ? item.variantTexture(eq.variant()) : "";
@@ -496,31 +497,53 @@ public final class CosmeticsService {
             Identifier variantTex = textures.getOrRequest(
                 "cosmetic:" + id + ":v:" + eq.variant(),
                 TextureCache.normalizeHost(variantSource));
-            if (variantTex != null) return variantTex;
+            if (variantTex != null) {
+                textureKeyUsed = "cosmetic:" + id + ":v:" + eq.variant();
+                return variantTex;
+            }
         }
 
         // 2. Textura empaquetada en el mod (sin red)
         for (String base : assetNamesFor(item, id)) {
             Identifier bundled = textures.bundled("textures/cosmetics/" + base + ".png");
-            if (bundled != null) return bundled;
+            if (bundled != null) {
+                textureKeyUsed = "textures/cosmetics/" + base + ".png";
+                return bundled;
+            }
         }
 
         // 3. textureUrl del catálogo
         if (item != null && !item.textureUrl.isBlank()) {
             Identifier tex = textures.getOrRequest("cosmetic:" + id, TextureCache.normalizeHost(item.textureUrl));
-            if (tex != null) return tex;
+            if (tex != null) {
+                textureKeyUsed = "cosmetic:" + id;
+                return tex;
+            }
         }
 
         // 4. Textura embebida en el modelo (.bbmodel con data URI)
         String embedded = embeddedTextureFor(item, id);
         if (embedded != null) {
             Identifier tex = textures.getOrRequest("cosmetic:embedded:" + id, embedded);
-            if (tex != null) return tex;
+            if (tex != null) {
+                textureKeyUsed = "cosmetic:embedded:" + id;
+                return tex;
+            }
         }
 
         // 5. Fallback en el CDN propio
         String fallback = ApiClient.CDN_BASE + "/cosmetics/textures/" + id + ".png";
-        return textures.getOrRequest("cosmetic:" + id, fallback);
+        Identifier fallbackTex = textures.getOrRequest("cosmetic:" + id, fallback);
+        textureKeyUsed = "cosmetic:" + id;
+        return fallbackTex;
+    }
+
+    /** Clave de textura usada en la última llamada a getCosmeticTexture para ese id. */
+    private volatile String textureKeyUsed;
+
+    /** [width, height] reales de la textura de ese cosmético, o null si aún no se cargó. */
+    public int[] textureSize(String id) {
+        return textures.sizeOf(textureKeyUsed);
     }
 
     private String embeddedTextureFor(CosmeticItem item, String fallbackId) {

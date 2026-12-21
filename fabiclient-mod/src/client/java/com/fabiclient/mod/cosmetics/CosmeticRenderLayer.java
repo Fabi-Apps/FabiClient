@@ -62,6 +62,8 @@ public final class CosmeticRenderLayer extends RenderLayer<AvatarRenderState, Pl
             }
             Identifier tex = FabiClientMod.cosmetics().getCosmeticTexture(eq);
             if (model == null || tex == null) continue;
+            int[] texSize = FabiClientMod.cosmetics().textureSize(eq.id());
+            if (texSize != null) model.setAtlas(texSize[0], texSize[1]);
             final CosmeticModel renderModel = model;
 
             int tintArgb = parseTint(eq.color());

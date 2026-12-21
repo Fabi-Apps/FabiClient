@@ -33,6 +33,9 @@ public final class CosmeticModel {
 
     public final int texWidth;
     public final int texHeight;
+    /** Atlas vertical/horizontal de frames de la textura (1 cuando la textura es de un solo frame). */
+    public int atlasCols = 1;
+    public int atlasRows = 1;
     public final List<Bone> bones;
     public final Map<String, Clip> clips;
     public final String embeddedTexture;
@@ -993,6 +996,16 @@ public final class CosmeticModel {
     // Render
     // ---------------------------------------------------------------------
 
+    /**
+     * Declara el tamaño real de la textura: si es un múltiplo exacto del tamaño declarado por la
+     * geometría, el sobrante son frames de animación (atlas de Millida) y se activa el remapeo.
+     */
+    public void setAtlas(int realWidth, int realHeight) {
+        if (realWidth <= 0 || realHeight <= 0 || texWidth <= 0 || texHeight <= 0) return;
+        if (realWidth % texWidth == 0) atlasCols = Math.max(1, realWidth / texWidth);
+        if (realHeight % texHeight == 0) atlasRows = Math.max(1, realHeight / texHeight);
+    }
+
     public void render(PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tintArgb,
                        float timeSec, float[] fallbackAnchor, PartProvider provider) {
         int r = (tintArgb >> 16) & 0xFF;
@@ -1010,6 +1023,14 @@ public final class CosmeticModel {
             scl[i * 3 + 1] = 1f;
             scl[i * 3 + 2] = 1f;
         }
+
+        // frame activo del atlas de la textura (Millida anima las partículas cambiando de frame)
+        int atlasFrames = atlasCols * atlasRows;
+        int atlasIndex = atlasFrames > 1 && timeSec > 0f
+            ? (int) ((timeSec * ATLAS_FPS) % atlasFrames)
+            : 0;
+        int atlasCol = atlasFrames > 1 ? atlasIndex % atlasCols : 0;
+        int atlasRow = atlasFrames > 1 ? atlasIndex / atlasCols : 0;
 
         Clip clip = chooseClip();
         if (clip != null && timeSec >= 0f) {
@@ -1088,7 +1109,7 @@ public final class CosmeticModel {
             }
             matrices[i] = matrix;
             for (Quad quad : bone.quads) {
-                emitQuad(quad, matrix, pose, vc, light, overlay, r, g, b, a);
+                emitQuad(quad, matrix, pose, vc, light, overlay, r, g, b, a, atlasCol, atlasRow, atlasCols, atlasRows);
             }
         }
     }
@@ -1101,8 +1122,12 @@ public final class CosmeticModel {
         return clips.values().iterator().next();
     }
 
+    /** Velocidad de la animación del atlas, en frames por segundo. */
+    private static final float ATLAS_FPS = 10.0f;
+
     private static void emitQuad(Quad q, float[] m, PoseStack.Pose pose, VertexConsumer vc,
-                                 int light, int overlay, int r, int g, int b, int a) {
+                                 int light, int overlay, int r, int g, int b, int a,
+                                 int col, int row, int cols, int rows) {
         float nx = m[0] * q.nx + m[1] * q.ny + m[2] * q.nz;
         float ny = m[4] * q.nx + m[5] * q.ny + m[6] * q.nz;
         float nz = m[8] * q.nx + m[9] * q.ny + m[10] * q.nz;
@@ -1124,9 +1149,11 @@ public final class CosmeticModel {
             float vx = (m[0] * x + m[1] * y + m[2] * z + m[3]) * PIXEL;
             float vy = (m[4] * x + m[5] * y + m[6] * z + m[7]) * PIXEL;
             float vz = (m[8] * x + m[9] * y + m[10] * z + m[11]) * PIXEL;
+            float u = (q.data[at + 3] + col) / cols;
+            float fv = (q.data[at + 4] + row) / rows;
             vc.addVertex(pose, vx, vy, vz)
                 .setColor(r, g, b, a)
-                .setUv(q.data[at + 3], q.data[at + 4])
+                .setUv(u, fv)
                 .setOverlay(overlay)
                 .setLight(light)
                 .setNormal(pose, nx, ny, nz);

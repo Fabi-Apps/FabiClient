@@ -3,6 +3,7 @@ package com.fabiclient.mod.core;
 import com.fabiclient.mod.FabiClientMod;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
@@ -47,6 +48,23 @@ public final class TextureCache {
      * {@code "textures/cosmetics/crown.png"}) sin pasar por HTTP ni crear texturas dinámicas.
      * Devuelve {@code null} si el recurso no existe en el classpath.
      */
+    /** Tamaño real en píxeles de cada textura cargada (clave = la misma de getOrRequest). */
+    private final java.util.Map<String, int[]> sizes = new ConcurrentHashMap<>();
+
+    /** [width, height] de la textura registrada con esa clave, o null si aún no llegó. */
+    public int[] sizeOf(String key) {
+        return key == null ? null : sizes.get(key);
+    }
+
+    /** Dimensiones de un PNG leyendo solo la cabecera IHDR. */
+    public static int[] pngSize(byte[] png) {
+        if (png == null || png.length < 24 || png[0] != (byte) 0x89 || png[1] != 'P') return null;
+        return new int[] {
+            (png[16] & 0xFF) << 24 | (png[17] & 0xFF) << 16 | (png[18] & 0xFF) << 8 | (png[19] & 0xFF),
+            (png[20] & 0xFF) << 24 | (png[21] & 0xFF) << 16 | (png[22] & 0xFF) << 8 | (png[23] & 0xFF),
+        };
+    }
+
     public Identifier bundled(String resourcePath) {
         if (resourcePath == null || resourcePath.isBlank()) return null;
         String clean = resourcePath.replace('\\', '/').replaceAll("^/+", "");
@@ -62,6 +80,13 @@ public final class TextureCache {
         }
         Identifier id = Identifier.fromNamespaceAndPath(FabiClientMod.MOD_ID, clean);
         bundledReady.put(clean, id);
+        try (InputStream in = getClass().getResourceAsStream(resourcePath)) {
+            if (in != null) {
+                int[] dims = pngSize(in.readAllBytes());
+                if (dims != null) sizes.put(clean, dims);
+            }
+        } catch (Exception ignored) {
+        }
         return id;
     }
 
@@ -89,6 +114,7 @@ public final class TextureCache {
             }
             mc.execute(() -> {
                 try (NativeImage img = NativeImage.read(new ByteArrayInputStream(png))) {
+                    sizes.put(key, new int[] { img.getWidth(), img.getHeight() });
                     String safePath = "dynamic/" + Integer.toHexString(key.hashCode()) + "_" + Math.abs(resolvedSource.hashCode());
                     Identifier id = Identifier.fromNamespaceAndPath(FabiClientMod.MOD_ID, safePath);
                     DynamicTexture tex = new DynamicTexture(() -> "fabiclient:" + key, img);
