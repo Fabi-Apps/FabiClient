@@ -821,7 +821,7 @@ pub(crate) async fn launch(app: AppHandle, ask: LaunchAsk, perf: LaunchPerf) -> 
     check_cancel()?;
     let party = mod_token.as_ref().and_then(|_| crate::engine::party_voice::bound_party());
     // Our mod is the one reader of the account list; a game without it gets no channel back.
-    let bridge = if mods.own_mod { AccountBridge::start(&app, &profile, &account_kind, &account_id) } else { None };
+    let bridge = if mods.own_mod || fabi_mod { AccountBridge::start(&app, &profile, &account_kind, &account_id) } else { None };
     let mut env = game_env(mod_token.as_deref(), party.as_deref(), false, bridge.as_ref().map(|b| b.link()));
     env.push(("FABICLIENT_PACK_VERSION", game_version.clone()));
     if fabi_mod || mods.own_mod {

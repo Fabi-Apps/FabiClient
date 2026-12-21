@@ -42,9 +42,9 @@ public final class AccountBridgeClient {
     public record ActionResult(boolean ok, boolean same, String message) {
     }
 
-    private static final String ENV_API = "MILLIDA_LAUNCHER_API";
-    private static final String ENV_KEY = "MILLIDA_LAUNCHER_KEY";
-    private static final String HEADER_KEY = "X-Millida-Key";
+    private static final String ENV_API = "FABICLIENT_LAUNCHER_API";
+    private static final String ENV_KEY = "FABICLIENT_LAUNCHER_KEY";
+    private static final String HEADER_KEY = "X-FabiClient-Key";
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
