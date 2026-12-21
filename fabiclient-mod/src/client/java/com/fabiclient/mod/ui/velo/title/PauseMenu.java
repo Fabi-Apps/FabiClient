@@ -15,7 +15,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import com.fabiclient.mod.ui.velo.BugReportScreen;
-import com.fabiclient.mod.ui.velo.store.StoreScreen;
+import com.fabiclient.mod.ui.velo.store.WardrobeScreen;
 import com.fabiclient.mod.ui.velo.widget.VeloAnim;
 import com.fabiclient.mod.ui.velo.widget.VeloDraw;
 import com.fabiclient.mod.modules.veloapi.Module;
@@ -82,7 +82,7 @@ public final class PauseMenu {
 	}
 
 	private static HotspotButton veloMenu;
-	private static HotspotButton store;
+	private static HotspotButton wardrobe;
 	private static HotspotButton bug;
 	private static HotspotButton tabFavorites;
 	private static HotspotButton tabRecent;
@@ -114,7 +114,7 @@ public final class PauseMenu {
 		GLASS_RECTS.clear();   // the panels of the last time it was open sit where the opening animation isn't yet
 		Minecraft client = Minecraft.getInstance();
 		veloMenu = new HotspotButton(Component.literal("Velo menu"), () -> client.setScreen(new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen()));
-		store = new HotspotButton(Component.literal("Store"), () -> client.setScreen(new StoreScreen(screen)));
+		wardrobe = new HotspotButton(Component.literal("Armario"), () -> client.setScreen(new WardrobeScreen(screen)));
 		bug = new HotspotButton(Component.literal("Report a bug"), () -> client.setScreen(new BugReportScreen(screen)));
 		tabFavorites = new HotspotButton(Component.literal("Favorites"), () -> showRecent = false);
 		tabRecent = new HotspotButton(Component.literal("Recent"), () -> showRecent = true);
@@ -129,7 +129,7 @@ public final class PauseMenu {
 				}
 			}));
 		}
-		List<AbstractWidget> all = new ArrayList<>(List.of(veloMenu, store, bug, tabFavorites, tabRecent, allModules, clip));
+		List<AbstractWidget> all = new ArrayList<>(List.of(veloMenu, wardrobe, bug, tabFavorites, tabRecent, allModules, clip));
 		all.addAll(toggles);
 		PROXIES.clear();
 		List<String> proxied = new ArrayList<>(List.of("menu.returnToGame", "menu.disconnect", "menu.returnToMenu", UKULIB));
@@ -284,7 +284,7 @@ public final class PauseMenu {
 		if (!menuShown) {
 			// F3+Esc pauses without a menu: nothing of ours either.
 			hideCards();
-			for (HotspotButton hotspot : List.of(veloMenu, store, bug)) {
+			for (HotspotButton hotspot : List.of(veloMenu, wardrobe, bug)) {
 				hotspot.place(0, 0, 0, 0, false);
 			}
 			return;
@@ -423,7 +423,7 @@ public final class PauseMenu {
 				rows.add(new Row(byKey.get(key), label(byKey.get(key)), ICONS.get(key), KEYS.get(key)));
 			}
 			if (key.equals("gui.stats")) {
-				rows.add(new Row(store, "Store", "store", null));
+				rows.add(new Row(wardrobe, "Armario", "cosmetics", null));
 			}
 			if (key.equals("menu.options") && modsRow != null) {
 				rows.add(modsRow);

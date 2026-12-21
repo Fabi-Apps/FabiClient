@@ -43,7 +43,7 @@ public final class TitleScreenTheme {
 	 * order; {@code "$store"} marks where the Store button is inserted.
 	 */
 	public static final List<String> TITLE_KEY_ORDER = List.of(
-			"menu.singleplayer", "menu.multiplayer", "menu.online", "$store", "menu.options", "menu.quit");
+			"menu.singleplayer", "menu.multiplayer", "menu.online", "menu.options", "menu.quit");
 
 	/** Same idea for the escape menu - real vanilla keys only, Essential's own pause-menu buttons (it already has its own dedicated right-side panel for those) are left completely alone. */
 	/**
@@ -53,7 +53,7 @@ public final class TitleScreenTheme {
 	 * small icon buttons below the column ({@link #ESCAPE_EXTRA_ICONS}).
 	 */
 	public static final List<String> ESCAPE_KEY_ORDER = List.of(
-			"menu.returnToGame", "gui.advancements", "gui.stats", "$store", "menu.options",
+			"menu.returnToGame", "gui.advancements", "gui.stats", "menu.options",
 			"menu.custom_options", "menu.server_links", "menu.quick_actions",
 			"menu.shareToLan", "menu.returnToMenu", "menu.disconnect");
 
@@ -315,7 +315,7 @@ public final class TitleScreenTheme {
 	public static List<Layout> orderedStackLayout(int screenWidth, int screenHeight, List<String> keyOrder, Set<String> presentKeys) {
 		int rowCount = 0;
 		for (String key : keyOrder) {
-			if (key.equals("$store") || presentKeys.contains(key)) {
+			if (presentKeys.contains(key)) {
 				rowCount++;
 			}
 		}

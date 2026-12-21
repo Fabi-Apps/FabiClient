@@ -135,6 +135,56 @@ public final class CosmeticsService {
         return id == null ? null : catalogById.get(id);
     }
 
+    /** Todos los cosméticos que el jugador posee (de la API + locales), en orden de catálogo. */
+    public java.util.List<CosmeticItem> ownedItems() {
+        java.util.List<CosmeticItem> out = new ArrayList<>();
+        synchronized (orderedCatalog) {
+            for (CosmeticItem it : orderedCatalog) {
+                if (ownedIds.contains(it.id)) out.add(it);
+            }
+        }
+        return out;
+    }
+
+    public boolean isOwned(String id) {
+        return id != null && ownedIds.contains(id);
+    }
+
+    /** Lo que lleva equipado en ese slot (local, lo mismo que se renderiza). */
+    public CosmeticItem.Equipped equippedInSlot(CosmeticSlot slot) {
+        synchronized (localWorn) {
+            return localWorn.get(slot);
+        }
+    }
+
+    /** Preview del catálogo (imagen de tienda de Millida) para las tarjetas del armario. */
+    public Identifier previewTexture(CosmeticItem item) {
+        if (item == null) return null;
+        String url = !item.previewUrl.isBlank() ? item.previewUrl : item.textureUrl;
+        if (url.isBlank()) return null;
+        return textures.getOrRequest("cosmetic-preview:" + item.id, TextureCache.normalizeHost(url));
+    }
+
+    /** Equipa (o actualiza) con una variante concreta: el armario la elige con clic derecho. */
+    public void equipVariant(CosmeticItem item, String variant) {
+        if (item == null) return;
+        synchronized (localWorn) {
+            localWorn.put(item.slot, new CosmeticItem.Equipped(item.id, item.slot, item.apiSlot,
+                    variant == null ? "" : variant, "", ""));
+        }
+        saveWornFile();
+        pushWornAsync();
+    }
+
+    /** Desequipa todo lo que lleva puesto. */
+    public void unequipAll() {
+        synchronized (localWorn) {
+            localWorn.clear();
+        }
+        saveWornFile();
+        pushWornAsync();
+    }
+
     // ------------------------------------------------------------------
     // Vestuario local
     // ------------------------------------------------------------------

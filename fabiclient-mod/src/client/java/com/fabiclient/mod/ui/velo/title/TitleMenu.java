@@ -14,7 +14,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import com.fabiclient.mod.ui.velo.PlayerHeads;
-import com.fabiclient.mod.ui.velo.store.StoreScreen;
+import com.fabiclient.mod.ui.velo.store.WardrobeScreen;
 import com.fabiclient.mod.ui.velo.widget.VeloAnim;
 import com.fabiclient.mod.ui.velo.widget.VeloDraw;
 import java.util.ArrayList;
@@ -27,14 +27,13 @@ import java.util.function.Function;
 
 /**
  * The 0.9.7 title screen (left column over the panorama): Velo brand, a "Jump back in" card for your last server,
- * the menu as large Sora words that slide on hover, your profile and the small icon buttons at the bottom, and a
- * Store card bottom-right.
+ * the menu as large Sora words that slide on hover, your profile and the small icon buttons at the bottom.
  *
  * <p>Other mods: every real button stays a real widget in the screen (mods anchor to vanilla's, see
  * TitleScreenMixin) - Velo only moves and paints them. Mod Menu's button always becomes a main "Mods" entry and
  * Replay Mod's / Flashback's viewer a "Replays" row (as icons nobody found them); other buttons a mod puts into
  * vanilla's centre column become extra rows under the menu, icon-only ones join the icon row. Essential's character
- * and side menu go right of the menu (see {@link EssentialAnchors}); the Store card hides when Essential is installed.
+ * and side menu go right of the menu (see {@link EssentialAnchors}); the Store entries are gone.
  *
  * <p>Partner servers live in Discover (World Hosting, Join tab), not on the title screen - it was too busy.
  */
@@ -55,7 +54,7 @@ public final class TitleMenu {
 		AbstractWidget ukulib();
 	}
 
-	private static final List<String> MAIN_KEYS = List.of("menu.singleplayer", "menu.multiplayer", "menu.online", "$store",
+	private static final List<String> MAIN_KEYS = List.of("menu.singleplayer", "menu.multiplayer", "menu.online",
 			"menu.options", "menu.quit");
 
 	/** Where each widget was the first time we saw it - decides whether a mod meant it for the menu column. */
@@ -75,12 +74,11 @@ public final class TitleMenu {
 	/** While the Play Deck shows: where its account pill is ({x, y}) - the account list opens above it. */
 	public static int[] deckAccountAnchor;
 	private static HotspotButton accountPill;
-	private static HotspotButton storeRow;
+	private static HotspotButton wardrobeRow;
 	private static HotspotButton jumpCard;
 	/** Easter egg: the logo, clicked 10 times, turns gold for the session. */
 	private static HotspotButton logoSpot;
 	private static int logoClicks;
-	private static HotspotButton storeCard;
 	/**
 	 * With Essential: stand-ins for the vanilla menu buttons (and ukulib's), because those real buttons stay put as
 	 * invisible anchors - Essential lays out its character, wardrobe and side menu around vanilla's buttons, so they
@@ -115,17 +113,11 @@ public final class TitleMenu {
 			animatedFor = screen;
 			openedAt = System.nanoTime();
 		}
-		storeRow = new HotspotButton(Component.literal("Store"), () -> client.setScreen(new StoreScreen(screen)));
+		wardrobeRow = new HotspotButton(Component.literal("Armario"), () -> client.setScreen(new WardrobeScreen(screen)));
 		jumpCard = new HotspotButton(Component.literal("Jump back in"), LastServer::join);
-		storeCard = new HotspotButton(Component.literal("Store"), () -> {
-			if (!com.fabiclient.mod.ui.velo.util.EmoteCatalog.forSale().isEmpty()) {
-				StoreScreen.showEmotes();
-			}
-			client.setScreen(new StoreScreen(screen));
-		});
 		accountPill = new HotspotButton(Component.literal("Account"), () -> com.fabiclient.mod.ui.velo.util.AccountSwitcher.toggle());
 		logoSpot = new HotspotButton(Component.literal("Velo"), TitleMenu::logoClicked);
-		List<AbstractWidget> out = new ArrayList<>(List.of(storeRow, jumpCard, storeCard, accountPill, logoSpot));
+		List<AbstractWidget> out = new ArrayList<>(List.of(wardrobeRow, jumpCard, accountPill, logoSpot));
 		PROXIES.clear();
 		for (String key : MAIN_KEYS) {
 			if (!key.startsWith("$")) {
@@ -167,7 +159,7 @@ public final class TitleMenu {
 	private static int missingFrames;
 
 	private static boolean ready() {
-		return jumpCard != null && storeRow != null && storeCard != null && accountPill != null;
+		return jumpCard != null && wardrobeRow != null && accountPill != null;
 	}
 
 	/**
@@ -322,12 +314,7 @@ public final class TitleMenu {
 		boolean essential = FabricLoader.getInstance().isModLoaded("essential");
 		List<Row> rows = new ArrayList<>();
 		for (String key : MAIN_KEYS) {
-			if (key.equals("$store")) {
-				rows.add(new Row(storeRow, Component.literal("Store"), "NEW", true, false, false));
-				if (modsRow != null) {
-					rows.add(modsRow);
-				}
-			} else if (byKey.containsKey(key)) {
+			if (byKey.containsKey(key)) {
 				AbstractWidget widget = byKey.get(key);
 				AbstractWidget clickable = widget;
 				HotspotButton proxy = PROXIES.get(key);
@@ -458,7 +445,7 @@ public final class TitleMenu {
 			int rx = at.x(sw, look, "menu");
 			if (widget instanceof HotspotButton hotspot) {
 				hotspot.place(rx, y, sw, sh, true);
-				if (hotspot != storeRow) {
+				if (hotspot != wardrobeRow) {
 					AbstractWidget target = byKey.values().stream().filter(v -> PROXIES.get(env.keyOf(v)) == hotspot).findFirst().orElse(null);
 					if (target != null) {
 						hotspot.active = target.active;
@@ -537,20 +524,6 @@ public final class TitleMenu {
 			}
 		}
 
-		// ---- Store card, bottom right (bottom left when the menu is on the right; unless a mod owns that side) ----
-		int scW = large ? 180 : 150;
-		int scH = large ? 40 : 34;
-		boolean storeLeft = align.equals("right");
-		int scX = (storeLeft ? margin : width - margin - scW) + at.dx(look, "store");
-		int scY = footerY - footerDy + iconSize - scH + at.dy(look, "store");
-		boolean clear = storeLeft ? scX + scW + 20 < contentLeft : scX > contentRight + 20;
-		boolean showStoreCard = look.store && !essential && width >= 420 && (clear || !look.moved.isEmpty() && look.moved.containsKey("store"));
-		storeCard.place(scX, scY, scW, scH, showStoreCard);
-		if (showStoreCard) {
-			slideIn(context, open, step + 2, align);
-			drawStoreCard(context, renderer, scX, scY, scW, scH, MenuKit.hover(storeCard, hovered(mouseX, mouseY, storeCard)));
-			context.pose().popMatrix();
-		}
 	}
 
 	// ---- "Play Deck" (2026-11-25, owner-approved design E): the default title screen ----
@@ -621,7 +594,7 @@ public final class TitleMenu {
 
 	/**
 	 * Centred: the logo, a slim "Continue" strip for your last server (with Play), Singleplayer and Multiplayer as two
-	 * light glass buttons, every other place (Realms, Mods, mods' own buttons, Store, Discover) as one segment bar,
+	 * light glass buttons, the Armario (wardrobe) and mods' own buttons as one segment bar,
 	 * Options and Quit side by side, the small icon buttons under them, you bottom-left, versions bottom-right.
 	 */
 	private static void renderDeck(GuiGraphics context, Font renderer, int width, int height, int mouseX, int mouseY, Env env,
@@ -733,9 +706,13 @@ public final class TitleMenu {
 
 		// ---- the segment bar ----
 		List<Segment> segments = new ArrayList<>();
+		segments.add(new Segment(wardrobeRow, "Armario", "cosmetics"));
 		AbstractWidget realms = deckButton(byKey, "menu.online", essential);
 		if (realms != null) {
-			segments.add(new Segment(realms, "Realms", "home"));
+			// Realms deja de estar en la barra: el primer botón es ahora el Armario.
+			RESTYLED.remove(realms);
+			realms.setX(-10000);
+			realms.setY(-10000);
 		}
 		if (modsRow != null) {
 			segments.add(new Segment(modsRow.widget(), "Mods", "mods"));
@@ -745,7 +722,6 @@ public final class TitleMenu {
 			String icon = label.equals("Velo Rewind") || label.equals("Replays") ? "replay_editor" : "extensions";
 			segments.add(new Segment(row.widget(), label.equals("Velo Rewind") ? "Rewind" : label, icon));
 		}
-		segments.add(new Segment(storeRow, "Store", "store"));
 		slideIn(context, open, step++, "center");
 		int barR = Math.min(10, segH / 2);
 		VeloDraw.fillRounded(context, x0, y, colW, segH, barR, 0x1CFFFFFF);
@@ -856,7 +832,6 @@ public final class TitleMenu {
 		Component versions = MenuKit.mono("MINECRAFT " + mc + " · VELO " + version);
 		MenuKit.text(context, renderer, versions, width - MenuKit.width(renderer, versions) - 3, height - 21, 0x99FFFFFF);
 
-		storeCard.place(0, 0, 0, 0, false);
 		if (essential) {
 			anchorAroundForEssential(byKey, width, x0, x0 + colW);
 		}
@@ -1163,30 +1138,4 @@ public final class TitleMenu {
 		MenuKit.icon(context, icon, x + (size - inner) / 2, y + (size - inner) / 2, inner, active ? 0xFFC9C9D1 : 0xFF66666E);
 	}
 
-	/** Clock key of the title screen's emote figure. */
-	private static final Object STORE_CARD_FIGURE = new Object();
-
-	private static void drawStoreCard(GuiGraphics context, Font renderer, int x, int y, int w, int h, float hover) {
-		MenuKit.panel(context, x, y, w, h, 8);
-		if (hover > 0.01f) {
-			VeloDraw.strokeRounded(context, x, y, w, h, 8, VeloAnim.lerpArgb(MenuKit.HAIRLINE, MenuKit.accent(), hover));
-		}
-		VeloDraw.fillRounded(context, x + 6, y + 6, h - 12, h - 12, 5, (MenuKit.accent() & 0xFFFFFF) | 0x2E000000);
-		var emotes = com.fabiclient.mod.ui.velo.util.EmoteCatalog.forSale();
-		if (!emotes.isEmpty()) {
-			// a little figure dancing through the emotes on sale, one after the other
-			var emote = emotes.get((int) (System.currentTimeMillis() / 6000 % emotes.size()));
-			context.enableScissor(x + 6, y + 6, x + h - 6, y + h - 6);
-			com.fabiclient.mod.ui.velo.widget.EmoteFigure.draw(context, STORE_CARD_FIGURE, emote.id(), x + h / 2f, y + h - 7, (h - 14) / 34f,
-					emote.accent());
-			context.disableScissor();
-			MenuKit.text(context, renderer, MenuKit.mono("NEW: EMOTES"), x + h + 2, y + 8, 0xFFBCA6FF);
-			MenuKit.text(context, renderer, MenuKit.fit(renderer, MenuKit.uiBold(emote.name() + " and more"), w - h - 8), x + h + 2, y + 18, MenuKit.TEXT);
-			return;
-		}
-		MenuKit.icon(context, "store", x + 6 + (h - 12 - 12) / 2, y + 6 + (h - 12 - 12) / 2, 12, MenuKit.accentText());
-		MenuKit.text(context, renderer, MenuKit.mono("NEW IN STORE"), x + h + 2, y + 8, 0xFFBCA6FF);
-		String featured = com.fabiclient.mod.ui.velo.util.WingsManager.featured().map(c -> c.name() + " collection").orElse("Wings, cloaks and auras");
-		MenuKit.text(context, renderer, MenuKit.fit(renderer, MenuKit.uiBold(featured), w - h - 8), x + h + 2, y + 18, MenuKit.TEXT);
-	}
 }
