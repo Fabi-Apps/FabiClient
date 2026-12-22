@@ -13,11 +13,13 @@ import java.util.Deque;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Additional real, draggable, scalable HUD modules ported for FabiClient's Right Shift menu.
@@ -458,6 +460,135 @@ public final class ExtraHudModules {
         }
         @Override protected String text(Minecraft mc, boolean preview) {
             return (toggled || preview) ? "[Agachado]" : "";
+        }
+    }
+
+    public static final class MouseButtonsModule extends FabiModule {
+        public MouseButtonsModule() {
+            super("mouse_buttons", ModuleGroup.HUD, false, true, 0.015f, 0.72f);
+            addOption(new ModuleOption.Choice("style", "opt.mouse_buttons.style", "Estilo",
+                List.of("Boxes", "Text", "Mouse"), "Mouse"));
+            addOption(new ModuleOption.Toggle("show_cps", "opt.mouse_buttons.show_cps", "Mostrar CPS", true));
+            addOption(new ModuleOption.Toggle("show_body", "opt.mouse_buttons.show_body", "Caja inferior (Boxes)", true));
+            addOption(new ModuleOption.Color("pressed_color", "opt.mouse_buttons.pressed_color", "Color pulsado", 0xFF5EC46D));
+            addOption(new ModuleOption.Color("idle_color", "opt.mouse_buttons.idle_color", "Color inactivo", 0x9912151B));
+            addOption(new ModuleOption.Color("text_color", "opt.mouse_buttons.text_color", "Color de texto", 0xFFF1F5F9));
+        }
+
+        @Override public String fallbackTitle() { return "Mouse Buttons"; }
+        @Override public String fallbackDescription() { return "Estado en vivo de clic izquierdo, derecho y central con CPS."; }
+
+        @Override
+        public void renderHud(GuiGraphics gfx, Minecraft mc, ThemeManager.Palette p, float sw, float sh, boolean preview) {
+            if (mc == null || mc.getWindow() == null) return;
+            long win = mc.getWindow().handle();
+            boolean lDown = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+            boolean rDown = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+            boolean mDown = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
+            int lCps = HudWidgets.cpsCount(true);
+            int rCps = HudWidgets.cpsCount(false);
+            String style = strOpt("style", "Mouse");
+            boolean showCps = boolOpt("show_cps", true);
+            boolean showBody = boolOpt("show_body", true);
+            int pressedCol = intOpt("pressed_color", 0xFF5EC46D);
+            int idleCol = intOpt("idle_color", 0x9912151B);
+            int textCol = intOpt("text_color", 0xFFF1F5F9);
+
+            int x = Math.round(normX() * sw);
+            int y = Math.round(normY() * sh);
+            float sc = scale();
+
+            gfx.pose().pushMatrix();
+            gfx.pose().translate(x, y);
+            gfx.pose().scale(sc, sc);
+            if ("Text".equalsIgnoreCase(style)) {
+                String txt = (showCps ? "LMB " + lCps + " | RMB " + rCps : "LMB | RMB") + (mDown ? " | MMB" : "");
+                int w = mc.font.width(txt) + 10;
+                int h = 16;
+                setRenderedSize(w, h);
+                UiGfx.panel(gfx, 0, 0, w, h, (lDown || rDown || mDown) ? pressedCol : idleCol, p.border(), p.pixel());
+                gfx.drawString(mc.font, txt, 5, 4, textCol, false);
+            } else {
+                boolean isMouse = "Mouse".equalsIgnoreCase(style);
+                int w = isMouse ? 40 : 38;
+                int h = isMouse ? 56 : (showBody ? 54 : 26);
+                setRenderedSize(w, h);
+                int split = isMouse ? 27 : 26;
+                int bw = (w - 2) / 2;
+                UiGfx.panel(gfx, 0, 0, bw, split, lDown ? pressedCol : idleCol, p.border(), p.pixel());
+                UiGfx.panel(gfx, bw + 2, 0, w - bw - 2, split, rDown ? pressedCol : idleCol, p.border(), p.pixel());
+                String lTxt = showCps ? String.valueOf(lCps) : "L";
+                String rTxt = showCps ? String.valueOf(rCps) : "R";
+                gfx.drawString(mc.font, lTxt, (bw - mc.font.width(lTxt)) / 2, (split - 8) / 2, textCol, false);
+                gfx.drawString(mc.font, rTxt, bw + 2 + ((w - bw - 2) - mc.font.width(rTxt)) / 2, (split - 8) / 2, textCol, false);
+                if (isMouse || showBody) {
+                    UiGfx.panel(gfx, 0, split + 2, w, h - split - 2, idleCol, p.border(), p.pixel());
+                    if (isMouse) {
+                        gfx.fill(w / 2 - 2, 4, w / 2 + 2, 13, mDown ? pressedCol : 0xAA000000);
+                    }
+                }
+            }
+            gfx.pose().popMatrix();
+        }
+    }
+
+    public static final class MiniPlayerModule extends FabiModule {
+        private double lastX = Double.NaN;
+        private double lastY;
+        private double lastZ;
+        private long lastMovedMs;
+
+        public MiniPlayerModule() {
+            super("mini_player", ModuleGroup.HUD, false, true, 0.02f, 0.14f);
+            addOption(new ModuleOption.Choice("show", "opt.mini_player.show", "Mostrar",
+                List.of("Always", "When Moving"), "Always"));
+            addOption(new ModuleOption.Range("size", "opt.mini_player.size", "Tamaño", 0.6, 2.0, 0.1, 1.0, "x"));
+            addOption(new ModuleOption.Toggle("bg", "opt.mini_player.bg", "Fondo", false));
+        }
+
+        @Override public String fallbackTitle() { return "Mini Player"; }
+        @Override public String fallbackDescription() { return "Pequeño modelo 3D en vivo de tu jugador con armadura y cosméticos."; }
+
+        @Override
+        public void renderHud(GuiGraphics gfx, Minecraft mc, ThemeManager.Palette p, float sw, float sh, boolean preview) {
+            if (mc == null || mc.player == null) return;
+            double px = mc.player.getX();
+            double py = mc.player.getY();
+            double pz = mc.player.getZ();
+            if (!Double.isNaN(lastX)) {
+                double distSq = (px - lastX) * (px - lastX) + (py - lastY) * (py - lastY) + (pz - lastZ) * (pz - lastZ);
+                if (distSq > 0.0004) {
+                    lastMovedMs = System.currentTimeMillis();
+                }
+            }
+            lastX = px;
+            lastY = py;
+            lastZ = pz;
+
+            if (!preview && "When Moving".equalsIgnoreCase(strOpt("show", "Always"))
+                    && System.currentTimeMillis() - lastMovedMs > 1800L) {
+                return;
+            }
+
+            float sz = (float) numOpt("size", 1.0) * scale();
+            int boxW = Math.max(28, Math.round(44 * sz));
+            int boxH = Math.max(44, Math.round(68 * sz));
+            setRenderedSize(Math.round(boxW / Math.max(0.1f, scale())), Math.round(boxH / Math.max(0.1f, scale())));
+            int x = Math.round(normX() * sw);
+            int y = Math.round(normY() * sh);
+            if (boolOpt("bg", false) || preview) {
+                UiGfx.panel(gfx, x, y, boxW, boxH, 0x6612151B, p.border(), p.pixel());
+            }
+            InventoryScreen.renderEntityInInventoryFollowsMouse(
+                gfx,
+                x + 2, y + 2,
+                x + boxW - 2, y + boxH - 2,
+                Math.max(14, Math.round(28 * sz)),
+                0.0625f,
+                x + boxW * 0.65f,
+                y + boxH * 0.35f,
+                mc.player
+            );
         }
     }
 }

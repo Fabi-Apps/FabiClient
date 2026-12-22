@@ -89,7 +89,7 @@ public final class HudEditorScreen extends Screen {
             if (UiGfx.hit(mx, my, bx + 98, by + 4, 86, 20)) {
                 FabiClientMod.saveConfig();
                 UiAudio.click();
-                minecraft.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.MODULES));
+                minecraft.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen());
                 return true;
             }
             if (UiGfx.hit(mx, my, bx + 190, by + 4, 86, 20)) {
@@ -115,7 +115,7 @@ public final class HudEditorScreen extends Screen {
             if (evt.button() == 1) {
                 FabiClientMod.saveConfig();
                 UiAudio.click();
-                minecraft.setScreen(HudMenuScreen.openModuleSettings(hitMod.id()));
+                minecraft.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen());
                 return true;
             }
         }

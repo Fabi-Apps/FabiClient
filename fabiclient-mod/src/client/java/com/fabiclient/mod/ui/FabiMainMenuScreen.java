@@ -77,9 +77,9 @@ public class FabiMainMenuScreen extends Screen {
                 () -> minecraft.setScreen(new MenuShellScreen())));
         int row3 = startY + 3 * (bh + gap);
         buttons.add(new MenuBtn(rightX, row3, half, bh, "Cosméticos", false,
-                () -> minecraft.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.COSMETICS))));
+                () -> minecraft.setScreen(new com.fabiclient.mod.ui.fabi.store.WardrobeScreen(this))));
         buttons.add(new MenuBtn(rightX + half + gap, row3, half, bh, "FabiClient HUD", false,
-                () -> minecraft.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.MODULES))));
+                () -> minecraft.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen())));
         int row4 = row3 + bh + gap;
         buttons.add(new MenuBtn(rightX, row4, half, bh, "Ajustes", false,
                 () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))));

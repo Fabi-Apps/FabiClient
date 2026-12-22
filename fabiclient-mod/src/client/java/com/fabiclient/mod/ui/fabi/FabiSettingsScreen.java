@@ -10,6 +10,7 @@ import com.fabiclient.mod.core.FabiConfig;
 import com.fabiclient.mod.modules.FabiModule;
 import com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs;
 import com.fabiclient.mod.ui.fabi.scene.SceneBackdrop;
+import com.fabiclient.mod.ui.fabi.scene.SceneQuality;
 import com.fabiclient.mod.ui.fabi.scene.SceneStyle;
 import com.fabiclient.mod.ui.fabi.title.MenuKit;
 import com.fabiclient.mod.ui.fabi.widget.FabiDraw;
@@ -69,10 +70,22 @@ public final class FabiSettingsScreen extends Screen {
     private static String sceneStyleLabel() {
         FabiModule mod = menuModule();
         if (mod == null) return "Cueva";
-        SceneStyle s = SceneBackdrop.choice() != null
-                ? SceneBackdrop.choice()
-                : SceneStyle.of(mod.strOpt("scene_style", "cave"));
+        if (SceneBackdrop.choice() == null && mod.boolOpt("scene_auto_season", false)) {
+            return "Auto (" + SceneStyle.seasonal().label() + ")";
+        }
+        SceneStyle s = SceneBackdrop.effectiveStyle();
         return s.label();
+    }
+
+    private static String sceneQualityLabel() {
+        FabiModule mod = menuModule();
+        if (mod == null) return "Media";
+        return switch (SceneQuality.of(mod.strOpt("scene_quality", "medium"))) {
+            case LOW -> "Baja";
+            case MEDIUM -> "Media";
+            case HIGH -> "Alta";
+            case ULTRA -> "Ultra";
+        };
     }
 
     private List<Row> rows() {
@@ -87,7 +100,9 @@ public final class FabiSettingsScreen extends Screen {
         out.add(Row.toggle("Menú principal FabiClient", "customMainMenu"));
         out.add(Row.toggle("Menú de pausa FabiClient", "customPauseMenu"));
         out.add(Row.toggle("Fondo 3D interactivo", "sceneEnabled"));
-        out.add(Row.action("Tema 3D: " + sceneStyleLabel(), "cycleSceneStyle"));
+        out.add(Row.toggle("Escenario automático (temporada)", "sceneAutoSeason"));
+        out.add(Row.action("Escenario 3D: " + sceneStyleLabel(), "cycleSceneStyle"));
+        out.add(Row.action("Calidad 3D: " + sceneQualityLabel(), "cycleSceneQuality"));
         out.add(Row.toggle("Paralaje con ratón", "sceneParallax"));
         out.add(Row.toggle("Desenfoque de los menús", "menuBlur"));
         out.add(Row.toggle("Sonidos de interfaz", "soundsEnabled"));
@@ -179,6 +194,7 @@ public final class FabiSettingsScreen extends Screen {
                     case "customPauseMenu" -> cfg().customPauseMenu();
                     case "menuBlur" -> cfg().menuBlur();
                     case "sceneEnabled" -> menuModule() != null && menuModule().boolOpt("scene_enabled", true);
+                    case "sceneAutoSeason" -> menuModule() != null && menuModule().boolOpt("scene_auto_season", false);
                     case "sceneParallax" -> menuModule() != null && menuModule().boolOpt("scene_parallax", true);
                     case "soundsEnabled" -> cfg().soundsEnabled();
                     case "lowPcMode" -> cfg().lowPcMode();
@@ -199,7 +215,7 @@ public final class FabiSettingsScreen extends Screen {
                 note = isCapturing ? "Pulsa una tecla..." : keyName(value);
                 rowSpots.add(new Object[] {r, new int[] {rx, ry, rw, ROW_H - 2}});
             } else {
-                note = r.key().equals("cycleSceneStyle") ? "Cambiar" : "Abrir";
+                note = (r.key().equals("cycleSceneStyle") || r.key().equals("cycleSceneQuality")) ? "Cambiar" : "Abrir";
                 rowSpots.add(new Object[] {r, new int[] {rx, ry, rw, ROW_H - 2}});
             }
             if (note != null) {
@@ -269,6 +285,14 @@ public final class FabiSettingsScreen extends Screen {
                             FabiModule m = menuModule();
                             if (m != null && m.state() != null) m.state().setOpt("scene_enabled", !m.boolOpt("scene_enabled", true));
                         }
+                        case "sceneAutoSeason" -> {
+                            FabiModule m = menuModule();
+                            if (m != null && m.state() != null) {
+                                boolean next = !m.boolOpt("scene_auto_season", false);
+                                m.state().setOpt("scene_auto_season", next);
+                                SceneBackdrop.choice(next ? null : SceneStyle.of(m.strOpt("scene_style", "cave")));
+                            }
+                        }
                         case "sceneParallax" -> {
                             FabiModule m = menuModule();
                             if (m != null && m.state() != null) m.state().setOpt("scene_parallax", !m.boolOpt("scene_parallax", true));
@@ -283,13 +307,23 @@ public final class FabiSettingsScreen extends Screen {
                     if (row.key().equals("cycleSceneStyle")) {
                         FabiModule m = menuModule();
                         if (m != null && m.state() != null) {
-                            SceneStyle cur = SceneBackdrop.choice() != null
-                                    ? SceneBackdrop.choice()
-                                    : SceneStyle.of(m.strOpt("scene_style", "cave"));
+                            SceneStyle cur = SceneBackdrop.effectiveStyle();
                             SceneStyle[] all = SceneStyle.values();
                             SceneStyle next = all[(cur.ordinal() + 1) % all.length];
+                            m.state().setOpt("scene_auto_season", false);
                             m.state().setOpt("scene_style", next.name().toLowerCase(java.util.Locale.ROOT));
                             SceneBackdrop.choice(next);
+                            FabiClientMod.saveConfig();
+                        }
+                        return true;
+                    }
+                    if (row.key().equals("cycleSceneQuality")) {
+                        FabiModule m = menuModule();
+                        if (m != null && m.state() != null) {
+                            SceneQuality cur = SceneQuality.of(m.strOpt("scene_quality", "medium"));
+                            SceneQuality[] all = SceneQuality.values();
+                            SceneQuality next = all[(cur.ordinal() + 1) % all.length];
+                            m.state().setOpt("scene_quality", next.name().toLowerCase(java.util.Locale.ROOT));
                             FabiClientMod.saveConfig();
                         }
                         return true;

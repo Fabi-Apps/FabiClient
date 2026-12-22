@@ -20,7 +20,6 @@ import com.fabiclient.mod.rewind.RewindManager;
 import com.fabiclient.mod.worldmap.WorldMapTracker;
 import com.fabiclient.mod.ui.EmoteWheelOverlay;
 import com.fabiclient.mod.ui.HudEditorScreen;
-import com.fabiclient.mod.ui.HudMenuScreen;
 import com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge;
 import com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen;
 import com.fabiclient.mod.ui.fabi.scene.WorldCapture;
@@ -105,7 +104,7 @@ public final class FabiClientMod implements ClientModInitializer {
         MenuCommand.register();
         WorldMemory.root(gameDir.resolve(WorldMemory.FOLDER));
         WorldCapture.install();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.6.1", config.apiRoot());
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.7.0", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {

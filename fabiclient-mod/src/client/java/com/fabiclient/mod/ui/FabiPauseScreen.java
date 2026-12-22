@@ -63,17 +63,17 @@ public class FabiPauseScreen extends Screen {
                 () -> minecraft.setScreen(new MenuShellScreen())));
 
         buttons.add(new PauseBtn(leftX, top + (bh + gap), colW, bh, "Módulos HUD", false, false,
-                () -> minecraft.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.MODULES))));
+                () -> minecraft.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen())));
         buttons.add(new PauseBtn(rightX, top + (bh + gap), colW, bh, "Editor HUD", false, false,
                 () -> minecraft.setScreen(new HudEditorScreen(this))));
 
         buttons.add(new PauseBtn(leftX, top + 2 * (bh + gap), colW, bh, "Waypoints", false, false,
-                () -> minecraft.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.WAYPOINTS))));
+                () -> minecraft.setScreen(new com.fabiclient.mod.ui.fabi.WorldMapScreen(this))));
         buttons.add(new PauseBtn(rightX, top + 2 * (bh + gap), colW, bh, "Rewind", false, false,
-                () -> minecraft.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.REWIND))));
+                () -> minecraft.setScreen(new com.fabiclient.mod.ui.fabi.MediaScreen(this))));
 
         buttons.add(new PauseBtn(leftX, top + 3 * (bh + gap), colW, bh, "Cosméticos", false, false,
-                () -> minecraft.setScreen(HudMenuScreen.openTab(HudMenuScreen.Tab.COSMETICS))));
+                () -> minecraft.setScreen(new com.fabiclient.mod.ui.fabi.store.WardrobeScreen(this))));
         buttons.add(new PauseBtn(rightX, top + 3 * (bh + gap), colW, bh, "Opciones", false, false,
                 () -> minecraft.setScreen(new OptionsScreen(this, minecraft.options))));
 

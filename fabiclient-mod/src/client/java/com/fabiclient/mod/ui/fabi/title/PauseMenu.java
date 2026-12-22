@@ -82,6 +82,7 @@ public final class PauseMenu {
 	}
 
 	private static HotspotButton fabiMenu;
+	private static HotspotButton settingsBtn;
 	private static HotspotButton wardrobe;
 	private static HotspotButton accountsBtn;
 	private static HotspotButton bug;
@@ -115,6 +116,7 @@ public final class PauseMenu {
 		GLASS_RECTS.clear();   // the panels of the last time it was open sit where the opening animation isn't yet
 		Minecraft client = Minecraft.getInstance();
 		fabiMenu = new HotspotButton(Component.literal("FabiClient menu"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen()));
+		settingsBtn = new HotspotButton(Component.literal("Ajustes FabiClient"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.FabiSettingsScreen(screen)));
 		wardrobe = new HotspotButton(Component.literal("Armario"), () -> client.setScreen(new WardrobeScreen(screen)));
 		accountsBtn = new HotspotButton(Component.literal("Cuentas"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.AccountSwitcherScreen(screen)));
 		bug = new HotspotButton(Component.literal("Report a bug"), () -> client.setScreen(new BugReportScreen(screen)));
@@ -131,7 +133,7 @@ public final class PauseMenu {
 				}
 			}));
 		}
-		List<AbstractWidget> all = new ArrayList<>(List.of(fabiMenu, wardrobe, accountsBtn, bug, tabFavorites, tabRecent, allModules, clip));
+		List<AbstractWidget> all = new ArrayList<>(List.of(fabiMenu, settingsBtn, wardrobe, accountsBtn, bug, tabFavorites, tabRecent, allModules, clip));
 		all.addAll(toggles);
 		PROXIES.clear();
 		List<String> proxied = new ArrayList<>(List.of("menu.returnToGame", "menu.disconnect", "menu.returnToMenu", UKULIB));
@@ -286,7 +288,7 @@ public final class PauseMenu {
 		if (!menuShown) {
 			// F3+Esc pauses without a menu: nothing of ours either.
 			hideCards();
-			for (HotspotButton hotspot : List.of(fabiMenu, wardrobe, accountsBtn, bug)) {
+			for (HotspotButton hotspot : List.of(fabiMenu, settingsBtn, wardrobe, accountsBtn, bug)) {
 				hotspot.place(0, 0, 0, 0, false);
 			}
 			return;
@@ -344,14 +346,15 @@ public final class PauseMenu {
 				modsRow = new Row(widget, "Mods", "mods", null);
 				continue;
 			}
-			String iconKey = TitleScreenTheme.matchExtraIcon(TitleScreenTheme.ESCAPE_EXTRA_ICONS, label);
+			String iconKey = matchPauseIcon(widget, label);
 			String recording = TitleScreenTheme.matchExtraIcon(TitleScreenTheme.RECORDING_SIDE_ICONS, label);
 			// Vanilla's own extras (Report Bugs, Feedback...) always belong to the menu, wherever vanilla put them.
 			boolean vanilla = widget.getClass().getName().startsWith("net.minecraft.");
 			boolean meantForMenu = vanilla || Math.abs(first[0] + first[2] / 2 - width / 2) <= 110 || first[0] < margin + colW + 10;
 			if (vanilla && iconKey == null && recording == null) {
-				iconKey = "bug";
-				if (!label.toLowerCase(java.util.Locale.ROOT).contains("bug")) {
+				iconKey = "bugs";
+				if (!label.toLowerCase(java.util.Locale.ROOT).contains("bug")
+						&& !label.toLowerCase(java.util.Locale.ROOT).contains("error")) {
 					iconKey = "extensions";
 				}
 			}
@@ -420,6 +423,7 @@ public final class PauseMenu {
 
 		List<Row> rows = new ArrayList<>();
 		rows.add(new Row(fabiMenu, "FabiClient menu", "grid", MenuInfo.menuKey()));
+		rows.add(new Row(settingsBtn, "Ajustes FabiClient", "settings", null));
 		for (String key : MAIN) {
 			if (byKey.containsKey(key)) {
 				rows.add(new Row(byKey.get(key), label(byKey.get(key)), ICONS.get(key), KEYS.get(key)));
@@ -799,6 +803,23 @@ public final class PauseMenu {
 			clipSavedAt = System.currentTimeMillis();
 			clipMessage = path == null ? "Nothing to save yet" : "Clip saved";
 		});
+	}
+
+	private static String matchPauseIcon(AbstractWidget widget, String label) {
+		if (widget != null && widget.getMessage() != null
+				&& widget.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc) {
+			String k = tc.getKey();
+			if ("menu.sendFeedback".equals(k) || "menu.feedback".equals(k)) {
+				return "feedback";
+			}
+			if ("menu.reportBugs".equals(k)) {
+				return "bugs";
+			}
+			if ("menu.playerReporting".equals(k)) {
+				return "report_player";
+			}
+		}
+		return TitleScreenTheme.matchExtraIcon(TitleScreenTheme.ESCAPE_EXTRA_ICONS, label);
 	}
 
 	private static int clamp(int v, int min, int max) {

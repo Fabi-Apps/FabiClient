@@ -182,10 +182,16 @@ fn available_for(manifest: &Value, loader: &str, game_version: &str) -> Result<A
             game_version
         ));
     }
-    let version = manifest["version"].as_str().unwrap_or("").trim().to_string();
     let Some(variant) = select_variant(manifest, loader, game_version) else {
         return Err(format!("No hay FabiClient Mod para {} en Minecraft {}", loader, game_version));
     };
+    let version = variant["version"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| manifest["version"].as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
     let artifact = variant["artifact"].as_str().unwrap_or("").trim().to_string();
     if !artifact_allowed(&artifact) {
         return Err("El catálogo de FabiClient Mod trae un nombre de archivo no válido".into());
@@ -221,7 +227,7 @@ fn parse_installed(name: &str) -> Option<(String, String)> {
         return Some((client.to_string(), mc.strip_prefix("mc").unwrap_or(mc).to_string()));
     }
     let (variant, version) = rest.rsplit_once('-')?;
-    let (_loader, mc) = variant.split_once('-')?;
+    let (_loader, mc) = variant.rsplit_once('-')?;
     let (version, mc) = (version.trim(), mc.trim());
     if version.is_empty()
         || mc.is_empty()

@@ -257,5 +257,52 @@ public final class ExtraFeatureModules {
         reg.accept(new SimpleFlagModule("discord_presence", ModuleGroup.UTILITY, false, "Discord Presence", "Estado enriquecido en Discord mientras juegas."));
         reg.accept(new SimpleFlagModule("lyrics", ModuleGroup.HUD, false, "Lyrics", "Visualizador de letras de canción en el HUD."));
         reg.accept(new SimpleFlagModule("browser", ModuleGroup.UTILITY, false, "Browser", "Panel de navegador dentro del juego."));
+
+        // --- Módulos faltantes de Velo Client (SIN Friends, Party, Groups, Hosting, Voice Chat, Velo Network) ---
+        reg.accept(new ExtraHudModules.MouseButtonsModule());
+        reg.accept(new ExtraHudModules.MiniPlayerModule());
+        reg.accept(new SimpleFlagModule("hud_style", ModuleGroup.HUD, false, "HUD Style", "Fuente, fondo y color de acento global para el HUD.",
+            b -> b.choice("font", "Fuente", List.of("Inter", "Sora", "Space Grotesk", "Poppins", "IBM Plex Sans", "JetBrains Mono", "Audiowide", "Minecraft"), "Inter")
+                  .choice("background", "Fondo", List.of("None", "Glass", "Solid"), "None")
+                  .color("accent", "Acento", 0xFFE0262E)
+                  .toggle("shadow", "Sombra de texto", true)
+                  .toggle("rounded", "Esquinas redondeadas", true)));
+        reg.accept(new SimpleFlagModule("clear_liquids", ModuleGroup.VISUALS, false, "Clear Water & Lava", "Reduce la niebla bajo agua, lava o nieve en polvo.",
+            b -> b.toggle("water", "Agua", true)
+                  .toggle("lava", "Lava", true)
+                  .toggle("powder_snow", "Nieve en polvo", true)
+                  .range("clearness", "Claridad", 10, 100, 5, 100, "%")));
+        reg.accept(new SimpleFlagModule("cape_cosmetics", ModuleGroup.VISUALS, true, "Cosmetic Cloaks", "Estilo de capa cosmética cliente (física de tela, clásica u ondulada).",
+            b -> b.choice("style", "Estilo de capa", List.of("Cloth physics", "Classic", "Wavey Capes"), "Wavey Capes")));
+        reg.accept(new SimpleFlagModule("item_position", ModuleGroup.COMBAT, false, "Item Position", "Ajusta posición, escala y manos de los ítems en primera persona.",
+            b -> b.toggle("swap_hands", "Intercambiar manos (visual)", false)
+                  .choice("item_type", "Tipo de ítem", List.of("All Items", "Empty Hand", "Swords", "Axes", "Maces", "Pickaxes & Tools"), "All Items")
+                  .range("scale", "Escala mano principal", 0.1, 3.0, 0.05, 1.0, "x")
+                  .toggle("mirror_offhand", "Espejar mano secundaria", true)
+                  .range("offhand_scale", "Escala mano secundaria", 0.1, 3.0, 0.05, 1.0, "x")
+                  .range("shield_lower", "Bajar escudo", 0.0, 0.8, 0.05, 0.0, "")));
+        reg.accept(new SimpleFlagModule("nick_hider", ModuleGroup.UTILITY, false, "Nick Hider", "Oculta las etiquetas de nombre de otros jugadores sobre sus cabezas."));
+        reg.accept(new SimpleFlagModule("color_grading", ModuleGroup.VISUALS, false, "Color Grading", "Postprocesado de color: saturación, vibrancia, contraste, calidez y viñeta.",
+            b -> b.choice("preset", "Preset", List.of("Custom", "Vivid", "Cinematic", "Warm", "Cold", "Black & White", "Crisp PvP"), "Custom")
+                  .range("saturation", "Saturación", 0.0, 2.0, 0.05, 1.0, "x")
+                  .range("vibrance", "Vibrancia", -1.0, 1.0, 0.05, 0.0, "")
+                  .range("contrast", "Contraste", 0.5, 2.0, 0.05, 1.0, "x")
+                  .range("brightness", "Brillo", -0.5, 0.5, 0.05, 0.0, "")
+                  .range("warmth", "Calidez", -1.0, 1.0, 0.05, 0.0, "")
+                  .range("vignette", "Viñeta", 0.0, 1.0, 0.05, 0.0, "")));
+        reg.accept(new SimpleFlagModule("performance_boost", ModuleGroup.UTILITY, false, "Performance Boost", "Presets y ajustes individuales para maximizar FPS.",
+            b -> b.choice("preset", "Preset", List.of("Balanced", "Quality", "Max FPS", "Auto"), "Balanced")
+                  .range("auto_target_fps", "FPS objetivo (Auto)", 30, 300, 10, 120, " FPS")
+                  .range("max_fps", "Max FPS", 10, 260, 10, 120, " FPS")
+                  .choice("vsync", "Modo VSync", List.of("Off", "On", "Adaptive"), "Off")
+                  .toggle("dynamic_fps", "Dynamic FPS (sin foco)", true)
+                  .range("view_distance", "Distancia de visión", 2, 32, 1, 12, " ch")
+                  .range("sim_distance", "Distancia de simulación", 5, 32, 1, 8, " ch")
+                  .choice("particles", "Partículas", List.of("Minimal", "Decreased", "All"), "All")
+                  .toggle("entity_shadows", "Sombras de entidades", true)
+                  .toggle("clouds", "Nubes", true)
+                  .toggle("smooth_lighting", "Iluminación suave", true)
+                  .range("biome_blend", "Mezcla de biomas", 0, 7, 1, 2, "")
+                  .range("mipmaps", "Niveles Mipmap", 0, 4, 1, 4, "")));
     }
 }

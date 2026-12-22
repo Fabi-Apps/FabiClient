@@ -3,7 +3,7 @@
 mod.id = "fabiclient"
 mod.name = "FabiClient Mod"
 mod.group = "com.fabiclient.mod"
-mod.version = "1.5.0"
+mod.version = "1.7.0"
 
 deps.fabric_loader = "0.20.1"
 loom.version = "1.19.7"

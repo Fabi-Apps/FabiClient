@@ -300,7 +300,19 @@ public final class TitleMenu {
 						null, true, false, false));
 				continue;
 			}
-			String iconKey = TitleScreenTheme.matchExtraIcon(TitleScreenTheme.TITLE_EXTRA_ICONS, label);
+			String iconKey = null;
+			if ("options.language".equals(key)) {
+				iconKey = "language";
+			} else if ("options.accessibility".equals(key)) {
+				iconKey = "accessibility";
+			} else if ("options.online".equals(key)) {
+				iconKey = "globe";
+			} else if ("menu.shareToLan".equals(key)) {
+				iconKey = "friends";
+			}
+			if (iconKey == null) {
+				iconKey = TitleScreenTheme.matchExtraIcon(TitleScreenTheme.TITLE_EXTRA_ICONS, label);
+			}
 			boolean iconOnly = label.isEmpty() || first[2] <= 24 && first[3] <= 24;
 			boolean meantForMenu = Math.abs(first[0] + first[2] / 2 - width / 2) <= 110 || first[0] < columnRight;
 			if ((iconKey != null || iconOnly) && icons.size() >= 10 || meantForMenu && first[2] >= 40 && modRows.size() >= 8) {
@@ -713,8 +725,12 @@ public final class TitleMenu {
 		// ---- the segment bar ----
 		List<Segment> segments = new ArrayList<>();
 		segments.add(new Segment(wardrobeRow, "Armario", "cosmetics"));
-		segments.add(new Segment(settingsRow, "Configuración", "settings"));
-		segments.add(new Segment(multiplayerRow, "Multijugador", "globe"));
+		if (settingsRow != null) {
+			icons.add(0, new Icon(settingsRow, "settings"));
+		}
+		if (multiplayerRow != null) {
+			multiplayerRow.place(0, 0, 0, 0, false);
+		}
 		AbstractWidget realms = deckButton(byKey, "menu.online", essential);
 		if (realms != null) {
 			// Realms deja de estar en la barra: el primer botón es ahora el Armario.
@@ -732,8 +748,8 @@ public final class TitleMenu {
 		}
 		slideIn(context, open, step++, "center");
 		int barR = Math.min(10, segH / 2);
-		FabiDraw.fillRounded(context, x0, y, colW, segH, barR, 0x1CFFFFFF);
-		FabiDraw.strokeRounded(context, x0, y, colW, segH, barR, 0x2BFFFFFF);
+		FabiDraw.fillRounded(context, x0, y, colW, segH, barR, 0x6B0E0C12);
+		FabiDraw.strokeRounded(context, x0, y, colW, segH, barR, 0x3AFFFFFF);
 		// every segment shows icon + label: widths follow the labels, extra room is shared out evenly, and when the bar
 		// is too narrow (many mods' buttons, small windows) the labels shrink a little instead of disappearing
 		int n = segments.size();
@@ -799,8 +815,8 @@ public final class TitleMenu {
 			widget.setWidth(iconS);
 			widget.setHeight(iconS);
 			float hover = MenuKit.hover(widget, hovered(mouseX, mouseY, widget));
-			FabiDraw.fillCircle(context, ix + iconS / 2f, y + iconS / 2f, iconS / 2f, FabiAnim.lerpArgb(0x1CFFFFFF, 0x33FFFFFF, hover));
-			FabiDraw.strokeArc(context, ix + iconS / 2f, y + iconS / 2f, iconS / 2f - 0.5f, 1f, 0f, 360f, FabiAnim.lerpArgb(0x2BFFFFFF, accent, hover));
+			FabiDraw.fillCircle(context, ix + iconS / 2f, y + iconS / 2f, iconS / 2f, FabiAnim.lerpArgb(0x6B0E0C12, 0x99191620, hover));
+			FabiDraw.strokeArc(context, ix + iconS / 2f, y + iconS / 2f, iconS / 2f - 0.5f, 1f, 0f, 360f, FabiAnim.lerpArgb(0x3EFFFFFF, accent, hover));
 			int inner = Math.round(iconS * 0.55f);
 			MenuKit.icon(context, icon.key(), ix + (iconS - inner) / 2, y + (iconS - inner) / 2, inner, widget.active ? 0xFFE4E2E8 : 0xFF5A5860);
 			ix += iconS + iconGap;
@@ -854,8 +870,8 @@ public final class TitleMenu {
 		deckPlace(widget, x, y, w, h);
 		float hover = MenuKit.hover(widget, widget.active && hovered(mouseX, mouseY, widget));
 		int r = Math.min(10, h / 2);
-		FabiDraw.fillRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x2EFFFFFF, 0x45FFFFFF, hover));
-		FabiDraw.strokeRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x40FFFFFF, MenuKit.accent(), hover));
+		FabiDraw.fillRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x730E0C12, 0xA31A1722, hover));
+		FabiDraw.strokeRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x42FFFFFF, MenuKit.accent(), hover));
 		int is = large ? 12 : 10;
 		int color = widget.active ? deckText(0xFFFFFFFF) : 0xFF6A6870;
 		MenuKit.icon(context, icon, x + (large ? 12 : 9), y + (h - is) / 2, is, color);
@@ -875,9 +891,9 @@ public final class TitleMenu {
 		deckPlace(widget, x, y, w, h);
 		float hover = MenuKit.hover(widget, widget.active && hovered(mouseX, mouseY, widget));
 		int r = Math.min(10, h / 2);
-		int hoverFill = quit ? 0x4DE0262E : 0x30FFFFFF;
-		FabiDraw.fillRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x1CFFFFFF, hoverFill, hover));
-		FabiDraw.strokeRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x2BFFFFFF, quit ? 0xCCE0262E : 0x66FFFFFF, hover));
+		int hoverFill = quit ? 0x8CA81D26 : 0x991A1722;
+		FabiDraw.fillRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x660E0C12, hoverFill, hover));
+		FabiDraw.strokeRounded(context, x, y, w, h, r, FabiAnim.lerpArgb(0x38FFFFFF, quit ? 0xCCE0262E : 0x77FFFFFF, hover));
 		String words = widget instanceof HotspotButton ? fallback : MenuKit.plainLabel(widget.getMessage().getString(), fallback).replace("...", "").replace("…", "").strip();
 		Component label = MenuKit.fit(renderer, deckLabel(words), w - 30);
 		int is = 9;

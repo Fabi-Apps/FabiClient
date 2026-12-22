@@ -146,11 +146,7 @@ public final class FabiModulesBridge {
             }
             if (opt instanceof ModuleOption.Keybind k) {
                 return new ConfigField.KeybindField(labelOf(k),
-                        () -> {
-                            int code = mod.intOpt(k.key(), k.defaultKey());
-                            String name = org.lwjgl.glfw.GLFW.glfwGetKeyName(code, 0);
-                            return name != null && !name.isEmpty() ? name.toUpperCase() : "Key" + code;
-                        },
+                        () -> com.fabiclient.mod.ui.fabi.util.FabiKeybinds.keyName(mod.intOpt(k.key(), k.defaultKey())),
                         () -> mod.intOpt(k.key(), k.defaultKey()),
                         code2 -> mod.state().setOpt(k.key(), code2));
             }

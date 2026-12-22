@@ -60,6 +60,7 @@ public final class ModuleRegistry {
         register(new SimpleFlagModule("menu_blur", ModuleGroup.VISUALS, true, "Desenfoque de Menús", "Activa el efecto blur detrás de menús e inventarios."));
         register(new SimpleFlagModule("menu_style", ModuleGroup.VISUALS, true, "Menús FabiClient", "Usa el menú principal y de pausa personalizados con viñeta y escenas.",
             b -> b.toggle("scene_enabled", "Fondo 3D interactivo", true)
+                  .toggle("scene_auto_season", "Escenario automático por temporada", false)
                   .choice("scene_style", "Tema de escena", List.of(
                       "CAVE", "MOUNTAINS", "OCEAN", "SAKURA", "NETHER", "WINTER",
                       "NIGHT_FOREST", "END", "NEW_YEAR", "HALLOWEEN", "AUTUMN", "SPRING",

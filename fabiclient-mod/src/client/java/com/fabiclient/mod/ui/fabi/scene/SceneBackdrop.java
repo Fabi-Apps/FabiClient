@@ -262,6 +262,23 @@ public final class SceneBackdrop {
 		FabiClientMod.LOGGER.warn(message);
 	}
 
+	public static SceneStyle effectiveStyle() {
+		if (choice != null) {
+			return choice;
+		}
+		if (FabiClientMod.modules() == null) {
+			return SceneStyle.CAVE;
+		}
+		FabiModule state = FabiClientMod.modules().get("menu_style");
+		if (state == null) {
+			return SceneStyle.CAVE;
+		}
+		if (state.boolOpt("scene_auto_season", false)) {
+			return SceneStyle.seasonal();
+		}
+		return SceneStyle.of(state.strOpt("scene_style", "cave"));
+	}
+
 	private void settings() {
 		if (FabiClientMod.modules() == null) {
 			return;
@@ -273,7 +290,8 @@ public final class SceneBackdrop {
 		boolean lowPc = FabiClientMod.config() != null && FabiClientMod.config().lowPcMode();
 		this.quality = lowPc ? SceneQuality.LOW : SceneQuality.of(state.strOpt("scene_quality", "medium"));
 		SceneStyle picked = choice;
-		this.style = picked != null ? picked : SceneStyle.of(state.strOpt("scene_style", "cave"));
+		boolean autoSeason = state.boolOpt("scene_auto_season", false);
+		this.style = picked != null ? picked : (autoSeason ? SceneStyle.seasonal() : SceneStyle.of(state.strOpt("scene_style", "cave")));
 		int fps = state.intOpt("scene_idle_fps", DEFAULT_IDLE_FPS);
 		this.idleFps = fps <= 0 ? DEFAULT_IDLE_FPS : Math.max(5, Math.min(60, fps));
 		this.parallax = state.boolOpt("scene_parallax", true);

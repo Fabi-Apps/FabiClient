@@ -70,18 +70,18 @@ public final class TitleScreenTheme {
 
 	/** Essential/ModMenu pause-menu buttons repositioned into their own small icon row instead of left overlapping the restyled stack. */
 	public static final List<ExtraIcon> ESCAPE_EXTRA_ICONS = List.of(
-			new ExtraIcon("report_player", List.of("player reporting")),
-			new ExtraIcon("bugs", List.of("bug", "report")),
-			new ExtraIcon("feedback", List.of("feedback")),
-			new ExtraIcon("friends", List.of("friend")),
+			new ExtraIcon("report_player", List.of("player reporting", "denunciar", "informe de jugador")),
+			new ExtraIcon("bugs", List.of("bug", "report", "error", "fallo", "reportar")),
+			new ExtraIcon("feedback", List.of("feedback", "comentario", "sugerencia", "opini")),
+			new ExtraIcon("friends", List.of("friend", "amigo")),
 			new ExtraIcon("teleport", List.of("teleport", "warp")),
 			new ExtraIcon("mods", List.of("mods")));
 
 	/** Same idea for the title screen's own corner buttons (language/accessibility) plus Essential/ModMenu additions. */
 	public static final List<ExtraIcon> TITLE_EXTRA_ICONS = List.of(
-			new ExtraIcon("friends", List.of("friend")),
-			new ExtraIcon("language", List.of("language")),
-			new ExtraIcon("accessibility", List.of("accessibility")));
+			new ExtraIcon("friends", List.of("friend", "amigo")),
+			new ExtraIcon("language", List.of("language", "idioma")),
+			new ExtraIcon("accessibility", List.of("accessibility", "accesibilidad")));
 
 	/** Buttons that get hidden outright rather than incorporated - a "News" popup button isn't something worth a permanent icon slot. */
 	public static final List<String> TITLE_HIDE_ONLY_NEEDLES = List.of("news");
