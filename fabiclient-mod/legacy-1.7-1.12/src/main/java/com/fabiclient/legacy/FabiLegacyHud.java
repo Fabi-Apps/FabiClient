@@ -1,5 +1,7 @@
 package com.fabiclient.legacy;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawableHelper;
@@ -14,6 +16,12 @@ import org.lwjgl.input.Mouse;
  */
 public final class FabiLegacyHud extends DrawableHelper {
     public static final FabiLegacyHud INSTANCE = new FabiLegacyHud();
+    private static final long SESSION_START_MS = System.currentTimeMillis();
+    private static final SimpleDateFormat CLOCK_FMT = new SimpleDateFormat("HH:mm");
+    private long lastSpeedNs = -1L;
+    private double lastX;
+    private double lastZ;
+    private double smoothBps;
 
     private FabiLegacyHud() {}
 
@@ -66,6 +74,73 @@ public final class FabiLegacyHud extends DrawableHelper {
             drawBadge(client, coords, cfg.hudX("coordinates", 0.02f), cfg.hudY("coordinates", 0.17f), sw, sh, bg, accent, fg);
         }
 
+        if (FabiLegacyMod.isModuleEnabled("direction") && player != null) {
+            float yaw = wrapYaw(player.yaw);
+            String dirTxt = cardinalLong(yaw) + " (" + Math.round(yaw) + "°)";
+            drawBadge(client, dirTxt, cfg.hudX("direction", 0.44f), cfg.hudY("direction", 0.02f), sw, sh, bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("portal_coords") && player != null && !(FabiLegacyMod.isModuleEnabled("streamer_mode") && cfg.hideCoordsInStreamerMode())) {
+            if (player.dimension == 0 || player.dimension == -1) {
+                boolean inNether = player.dimension == -1;
+                long tx = Math.round(inNether ? player.x * 8.0 : player.x / 8.0);
+                long tz = Math.round(inNether ? player.z * 8.0 : player.z / 8.0);
+                String pTxt = (inNether ? "Overworld: " : "Nether: ") + tx + ", " + tz;
+                drawBadge(client, pTxt, cfg.hudX("portal_coords", 0.02f), cfg.hudY("portal_coords", 0.54f), sw, sh, bg, accent, fg);
+            }
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("memory_hud")) {
+            Runtime rt = Runtime.getRuntime();
+            long usedMb = Math.max(0L, (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
+            long maxMb = Math.max(1L, rt.maxMemory() / (1024L * 1024L));
+            int pct = (int) Math.min(100L, Math.round(usedMb * 100.0 / maxMb));
+            drawBadge(client, "RAM: " + pct + "% (" + usedMb + " MB)", cfg.hudX("memory_hud", 0.80f), cfg.hudY("memory_hud", 0.14f), sw, sh, bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("speed_hud") && player != null) {
+            double bps = updateBps(player.x, player.z);
+            drawBadge(client, String.format("Velocidad: %.2f BPS", bps), cfg.hudX("speed_hud", 0.02f), cfg.hudY("speed_hud", 0.22f), sw, sh, bg, accent, fg);
+        } else if (player == null) {
+            lastSpeedNs = -1L;
+            smoothBps = 0.0;
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("clock")) {
+            drawBadge(client, CLOCK_FMT.format(new Date()), cfg.hudX("clock", 0.88f), cfg.hudY("clock", 0.02f), sw, sh, bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("session_timer")) {
+            long sec = Math.max(0L, (System.currentTimeMillis() - SESSION_START_MS) / 1000L);
+            long hh = sec / 3600L;
+            long mm = (sec % 3600L) / 60L;
+            long ss = sec % 60L;
+            String sTxt = hh > 0 ? String.format("Sesión: %d:%02d:%02d", hh, mm, ss) : String.format("Sesión: %02d:%02d", mm, ss);
+            drawBadge(client, sTxt, cfg.hudX("session_timer", 0.80f), cfg.hudY("session_timer", 0.08f), sw, sh, bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("server_address")) {
+            ServerInfo srv = client.getCurrentServerEntry();
+            String srvTxt;
+            if (FabiLegacyMod.isModuleEnabled("streamer_mode")) {
+                srvTxt = "Servidor: Oculto";
+            } else if (srv != null && srv.address != null && !srv.address.trim().isEmpty()) {
+                srvTxt = "Servidor: " + srv.address.trim();
+            } else {
+                srvTxt = "Servidor: Un jugador";
+            }
+            drawBadge(client, srvTxt, cfg.hudX("server_address", 0.78f), cfg.hudY("server_address", 0.20f), sw, sh, bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("custom_crosshair")) {
+            int cx = sw / 2;
+            int cy = sh / 2;
+            fill(cx - 6, cy, cx - 2, cy + 1, accent);
+            fill(cx + 3, cy, cx + 7, cy + 1, accent);
+            fill(cx, cy - 6, cx + 1, cy - 2, accent);
+            fill(cx, cy + 3, cx + 1, cy + 7, accent);
+        }
+
         if (FabiLegacyMod.isModuleEnabled("toggle_sprint") && player != null) {
             String sprintLabel = player.isSprinting() ? "[Sprint: Activo]" : "[Sprint: Listo]";
             drawBadge(client, sprintLabel, cfg.hudX("toggle_sprint", 0.02f), cfg.hudY("toggle_sprint", 0.90f), sw, sh, bg, accent, fg);
@@ -80,6 +155,29 @@ public final class FabiLegacyHud extends DrawableHelper {
         }
 
         drawBadge(client, "FabiClient " + FabiLegacyMod.VERSION, 0.02f, 0.95f, sw, sh, bg, accent, 0xFFB8C4D4);
+    }
+
+    private double updateBps(double x, double z) {
+        long now = System.nanoTime();
+        if (lastSpeedNs < 0L) {
+            lastSpeedNs = now;
+            lastX = x;
+            lastZ = z;
+            return 0.0;
+        }
+        double dt = (now - lastSpeedNs) / 1000000000.0;
+        if (dt >= 0.05) {
+            double dx = x - lastX;
+            double dz = z - lastZ;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            double instant = dist > 20.0 ? 0.0 : dist / dt;
+            smoothBps = smoothBps * 0.65 + instant * 0.35;
+            if (smoothBps < 0.01) smoothBps = 0.0;
+            lastSpeedNs = now;
+            lastX = x;
+            lastZ = z;
+        }
+        return smoothBps;
     }
 
     private void drawBadge(
@@ -185,13 +283,30 @@ public final class FabiLegacyHud extends DrawableHelper {
         }
     }
 
-    private static String cardinal(float yaw) {
+    private static float wrapYaw(float yaw) {
         float y = yaw % 360.0f;
         if (y >= 180.0f) y -= 360.0f;
         if (y < -180.0f) y += 360.0f;
+        return y;
+    }
+
+    private static String cardinal(float yaw) {
+        float y = wrapYaw(yaw);
         if (y >= -45.0f && y < 45.0f) return "S";
         if (y >= 45.0f && y < 135.0f) return "O";
         if (y >= -135.0f && y < -45.0f) return "E";
         return "N";
+    }
+
+    private static String cardinalLong(float yaw) {
+        float y = wrapYaw(yaw);
+        if (y >= -22.5f && y < 22.5f) return "Sur";
+        if (y >= 22.5f && y < 67.5f) return "Suroeste";
+        if (y >= 67.5f && y < 112.5f) return "Oeste";
+        if (y >= 112.5f && y < 157.5f) return "Noroeste";
+        if (y >= -67.5f && y < -22.5f) return "Sureste";
+        if (y >= -112.5f && y < -67.5f) return "Este";
+        if (y >= -157.5f && y < -112.5f) return "Noreste";
+        return "Norte";
     }
 }

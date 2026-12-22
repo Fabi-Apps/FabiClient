@@ -17,7 +17,18 @@ import java.util.Properties;
 public final class FabiLegacyMod {
 
     public static final String MOD_ID = "fabiclient";
-    public static final String VERSION = "1.10.1";
+    public static final String VERSION = resolveVersion();
+
+    private static String resolveVersion() {
+        try {
+            return net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getModContainer(MOD_ID)
+                .map(c -> c.getMetadata().getVersion().getFriendlyString())
+                .orElse("0.0.0");
+        } catch (Throwable ignored) {
+            return "0.0.0";
+        }
+    }
 
     /** Mismas variables de entorno que AccountBridgeClient en moderno. */
     public static final String ENV_LAUNCHER_API = "FABICLIENT_LAUNCHER_API";
@@ -30,13 +41,19 @@ public final class FabiLegacyMod {
         "cps",
         "ping",
         "coordinates",
+        "direction",
+        "portal_coords",
         "keystrokes",
-        "armor_status",
-        "potions",
+        "memory_hud",
+        "speed_hud",
+        "clock",
+        "session_timer",
+        "server_address",
         "toggle_sprint",
         "zoom",
         "waypoints",
         "fullbright",
+        "custom_crosshair",
         "streamer_mode"
     ));
 

@@ -104,7 +104,11 @@ public final class FabiClientMod implements ClientModInitializer {
         MenuCommand.register();
         WorldMemory.root(gameDir.resolve(WorldMemory.FOLDER));
         WorldCapture.install();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.10.1", config.apiRoot());
+        String version = FabricLoader.getInstance()
+            .getModContainer(MOD_ID)
+            .map(c -> c.getMetadata().getVersion().getFriendlyString())
+            .orElse("0.0.0");
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, version, config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {

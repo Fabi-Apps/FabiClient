@@ -15,7 +15,14 @@ import java.util.List;
 public final class MultiHudRenderer {
     private static final DateTimeFormatter FMT_SHORT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter FMT_LONG = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final DateTimeFormatter FMT_12_SHORT = DateTimeFormatter.ofPattern("hh:mm a");
+    private static final DateTimeFormatter FMT_12_LONG = DateTimeFormatter.ofPattern("hh:mm:ss a");
     private static final long SESSION_START_MS = System.currentTimeMillis();
+    private static long lastSpeedNs = -1L;
+    private static double lastX;
+    private static double lastY;
+    private static double lastZ;
+    private static double smoothBps;
 
     public record HudSnapshot(
         int fps,
@@ -75,6 +82,9 @@ public final class MultiHudRenderer {
             String text = cpsMod.boolOpt("show_right", true)
                 ? ("CPS: " + cps.leftCps() + " | " + cps.rightCps())
                 : ("CPS: " + cps.leftCps());
+            if (cpsMod.boolOpt("show_peak", false)) {
+                text += " (max " + cps.peakLeft() + ")";
+            }
             drawTag(g, cpsMod, text, sw, sh, cpsMod.boolOpt("background", true) ? panelBg : 0, pal, accentBorder);
         }
 
@@ -107,7 +117,10 @@ public final class MultiHudRenderer {
 
         MultiModule clockMod = mods.get("clock");
         if (clockMod != null && clockMod.isEnabled()) {
-            String now = LocalTime.now().format(clockMod.boolOpt("seconds", false) ? FMT_LONG : FMT_SHORT);
+            boolean secs = clockMod.boolOpt("seconds", false);
+            boolean h24 = clockMod.boolOpt("format_24h", true);
+            DateTimeFormatter fmt = h24 ? (secs ? FMT_LONG : FMT_SHORT) : (secs ? FMT_12_LONG : FMT_12_SHORT);
+            String now = LocalTime.now().format(fmt);
             drawTag(g, clockMod, now, sw, sh, panelBg, pal, accentBorder);
         }
 
@@ -148,9 +161,91 @@ public final class MultiHudRenderer {
             renderKeystrokes(g, ksMod, cps, snap, sw, sh, panelBg, pal);
         }
 
+        MultiModule memMod = mods.get("memory_hud");
+        if (memMod != null && memMod.isEnabled()) {
+            Runtime rt = Runtime.getRuntime();
+            long usedMb = Math.max(0L, (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
+            long maxMb = Math.max(1L, rt.maxMemory() / (1024L * 1024L));
+            int pct = (int) Math.min(100L, Math.round(usedMb * 100.0 / maxMb));
+            String text = memMod.boolOpt("show_percent", true)
+                ? ("RAM: " + pct + "% (" + usedMb + " MB)")
+                : ("RAM: " + usedMb + "/" + maxMb + " MB");
+            drawTag(g, memMod, text, sw, sh, memMod.boolOpt("background", true) ? panelBg : 0, pal, accentBorder);
+        }
+
+        MultiModule speedMod = mods.get("speed_hud");
+        if (speedMod != null && speedMod.isEnabled() && snap.inWorld()) {
+            double bps = updateBps(snap.playerX(), snap.playerY(), snap.playerZ());
+            String text = String.format("Velocidad: %.2f BPS", bps);
+            drawTag(g, speedMod, text, sw, sh, speedMod.boolOpt("background", true) ? panelBg : 0, pal, accentBorder);
+        } else if (!snap.inWorld()) {
+            lastSpeedNs = -1L;
+            smoothBps = 0.0;
+        }
+
+        MultiModule portalMod = mods.get("portal_coords");
+        if (portalMod != null && portalMod.isEnabled() && snap.inWorld() && !maskCoords) {
+            String dim = snap.dimension() == null ? "" : snap.dimension().toLowerCase();
+            if (!dim.contains("end")) {
+                boolean inNether = dim.contains("nether");
+                long px = Math.round(inNether ? snap.playerX() * 8.0 : snap.playerX() / 8.0);
+                long pz = Math.round(inNether ? snap.playerZ() * 8.0 : snap.playerZ() / 8.0);
+                String text = (inNether ? "Overworld: " : "Nether: ") + px + ", " + pz;
+                drawTag(g, portalMod, text, sw, sh, portalMod.boolOpt("background", true) ? panelBg : 0, pal, accentBorder);
+            }
+        }
+
+        MultiModule crossMod = mods.get("custom_crosshair");
+        if (crossMod != null && crossMod.isEnabled()) {
+            renderCrosshair(g, crossMod, sw, sh, pal);
+        }
+
         MultiModule wpMod = mods.get("waypoints");
         if (wpMod != null && wpMod.isEnabled() && wpMod.boolOpt("show_hud_list", true) && snap.inWorld() && waypoints != null) {
             renderWaypointsHud(g, wpMod, waypoints, snap, sw, sh, panelBg, pal, accentBorder);
+        }
+    }
+
+    private static double updateBps(double x, double y, double z) {
+        long now = System.nanoTime();
+        if (lastSpeedNs < 0L) {
+            lastSpeedNs = now;
+            lastX = x;
+            lastY = y;
+            lastZ = z;
+            return 0.0;
+        }
+        double dt = (now - lastSpeedNs) / 1_000_000_000.0;
+        if (dt >= 0.05) {
+            double dx = x - lastX;
+            double dz = z - lastZ;
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            double instant = dist > 20.0 ? 0.0 : dist / dt;
+            smoothBps = smoothBps * 0.65 + instant * 0.35;
+            if (smoothBps < 0.01) smoothBps = 0.0;
+            lastSpeedNs = now;
+            lastX = x;
+            lastY = y;
+            lastZ = z;
+        }
+        return smoothBps;
+    }
+
+    private static void renderCrosshair(GuiBridge g, MultiModule mod, int sw, int sh, ThemeManager.Palette pal) {
+        int cx = sw / 2;
+        int cy = sh / 2;
+        String style = mod.strOpt("style", "CRUZ");
+        int size = Math.max(2, Math.min(10, mod.intOpt("size", 4)));
+        int gap = Math.max(0, Math.min(6, mod.intOpt("gap", 2)));
+        int col = mod.boolOpt("accent_color", true) ? pal.accent() : 0xFFFFFFFF;
+        if ("PUNTO".equals(style) || "CRUZ+PUNTO".equals(style)) {
+            g.fillRect(cx - 1, cy - 1, cx + 1, cy + 1, col);
+        }
+        if ("CRUZ".equals(style) || "CRUZ+PUNTO".equals(style)) {
+            g.fillRect(cx - gap - size, cy, cx - gap, cy + 1, col);
+            g.fillRect(cx + gap + 1, cy, cx + gap + 1 + size, cy + 1, col);
+            g.fillRect(cx, cy - gap - size, cx + 1, cy - gap, col);
+            g.fillRect(cx, cy + gap + 1, cx + 1, cy + gap + 1 + size, col);
         }
     }
 

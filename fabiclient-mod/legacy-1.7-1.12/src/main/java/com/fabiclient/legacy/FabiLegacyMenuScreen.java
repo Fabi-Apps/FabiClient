@@ -103,10 +103,10 @@ public final class FabiLegacyMenuScreen extends Screen {
 
         // Rejilla de módulos esenciales
         List<String> ids = FabiLegacyMod.ESSENTIAL_MODULES;
-        int cols = 2;
-        int gap = 8;
-        int cardW = (pw - 24 - gap) / cols;
-        int cardH = 26;
+        int cols = pw >= 360 ? 3 : 2;
+        int gap = 6;
+        int cardW = (pw - 24 - gap * (cols - 1)) / cols;
+        int cardH = 22;
         int startY = py + 48;
 
         for (int i = 0; i < ids.size(); i++) {
@@ -115,20 +115,20 @@ public final class FabiLegacyMenuScreen extends Screen {
             int row = i / cols;
             int cx = px + 12 + col * (cardW + gap);
             int cy = startY + row * (cardH + 5);
-            if (cy + cardH > py + ph - 22) break;
+            if (cy + cardH > py + ph - 20) break;
 
             final boolean on = FabiLegacyMod.isModuleEnabled(id);
             boolean hover = mouseX >= cx && mouseX < cx + cardW && mouseY >= cy && mouseY < cy + cardH;
             fill(cx, cy, cx + cardW, cy + cardH, hover ? 0xE6262C37 : 0xD91E232C);
             fill(cx, cy, cx + 2, cy + cardH, on ? accent : 0xFF2D333E);
 
-            drawWithShadow(textRenderer, prettyName(id), cx + 8, cy + 9, 0xFFF1F4F8);
+            drawWithShadow(textRenderer, prettyName(id), cx + 6, cy + 7, 0xFFF1F4F8);
 
             String pill = on ? "ON" : "OFF";
-            int pillW = 28;
-            int pillX = cx + cardW - pillW - 6;
-            fill(pillX, cy + 6, pillX + pillW, cy + 20, on ? accent : 0xFF2D333E);
-            drawWithShadow(textRenderer, pill, pillX + (on ? 8 : 5), cy + 9, on ? 0xFF0E1318 : 0xFF949DAD);
+            int pillW = 24;
+            int pillX = cx + cardW - pillW - 5;
+            fill(pillX, cy + 4, pillX + pillW, cy + 18, on ? accent : 0xFF2D333E);
+            drawWithShadow(textRenderer, pill, pillX + (on ? 6 : 4), cy + 7, on ? 0xFF0E1318 : 0xFF949DAD);
 
             zones.add(new Zone(cx, cy, cardW, cardH, new Runnable() {
                 @Override
@@ -181,15 +181,21 @@ public final class FabiLegacyMenuScreen extends Screen {
         if ("fps".equals(id)) return "FPS";
         if ("cps".equals(id)) return "CPS";
         if ("ping".equals(id)) return "Ping";
-        if ("coordinates".equals(id)) return "Coordenadas";
+        if ("coordinates".equals(id)) return "Coords";
+        if ("direction".equals(id)) return "Dirección";
+        if ("portal_coords".equals(id)) return "Portal";
         if ("keystrokes".equals(id)) return "Keystrokes";
-        if ("armor_status".equals(id)) return "Armadura";
-        if ("potions".equals(id)) return "Pociones";
-        if ("toggle_sprint".equals(id)) return "ToggleSprint";
+        if ("memory_hud".equals(id)) return "RAM";
+        if ("speed_hud".equals(id)) return "Velocidad";
+        if ("clock".equals(id)) return "Reloj IRL";
+        if ("session_timer".equals(id)) return "Sesión";
+        if ("server_address".equals(id)) return "Servidor";
+        if ("toggle_sprint".equals(id)) return "Sprint";
         if ("zoom".equals(id)) return "Zoom (C)";
-        if ("waypoints".equals(id)) return "Waypoints (B)";
+        if ("waypoints".equals(id)) return "Waypoints";
         if ("fullbright".equals(id)) return "Fullbright";
-        if ("streamer_mode".equals(id)) return "Modo Streamer";
+        if ("custom_crosshair".equals(id)) return "Mira";
+        if ("streamer_mode".equals(id)) return "Streamer";
         return id;
     }
 }

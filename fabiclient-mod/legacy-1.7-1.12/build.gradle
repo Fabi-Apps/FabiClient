@@ -4,7 +4,11 @@ plugins {
     id 'maven-publish'
 }
 
-version = project.mod_version
+def modVersionFile = file('../VERSION')
+if (!modVersionFile.exists()) {
+    throw new GradleException("Falta el archivo de versión del mod: ${modVersionFile.absolutePath}")
+}
+version = modVersionFile.text.trim().replaceFirst(/^v/, '')
 group = project.maven_group
 
 base {
@@ -13,6 +17,10 @@ base {
 
 repositories {
     maven { url 'https://maven.legacyfabric.net' }
+    maven {
+        name = 'GoogleMavenCentralMirror'
+        url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    }
     mavenCentral()
 }
 

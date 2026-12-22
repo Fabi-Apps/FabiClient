@@ -19,6 +19,7 @@ public final class MultiModuleRegistry {
 
         reg(cfg, "cps", "CPS", "Muestra tus clics por segundo (LMB / RMB).", ModuleGroup.HUD, true, false, 0.02f, 0.06f)
             .addBool("show_right", "Mostrar clic derecho", true)
+            .addBool("show_peak", "Mostrar pico CPS", false)
             .addBool("background", "Fondo cristal", true);
 
         reg(cfg, "ping", "Ping", "Muestra tu latencia al servidor actual.", ModuleGroup.HUD, true, false, 0.02f, 0.10f)
@@ -36,7 +37,8 @@ public final class MultiModuleRegistry {
             .addBool("show_yaw", "Mostrar grados", true);
 
         reg(cfg, "clock", "Reloj IRL", "Muestra la hora local en formato limpio.", ModuleGroup.HUD, true, false, 0.86f, 0.02f)
-            .addBool("seconds", "Mostrar segundos", false);
+            .addBool("seconds", "Mostrar segundos", false)
+            .addBool("format_24h", "Formato 24h", true);
 
         reg(cfg, "server_address", "Servidor", "Muestra la IP del servidor o Un jugador.", ModuleGroup.HUD, true, false, 0.82f, 0.06f)
             .addBool("hide_ip", "Ocultar IP", false);
@@ -65,6 +67,22 @@ public final class MultiModuleRegistry {
         reg(cfg, "hud_background", "Estilo HUD", "Personaliza opacidad y borde de módulos.", ModuleGroup.UTILITY, false, true, 0.50f, 0.50f)
             .addInt("alpha", "Opacidad fondo", 72, 10, 100, 10, "%")
             .addBool("accent_border", "Línea de acento", true);
+
+        reg(cfg, "memory_hud", "Memoria RAM", "Muestra el uso real de memoria JVM.", ModuleGroup.HUD, true, false, 0.82f, 0.14f)
+            .addBool("show_percent", "Mostrar porcentaje", true)
+            .addBool("background", "Fondo cristal", true);
+
+        reg(cfg, "speed_hud", "Velocidad (BPS)", "Calcula tus bloques por segundo reales.", ModuleGroup.HUD, true, false, 0.02f, 0.18f)
+            .addBool("background", "Fondo cristal", true);
+
+        reg(cfg, "portal_coords", "Coords Portal", "Convierte tu posición entre Overworld y Nether.", ModuleGroup.WORLD, true, false, 0.02f, 0.56f)
+            .addBool("background", "Fondo cristal", true);
+
+        reg(cfg, "custom_crosshair", "Mira Personalizada", "Reemplaza el centro por una mira limpia.", ModuleGroup.VISUALS, false, false, 0.50f, 0.50f)
+            .addChoice("style", "Estilo", "CRUZ", List.of("CRUZ", "PUNTO", "CRUZ+PUNTO"))
+            .addInt("size", "Tamaño", 4, 2, 10, 1, "px")
+            .addInt("gap", "Espacio", 2, 0, 6, 1, "px")
+            .addBool("accent_color", "Color de acento", true);
 
         reg(cfg, "performance_hud", "Insignia FabiClient", "Muestra insignia compacta de FabiClient.", ModuleGroup.HUD, true, true, 0.02f, 0.95f)
             .addBool("show_version", "Mostrar versión MC", true);

@@ -69,11 +69,11 @@ jobs:
               k, v = line.split('=', 1)
               props[k.strip()] = v.strip()
 
-          mod_ver = props.get('mod_version', '').lstrip('v')
+          mod_ver = Path('fabiclient-mod/VERSION').read_text(encoding='utf-8').strip().lstrip('v')
           mc_ver = props.get('minecraft_version', '')
           archives_base = props.get('archives_base_name', '')
           if not mod_ver or not mc_ver or not archives_base:
-              raise SystemExit(f'Faltan propiedades en fabiclient-mod/gradle.properties: {props}')
+              raise SystemExit(f'Faltan propiedades (VERSION="{mod_ver}", props={props})')
 
           # 2. Leer matriz multi-versión
           phase = os.environ['PHASE'].strip() or 'todas'
@@ -154,6 +154,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         target: ${{ fromJSON(needs.prepare.outputs.modern_matrix) }}
     steps:
@@ -234,8 +235,19 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x "$GRADLE_CMD"
-          # shellcheck disable=SC2086
-          "$GRADLE_CMD" build --no-daemon --console=plain $EXTRA_ARGS
+          for attempt in 1 2 3; do
+            echo "Intento de compilación ${attempt}/3 para MC ${{ matrix.target.mcVersion }}..."
+            # shellcheck disable=SC2086
+            if "$GRADLE_CMD" build --no-daemon --console=plain $EXTRA_ARGS; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              wait_s=$((attempt * 25))
+              echo "::warning::Falló el intento ${attempt} (posible HTTP 429 de Maven Central). Reintentando en ${wait_s}s..."
+              sleep "$wait_s"
+            fi
+          done
+          exit 1
 
       - name: Verificar JAR y generar metadata de variante
         if: steps.detect.outputs.has_project == 'true'
@@ -362,6 +374,7 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         target: ${{ fromJSON(needs.prepare.outputs.legacy_matrix) }}
     steps:
@@ -462,7 +475,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
               out.write(f"yarn_build={yarn_build}\n")
               out.write(f"fabric_api={fabric_api}\n")
-              out.write(f"mod_ver={props.get('mod_version', '').lstrip('v')}\n")
+              out.write(f"mod_ver={Path('fabiclient-mod/VERSION').read_text(encoding='utf-8').strip().lstrip('v')}\n")
               out.write(f"archives_base={props.get('archives_base_name', 'fabiclient-mod-legacy-fabric')}\n")
           PY
 
@@ -474,16 +487,29 @@ jobs:
           FABRIC_API: ${{ steps.legacy_deps.outputs.fabric_api }}
         run: |
           set -euo pipefail
-          if [ -f "./gradlew" ]; then
-            chmod +x gradlew
-            ./gradlew build --no-daemon --console=plain -Pminecraft_version="$MC_VER" -Pyarn_build="$YARN_BUILD" -Pfabric_version="$FABRIC_API"
-          elif [ -f "../gradlew" ]; then
-            chmod +x ../gradlew
-            ../gradlew build --no-daemon --console=plain -p . -Pminecraft_version="$MC_VER" -Pyarn_build="$YARN_BUILD" -Pfabric_version="$FABRIC_API"
-          else
-            echo "::error::No se encontró gradlew para legacy-1.7-1.12."
-            exit 1
-          fi
+          for attempt in 1 2 3; do
+            echo "Intento de compilación Legacy ${attempt}/3 para MC $MC_VER..."
+            if [ -f "./gradlew" ]; then
+              chmod +x gradlew
+              if ./gradlew build --no-daemon --console=plain -Pminecraft_version="$MC_VER" -Pyarn_build="$YARN_BUILD" -Pfabric_version="$FABRIC_API"; then
+                exit 0
+              fi
+            elif [ -f "../gradlew" ]; then
+              chmod +x ../gradlew
+              if ../gradlew build --no-daemon --console=plain -p . -Pminecraft_version="$MC_VER" -Pyarn_build="$YARN_BUILD" -Pfabric_version="$FABRIC_API"; then
+                exit 0
+              fi
+            else
+              echo "::error::No se encontró gradlew para legacy-1.7-1.12."
+              exit 1
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              wait_s=$((attempt * 25))
+              echo "::warning::Falló el intento Legacy ${attempt} (posible HTTP 429). Reintentando en ${wait_s}s..."
+              sleep "$wait_s"
+            fi
+          done
+          exit 1
 
       - name: Verificar JAR legacy y generar metadata de variante
         env:
