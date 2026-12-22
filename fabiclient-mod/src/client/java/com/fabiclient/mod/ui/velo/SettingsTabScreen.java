@@ -84,7 +84,7 @@ public final class SettingsTabScreen extends VeloWindow implements com.fabiclien
 
 		y = section("Controls", y, 4);
 		var menuKey = com.fabiclient.mod.ui.velo.util.VeloKeybinds.OPEN_MOD_MENU;
-		addRenderableWidget(new VeloValueRow(x, y, width, ROW_HEIGHT, Component.literal("Open Velo menu"), VeloValueRow.Kind.KEY,
+		addRenderableWidget(new VeloValueRow(x, y, width, ROW_HEIGHT, Component.literal("Open FabiClient menu"), VeloValueRow.Kind.KEY,
 				() -> menuKey.getBoundKeyLocalizedText().getString(), null,
 				b -> {
 					listeningForMenuKey = true;

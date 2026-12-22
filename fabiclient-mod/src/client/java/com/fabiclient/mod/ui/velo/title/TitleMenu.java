@@ -122,7 +122,7 @@ public final class TitleMenu {
 		multiplayerRow = new HotspotButton(Component.literal("Multijugador"), () -> client.setScreen(new VeloMultiplayerScreen(screen)));
 		jumpCard = new HotspotButton(Component.literal("Jump back in"), LastServer::join);
 		accountPill = new HotspotButton(Component.literal("Account"), () -> com.fabiclient.mod.ui.velo.util.AccountSwitcher.toggle());
-		logoSpot = new HotspotButton(Component.literal("Velo"), TitleMenu::logoClicked);
+		logoSpot = new HotspotButton(Component.literal("FabiClient"), TitleMenu::logoClicked);
 		List<AbstractWidget> out = new ArrayList<>(List.of(wardrobeRow, settingsRow, multiplayerRow, jumpCard, accountPill, logoSpot));
 		PROXIES.clear();
 		for (String key : MAIN_KEYS) {
@@ -356,7 +356,7 @@ public final class TitleMenu {
 		int step = 0;
 		int contentLeft = Integer.MAX_VALUE;
 		int contentRight = 0;
-		Component brandTitle = large ? MenuKit.display("VELO CLIENT") : MenuKit.displaySm("VELO CLIENT");
+		Component brandTitle = large ? MenuKit.display("FABICLIENT") : MenuKit.displaySm("FABICLIENT");
 		int brandW = MenuKit.width(renderer, brandTitle) + (large ? 37 : 31);
 		int brandH = large ? 28 : 22;
 		if (look.brand) {
@@ -613,7 +613,7 @@ public final class TitleMenu {
 		int x0 = (width - colW) / 2;
 		int gap = large ? 7 : 5;
 		int logo = large ? 30 : 22;
-		Component brandText = large ? MenuKit.displayLg("VELO") : MenuKit.display("VELO");
+		Component brandText = large ? MenuKit.displayLg("FABI") : MenuKit.display("FABI");
 		int brandH = logo + 6 + (large ? 16 : MenuKit.H_DISPLAY);
 		int contH = large ? 34 : 26;
 		int rowH = large ? 30 : 23;
@@ -1006,7 +1006,7 @@ public final class TitleMenu {
 		int logo = large ? 28 : 22;
 		MenuKit.logo(context, x, y, logo);
 		placeLogoSpot(x, y, logo);
-		Component title = large ? MenuKit.display("VELO CLIENT") : MenuKit.displaySm("VELO CLIENT");
+		Component title = large ? MenuKit.display("FABICLIENT") : MenuKit.displaySm("FABICLIENT");
 		MenuKit.text(context, renderer, title, x + logo + 9, y + (large ? 2 : 2), MenuKit.TEXT);
 		String mc = FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
 		String version = VERSION.contains("+") ? VERSION.substring(0, VERSION.indexOf('+')) : VERSION;

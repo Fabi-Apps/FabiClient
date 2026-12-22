@@ -97,7 +97,7 @@ public final class FabiClientMod implements ClientModInitializer {
 
         cosmetics.refreshCatalogAsync();
         MenuCommand.register();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.1.1", config.apiRoot());
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.2.0", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {

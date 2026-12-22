@@ -104,8 +104,9 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 	}
 
 	private static final Feature[] FEATURES = {
+			new Feature("hud", "d_layout", "Editor HUD", "Move and scale HUD elements"),
 			new Feature("skins", "d_shirt", "Locker", "Cloaks, wings, emotes and outfits"),
-			new Feature("friends", "d_users", "Friends", "Friends, party and messages"),
+			new Feature("friends", "d_users", "Cuentas", "Launcher-synced accounts"),
 			new Feature("clips", "d_video", "Clips", "Your clips and screenshots"),
 			new Feature("map", "d_map", "World Map", "The whole map of your world"),
 			new Feature("waypoints", "d_waypoint", "Waypoints", "Your saved places"),
@@ -117,7 +118,8 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 			new Feature("party", "d_globe", "Hosting", "Open your world to friends"),
 			new Feature("globe", "d_cloud", "Cloud Sync", "Your setup on every PC"),
 			new Feature("profiles", "d_idcard", "Profiles", "Switch and manage profiles"),
-			new Feature("settings", "d_sliders", "Settings", "Velo's own settings")};
+			new Feature("themes", "d_sparkles", "Temas", "Customize colors and glass style"),
+			new Feature("settings", "d_sliders", "Settings", "FabiClient's settings")};
 
 	private List<Feature> features() {
 		if (featureCache != null) {
@@ -242,7 +244,7 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 	private double mouseV;
 
 	public VeloDrawerScreen() {
-		super(Component.literal("Velo"));
+		super(Component.literal("FabiClient"));
 		cats.add(new Cat("HUD", "d_layout", List.of(ModuleCategory.HUD)));
 		cats.add(new Cat("PvP", "d_swords", List.of(ModuleCategory.PVP)));
 		cats.add(new Cat("Visuals", "d_sparkles", List.of(ModuleCategory.RENDERING, ModuleCategory.COSMETICS)));
@@ -1796,6 +1798,11 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 		VeloProfileManager.loadByName(name).ifPresent(profile -> {
 			VeloProfileStore.applyToLive(profile);
 			VeloProfileManager.setActiveName(name);
+			for (Module m : ModuleRegistry.all()) {
+				if (m instanceof com.fabiclient.mod.ui.velo.compat.FabiModulesBridge.HudAdapter ha) {
+					ha.refreshFromFabi();
+				}
+			}
 		});
 	}
 
@@ -2063,7 +2070,12 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 		}
 		if (m instanceof HudModule hud) {
 			y = wideButton(c, "d_reset", "Reset position", x, y, w, top, height, a, live, () -> {
-				hud.position().resetToDefault();
+				if (hud instanceof com.fabiclient.mod.ui.velo.compat.FabiModulesBridge.HudAdapter ha) {
+					ha.fabi().resetPosition();
+					ha.refreshFromFabi();
+				} else {
+					hud.position().resetToDefault();
+				}
 				VeloProfileStore.saveActive();
 			});
 		}
@@ -2542,12 +2554,12 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 	}
 
 	private static final TourStop[] TOUR = {
-			new TourStop("panel", "d_sparkles", "Welcome to Velo",
-					"This panel is everything Velo can do. Right Shift opens it any time, Esc or Right Shift closes it again."),
+			new TourStop("panel", "d_sparkles", "Welcome to FabiClient",
+					"This panel is everything FabiClient can do. Right Shift opens it any time, Esc or Right Shift closes it again."),
 			new TourStop("search", "d_search", "Just start typing",
 					"The search is always active: type a module's name anywhere in the menu and it shows up right away."),
 			new TourStop("modules", "d_layout", "Modules",
-					"Pick a category, then flip a switch to turn a module on. MouseButtonEvent a module's name for its settings and a live preview. Pin your favourites to the top."),
+					"Pick a category, then flip a switch to turn a module on. Click a module's name for its settings and a live preview. Pin your favourites to the top."),
 			new TourStop("hud", "d_layout", "Your HUD",
 					"While this panel is open you can edit your HUD right in the game: drag elements around, pull a corner to resize, click one for its settings."),
 			new TourStop("features", "d_sparkles", "Features",
@@ -2961,6 +2973,9 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 			float fromW = resizing.width() > 0 ? ((float) click.x() + resizeGrabX - x) / resizing.width() : 1f;
 			float fromH = resizing.height() > 0 ? ((float) click.y() + resizeGrabY - y) / resizing.height() : 1f;
 			resizing.position().setScale(Math.max(0.3f, Math.min(4f, Math.max(fromW, fromH))));
+			if (resizing instanceof com.fabiclient.mod.ui.velo.compat.FabiModulesBridge.HudAdapter ha) {
+				ha.syncBackToFabi();
+			}
 			dragMoved = true;
 			return true;
 		}
@@ -2971,6 +2986,9 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 			int ny = (int) click.y() - dragOffsetY;
 			dragging.position().set(this.width > w ? nx / (float) (this.width - w) : 0f, this.height > h ? ny / (float) (this.height - h) : 0f);
 			dragging.position().setPlaced(true);
+			if (dragging instanceof com.fabiclient.mod.ui.velo.compat.FabiModulesBridge.HudAdapter ha) {
+				ha.syncBackToFabi();
+			}
 			dragMoved = true;
 			return true;
 		}
@@ -3012,6 +3030,9 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 				int ny = (int) click.y() - h / 2;
 				hud.position().set(this.width > w ? Math.max(0, nx) / (float) (this.width - w) : 0f, this.height > h ? Math.max(0, ny) / (float) (this.height - h) : 0f);
 				hud.position().setPlaced(true);
+				if (hud instanceof com.fabiclient.mod.ui.velo.compat.FabiModulesBridge.HudAdapter ha) {
+					ha.syncBackToFabi();
+				}
 				selected = hud;
 				VeloProfileStore.saveActive();
 			} else if (!moved) {
@@ -3033,6 +3054,9 @@ public final class VeloDrawerScreen extends Screen implements com.fabiclient.mod
 					go(new Page(Kind.MODULE, catOf(hud), hud));
 				}
 			} else {
+				if (hud instanceof com.fabiclient.mod.ui.velo.compat.FabiModulesBridge.HudAdapter ha) {
+					ha.syncBackToFabi();
+				}
 				VeloProfileStore.saveActive();
 			}
 			return true;

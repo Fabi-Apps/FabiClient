@@ -240,7 +240,7 @@ public final class MenuKit {
 	private static final Identifier LOGO_GOLD = Identifier.fromNamespaceAndPath("fabiclient", "textures/icon/logo_gold.png");
 
 	public static void logo(GuiGraphics context, int x, int y, int size) {
-		context.blit(RenderPipelines.GUI_TEXTURED, goldLogo ? LOGO_GOLD : LOGO, x, y, 0f, 0f, size, size, 500, 500, 500, 500);
+		context.blit(RenderPipelines.GUI_TEXTURED, goldLogo ? LOGO_GOLD : LOGO, x, y, 0f, 0f, size, size, 256, 256, 256, 256);
 	}
 
 	public static void icon(GuiGraphics context, String key, int x, int y, int size, int color) {

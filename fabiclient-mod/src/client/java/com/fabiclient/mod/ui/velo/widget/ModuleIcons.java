@@ -47,6 +47,60 @@ public final class ModuleIcons {
 			"hide-foliage", "container-animations", "emoji-chat", "anti-coords-leak", "anti-deepslate", "velo-shaders",
 			"no-break-particles", "no-texture", "no-light", "distant-detail", "totem-pops", "emotes", "media-player", "lyrics", "tier-tagger", "sound-volume", "voice-chat");
 
+	/** Maps FabiClient's snake_case/short module ids onto the real Lucide icon PNGs in textures/icon/module/. */
+	private static final java.util.Map<String, String> ALIASES = java.util.Map.ofEntries(
+			java.util.Map.entry("animations", "old-animations"),
+			java.util.Map.entry("armor_status", "armor-durability"),
+			java.util.Map.entry("block_outline", "block-outline"),
+			java.util.Map.entry("chunk_borders", "chunk-border-overlay"),
+			java.util.Map.entry("clock", "clock"),
+			java.util.Map.entry("coordinates", "coordinates"),
+			java.util.Map.entry("cps", "mouse-buttons"),
+			java.util.Map.entry("custom_crosshair", "custom-crosshair"),
+			java.util.Map.entry("damage_tint", "low-health-warning"),
+			java.util.Map.entry("day_playtime", "session-stats"),
+			java.util.Map.entry("direction", "direction-hud"),
+			java.util.Map.entry("fov_changer", "fov"),
+			java.util.Map.entry("fps", "fps-counter"),
+			java.util.Map.entry("freelook", "free-look"),
+			java.util.Map.entry("fullbright", "full-bright"),
+			java.util.Map.entry("hide_armor", "opponent-armor"),
+			java.util.Map.entry("hitboxes", "hitbox-visualizer"),
+			java.util.Map.entry("inventory_hud", "inventory-hud"),
+			java.util.Map.entry("item_physics", "item-physics"),
+			java.util.Map.entry("keystrokes", "keystrokes"),
+			java.util.Map.entry("leave_guard", "shield-indicator"),
+			java.util.Map.entry("low_fire", "low-fire"),
+			java.util.Map.entry("low_shield", "shield-indicator"),
+			java.util.Map.entry("memory", "memory-monitor"),
+			java.util.Map.entry("menu_blur", "color-grading"),
+			java.util.Map.entry("menu_style", "hud-style"),
+			java.util.Map.entry("minimap", "minimap"),
+			java.util.Map.entry("motion_blur", "motion-blur"),
+			java.util.Map.entry("nametag_style", "own-name-tag"),
+			java.util.Map.entry("no_bobbing", "item-position"),
+			java.util.Map.entry("no_fluid_overlay", "clear-liquids"),
+			java.util.Map.entry("no_hurt_cam", "hit-color"),
+			java.util.Map.entry("optimization", "performance-boost"),
+			java.util.Map.entry("particles_trails", "hit-particles"),
+			java.util.Map.entry("ping", "ping-display"),
+			java.util.Map.entry("potions", "potion-timers"),
+			java.util.Map.entry("quick_panel", "rm-toolbar"),
+			java.util.Map.entry("rewind", "velo-rewind"),
+			java.util.Map.entry("server", "server-hud"),
+			java.util.Map.entry("skin_layers_3d", "mini-player"),
+			java.util.Map.entry("speed", "speed-hud"),
+			java.util.Map.entry("stable_fov", "fov"),
+			java.util.Map.entry("streamer_mode", "nick-hider"),
+			java.util.Map.entry("target_hud", "target-hud"),
+			java.util.Map.entry("time_changer", "time-weather-fog"),
+			java.util.Map.entry("toggle_sprint", "toggle-sprint"),
+			java.util.Map.entry("waila", "looking-at-inspector"),
+			java.util.Map.entry("wavey_cape", "cape-cosmetics"),
+			java.util.Map.entry("waypoints", "waypoints"),
+			java.util.Map.entry("weather_local", "time-weather-fog"),
+			java.util.Map.entry("zoom", "zoom"));
+
 	private ModuleIcons() {
 	}
 
@@ -69,20 +123,25 @@ public final class ModuleIcons {
 		if (moduleId.equals("velo-shaders-info")) {
 			return texture("velo-shaders"); // the note shown instead of Velo Shaders on versions without them
 		}
-		// by what really exists (core first, then the add-on jar): a stale id list once showed the missing-texture pattern
+		String mapped = ALIASES.getOrDefault(moduleId, moduleId);
+		// by what really exists (alias first, then exact id, then hyphenated id): avoids the 4-square default icon
 		return RESOLVED.computeIfAbsent(moduleId, id -> {
+			String hyphen = id.replace('_', '-');
+			String[] candidates = {mapped, id, hyphen};
 			try {
 				var rm = net.minecraft.client.Minecraft.getInstance().getResourceManager();
-				if (rm.getResource(texture(id)).isPresent()) {
-					return texture(id);
-				}
-				Identifier addon = Identifier.fromNamespaceAndPath("fabiclient", "textures/icon/module/" + id + ".png");
-				if (rm.getResource(addon).isPresent()) {
-					return addon;
+				for (String c : candidates) {
+					Identifier tex = texture(c);
+					if (rm.getResource(tex).isPresent()) {
+						return tex;
+					}
 				}
 				return DEFAULT;
 			} catch (RuntimeException e) {
-				return KNOWN_IDS.contains(id) ? texture(id) : DEFAULT;
+				if (KNOWN_IDS.contains(mapped)) return texture(mapped);
+				if (KNOWN_IDS.contains(id)) return texture(id);
+				if (KNOWN_IDS.contains(hyphen)) return texture(hyphen);
+				return DEFAULT;
 			}
 		});
 	}

@@ -114,7 +114,7 @@ public final class PauseMenu {
 		openedAt = System.nanoTime();
 		GLASS_RECTS.clear();   // the panels of the last time it was open sit where the opening animation isn't yet
 		Minecraft client = Minecraft.getInstance();
-		veloMenu = new HotspotButton(Component.literal("Velo menu"), () -> client.setScreen(new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen()));
+		veloMenu = new HotspotButton(Component.literal("FabiClient menu"), () -> client.setScreen(new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen()));
 		wardrobe = new HotspotButton(Component.literal("Armario"), () -> client.setScreen(new WardrobeScreen(screen)));
 		accountsBtn = new HotspotButton(Component.literal("Cuentas"), () -> client.setScreen(new com.fabiclient.mod.ui.velo.AccountSwitcherScreen(screen)));
 		bug = new HotspotButton(Component.literal("Report a bug"), () -> client.setScreen(new BugReportScreen(screen)));
@@ -419,7 +419,7 @@ public final class PauseMenu {
 		}
 
 		List<Row> rows = new ArrayList<>();
-		rows.add(new Row(veloMenu, "Velo menu", "grid", MenuInfo.menuKey()));
+		rows.add(new Row(veloMenu, "FabiClient menu", "grid", MenuInfo.menuKey()));
 		for (String key : MAIN) {
 			if (byKey.containsKey(key)) {
 				rows.add(new Row(byKey.get(key), label(byKey.get(key)), ICONS.get(key), KEYS.get(key)));

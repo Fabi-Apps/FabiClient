@@ -59,14 +59,17 @@ public final class MenuShell {
 	private MenuShell() {
 	}
 
-	/** Every place the Velo menu can go (the drawer's dock and More menu use these too). */
-		public static List<Entry> entries() {
+	/** Every place the FabiClient menu can go (the drawer's dock and More menu use these too). */
+	public static List<Entry> entries() {
 		List<Entry> out = new ArrayList<>();
-		out.add(new Entry("modules", "grid", "Modules", false, p -> new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen().full()));
+		out.add(new Entry("modules", "grid", "Módulos", false, p -> new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen().full()));
 		out.add(new Entry("hud", "hud", "Editor HUD", false, p -> new com.fabiclient.mod.ui.HudEditorScreen(p)));
-		out.add(new Entry("waypoints", "map", "Waypoints", false, p -> new com.fabiclient.mod.waypoints.QuickWaypointScreen()));
-		out.add(new Entry("accounts", "d_users", "Cuentas", true, p -> new com.fabiclient.mod.ui.velo.AccountSwitcherScreen(p)));
-		out.add(new Entry("settings", "settings", "Settings", true, p -> new com.fabiclient.mod.ui.velo.SettingsTabScreen(p)));
+		out.add(new Entry("skins", "skins", "Armario", false, p -> new com.fabiclient.mod.ui.velo.store.WardrobeScreen(p)));
+		out.add(new Entry("friends", "d_users", "Cuentas", false, p -> new com.fabiclient.mod.ui.velo.AccountSwitcherScreen(p)));
+		out.add(new Entry("waypoints", "waypoints", "Waypoints", false, p -> new com.fabiclient.mod.waypoints.QuickWaypointScreen()));
+		out.add(new Entry("profiles", "profiles", "Perfiles", true, p -> new com.fabiclient.mod.ui.velo.ProfileScreen(p)));
+		out.add(new Entry("themes", "theme_editor", "Temas", true, p -> new com.fabiclient.mod.ui.velo.ThemeEditorScreen(p)));
+		out.add(new Entry("settings", "settings", "Ajustes", true, p -> new com.fabiclient.mod.ui.velo.SettingsTabScreen(p)));
 		return out;
 	}
 

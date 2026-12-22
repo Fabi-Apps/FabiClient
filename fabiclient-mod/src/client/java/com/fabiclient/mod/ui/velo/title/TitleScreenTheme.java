@@ -221,7 +221,7 @@ public final class TitleScreenTheme {
 	public static final Identifier BIG_FONT = Identifier.fromNamespaceAndPath("fabiclient", "big");
 
 	private static final Identifier LOGO_TEXTURE = Identifier.fromNamespaceAndPath("fabiclient", "textures/icon/logo.png");
-	private static final int LOGO_SOURCE_SIZE = 500;
+	private static final int LOGO_SOURCE_SIZE = 256;
 	/** The Velo brand red, sampled straight from logo.png - the "VELO CLIENT" wordmark always uses this, never the active theme's accent color, so it stays recognizable as the Velo brand regardless of what theme is selected. */
 	private static final int LOGO_RED = 0xFFF24759;
 	/*
@@ -718,7 +718,7 @@ public final class TitleScreenTheme {
 	/** Logo + "VELO CLIENT" wordmark (custom title font) + version pill, top-anchored at {@code topY} - see {@link #brandingTop} for how that's kept in sync with the button stack beneath it. */
 	public static void drawBranding(GuiGraphics context, Font font, int screenWidth, int topY) {
 		Theme theme = ThemeManager.active();
-		Component title = titleFont("VELO CLIENT");
+		Component title = titleFont("FABICLIENT");
 		int scale = 2;
 		int titleWidth = font.width(title) * scale;
 		int logoSize = 28;
@@ -753,7 +753,7 @@ public final class TitleScreenTheme {
 	 * there is nothing left that needs covering.
 	 */
 	public static void drawCompactBranding(GuiGraphics context, Font font, int screenWidth, int y) {
-		Component title = titleFont("VELO CLIENT");
+		Component title = titleFont("FABICLIENT");
 		int scale = 2;
 		int titleWidth = font.width(title) * scale;
 		int logoSize = 24;

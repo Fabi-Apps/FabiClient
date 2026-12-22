@@ -15,16 +15,19 @@ import com.fabiclient.mod.modules.veloapi.Module;
 import com.fabiclient.mod.modules.veloapi.ModuleCategory;
 import com.fabiclient.mod.modules.veloapi.ModuleRegistry;
 import com.fabiclient.mod.modules.veloapi.SafetyTag;
+import com.fabiclient.mod.ui.ThemeManager;
+import com.fabiclient.mod.ui.velo.hud.HudModule;
+import com.fabiclient.mod.ui.velo.hud.HudPosition;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Bridges FabiClient's own module system ({@link FabiModule}) onto the ported Velo
- * module API ({@link Module}) so the ported Velo drawer, module pages and quick
- * toggles list FabiClient's real modules.
- *
- * <p>Ported from Velo Client (MIT) - see THIRD_PARTY_NOTICES.md.
+ * module API ({@link Module}, {@link HudModule}) so the Right Shift drawer, module
+ * pages, quick toggles and live HUD drag/scale editor operate on FabiClient's real modules.
  */
 public final class FabiModulesBridge {
 
@@ -34,7 +37,11 @@ public final class FabiModulesBridge {
     /** Registers every FabiClient module into the ported Velo registry (call once at client init). */
     public static void init() {
         for (FabiModule mod : FabiClientMod.modules().all()) {
-            ModuleRegistry.register(new Adapter(mod));
+            if (mod.isHudElement()) {
+                ModuleRegistry.register(new HudAdapter(mod));
+            } else {
+                ModuleRegistry.register(new Adapter(mod));
+            }
         }
     }
 
@@ -54,9 +61,9 @@ public final class FabiModulesBridge {
     }
 
     /** Wraps one FabiModule as a Velo Module + Configurable. */
-    public static final class Adapter implements Module, Configurable {
+    public static class Adapter implements Module, Configurable {
 
-        private final FabiModule mod;
+        protected final FabiModule mod;
 
         Adapter(FabiModule mod) {
             this.mod = mod;
@@ -138,14 +145,69 @@ public final class FabiModulesBridge {
                         v -> mod.state().setOpt(col.key(), v), false);
             }
             if (opt instanceof ModuleOption.Keybind k) {
-                int code = mod.intOpt(k.key(), k.defaultKey());
-                String name = org.lwjgl.glfw.GLFW.glfwGetKeyName(code, 0);
                 return new ConfigField.KeybindField(labelOf(k),
-                        () -> name != null && !name.isEmpty() ? name.toUpperCase() : "Key" + code,
+                        () -> {
+                            int code = mod.intOpt(k.key(), k.defaultKey());
+                            String name = org.lwjgl.glfw.GLFW.glfwGetKeyName(code, 0);
+                            return name != null && !name.isEmpty() ? name.toUpperCase() : "Key" + code;
+                        },
                         () -> mod.intOpt(k.key(), k.defaultKey()),
                         code2 -> mod.state().setOpt(k.key(), code2));
             }
             throw new IllegalStateException("Unknown option " + opt);
+        }
+    }
+
+    /** Wraps a HUD FabiModule so VeloDrawerScreen can drag, scale, preview and reset it live. */
+    public static final class HudAdapter extends Adapter implements HudModule {
+
+        private final HudPosition position;
+
+        HudAdapter(FabiModule mod) {
+            super(mod);
+            this.position = new HudPosition(mod.normX(), mod.normY());
+            this.position.setScale(mod.scale());
+            this.position.setPlaced(true);
+        }
+
+        @Override
+        public HudPosition position() {
+            return position;
+        }
+
+        /** Pulls the latest persisted coordinates/scale from FabiModule (e.g. after switching profiles). */
+        public void refreshFromFabi() {
+            position.set(mod.normX(), mod.normY());
+            position.setScale(mod.scale());
+            position.setPlaced(true);
+        }
+
+        /** Called after VeloDrawerScreen drags/resizes/resets this element. */
+        public void syncBackToFabi() {
+            mod.setPosition(position.xFraction(), position.yFraction());
+            mod.setScale(position.scale());
+        }
+
+        @Override
+        public void render(GuiGraphics context, int x, int y, float tickDelta) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.getWindow() == null) {
+                return;
+            }
+            ThemeManager.Palette palette = ThemeManager.current(FabiClientMod.config());
+            float sw = mc.getWindow().getGuiScaledWidth();
+            float sh = mc.getWindow().getGuiScaledHeight();
+            mod.renderHud(context, mc, palette, sw, sh, true);
+        }
+
+        @Override
+        public int width() {
+            return Math.max(24, Math.round(mod.renderedWidth()));
+        }
+
+        @Override
+        public int height() {
+            return Math.max(12, Math.round(mod.renderedHeight()));
         }
     }
 }
