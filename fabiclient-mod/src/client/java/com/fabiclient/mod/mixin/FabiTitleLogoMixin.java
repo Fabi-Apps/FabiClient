@@ -1,6 +1,6 @@
 package com.fabiclient.mod.mixin;
 
-import com.fabiclient.mod.ui.velo.FabiScreens;
+import com.fabiclient.mod.ui.fabi.FabiScreens;
 import net.minecraft.client.gui.components.LogoRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

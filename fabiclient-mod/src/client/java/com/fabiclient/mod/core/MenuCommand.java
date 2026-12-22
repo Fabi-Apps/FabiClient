@@ -1,9 +1,9 @@
 package com.fabiclient.mod.core;
 
 import com.fabiclient.mod.FabiClientMod;
-import com.fabiclient.mod.ui.velo.FabiScreens;
-import com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen;
-import com.fabiclient.mod.ui.velo.util.VeloUiSounds;
+import com.fabiclient.mod.ui.fabi.FabiScreens;
+import com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen;
+import com.fabiclient.mod.ui.fabi.util.FabiUiSounds;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -27,12 +27,12 @@ public final class MenuCommand {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(LiteralArgumentBuilder.<FabricClientCommandSource>literal("fabimodules")
                     .executes(ctx -> {
-                        open(new VeloDrawerScreen().full());
+                        open(new FabiDrawerScreen().full());
                         return 1;
                     }));
             dispatcher.register(LiteralArgumentBuilder.<FabricClientCommandSource>literal("fabisettings")
                     .executes(ctx -> {
-                        open(new VeloDrawerScreen());
+                        open(new FabiDrawerScreen());
                         return 1;
                     }));
             dispatcher.register(LiteralArgumentBuilder.<FabricClientCommandSource>literal("fabiscreens")
@@ -47,10 +47,10 @@ public final class MenuCommand {
         });
     }
 
-    private static void open(VeloDrawerScreen screen) {
+    private static void open(FabiDrawerScreen screen) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null || !(mc.screen instanceof VeloDrawerScreen)) {
-            VeloUiSounds.menuOpen();
+        if (mc.screen == null || !(mc.screen instanceof FabiDrawerScreen)) {
+            FabiUiSounds.menuOpen();
             mc.setScreen(screen);
         }
     }

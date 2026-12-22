@@ -1,0 +1,252 @@
+/***************************************************************************
+ * Ported from Velo Client (https://github.com/velo345/velo-client)
+ * Copyright (c) 2026 Velo Client Contributors - MIT License.
+ * Modifications for FabiClient (c) Fabi-Apps. See THIRD_PARTY_NOTICES.md.
+ **************************************************************************/
+package com.fabiclient.mod.ui.fabi;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import com.fabiclient.mod.ui.fabi.widget.FabiDraw;
+import com.fabiclient.mod.ui.fabi.widget.FabiStyle;
+import com.fabiclient.mod.ui.fabi.widget.FabiValueRow;
+import com.fabiclient.mod.ui.fabi.window.FabiWindow;
+
+/**
+ * Catch-all "Settings" tab (gear icon) grouping actions that don't belong to
+ * any particular module - previously two of their own standalone sidebar
+ * rows in {@link ModMenuScreen} (Theme Editor, Open Mods Folder), folded in
+ * here to cut down on side-nav clutter.
+ */
+public final class SettingsTabScreen extends FabiWindow implements com.fabiclient.mod.ui.fabi.window.MenuPage {
+
+	@Override
+	public String railId() {
+		return "settings";
+	}
+
+	@Override
+	public int shellMaxContentWidth() {
+		return 440;
+	}
+
+
+	private static final int ROW_HEIGHT = 22;
+	private static final int CARD_PAD = 8;
+	private static final int SECTION_GAP = 22;
+
+	private Component status = Component.literal("");
+	/** Card rectangles + their section titles, computed in layout and drawn behind the rows. */
+	private final java.util.List<int[]> cards = new java.util.ArrayList<>();
+	private final java.util.List<String> cardTitles = new java.util.ArrayList<>();
+
+	public SettingsTabScreen(Screen parent) {
+		super(Component.literal("Settings"), 340, 384);
+		returnTo(parent);
+	}
+
+	@Override
+	protected void layoutContent() {
+		this.clearWidgets();
+		cards.clear();
+		cardTitles.clear();
+		int x = contentX() + CARD_PAD;
+		int width = contentWidth() - CARD_PAD * 2;
+		int y = contentY() + 12 - settingsScroll;
+
+		y = section("Appearance", y, 2);
+		// Glass (frosted, the default) or Classic (the solid look from before the glass redesign) - same menus either way
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Menu look"), FabiValueRow.Kind.CHOICE,
+				com.fabiclient.mod.ui.fabi.glass.MenuTheme::name, null,
+				b -> com.fabiclient.mod.ui.fabi.glass.MenuTheme.set(!com.fabiclient.mod.ui.fabi.glass.MenuTheme.classic())));
+		y += ROW_HEIGHT;
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Theme"), FabiValueRow.Kind.LINK,
+				() -> com.fabiclient.mod.ui.fabi.widget.FabiStyle.glass() ? com.fabiclient.mod.ui.fabi.glass.GlassPrefs.accentName()
+						: com.fabiclient.mod.ui.fabi.theme.ThemeManager.active().name(), null,
+				b -> this.minecraft.setScreen(com.fabiclient.mod.ui.fabi.widget.FabiStyle.glass()
+						? new com.fabiclient.mod.ui.fabi.glass.ThemeScreen(this) : new ThemeEditorScreen(this))));
+		y += ROW_HEIGHT + CARD_PAD + SECTION_GAP;
+
+
+		if (com.fabiclient.mod.ui.fabi.client.Preview.ON) {
+			y = section("Sound", y, 2);
+			addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Interface sounds"), FabiValueRow.Kind.CHOICE,
+					() -> com.fabiclient.mod.ui.fabi.util.UiPrefs.sounds() ? "On" : "Off", null,
+					b -> com.fabiclient.mod.ui.fabi.util.UiPrefs.setSounds(!com.fabiclient.mod.ui.fabi.util.UiPrefs.sounds())));
+			y += ROW_HEIGHT;
+			addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Title screen music"), FabiValueRow.Kind.CHOICE,
+					() -> com.fabiclient.mod.ui.fabi.util.UiPrefs.titleMusic() ? "On" : "Off", null,
+					b -> com.fabiclient.mod.ui.fabi.util.UiPrefs.setTitleMusic(!com.fabiclient.mod.ui.fabi.util.UiPrefs.titleMusic())));
+			y += ROW_HEIGHT + CARD_PAD + SECTION_GAP;
+		}
+
+		y = section("Controls", y, 4);
+		var menuKey = com.fabiclient.mod.ui.fabi.util.FabiKeybinds.OPEN_MOD_MENU;
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Open FabiClient menu"), FabiValueRow.Kind.KEY,
+				() -> menuKey.getBoundKeyLocalizedText().getString(), null,
+				b -> {
+					listeningForMenuKey = true;
+					layoutContent();
+				}).listening(listeningForMenuKey));
+		y += ROW_HEIGHT;
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("The menu key opens"), FabiValueRow.Kind.CHOICE,
+				com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs::mode, null, b -> com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs.cycleMode()));
+		y += ROW_HEIGHT;
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Menu tour"), FabiValueRow.Kind.CHOICE,
+				() -> com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs.toured() ? "Show again" : "Next time the menu opens", null,
+				b -> com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs.setToured(!com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs.toured())));
+		y += ROW_HEIGHT;
+		// 2026-11-28: some players find the menu too small - 100 % stays the designed size
+		addRenderableWidget(new com.fabiclient.mod.ui.fabi.widget.FabiSlider(x, y + 2, width, ROW_HEIGHT - 4, "Menu size", 100, 140,
+				() -> com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs.size() * 100.0,
+				v -> com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs.setSize((float) (v / 100.0)),
+				v -> Math.round(v / 5.0) * 5.0, v -> Math.round(v) + " %").strongLabel());
+		y += ROW_HEIGHT + CARD_PAD + SECTION_GAP;
+
+		// One "all" switch, then two columns of single screens.
+		y = section("Velo screens", y, 6);
+		int half = (width - CARD_PAD) / 2;
+		int right = x + half + CARD_PAD;
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("All Minecraft screens"), FabiValueRow.Kind.CHOICE,
+				() -> allScreens() == null ? "Mixed" : allScreens() ? "Velo" : "Vanilla", null,
+				b -> FabiScreens.setAll(!Boolean.TRUE.equals(allScreens()))));
+		y += ROW_HEIGHT;
+		addRenderableWidget(screenRow(x, y, half, "Multiplayer", FabiScreens::servers, FabiScreens::setServers));
+		addRenderableWidget(screenRow(right, y, half, "Singleplayer worlds", FabiScreens::worlds, FabiScreens::setWorlds));
+		y += ROW_HEIGHT;
+		addRenderableWidget(screenRow(x, y, half, "Dialogs (add server, new world...)", FabiScreens::dialogs, FabiScreens::setDialogs));
+		y += ROW_HEIGHT;
+		addRenderableWidget(screenRow(x, y, half, "Title screen", FabiScreens::title, FabiScreens::setTitle));
+		addRenderableWidget(screenRow(right, y, half, "Pause menu", FabiScreens::pause, FabiScreens::setPause));
+		y += ROW_HEIGHT;
+		addRenderableWidget(screenRow(x, y, half, "Resource packs", FabiScreens::resourcePacks, FabiScreens::setResourcePacks));
+		addRenderableWidget(screenRow(right, y, half, "Controls (key binds)", FabiScreens::controls, FabiScreens::setControls));
+		y += ROW_HEIGHT;
+		addRenderableWidget(screenRow(x, y, half, "Statistics", FabiScreens::statistics, FabiScreens::setStatistics));
+		addRenderableWidget(screenRow(right, y, half, "Advancements", FabiScreens::advancements, FabiScreens::setAdvancements));
+		y += ROW_HEIGHT + CARD_PAD + SECTION_GAP;
+
+		y = section("Setup & files", y, 2);
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Setup guide (pick modules, HUD and look again)"), FabiValueRow.Kind.LINK,
+				() -> "Start", null, b -> {
+					try {
+						com.fabiclient.mod.ui.fabi.util.GuideTrigger.open();
+					} catch (LinkageError missing) {
+						status = Component.literal("The setup guide isn't in this build.");
+					}
+				}));
+		y += ROW_HEIGHT;
+		addRenderableWidget(new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal("Mods folder"), FabiValueRow.Kind.LINK,
+				() -> "Open", null,
+				b -> FileManagerOpener.open(FabricLoader.getInstance().getGameDir().resolve("mods").toFile(),
+						msg -> status = Component.literal(msg))));
+		y += ROW_HEIGHT + CARD_PAD + 16;
+		// scrolling: how far the page goes, and rows out of view can't be clicked
+		maxScroll = Math.max(0, y + settingsScroll - contentBottom());
+		if (settingsScroll > maxScroll) {
+			settingsScroll = maxScroll;
+			layoutContent();
+			return;
+		}
+		for (var child : this.children()) {
+			if (child instanceof net.minecraft.client.gui.components.AbstractWidget w) {
+				w.visible = w.getY() + w.getHeight() > contentY() && w.getY() < contentBottom();
+			}
+		}
+	}
+
+	private int settingsScroll;
+	private int maxScroll;
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+		if (maxScroll > 0) {
+			settingsScroll = Math.max(0, Math.min(maxScroll, settingsScroll - (int) Math.round(verticalAmount * 24)));
+			layoutContent();
+			return true;
+		}
+		return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+	}
+
+	@Override
+	protected void renderOverlayLayer(GuiGraphics context, int mouseX, int mouseY, float delta) {
+		context.disableScissor();
+		if (maxScroll > 0) {
+			// a thin scroll bar on the right edge
+			int areaH = contentBottom() - contentY();
+			int barH = Math.max(20, areaH * areaH / (areaH + maxScroll));
+			int barY = contentY() + (areaH - barH) * settingsScroll / maxScroll;
+			FabiDraw.fillRounded(context, windowX + windowWidth - 7, barY, 3, barH, 1.5f, 0x40FFFFFF);
+		}
+	}
+
+	/** True / false when every screen is Velo / vanilla, null when mixed. */
+	private static Boolean allScreens() {
+		boolean[] all = {FabiScreens.title(), FabiScreens.pause(), FabiScreens.resourcePacks(), FabiScreens.controls(), FabiScreens.statistics(),
+				FabiScreens.advancements(), FabiScreens.servers(), FabiScreens.worlds(), FabiScreens.dialogs()};
+		boolean first = all[0];
+		for (boolean b : all) {
+			if (b != first) {
+				return null;
+			}
+		}
+		return first;
+	}
+
+	/** "Velo" / "Vanilla" switch for one of the screens Velo replaces. */
+	private FabiValueRow screenRow(int x, int y, int width, String label, java.util.function.BooleanSupplier get,
+			java.util.function.Consumer<Boolean> set) {
+		return new FabiValueRow(x, y, width, ROW_HEIGHT, Component.literal(label), FabiValueRow.Kind.CHOICE,
+				() -> get.getAsBoolean() ? "Velo" : "Vanilla", null, b -> set.accept(!get.getAsBoolean()));
+	}
+
+	/** Reserves a titled card for {@code rows} rows starting at {@code y}; returns the first row's y. */
+	private int section(String title, int y, int rows) {
+		int height = rows * ROW_HEIGHT + CARD_PAD;
+		cards.add(new int[] {contentX(), y, contentWidth(), height});
+		cardTitles.add(title);
+		return y + CARD_PAD / 2;
+	}
+
+	@Override
+	protected void renderContentLayer(GuiGraphics context, int mouseX, int mouseY, float delta) {
+		// the page scrolls under the header: everything up to renderOverlayLayer is clipped to the content area
+		context.enableScissor(windowX, contentY() - 4, windowX + windowWidth, contentBottom());
+		for (int i = 0; i < cards.size(); i++) {
+			int[] c = cards.get(i);
+			context.drawString(this.font, com.fabiclient.mod.ui.fabi.title.TitleScreenTheme.tileFont(cardTitles.get(i)),
+					c[0] + 2, c[1] - 12, FabiStyle.textMuted());
+			FabiDraw.fillRounded(context, c[0], c[1], c[2], c[3], FabiStyle.RADIUS_CARD, FabiStyle.card());
+			FabiDraw.strokeRounded(context, c[0], c[1], c[2], c[3], FabiStyle.RADIUS_CARD, FabiStyle.border());
+		}
+	}
+
+	private boolean listeningForMenuKey;
+
+	@Override
+	public boolean keyPressed(net.minecraft.client.input.KeyEvent input) {
+		if (listeningForMenuKey) {
+			listeningForMenuKey = false;
+			if (input.key() != com.fabiclient.mod.ui.fabi.util.Keys.ESCAPE) {
+				var key = com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(input.key());
+				com.fabiclient.mod.ui.fabi.util.MenuKeySync.set(key.getName());
+				status = Component.literal("Saved - the launcher shows the same key.");
+			}
+			layoutContent();
+			return true;
+		}
+		return super.keyPressed(input);
+	}
+
+	@Override
+	public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+		super.render(context, mouseX, mouseY, delta);
+		if (listeningForMenuKey) {
+			context.drawString(this.font, "Press the new key - Esc cancels", contentX() + 2, contentBottom() - 10, FabiStyle.textMuted());
+		} else {
+			context.drawString(this.font, status, contentX() + 2, contentBottom() - 10, FabiStyle.textMuted());
+		}
+	}
+}

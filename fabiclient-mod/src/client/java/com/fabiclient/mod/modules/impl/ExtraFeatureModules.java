@@ -5,9 +5,9 @@ import com.fabiclient.mod.modules.FabiModule;
 import com.fabiclient.mod.modules.ModuleGroup;
 import com.fabiclient.mod.modules.ModuleOption;
 import com.fabiclient.mod.ui.ToastOverlay;
-import com.fabiclient.mod.ui.velo.FightRecapScreen;
-import com.fabiclient.mod.ui.velo.MediaScreen;
-import com.fabiclient.mod.ui.velo.WorldMapScreen;
+import com.fabiclient.mod.ui.fabi.FightRecapScreen;
+import com.fabiclient.mod.ui.fabi.MediaScreen;
+import com.fabiclient.mod.ui.fabi.WorldMapScreen;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -178,7 +178,7 @@ public final class ExtraFeatureModules {
         reg.accept(new SimpleFlagModule("sound_volume", ModuleGroup.UTILITY, false, "Sound Volume", "Control individual de volumen por categoría de sonido."));
         reg.accept(new SimpleFlagModule("storage_memory", ModuleGroup.UTILITY, false, "Storage Memory", "Recuerda localmente el contenido de cofres y shulkers."));
         reg.accept(new ExtraHudModules.ToggleSneakModule());
-        reg.accept(new SimpleFlagModule("velo_loading_screen", ModuleGroup.VISUALS, false, "Loading Screen", "Pantalla de carga personalizada de FabiClient."));
+        reg.accept(new SimpleFlagModule("fabi_loading_screen", ModuleGroup.VISUALS, false, "Loading Screen", "Pantalla de carga personalizada de FabiClient."));
         reg.accept(new SimpleFlagModule("world_map", ModuleGroup.WORLD, true, "World Map", "Mapa completo explorado con capas y waypoints (tecla M).",
             b -> b.keybind("key", "Abrir mapa", GLFW.GLFW_KEY_M)));
         reg.accept(new SimpleFlagModule("world_notes", ModuleGroup.WORLD, false, "World Notes", "Notas rápidas y listas por mundo."));
@@ -199,8 +199,8 @@ public final class ExtraFeatureModules {
         reg.accept(new SimpleFlagModule("screen_stretch", ModuleGroup.VISUALS, false, "Screen Stretch", "Ajusta la relación de aspecto visual.",
             b -> b.range("factor", "Estiramiento", 0.75, 1.5, 0.05, 1.0, "x")));
         reg.accept(new SimpleFlagModule("tnt_timer", ModuleGroup.VISUALS, false, "TNT Timer", "Muestra una cuenta regresiva sobre la TNT encendida."));
-        reg.accept(new SimpleFlagModule("velo_shaders", ModuleGroup.VISUALS, false, "Shaders", "Configuración de shaders gráficos compatibles."));
-        reg.accept(new SimpleFlagModule("velo_shaders_info", ModuleGroup.VISUALS, false, "Shaders Info", "Estado y diagnóstico de shaders activos."));
+        reg.accept(new SimpleFlagModule("fabi_shaders", ModuleGroup.VISUALS, false, "Shaders", "Configuración de shaders gráficos compatibles."));
+        reg.accept(new SimpleFlagModule("fabi_shaders_info", ModuleGroup.VISUALS, false, "Shaders Info", "Estado y diagnóstico de shaders activos."));
 
         // --- Rendimiento adicionales ---
         reg.accept(new SimpleFlagModule("alternate_current", ModuleGroup.WORLD, false, "Alternate Current", "Optimización de lógica redstone en un jugador."));

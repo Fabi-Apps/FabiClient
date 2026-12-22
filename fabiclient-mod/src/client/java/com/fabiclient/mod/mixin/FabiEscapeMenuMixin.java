@@ -1,8 +1,8 @@
 package com.fabiclient.mod.mixin;
 
-import com.fabiclient.mod.ui.velo.FabiScreens;
-import com.fabiclient.mod.ui.velo.title.PauseMenu;
-import com.fabiclient.mod.ui.velo.title.TitleScreenTheme;
+import com.fabiclient.mod.ui.fabi.FabiScreens;
+import com.fabiclient.mod.ui.fabi.title.PauseMenu;
+import com.fabiclient.mod.ui.fabi.title.TitleScreenTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;

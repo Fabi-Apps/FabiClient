@@ -1,7 +1,7 @@
 package com.fabiclient.mod.mixin;
 
-import com.fabiclient.mod.ui.velo.FabiScreens;
-import com.fabiclient.mod.ui.velo.title.TitleScreenTheme;
+import com.fabiclient.mod.ui.fabi.FabiScreens;
+import com.fabiclient.mod.ui.fabi.title.TitleScreenTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;

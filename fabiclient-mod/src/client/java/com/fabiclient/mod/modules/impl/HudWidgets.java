@@ -616,7 +616,7 @@ public final class HudWidgets {
                 Identifier canvas = MinimapCanvas.update(mc, px, pz, radius);
                 if (canvas != null) {
                     // 1 texel = 1 bloque: nítido (nearest) y sin celdas gruesas
-                    com.fabiclient.mod.ui.velo.title.MenuKit.texture(gfx, canvas, 2, 2, size - 4, MinimapCanvas.TEX);
+                    com.fabiclient.mod.ui.fabi.title.MenuKit.texture(gfx, canvas, 2, 2, size - 4, MinimapCanvas.TEX);
                 }
 
                 // Waypoints en radar

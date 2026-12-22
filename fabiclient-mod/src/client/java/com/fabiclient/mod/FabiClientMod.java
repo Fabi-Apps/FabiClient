@@ -21,8 +21,8 @@ import com.fabiclient.mod.worldmap.WorldMapTracker;
 import com.fabiclient.mod.ui.EmoteWheelOverlay;
 import com.fabiclient.mod.ui.HudEditorScreen;
 import com.fabiclient.mod.ui.HudMenuScreen;
-import com.fabiclient.mod.ui.velo.compat.FabiModulesBridge;
-import com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen;
+import com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge;
+import com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen;
 import com.fabiclient.mod.ui.QuickPanelOverlay;
 import com.fabiclient.mod.ui.ThemeManager;
 import com.fabiclient.mod.ui.ToastOverlay;
@@ -101,7 +101,7 @@ public final class FabiClientMod implements ClientModInitializer {
 
         cosmetics.refreshCatalogAsync();
         MenuCommand.register();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.3.0", config.apiRoot());
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.4.0", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {
@@ -125,7 +125,7 @@ public final class FabiClientMod implements ClientModInitializer {
         boolean menuDown = isDown(mc, config.menuKey());
         if (menuDown && !prevMenuDown) {
             UiAudio.open();
-            mc.setScreen(new VeloDrawerScreen());
+            mc.setScreen(new FabiDrawerScreen());
         }
         prevMenuDown = menuDown;
 
