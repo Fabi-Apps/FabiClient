@@ -1,19 +1,24 @@
-name: Build FabiClient Mod (fabiclient-mod)
+name: Build FabiClient Mod (Multi-versión)
 
 on:
   workflow_dispatch:
     inputs:
       phase:
-        description: "Fase multi-loader a compilar (fase1=1.21.11 Fabric/Quilt actual)"
+        description: "Fase multi-loader a compilar desde versions-matrix.json"
         required: false
-        default: "fase1"
+        default: "todas"
         type: choice
         options:
+          - todas
           - fase1
           - fase2
           - fase3
           - fase4
-          - todas
+      mc_version:
+        description: "Opcional: compilar solo una versión de Minecraft (ej. 1.21.11 o 1.8.9)"
+        required: false
+        default: ""
+        type: string
       publish_release:
         description: "Publicar/actualizar el release mod-latest en GitHub"
         required: false
@@ -28,44 +33,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Compilar fabiclient-mod
+  prepare:
+    name: Preparar matriz de versiones
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     outputs:
-      mod_ver: ${{ steps.props.outputs.mod_ver }}
-      mc_ver: ${{ steps.props.outputs.mc_ver }}
-      artifact_name: ${{ steps.pack.outputs.artifact_name }}
+      mod_ver: ${{ steps.plan.outputs.mod_ver }}
+      mc_ver: ${{ steps.plan.outputs.mc_ver }}
+      archives_base: ${{ steps.plan.outputs.archives_base }}
+      modern_matrix: ${{ steps.plan.outputs.modern_matrix }}
+      has_modern: ${{ steps.plan.outputs.has_modern }}
+      legacy_matrix: ${{ steps.plan.outputs.legacy_matrix }}
+      has_legacy: ${{ steps.plan.outputs.has_legacy }}
+      total_targets: ${{ steps.plan.outputs.total_targets }}
     steps:
       - uses: actions/checkout@v6
 
-      - name: Mostrar fase multi-loader seleccionada
+      - name: Leer gradle.properties y construir matriz desde versions-matrix.json
+        id: plan
         env:
-          PHASE: ${{ inputs.phase || 'fase1' }}
+          PHASE: ${{ inputs.phase || 'todas' }}
+          ONLY_MC: ${{ inputs.mc_version || '' }}
         run: |
           set -euo pipefail
-          echo "Fase seleccionada: ${PHASE}"
           python3 - <<'PY'
           import json, os
           from pathlib import Path
-          phase = os.environ['PHASE']
-          matrix = json.loads(Path('fabiclient-mod/multiplatform/versions-matrix.json').read_text(encoding='utf-8'))
-          if phase == 'todas':
-              entries = [e for v in matrix['phases'].values() for e in v]
-          else:
-              entries = matrix['phases'].get(phase, [])
-          print(f"Entradas en versions-matrix.json para '{phase}': {len(entries)}")
-          for e in entries:
-              print(f"  - MC {e['mcVersion']} (Java {e['javaMajor']}) loaders={','.join(e['loaders'])} status={e['status']}")
-          PY
 
-      - name: Leer propiedades de fabiclient-mod
-        id: props
-        run: |
-          set -euo pipefail
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          from pathlib import Path
-
+          # 1. Propiedades base de fabiclient-mod
           props = {}
           for line in Path('fabiclient-mod/gradle.properties').read_text(encoding='utf-8').splitlines():
               line = line.strip()
@@ -76,203 +71,504 @@ jobs:
 
           mod_ver = props.get('mod_version', '').lstrip('v')
           mc_ver = props.get('minecraft_version', '')
-          archives = props.get('archives_base_name', '')
-          if not mod_ver or not mc_ver or not archives:
+          archives_base = props.get('archives_base_name', '')
+          if not mod_ver or not mc_ver or not archives_base:
               raise SystemExit(f'Faltan propiedades en fabiclient-mod/gradle.properties: {props}')
 
-          print(f'mod_ver={mod_ver}')
-          print(f'mc_ver={mc_ver}')
-          print(f'archives_base={archives}')
+          # 2. Leer matriz multi-versión
+          phase = os.environ['PHASE'].strip() or 'todas'
+          only_mc = os.environ['ONLY_MC'].strip()
+          matrix_data = json.loads(Path('fabiclient-mod/multiplatform/versions-matrix.json').read_text(encoding='utf-8'))
+
+          if phase == 'todas':
+              raw_entries = []
+              for phase_name, items in matrix_data['phases'].items():
+                  for item in items:
+                      entry = dict(item)
+                      entry['phase'] = phase_name
+                      raw_entries.append(entry)
+          else:
+              raw_entries = []
+              for item in matrix_data['phases'].get(phase, []):
+                  entry = dict(item)
+                  entry['phase'] = phase
+                  raw_entries.append(entry)
+
+          if only_mc:
+              raw_entries = [e for e in raw_entries if e['mcVersion'] == only_mc]
+
+          if not raw_entries:
+              raise SystemExit(f"No hay entradas en versions-matrix.json para phase='{phase}' mc_version='{only_mc}'")
+
+          modern = []
+          legacy = []
+          for e in raw_entries:
+              item = {
+                  'mcVersion': e['mcVersion'],
+                  'mcTo': e.get('mcTo', ''),
+                  'era': e.get('era', 'modern'),
+                  'javaMajor': int(e.get('javaMajor', 21)),
+                  'loaders': e.get('loaders', ['fabric']),
+                  'loaders_label': '+'.join(e.get('loaders', ['fabric'])),
+                  'projectDir': e.get('projectDir', 'fabiclient-mod'),
+                  'scope': e.get('scope', 'full'),
+                  'status': e.get('status', 'configured'),
+                  'phase': e.get('phase', phase),
+              }
+              if item['era'] == 'legacy' or item['projectDir'] == 'fabiclient-mod/legacy-1.7-1.12':
+                  legacy.append(item)
+              else:
+                  modern.append(item)
+
+          print(f"FabiClient Mod v{mod_ver} — phase={phase}, only_mc={only_mc or 'todas'}")
+          print(f"Objetivos modernos ({len(modern)}):")
+          for m in modern:
+              print(f"  - [{m['phase']}] MC {m['mcVersion']} (Java {m['javaMajor']}) loaders={m['loaders_label']} dir={m['projectDir']} status={m['status']}")
+          print(f"Objetivos legacy ({len(legacy)}):")
+          for l in legacy:
+              print(f"  - [{l['phase']}] MC {l['mcVersion']} (Java {l['javaMajor']}) loaders={l['loaders_label']} dir={l['projectDir']} status={l['status']}")
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f"mod_ver={mod_ver}\n")
+              out.write(f"mc_ver={mc_ver}\n")
+              out.write(f"archives_base={archives_base}\n")
+              out.write(f"modern_matrix={json.dumps(modern, ensure_ascii=False)}\n")
+              out.write(f"has_modern={'true' if modern else 'false'}\n")
+              out.write(f"legacy_matrix={json.dumps(legacy, ensure_ascii=False)}\n")
+              out.write(f"has_legacy={'true' if legacy else 'false'}\n")
+              out.write(f"total_targets={len(raw_entries)}\n")
+
+          summary = Path(os.environ['GITHUB_STEP_SUMMARY'])
+          with summary.open('a', encoding='utf-8') as sf:
+              sf.write(f"## Plan de compilación — FabiClient Mod `v{mod_ver}`\n\n")
+              sf.write(f"- **Fase:** `{phase}`\n")
+              sf.write(f"- **Filtro MC:** `{only_mc or 'todas'}`\n")
+              sf.write(f"- **Objetivos totales:** {len(raw_entries)} ({len(modern)} modernos, {len(legacy)} legacy)\n\n")
           PY
 
-      - name: Setup JDK 25
+  build_modern:
+    name: "MC ${{ matrix.target.mcVersion }} (${{ matrix.target.loaders_label }})"
+    needs: prepare
+    if: needs.prepare.outputs.has_modern == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.prepare.outputs.modern_matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Determinar proyecto Gradle y JDK para ${{ matrix.target.mcVersion }}
+        id: detect
+        env:
+          PROJECT_DIR: ${{ matrix.target.projectDir }}
+          MC_VER: ${{ matrix.target.mcVersion }}
+          JAVA_MAJOR: ${{ matrix.target.javaMajor }}
+          ARCHIVES_BASE: ${{ needs.prepare.outputs.archives_base }}
+        run: |
+          set -euo pipefail
+          HAS_PROJECT="false"
+          RUN_DIR=""
+          GRADLE_CMD=""
+          EXTRA_ARGS=""
+
+          if [ "$PROJECT_DIR" = "fabiclient-mod" ] && { [ -f "fabiclient-mod/build.gradle" ] || [ -f "fabiclient-mod/build.gradle.kts" ]; }; then
+            HAS_PROJECT="true"
+            RUN_DIR="fabiclient-mod"
+            GRADLE_CMD="./gradlew"
+          elif [ -f "fabiclient-mod/multiplatform/versions/${MC_VER}/build.gradle" ] || [ -f "fabiclient-mod/multiplatform/versions/${MC_VER}/build.gradle.kts" ]; then
+            HAS_PROJECT="true"
+            RUN_DIR="fabiclient-mod/multiplatform/versions/${MC_VER}"
+            if [ -f "${RUN_DIR}/gradlew" ]; then GRADLE_CMD="./gradlew"; else GRADLE_CMD="../../../gradlew"; fi
+            EXTRA_ARGS="-p ."
+          elif [ -f "fabiclient-mod/multiplatform/build.gradle" ] || [ -f "fabiclient-mod/multiplatform/build.gradle.kts" ]; then
+            HAS_PROJECT="true"
+            RUN_DIR="fabiclient-mod/multiplatform"
+            if [ -f "${RUN_DIR}/gradlew" ]; then GRADLE_CMD="./gradlew"; else GRADLE_CMD="../gradlew"; fi
+            EXTRA_ARGS="-p . -Pminecraft_version=${MC_VER}"
+          fi
+
+          # Gradle 9.9.4 / Loom 1.19.7 se ejecuta con JDK 25 en el proyecto principal;
+          # para otros subproyectos usamos al menos JDK 21 si target >= 17.
+          BUILD_JDK="$JAVA_MAJOR"
+          if [ "$PROJECT_DIR" = "fabiclient-mod" ] || [ "$BUILD_JDK" -ge 25 ]; then
+            BUILD_JDK="25"
+          elif [ "$BUILD_JDK" -lt 21 ]; then
+            BUILD_JDK="21"
+          fi
+
+          {
+            echo "has_project=${HAS_PROJECT}"
+            echo "run_dir=${RUN_DIR}"
+            echo "gradle_cmd=${GRADLE_CMD}"
+            echo "extra_args=${EXTRA_ARGS}"
+            echo "build_jdk=${BUILD_JDK}"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$HAS_PROJECT" != "true" ]; then
+            echo "::warning::MC ${MC_VER} está registrado en versions-matrix.json (${PROJECT_DIR}), pero aún no tiene proyecto Gradle/Stonecutter compilable."
+            echo "- ⏭️ **MC ${MC_VER}** (${PROJECT_DIR}): pendiente de subproyecto Gradle/Stonecutter." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Setup JDK ${{ steps.detect.outputs.build_jdk }}
+        if: steps.detect.outputs.has_project == 'true'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: ${{ steps.detect.outputs.build_jdk }}
 
-      - name: Cache Gradle y Loom
+      - name: Cache Gradle y Loom (${{ matrix.target.mcVersion }})
+        if: steps.detect.outputs.has_project == 'true'
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-loom-${{ hashFiles('fabiclient-mod/**/*.gradle*', 'fabiclient-mod/gradle.properties', 'fabiclient-mod/gradle/wrapper/*') }}
+          key: ${{ runner.os }}-gradle-modern-${{ matrix.target.mcVersion }}-${{ hashFiles('fabiclient-mod/*.gradle*', 'fabiclient-mod/gradle.properties', 'fabiclient-mod/multiplatform/**/*.gradle*', 'fabiclient-mod/gradle/wrapper/*') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-loom-
+            ${{ runner.os }}-gradle-modern-${{ matrix.target.mcVersion }}-
+            ${{ runner.os }}-gradle-modern-
 
-      - name: Compilar fabiclient-mod
-        working-directory: fabiclient-mod
-        run: |
-          chmod +x gradlew
-          ./gradlew build --no-daemon --console=plain
-
-      - name: Verificar JAR y generar variants.json
-        id: pack
+      - name: Compilar MC ${{ matrix.target.mcVersion }}
+        if: steps.detect.outputs.has_project == 'true'
+        working-directory: ${{ steps.detect.outputs.run_dir }}
         env:
-          MOD_VER: ${{ steps.props.outputs.mod_ver }}
-          MC_VER: ${{ steps.props.outputs.mc_ver }}
-          ARCHIVES_BASE: ${{ steps.props.outputs.archives_base }}
+          GRADLE_CMD: ${{ steps.detect.outputs.gradle_cmd }}
+          EXTRA_ARGS: ${{ steps.detect.outputs.extra_args }}
         run: |
           set -euo pipefail
-          mkdir -p out-mod
+          chmod +x "$GRADLE_CMD"
+          # shellcheck disable=SC2086
+          "$GRADLE_CMD" build --no-daemon --console=plain $EXTRA_ARGS
 
-          EXPECTED="fabiclient-mod/build/libs/${ARCHIVES_BASE}-${MOD_VER}.jar"
-          if [ -f "$EXPECTED" ]; then
-            JAR_FILE="$EXPECTED"
-          else
-            JAR_FILE="$(find fabiclient-mod/build/libs -maxdepth 1 -name "${ARCHIVES_BASE}-*.jar" ! -name '*-sources.jar' ! -name '*-dev.jar' ! -name '*-javadoc.jar' | sort | head -n 1)"
-          fi
+      - name: Verificar JAR y generar metadata de variante
+        if: steps.detect.outputs.has_project == 'true'
+        env:
+          RUN_DIR: ${{ steps.detect.outputs.run_dir }}
+          MOD_VER: ${{ needs.prepare.outputs.mod_ver }}
+          MC_VER: ${{ matrix.target.mcVersion }}
+          MC_TO: ${{ matrix.target.mcTo }}
+          JAVA_MAJOR: ${{ matrix.target.javaMajor }}
+          ARCHIVES_BASE: ${{ needs.prepare.outputs.archives_base }}
+        run: |
+          set -euo pipefail
+          mkdir -p out-variant/variants
 
-          if [ -z "${JAR_FILE:-}" ] || [ ! -f "$JAR_FILE" ]; then
-            echo "::error::No se encontró el JAR compilado en fabiclient-mod/build/libs/"
-            ls -la fabiclient-mod/build/libs/ || true
-            exit 1
-          fi
-
-          TARGET_NAME="fabiclient-mod-fabric-${MC_VER}-${MOD_VER}.jar"
-          cp "$JAR_FILE" "out-mod/${TARGET_NAME}"
-
-          TARGET_NAME="$TARGET_NAME" MOD_VER="$MOD_VER" MC_VER="$MC_VER" python3 - <<'PY'
-          import hashlib, json, os, zipfile
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, zipfile
           from pathlib import Path
 
-          target = os.environ['TARGET_NAME']
+          run_dir = Path(os.environ['RUN_DIR'])
           mod_ver = os.environ['MOD_VER']
           mc_ver = os.environ['MC_VER']
-          jar_path = Path('out-mod') / target
+          mc_to = os.environ['MC_TO'].strip()
+          java_major = int(os.environ['JAVA_MAJOR'])
+          archives_base = os.environ['ARCHIVES_BASE']
 
-          with zipfile.ZipFile(jar_path, 'r') as zf:
-              names = set(zf.namelist())
-              if 'fabric.mod.json' not in names:
-                  raise SystemExit('ERROR: el JAR no contiene fabric.mod.json')
-              meta = json.loads(zf.read('fabric.mod.json').decode('utf-8'))
-              if 'quilt.mod.json' in names:
-                  qmeta = json.loads(zf.read('quilt.mod.json').decode('utf-8'))
-                  ql = qmeta.get('quilt_loader', {})
-                  if ql.get('id') != 'fabiclient':
-                      raise SystemExit(f"ERROR: id inesperado en quilt.mod.json: {ql.get('id')}")
-                  if ql.get('version') != mod_ver:
-                      raise SystemExit(f"ERROR: versión en quilt.mod.json ({ql.get('version')}) != gradle.properties ({mod_ver})")
-                  qep = ql.get('entrypoints', {}).get('client', '')
-                  print(f"quilt.mod.json -> id={ql.get('id')} version={ql.get('version')} client={qep}")
-              else:
-                  print("::warning::El JAR no contiene quilt.mod.json; Quilt usará fabric.mod.json en modo compatibilidad.")
+          if not mc_to:
+              parts = [int(p) for p in mc_ver.split('.')]
+              parts[-1] += 1
+              mc_to = '.'.join(str(p) for p in parts)
 
-          mod_id = meta.get('id')
-          version = meta.get('version')
-          entrypoints = meta.get('entrypoints', {}).get('client', [])
-          print(f"fabric.mod.json -> id={mod_id} version={version} entrypoints={entrypoints}")
+          libs_dir = run_dir / 'build' / 'libs'
+          if not libs_dir.is_dir():
+              raise SystemExit(f"ERROR: no existe {libs_dir}")
 
-          if mod_id != 'fabiclient':
-              raise SystemExit(f"ERROR: id inesperado en fabric.mod.json: {mod_id}")
-          if version != mod_ver:
-              raise SystemExit(f"ERROR: versión en fabric.mod.json ({version}) != gradle.properties ({mod_ver})")
-          if 'com.fabiclient.mod.FabiClientMod' not in entrypoints:
-              raise SystemExit(f"ERROR: entrypoint com.fabiclient.mod.FabiClientMod ausente: {entrypoints}")
+          candidates = sorted(
+              p for p in libs_dir.glob('*.jar')
+              if not any(p.name.endswith(suf) for suf in ('-sources.jar', '-dev.jar', '-javadoc.jar', '-slim.jar'))
+          )
+          if not candidates:
+              raise SystemExit(f"ERROR: no se encontró ningún JAR ejecutable en {libs_dir}")
 
-          sha = hashlib.sha256(jar_path.read_bytes()).hexdigest()
-          size = jar_path.stat().st_size
+          # Preferir el JAR exacto con archives_base si existe.
+          preferred = [p for p in candidates if p.name == f"{archives_base}-{mod_ver}.jar"]
+          jars_to_pack = preferred if preferred else candidates
 
-          parts = [int(p) for p in mc_ver.split('.')]
-          parts[-1] += 1
-          next_mc = '.'.join(str(p) for p in parts)
+          packed = 0
+          for jar_file in jars_to_pack:
+              with zipfile.ZipFile(jar_file, 'r') as zf:
+                  names = set(zf.namelist())
+                  loaders = []
+                  if 'fabric.mod.json' in names:
+                      meta = json.loads(zf.read('fabric.mod.json').decode('utf-8'))
+                      if meta.get('id') != 'fabiclient':
+                          raise SystemExit(f"ERROR: id inesperado en fabric.mod.json ({jar_file.name}): {meta.get('id')}")
+                      if meta.get('version') != mod_ver:
+                          raise SystemExit(f"ERROR: versión en fabric.mod.json ({meta.get('version')}) != {mod_ver}")
+                      eps = meta.get('entrypoints', {}).get('client', [])
+                      if 'com.fabiclient.mod.FabiClientMod' not in eps:
+                          raise SystemExit(f"ERROR: entrypoint FabiClientMod ausente en {jar_file.name}: {eps}")
+                      loaders.append('fabric')
+                  if 'quilt.mod.json' in names:
+                      qmeta = json.loads(zf.read('quilt.mod.json').decode('utf-8'))
+                      ql = qmeta.get('quilt_loader', {})
+                      if ql.get('id') != 'fabiclient':
+                          raise SystemExit(f"ERROR: id inesperado en quilt.mod.json ({jar_file.name}): {ql.get('id')}")
+                      if ql.get('version') != mod_ver:
+                          raise SystemExit(f"ERROR: versión en quilt.mod.json ({ql.get('version')}) != {mod_ver}")
+                      loaders.append('quilt')
+                  if 'META-INF/neoforge.mods.toml' in names and 'fabric' not in loaders:
+                      loaders.append('neoforge')
+                  if 'META-INF/mods.toml' in names and 'fabric' not in loaders and 'neoforge' not in loaders:
+                      loaders.append('forge')
 
-          catalog = {
-              'formatVersion': 1,
-              'modId': 'fabiclient',
-              'version': mod_ver,
-              'variants': [
-                  {
-                      'id': f'fabric-{mc_ver}',
-                      'loaders': ['fabric', 'quilt'],
-                      'minecraft': {'from': mc_ver, 'to': next_mc},
-                      'version': mod_ver,
-                      'artifact': target,
-                      'javaMajor': 21,
-                      'javaDep': '>=21',
-                      'sha256': sha,
-                      'size': size,
-                  }
-              ],
-          }
+              if not loaders:
+                  print(f"::warning::Se omite {jar_file.name}: no contiene descriptores de loader reconocidos.")
+                  continue
 
-          cat_path = Path('out-mod/variants.json')
-          cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+              primary_loader = loaders[0]
+              target_name = f"fabiclient-mod-{primary_loader}-{mc_ver}-{mod_ver}.jar"
+              dest = Path('out-variant') / target_name
+              shutil.copy2(jar_file, dest)
 
-          matrix_src = Path('fabiclient-mod/multiplatform/versions-matrix.json')
-          if matrix_src.is_file():
-              matrix_data = json.loads(matrix_src.read_text(encoding='utf-8'))
-              Path('out-mod/versions-matrix.json').write_text(
-                  json.dumps(matrix_data, ensure_ascii=False, indent=2) + '\n',
+              sha = hashlib.sha256(dest.read_bytes()).hexdigest()
+              size = dest.stat().st_size
+              variant_id = f"{primary_loader}-{mc_ver}"
+
+              entry = {
+                  'id': variant_id,
+                  'loaders': loaders,
+                  'minecraft': {'from': mc_ver, 'to': mc_to},
+                  'version': mod_ver,
+                  'artifact': target_name,
+                  'javaMajor': java_major,
+                  'javaDep': f">={java_major}",
+                  'sha256': sha,
+                  'size': size,
+              }
+              Path(f"out-variant/variants/{variant_id}.json").write_text(
+                  json.dumps(entry, ensure_ascii=False, indent=2) + '\n',
                   encoding='utf-8',
               )
-              print("Copiado out-mod/versions-matrix.json")
+              print(f"OK: {target_name} loaders={loaders} size={size} sha256={sha}")
+              packed += 1
 
-          # Validación final de integridad.
-          checked = json.loads(cat_path.read_text(encoding='utf-8'))
-          entry = checked['variants'][0]
-          assert entry['sha256'] == sha and entry['size'] == size and (Path('out-mod') / entry['artifact']).is_file()
-
-          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
-              out.write(f"artifact_name={target}\n")
-          print(f"OK: {target} ({size} B, sha256={sha})")
+          if packed == 0:
+              raise SystemExit(f"ERROR: ningún JAR válido empaquetado para MC {mc_ver}")
           PY
 
-          ls -lh out-mod/
-
-      - name: Subir artifact de FabiClient Mod
+      - name: Subir variante compilada (${{ matrix.target.mcVersion }})
+        if: steps.detect.outputs.has_project == 'true'
         uses: actions/upload-artifact@v6
         with:
-          name: fabiclient-mod-release
-          path: out-mod/*
+          name: fabiclient-mod-variant-modern-${{ matrix.target.mcVersion }}
+          path: out-variant/**
           if-no-files-found: error
           retention-days: 7
 
   build_legacy:
-    name: Compilar Legacy Fabric (1.7-1.12 / bytecode Java 8)
-    if: ${{ inputs.phase == 'fase4' || inputs.phase == 'todas' }}
+    name: "Legacy MC ${{ matrix.target.mcVersion }} (legacy-fabric / Java 8)"
+    needs: prepare
+    if: needs.prepare.outputs.has_legacy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.prepare.outputs.legacy_matrix) }}
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup JDK 21 (Gradle 9.x requiere JVM 17+; salida Java 8)
+      - name: Setup JDK 21 (Gradle 9.x requiere JVM 17+; bytecode salida Java 8)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Cache Gradle Legacy
+      - name: Cache Gradle Legacy (${{ matrix.target.mcVersion }})
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-legacy-${{ hashFiles('fabiclient-mod/legacy-1.7-1.12/*.gradle', 'fabiclient-mod/legacy-1.7-1.12/gradle.properties', 'fabiclient-mod/gradle/wrapper/*') }}
+          key: ${{ runner.os }}-gradle-legacy-${{ matrix.target.mcVersion }}-${{ hashFiles('fabiclient-mod/legacy-1.7-1.12/*.gradle', 'fabiclient-mod/legacy-1.7-1.12/gradle.properties', 'fabiclient-mod/gradle/wrapper/*') }}
           restore-keys: |
+            ${{ runner.os }}-gradle-legacy-${{ matrix.target.mcVersion }}-
             ${{ runner.os }}-gradle-legacy-
 
-      - name: Compilar fabiclient-mod legacy-1.7-1.12
+      - name: Resolver yarn_build y legacy-fabric-api reales para ${{ matrix.target.mcVersion }}
+        id: legacy_deps
+        env:
+          MC_VER: ${{ matrix.target.mcVersion }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, urllib.request
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          mc_ver = os.environ['MC_VER']
+          props = {}
+          for line in Path('fabiclient-mod/legacy-1.7-1.12/gradle.properties').read_text(encoding='utf-8').splitlines():
+              line = line.strip()
+              if not line or line.startswith('#') or '=' not in line:
+                  continue
+              k, v = line.split('=', 1)
+              props[k.strip()] = v.strip()
+
+          yarn_build = ''
+          fabric_api = ''
+
+          if props.get('minecraft_version') == mc_ver:
+              yarn_build = props.get('yarn_build', '')
+              fabric_api = props.get('fabric_version', '')
+
+          def fetch_versions(url):
+              req = urllib.request.Request(url, headers={'User-Agent': 'FabiClient-CI/1.0'})
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  data = resp.read()
+              root = ET.fromstring(data)
+              return [el.text.strip() for el in root.findall('.//versioning/versions/version') if el.text]
+
+          def ver_tuple(v):
+              nums = re.findall(r'\d+', v)
+              return tuple(int(n) for n in nums)
+
+          if not yarn_build:
+              for meta_url in [
+                  'https://maven.legacyfabric.net/net/legacyfabric/yarn/maven-metadata.xml',
+                  'https://maven.legacyfabric.net/net/legacyfabric/v2/yarn/maven-metadata.xml',
+              ]:
+                  try:
+                      vers = fetch_versions(meta_url)
+                      matches = []
+                      prefix = f"{mc_ver}+build."
+                      for v in vers:
+                          if v.startswith(prefix):
+                              tail = v[len(prefix):]
+                              if tail.isdigit():
+                                  matches.append(int(tail))
+                      if matches:
+                          yarn_build = str(max(matches))
+                          print(f"Yarn resuelto desde {meta_url}: {mc_ver}+build.{yarn_build}")
+                          break
+                  except Exception as exc:
+                      print(f"::warning::No se pudo consultar {meta_url}: {exc}")
+
+          if not fabric_api:
+              meta_url = 'https://maven.legacyfabric.net/net/legacyfabric/legacy-fabric-api/legacy-fabric-api/maven-metadata.xml'
+              try:
+                  vers = fetch_versions(meta_url)
+                  suffix = f"+{mc_ver}"
+                  matches = [v for v in vers if v.endswith(suffix)]
+                  if matches:
+                      matches.sort(key=ver_tuple)
+                      fabric_api = matches[-1]
+                      print(f"Legacy Fabric API resuelta: {fabric_api}")
+              except Exception as exc:
+                  print(f"::warning::No se pudo consultar {meta_url}: {exc}")
+
+          if not yarn_build or not fabric_api:
+              raise SystemExit(f"No se pudieron resolver dependencias reales de Legacy Fabric para MC {mc_ver} (yarn_build='{yarn_build}', fabric_api='{fabric_api}')")
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f"yarn_build={yarn_build}\n")
+              out.write(f"fabric_api={fabric_api}\n")
+              out.write(f"mod_ver={props.get('mod_version', '').lstrip('v')}\n")
+              out.write(f"archives_base={props.get('archives_base_name', 'fabiclient-mod-legacy-fabric')}\n")
+          PY
+
+      - name: Compilar Legacy Fabric MC ${{ matrix.target.mcVersion }}
         working-directory: fabiclient-mod/legacy-1.7-1.12
+        env:
+          MC_VER: ${{ matrix.target.mcVersion }}
+          YARN_BUILD: ${{ steps.legacy_deps.outputs.yarn_build }}
+          FABRIC_API: ${{ steps.legacy_deps.outputs.fabric_api }}
         run: |
           set -euo pipefail
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
-            ./gradlew build --no-daemon --console=plain
+            ./gradlew build --no-daemon --console=plain -Pminecraft_version="$MC_VER" -Pyarn_build="$YARN_BUILD" -Pfabric_version="$FABRIC_API"
           elif [ -f "../gradlew" ]; then
             chmod +x ../gradlew
-            ../gradlew build --no-daemon --console=plain -p .
+            ../gradlew build --no-daemon --console=plain -p . -Pminecraft_version="$MC_VER" -Pyarn_build="$YARN_BUILD" -Pfabric_version="$FABRIC_API"
           else
-            echo "::warning::No se encontró gradlew para legacy-1.7-1.12."
-            exit 0
+            echo "::error::No se encontró gradlew para legacy-1.7-1.12."
+            exit 1
           fi
 
+      - name: Verificar JAR legacy y generar metadata de variante
+        env:
+          MC_VER: ${{ matrix.target.mcVersion }}
+          MC_TO: ${{ matrix.target.mcTo }}
+          MOD_VER: ${{ steps.legacy_deps.outputs.mod_ver || needs.prepare.outputs.mod_ver }}
+          ARCHIVES_BASE: ${{ steps.legacy_deps.outputs.archives_base }}
+        run: |
+          set -euo pipefail
+          mkdir -p out-variant/variants
+
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, zipfile
+          from pathlib import Path
+
+          mc_ver = os.environ['MC_VER']
+          mc_to = os.environ['MC_TO'].strip()
+          mod_ver = os.environ['MOD_VER']
+          archives_base = os.environ['ARCHIVES_BASE']
+
+          if not mc_to:
+              parts = [int(p) for p in mc_ver.split('.')]
+              parts[-1] += 1
+              mc_to = '.'.join(str(p) for p in parts)
+
+          libs_dir = Path('fabiclient-mod/legacy-1.7-1.12/build/libs')
+          candidates = sorted(
+              p for p in libs_dir.glob('*.jar')
+              if not any(p.name.endswith(suf) for suf in ('-sources.jar', '-dev.jar', '-javadoc.jar'))
+          )
+          if not candidates:
+              raise SystemExit(f"ERROR: no se encontró JAR legacy compilado en {libs_dir}")
+
+          jar_file = candidates[0]
+          with zipfile.ZipFile(jar_file, 'r') as zf:
+              names = set(zf.namelist())
+              if 'fabric.mod.json' not in names:
+                  raise SystemExit(f"ERROR: {jar_file.name} no contiene fabric.mod.json")
+              meta = json.loads(zf.read('fabric.mod.json').decode('utf-8'))
+              if meta.get('id') != 'fabiclient':
+                  raise SystemExit(f"ERROR: id inesperado en fabric.mod.json legacy: {meta.get('id')}")
+
+          target_name = f"{archives_base}-{mc_ver}-{mod_ver}.jar"
+          dest = Path('out-variant') / target_name
+          shutil.copy2(jar_file, dest)
+
+          sha = hashlib.sha256(dest.read_bytes()).hexdigest()
+          size = dest.stat().st_size
+          variant_id = f"legacy-fabric-{mc_ver}"
+
+          entry = {
+              'id': variant_id,
+              'loaders': ['legacy-fabric'],
+              'minecraft': {'from': mc_ver, 'to': mc_to},
+              'version': mod_ver,
+              'artifact': target_name,
+              'javaMajor': 8,
+              'javaDep': '>=8',
+              'sha256': sha,
+              'size': size,
+          }
+          Path(f"out-variant/variants/{variant_id}.json").write_text(
+              json.dumps(entry, ensure_ascii=False, indent=2) + '\n',
+              encoding='utf-8',
+          )
+          print(f"OK legacy: {target_name} ({size} B, sha256={sha})")
+          PY
+
+      - name: Subir variante legacy compilada (${{ matrix.target.mcVersion }})
+        uses: actions/upload-artifact@v6
+        with:
+          name: fabiclient-mod-variant-legacy-${{ matrix.target.mcVersion }}
+          path: out-variant/**
+          if-no-files-found: error
+          retention-days: 7
+
   release:
-    name: Actualizar release mod-latest
-    needs: build
-    if: ${{ inputs.publish_release != false }}
+    name: Ensamblar catálogo y actualizar release mod-latest
+    needs: [prepare, build_modern, build_legacy]
+    if: ${{ always() && !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -281,28 +577,124 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Descargar artifact de FabiClient Mod
+      - name: Descargar todas las variantes compiladas
         uses: actions/download-artifact@v7
         with:
+          pattern: fabiclient-mod-variant-*
+          merge-multiple: true
+          path: collected
+
+      - name: Ensamblar release-assets y variants.json
+        id: bundle
+        env:
+          MOD_VER: ${{ needs.prepare.outputs.mod_ver }}
+          MC_VER: ${{ needs.prepare.outputs.mc_ver }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+
+          python3 - <<'PY'
+          import hashlib, json, os, shutil
+          from pathlib import Path
+
+          mod_ver = os.environ['MOD_VER']
+          mc_ver = os.environ['MC_VER']
+          collected = Path('collected')
+          out_dir = Path('release-assets')
+
+          variants_dir = collected / 'variants'
+          variants = []
+          if variants_dir.is_dir():
+              for vf in sorted(variants_dir.glob('*.json')):
+                  entry = json.loads(vf.read_text(encoding='utf-8'))
+                  jar_src = collected / entry['artifact']
+                  if not jar_src.is_file():
+                      raise SystemExit(f"ERROR: falta el archivo {entry['artifact']} referenciado por {vf.name}")
+                  jar_dst = out_dir / entry['artifact']
+                  shutil.copy2(jar_src, jar_dst)
+                  sha = hashlib.sha256(jar_dst.read_bytes()).hexdigest()
+                  size = jar_dst.stat().st_size
+                  if entry['sha256'] != sha or entry['size'] != size:
+                      raise SystemExit(f"ERROR: integridad inválida en {entry['artifact']}")
+                  variants.append(entry)
+
+          if not variants:
+              raise SystemExit("ERROR: no se compiló ninguna variante válida de FabiClient Mod.")
+
+          # Ordenar por versión MC descendente (y luego por loader)
+          def ver_key(v):
+              nums = [int(p) for p in v['minecraft']['from'].split('.') if p.isdigit()]
+              return (nums, v['id'])
+
+          variants.sort(key=ver_key, reverse=True)
+
+          catalog = {
+              'formatVersion': 1,
+              'modId': 'fabiclient',
+              'version': mod_ver,
+              'variants': variants,
+          }
+          cat_path = out_dir / 'variants.json'
+          cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+          matrix_src = Path('fabiclient-mod/multiplatform/versions-matrix.json')
+          if matrix_src.is_file():
+              matrix_data = json.loads(matrix_src.read_text(encoding='utf-8'))
+              (out_dir / 'versions-matrix.json').write_text(
+                  json.dumps(matrix_data, ensure_ascii=False, indent=2) + '\n',
+                  encoding='utf-8',
+              )
+
+          built_versions = ', '.join(f"{v['minecraft']['from']} ({'+'.join(v['loaders'])})" for v in variants)
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f"variant_count={len(variants)}\n")
+              out.write(f"built_versions={built_versions}\n")
+              out.write(f"primary_artifact={variants[0]['artifact']}\n")
+
+          summary = Path(os.environ['GITHUB_STEP_SUMMARY'])
+          with summary.open('a', encoding='utf-8') as sf:
+              sf.write(f"### Variantes compiladas ({len(variants)})\n\n")
+              sf.write("| Variante | Loaders | Minecraft | Java | Tamaño | SHA-256 |\n")
+              sf.write("| --- | --- | --- | --- | --- | --- |\n")
+              for v in variants:
+                  mb = v['size'] / (1024 * 1024)
+                  sf.write(
+                      f"| `{v['artifact']}` | `{', '.join(v['loaders'])}` | "
+                      f"`{v['minecraft']['from']}` → `<{v['minecraft']['to']}` | "
+                      f"Java {v['javaMajor']}+ | {mb:.2f} MB | `{v['sha256'][:12]}…` |\n"
+                  )
+              sf.write("\n")
+
+          print(f"OK catálogo: {len(variants)} variante(s) -> {built_versions}")
+          PY
+
+          ls -lh release-assets/
+
+      - name: Subir artifact combinado de FabiClient Mod
+        uses: actions/upload-artifact@v6
+        with:
           name: fabiclient-mod-release
-          path: release-assets
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Generar descripción con Gemini
+        if: ${{ inputs.publish_release != false }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          MOD_VER: ${{ needs.build.outputs.mod_ver }}
-          MC_VER: ${{ needs.build.outputs.mc_ver }}
-          ARTIFACT_NAME: ${{ needs.build.outputs.artifact_name }}
+          MOD_VER: ${{ needs.prepare.outputs.mod_ver }}
+          BUILT_VERSIONS: ${{ steps.bundle.outputs.built_versions }}
+          PRIMARY_ARTIFACT: ${{ steps.bundle.outputs.primary_artifact }}
         run: |
           set -euo pipefail
           BUILD_DATE="$(date -u '+%Y-%m-%d %H:%M UTC')"
-          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod (${MC_VER})"
-          FALLBACK="${RELEASE_TITLE} — ${ARTIFACT_NAME}. Revisa los cambios de fabiclient-mod en el repositorio."
+          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod (${BUILT_VERSIONS})"
+          FALLBACK="### v${MOD_VER} - FabiClient Mod\n\nVariantes compiladas: ${BUILT_VERSIONS}.\n\nRevisa los cambios de fabiclient-mod en el repositorio."
 
           if [ -z "${GEMINI_API_KEY:-}" ]; then
             echo "::warning::GEMINI_API_KEY no configurada; se usa descripción base."
-            printf '%s\n' "$FALLBACK" > notes.md
+            printf '%b\n' "$FALLBACK" > notes.md
             exit 0
           fi
 
@@ -349,20 +741,21 @@ jobs:
           fi
 
           if [ -z "${COMMIT_DETAILS// }" ] && [ -z "${FILES_LIST// }" ]; then
-            printf '%s\n\nSin cambios registrados en fabiclient-mod desde %s.\n' "$RELEASE_TITLE" "${PREV_TAG}" > notes.md
+            printf '%b\n' "$FALLBACK" > notes.md
             exit 0
           fi
 
           cat <<EOF > prompt.txt
           Eres el redactor de releases de FabiClient Mod.
-          Genera la descripción para "${RELEASE_TITLE}" en español, en Markdown limpio, completo y específico.
+          Genera la descripción para "v${MOD_VER} - FabiClient Mod" en español, en Markdown limpio, completo y específico.
 
           Reglas obligatorias:
           - Documenta SOLO los cambios dentro de fabiclient-mod. Ignora cualquier archivo o commit fuera de esa carpeta.
+          - Incluye las variantes compiladas: ${BUILT_VERSIONS}.
           - No escribas un resumen genérico de 1 o 2 líneas; separa los cambios reales por viñetas.
           - Si mencionas archivos, usa SOLO el nombre del archivo, nunca la ruta completa.
           - Agrupa en secciones solo si aplican: **Novedades**, **Correcciones**, **Build**.
-          - Menciona el archivo ${ARTIFACT_NAME} si aplica al contexto.
+          - Menciona el archivo ${PRIMARY_ARTIFACT} si aplica al contexto.
           - Al final, agrega **Archivos** con máximo 6 nombres de archivos en una sola línea separados por coma y una línea con el commit ${{ github.sha }} (${BUILD_DATE}).
           - No inventes nada que no esté en el contexto. Sin saludos ni despedidas.
 
@@ -386,21 +779,22 @@ jobs:
           NOTES=$(echo "$RESPONSE" | jq -r '.candidates[0].content.parts[0].text // empty' 2>/dev/null || true)
           if [ -z "$NOTES" ]; then
             echo "::warning::Gemini no devolvió texto; se usa descripción base."
-            printf '%s\n' "$FALLBACK" > notes.md
+            printf '%b\n' "$FALLBACK" > notes.md
           else
             printf '%s\n' "$NOTES" > notes.md
           fi
 
       - name: Publicar release mod-latest de forma segura
+        if: ${{ inputs.publish_release != false }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MOD_VER: ${{ needs.build.outputs.mod_ver }}
-          MC_VER: ${{ needs.build.outputs.mc_ver }}
+          MOD_VER: ${{ needs.prepare.outputs.mod_ver }}
+          VARIANT_COUNT: ${{ steps.bundle.outputs.variant_count }}
           TARGET_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           RELEASE_TAG="mod-latest"
-          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod (${MC_VER})"
+          RELEASE_TITLE="v${MOD_VER} - FabiClient Mod (${VARIANT_COUNT} variantes)"
 
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             echo "Actualizando release existente ${RELEASE_TAG} sin vaciarlo..."
