@@ -99,7 +99,11 @@ public final class ModuleIcons {
 			java.util.Map.entry("wavey_cape", "cape-cosmetics"),
 			java.util.Map.entry("waypoints", "waypoints"),
 			java.util.Map.entry("weather_local", "time-weather-fog"),
-			java.util.Map.entry("zoom", "zoom"));
+			java.util.Map.entry("zoom", "zoom"),
+			java.util.Map.entry("browser", "youtube"),
+			java.util.Map.entry("inventory_scale", "inventory-hud"),
+			java.util.Map.entry("low_latency", "input-sampler"),
+			java.util.Map.entry("velo_shaders_info", "velo-shaders"));
 
 	private ModuleIcons() {
 	}

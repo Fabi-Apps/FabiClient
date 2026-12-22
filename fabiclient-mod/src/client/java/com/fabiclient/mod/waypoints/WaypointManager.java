@@ -130,6 +130,17 @@ public final class WaypointManager {
         return wp;
     }
 
+    public synchronized Waypoint addAt(Minecraft mc, String name, String dimension, double x, double y, double z, int color) {
+        if (mc == null || mc.level == null) return null;
+        String scope = currentScope(mc);
+        String dim = (dimension == null || dimension.isBlank()) ? currentDimension(mc) : dimension;
+        String cleanName = (name == null || name.isBlank()) ? "Marcador #" + (list(scope).size() + 1) : name.trim();
+        Waypoint wp = new Waypoint(cleanName, scope, dim, Math.floor(x) + 0.5, Math.floor(y), Math.floor(z) + 0.5, color | 0xFF000000);
+        waypoints.add(wp);
+        save();
+        return wp;
+    }
+
     public synchronized void toggleVisible(String id) {
         for (Waypoint wp : waypoints) {
             if (wp.id.equals(id)) {

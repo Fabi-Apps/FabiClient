@@ -64,8 +64,12 @@ public final class MenuShell {
 		List<Entry> out = new ArrayList<>();
 		out.add(new Entry("modules", "grid", "Módulos", false, p -> new com.fabiclient.mod.ui.velo.drawer.VeloDrawerScreen().full()));
 		out.add(new Entry("hud", "hud", "Editor HUD", false, p -> new com.fabiclient.mod.ui.HudEditorScreen(p)));
+		out.add(new Entry("mods", "mods", "Mods", false, p -> new com.fabiclient.mod.ui.velo.VeloModsScreen(p)));
 		out.add(new Entry("skins", "skins", "Armario", false, p -> new com.fabiclient.mod.ui.velo.store.WardrobeScreen(p)));
 		out.add(new Entry("friends", "d_users", "Cuentas", false, p -> new com.fabiclient.mod.ui.velo.AccountSwitcherScreen(p)));
+		out.add(new Entry("clips", "clips", "Clips y Capturas", false, p -> new com.fabiclient.mod.ui.velo.MediaScreen(p)));
+		out.add(new Entry("fight_recap", "fight_recap", "Fight Recap (K)", false, p -> new com.fabiclient.mod.ui.velo.FightRecapScreen(p)));
+		out.add(new Entry("map", "map", "Mapa (M)", false, p -> new com.fabiclient.mod.ui.velo.WorldMapScreen(p)));
 		out.add(new Entry("waypoints", "waypoints", "Waypoints", false, p -> new com.fabiclient.mod.waypoints.QuickWaypointScreen()));
 		out.add(new Entry("profiles", "profiles", "Perfiles", true, p -> new com.fabiclient.mod.ui.velo.ProfileScreen(p)));
 		out.add(new Entry("themes", "theme_editor", "Temas", true, p -> new com.fabiclient.mod.ui.velo.ThemeEditorScreen(p)));

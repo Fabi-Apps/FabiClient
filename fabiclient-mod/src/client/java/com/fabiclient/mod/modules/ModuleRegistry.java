@@ -3,6 +3,7 @@ package com.fabiclient.mod.modules;
 import com.fabiclient.mod.FabiClientMod;
 import com.fabiclient.mod.core.FabiConfig;
 import com.fabiclient.mod.modules.impl.CameraControlModules;
+import com.fabiclient.mod.modules.impl.ExtraFeatureModules;
 import com.fabiclient.mod.modules.impl.HudWidgets;
 import com.fabiclient.mod.modules.impl.SimpleFlagModule;
 import java.util.ArrayList;
@@ -99,6 +100,8 @@ public final class ModuleRegistry {
         register(new SimpleFlagModule("optimization", ModuleGroup.UTILITY, true, "Optimización FPS", "Reduce la carga gráfica cuando la ventana pierde foco.",
             b -> b.toggle("unfocused_cap", "Limitar FPS en segundo plano", true)));
         register(new SimpleFlagModule("leave_guard", ModuleGroup.UTILITY, false, "Protección al Salir", "Solicita confirmación rápida antes de desconectar accidentalmente."));
+
+        ExtraFeatureModules.addAll(this::register);
 
         for (FabiModule m : ordered) {
             m.bind(config);

@@ -11,9 +11,13 @@ import com.fabiclient.mod.core.WindowIconHelper;
 import com.fabiclient.mod.cosmetics.CosmeticsService;
 import com.fabiclient.mod.cosmetics.EmoteManager;
 import com.fabiclient.mod.cosmetics.SkinCapeResolver;
+import com.fabiclient.mod.combat.FightRecapTracker;
 import com.fabiclient.mod.modules.FabiModule;
 import com.fabiclient.mod.modules.ModuleRegistry;
+import com.fabiclient.mod.modules.impl.ExtraFeatureModules;
+import com.fabiclient.mod.modules.impl.ExtraHudModules;
 import com.fabiclient.mod.rewind.RewindManager;
+import com.fabiclient.mod.worldmap.WorldMapTracker;
 import com.fabiclient.mod.ui.EmoteWheelOverlay;
 import com.fabiclient.mod.ui.HudEditorScreen;
 import com.fabiclient.mod.ui.HudMenuScreen;
@@ -97,7 +101,7 @@ public final class FabiClientMod implements ClientModInitializer {
 
         cosmetics.refreshCatalogAsync();
         MenuCommand.register();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.2.0", config.apiRoot());
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.3.0", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {
@@ -105,6 +109,10 @@ public final class FabiClientMod implements ClientModInitializer {
         modules.tickAll(mc);
         rewind.tick(mc);
         cosmetics.tickPlayers(mc);
+        WorldMapTracker.tick(mc);
+        FightRecapTracker.tick(mc);
+        ExtraHudModules.tickStats(mc);
+        ExtraFeatureModules.tickHotkeys(mc);
 
         if (mc.screen != null) {
             prevMenuDown = isDown(mc, config.menuKey());
