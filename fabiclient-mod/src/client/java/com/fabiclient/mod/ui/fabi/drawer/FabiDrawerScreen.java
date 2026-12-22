@@ -112,11 +112,6 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 			new Feature("waypoints", "d_waypoint", "Waypoints", "Your saved places"),
 			new Feature("fight_recap", "d_activity", "Fight Recap", "Replay your last fights"),
 			new Feature("mods", "d_puzzle", "Mods", "Your other mods and their settings"),
-			new Feature("schematics", "d_layers", "Schematics", "Build from schematics"),
-			new Feature("redstone", "d_bulb", "Redstone", "Tools for redstone builds"),
-			new Feature("queue", "d_clock", "Queue", "Wait in server queues in the background"),
-			new Feature("party", "d_globe", "Hosting", "Open your world to friends"),
-			new Feature("globe", "d_cloud", "Cloud Sync", "Your setup on every PC"),
 			new Feature("profiles", "d_idcard", "Profiles", "Switch and manage profiles"),
 			new Feature("themes", "d_sparkles", "Temas", "Customize colors and glass style"),
 			new Feature("settings", "d_sliders", "Settings", "FabiClient's settings")};
@@ -2466,7 +2461,7 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 
 	// ---- dock + More
 
-	private static final String[][] DOCK_ITEMS = {{"skins", "d_shirt", "Locker"}, {"friends", "d_users", "Friends"}, {"clips", "d_video", "Clips"},
+	private static final String[][] DOCK_ITEMS = {{"skins", "d_shirt", "Locker"}, {"friends", "d_users", "Cuentas"}, {"clips", "d_video", "Clips"},
 			{"map", "d_map", "World Map"}, {"settings", "d_sliders", "Settings"}};
 
 

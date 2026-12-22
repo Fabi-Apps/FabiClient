@@ -306,6 +306,9 @@ public final class ExtraHudModules {
     public static final class FrameTimeGraphModule extends FabiModule {
         public FrameTimeGraphModule() {
             super("frame_time_graph", ModuleGroup.UTILITY, false, true, 0.78f, 0.80f);
+            addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
+            addOption(new ModuleOption.Range("samples", "opt.frametime.samples", "Muestras", 20, 120, 10, 60, ""));
+            addOption(new ModuleOption.Color("line_color", "opt.frametime.color", "Color de gráfica", 0xFF5EC46D));
         }
         @Override public String fallbackTitle() { return "Frame Time Graph"; }
         @Override public String fallbackDescription() { return "Gráfica en tiempo real del tiempo por fotograma (ms)."; }
@@ -376,6 +379,9 @@ public final class ExtraHudModules {
     public static final class ActionBarLogModule extends FabiModule {
         public ActionBarLogModule() {
             super("actionbar_log", ModuleGroup.HUD, false, true, 0.35f, 0.78f);
+            addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
+            addOption(new ModuleOption.Range("max_lines", "opt.actionbar.max_lines", "Máx. líneas", 1, 5, 1, 5, ""));
+            addOption(new ModuleOption.Color("bg_color", "opt.hud.bg_color", "Color de fondo", 0x8812151B));
         }
         @Override public String fallbackTitle() { return "Action Bar Log"; }
         @Override public String fallbackDescription() { return "Historial corto de los últimos mensajes de la action bar."; }
@@ -386,7 +392,9 @@ public final class ExtraHudModules {
             int w = 140;
             int h = Math.max(16, ACTION_BAR_LOG.size() * 10 + 6);
             setRenderedSize(w, h);
-            UiGfx.panel(gfx, x, y, w, h, 0x8812151B, p.border(), p.pixel());
+            if (boolOpt("bg", true)) {
+                UiGfx.panel(gfx, x, y, w, h, intOpt("bg_color", 0x8812151B), p.border(), p.pixel());
+            }
             if (ACTION_BAR_LOG.isEmpty()) {
                 gfx.drawString(mc.font, "Sin mensajes aún", x + 5, y + 4, p.muted(), false);
             } else {

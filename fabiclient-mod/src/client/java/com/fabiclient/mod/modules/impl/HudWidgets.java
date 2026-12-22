@@ -366,6 +366,9 @@ public final class HudWidgets {
     public static final class PotionsModule extends FabiModule {
         public PotionsModule() {
             super("potions", ModuleGroup.HUD, true, true, 0.015f, 0.48f);
+            addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
+            addOption(new ModuleOption.Toggle("show_time", "opt.potions.show_time", "Mostrar duración", true));
+            addOption(new ModuleOption.Color("text_color", "opt.hud.text_color", "Color del texto", 0xFFF1F5F9));
         }
         @Override public String fallbackTitle() { return "Efectos y Pociones"; }
         @Override public String fallbackDescription() { return "Lista limpia de efectos activos con tiempo restante."; }
@@ -411,7 +414,12 @@ public final class HudWidgets {
     }
 
     public static final class InventoryHudModule extends FabiModule {
-        public InventoryHudModule() { super("inventory_hud", ModuleGroup.HUD, false, true, 0.72f, 0.80f); }
+        public InventoryHudModule() {
+            super("inventory_hud", ModuleGroup.HUD, false, true, 0.72f, 0.80f);
+            addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
+            addOption(new ModuleOption.Color("bg_color", "opt.hud.bg_color", "Color de fondo", 0x9912151B));
+            addOption(new ModuleOption.Toggle("show_empty", "opt.inv.show_empty", "Mostrar ranuras vacías", true));
+        }
         @Override public String fallbackTitle() { return "Inventario HUD"; }
         @Override public String fallbackDescription() { return "Vista compacta de las 27 ranuras de mochila."; }
 
@@ -426,7 +434,9 @@ public final class HudWidgets {
             gfx.pose().pushMatrix();
             gfx.pose().translate(x, y);
             gfx.pose().scale(scale(), scale());
-            UiGfx.panel(gfx, 0, 0, w, h, p.panelBg(), p.border(), p.pixel());
+            if (boolOpt("bg", true)) {
+                UiGfx.panel(gfx, 0, 0, w, h, intOpt("bg_color", p.panelBg()), p.border(), p.pixel());
+            }
             if (mc.player != null) {
                 var inv = mc.player.getInventory();
                 for (int row = 0; row < 3; row++) {
@@ -446,7 +456,12 @@ public final class HudWidgets {
     }
 
     public static final class TargetHudModule extends FabiModule {
-        public TargetHudModule() { super("target_hud", ModuleGroup.COMBAT, true, true, 0.62f, 0.56f); }
+        public TargetHudModule() {
+            super("target_hud", ModuleGroup.COMBAT, true, true, 0.62f, 0.56f);
+            addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
+            addOption(new ModuleOption.Toggle("show_distance", "opt.target.distance", "Mostrar distancia", true));
+            addOption(new ModuleOption.Color("bar_color", "opt.target.bar_color", "Color de vida", 0xFF5EC46D));
+        }
         @Override public String fallbackTitle() { return "Target HUD"; }
         @Override public String fallbackDescription() { return "Tarjeta de vida y distancia del objetivo en combate."; }
 
@@ -502,7 +517,13 @@ public final class HudWidgets {
     }
 
     public static final class WailaModule extends FabiModule {
-        public WailaModule() { super("waila", ModuleGroup.WORLD, false, true, 0.42f, 0.015f); }
+        public WailaModule() {
+            super("waila", ModuleGroup.WORLD, false, true, 0.42f, 0.015f);
+            addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
+            addOption(new ModuleOption.Toggle("show_icon", "opt.waila.icon", "Mostrar icono", true));
+            addOption(new ModuleOption.Toggle("show_entities", "opt.waila.entities", "Incluir entidades", true));
+            addOption(new ModuleOption.Color("text_color", "opt.hud.text_color", "Color del texto", 0xFFF1F5F9));
+        }
         @Override public String fallbackTitle() { return "Info de Bloque (WAILA)"; }
         @Override public String fallbackDescription() { return "Muestra el nombre del bloque o entidad a la que apuntas."; }
 
