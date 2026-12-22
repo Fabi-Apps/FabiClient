@@ -1,0 +1,135 @@
+{
+  "formatVersion": 1,
+  "modId": "fabiclient",
+  "phases": {
+    "fase1": [
+      {
+        "mcVersion": "1.21.11",
+        "mcTo": "1.21.12",
+        "era": "modern",
+        "javaMajor": 21,
+        "loaders": ["fabric", "quilt"],
+        "projectDir": "fabiclient-mod",
+        "scope": "full",
+        "status": "active"
+      },
+      {
+        "mcVersion": "1.21.4",
+        "mcTo": "1.21.5",
+        "era": "modern",
+        "javaMajor": 21,
+        "loaders": ["fabric", "quilt"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "scope": "full",
+        "status": "configured"
+      },
+      {
+        "mcVersion": "1.21.1",
+        "mcTo": "1.21.2",
+        "era": "modern",
+        "javaMajor": 21,
+        "loaders": ["fabric", "quilt"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "scope": "full",
+        "status": "configured"
+      }
+    ],
+    "fase2": [
+      {
+        "mcVersion": "26.4.1",
+        "mcTo": "26.4.2",
+        "era": "26x",
+        "javaMajor": 25,
+        "loaders": ["fabric", "quilt", "neoforge"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "fabricApi": "0.170.0+26.4.1",
+        "scope": "full",
+        "status": "configured"
+      }
+    ],
+    "fase3": [
+      {
+        "mcVersion": "1.20.4",
+        "mcTo": "1.20.5",
+        "era": "modern",
+        "javaMajor": 17,
+        "loaders": ["fabric", "quilt", "neoforge"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "scope": "full",
+        "status": "configured"
+      },
+      {
+        "mcVersion": "1.20.1",
+        "mcTo": "1.20.2",
+        "era": "modern",
+        "javaMajor": 17,
+        "loaders": ["fabric", "quilt", "forge"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "scope": "full",
+        "status": "configured"
+      },
+      {
+        "mcVersion": "1.19.4",
+        "mcTo": "1.19.5",
+        "era": "modern",
+        "javaMajor": 17,
+        "loaders": ["fabric", "quilt", "forge"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "scope": "full",
+        "status": "configured"
+      },
+      {
+        "mcVersion": "1.18.2",
+        "mcTo": "1.18.3",
+        "era": "modern",
+        "javaMajor": 17,
+        "loaders": ["fabric", "quilt", "forge"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "scope": "full",
+        "status": "configured"
+      },
+      {
+        "mcVersion": "1.16.5",
+        "mcTo": "1.16.6",
+        "era": "modern",
+        "javaMajor": 17,
+        "loaders": ["fabric", "quilt", "forge"],
+        "projectDir": "fabiclient-mod/multiplatform",
+        "scope": "full",
+        "status": "configured"
+      }
+    ],
+    "fase4": [
+      {
+        "mcVersion": "1.12.2",
+        "mcTo": "1.12.3",
+        "era": "legacy",
+        "javaMajor": 8,
+        "loaders": ["legacy-fabric", "forge"],
+        "projectDir": "fabiclient-mod/legacy-1.7-1.12",
+        "scope": "essential",
+        "status": "configured"
+      },
+      {
+        "mcVersion": "1.8.9",
+        "mcTo": "1.8.10",
+        "era": "legacy",
+        "javaMajor": 8,
+        "loaders": ["legacy-fabric", "forge"],
+        "projectDir": "fabiclient-mod/legacy-1.7-1.12",
+        "scope": "essential",
+        "status": "configured"
+      },
+      {
+        "mcVersion": "1.7.10",
+        "mcTo": "1.7.11",
+        "era": "legacy",
+        "javaMajor": 8,
+        "loaders": ["legacy-fabric", "forge"],
+        "projectDir": "fabiclient-mod/legacy-1.7-1.12",
+        "scope": "essential",
+        "status": "configured"
+      }
+    ]
+  }
+}

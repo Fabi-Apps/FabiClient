@@ -3,6 +3,17 @@ name: Build FabiClient Mod (fabiclient-mod)
 on:
   workflow_dispatch:
     inputs:
+      phase:
+        description: "Fase multi-loader a compilar (fase1=1.21.11 Fabric/Quilt actual)"
+        required: false
+        default: "fase1"
+        type: choice
+        options:
+          - fase1
+          - fase2
+          - fase3
+          - fase4
+          - todas
       publish_release:
         description: "Publicar/actualizar el release mod-latest en GitHub"
         required: false
@@ -27,6 +38,26 @@ jobs:
       artifact_name: ${{ steps.pack.outputs.artifact_name }}
     steps:
       - uses: actions/checkout@v6
+
+      - name: Mostrar fase multi-loader seleccionada
+        env:
+          PHASE: ${{ inputs.phase || 'fase1' }}
+        run: |
+          set -euo pipefail
+          echo "Fase seleccionada: ${PHASE}"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          phase = os.environ['PHASE']
+          matrix = json.loads(Path('fabiclient-mod/multiplatform/versions-matrix.json').read_text(encoding='utf-8'))
+          if phase == 'todas':
+              entries = [e for v in matrix['phases'].values() for e in v]
+          else:
+              entries = matrix['phases'].get(phase, [])
+          print(f"Entradas en versions-matrix.json para '{phase}': {len(entries)}")
+          for e in entries:
+              print(f"  - MC {e['mcVersion']} (Java {e['javaMajor']}) loaders={','.join(e['loaders'])} status={e['status']}")
+          PY
 
       - name: Leer propiedades de fabiclient-mod
         id: props
@@ -112,9 +143,21 @@ jobs:
           jar_path = Path('out-mod') / target
 
           with zipfile.ZipFile(jar_path, 'r') as zf:
-              if 'fabric.mod.json' not in zf.namelist():
+              names = set(zf.namelist())
+              if 'fabric.mod.json' not in names:
                   raise SystemExit('ERROR: el JAR no contiene fabric.mod.json')
               meta = json.loads(zf.read('fabric.mod.json').decode('utf-8'))
+              if 'quilt.mod.json' in names:
+                  qmeta = json.loads(zf.read('quilt.mod.json').decode('utf-8'))
+                  ql = qmeta.get('quilt_loader', {})
+                  if ql.get('id') != 'fabiclient':
+                      raise SystemExit(f"ERROR: id inesperado en quilt.mod.json: {ql.get('id')}")
+                  if ql.get('version') != mod_ver:
+                      raise SystemExit(f"ERROR: versión en quilt.mod.json ({ql.get('version')}) != gradle.properties ({mod_ver})")
+                  qep = ql.get('entrypoints', {}).get('client', '')
+                  print(f"quilt.mod.json -> id={ql.get('id')} version={ql.get('version')} client={qep}")
+              else:
+                  print("::warning::El JAR no contiene quilt.mod.json; Quilt usará fabric.mod.json en modo compatibilidad.")
 
           mod_id = meta.get('id')
           version = meta.get('version')
@@ -157,6 +200,15 @@ jobs:
           cat_path = Path('out-mod/variants.json')
           cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
+          matrix_src = Path('fabiclient-mod/multiplatform/versions-matrix.json')
+          if matrix_src.is_file():
+              matrix_data = json.loads(matrix_src.read_text(encoding='utf-8'))
+              Path('out-mod/versions-matrix.json').write_text(
+                  json.dumps(matrix_data, ensure_ascii=False, indent=2) + '\n',
+                  encoding='utf-8',
+              )
+              print("Copiado out-mod/versions-matrix.json")
+
           # Validación final de integridad.
           checked = json.loads(cat_path.read_text(encoding='utf-8'))
           entry = checked['variants'][0]
@@ -176,6 +228,36 @@ jobs:
           path: out-mod/*
           if-no-files-found: error
           retention-days: 7
+
+  build_legacy:
+    name: Compilar Legacy Fabric (1.7-1.12 / JDK 8)
+    if: ${{ inputs.phase == 'fase4' || inputs.phase == 'todas' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup JDK 8
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "8"
+
+      - name: Compilar fabiclient-mod legacy-1.7-1.12
+        working-directory: fabiclient-mod/legacy-1.7-1.12
+        run: |
+          set -euo pipefail
+          if [ -f "./gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew build --no-daemon --console=plain
+          elif [ -f "../gradlew" ]; then
+            chmod +x ../gradlew
+            ../gradlew build --no-daemon --console=plain
+          else
+            echo "::warning::No se encontró gradlew para legacy-1.7-1.12; instala Gradle 8.x o copia el wrapper."
+            exit 0
+          fi
 
   release:
     name: Actualizar release mod-latest

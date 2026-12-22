@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All rights reserved"
+issueTrackerURL = "https://github.com/Fabi-Apps/FabiClient/issues"
+
+[[mods]]
+modId = "fabiclient"
+version = "${version}"
+displayName = "FabiClient Mod"
+displayURL = "https://fabiapps.us.ci"
+logoFile = "assets/fabiclient/icon.png"
+authors = "FabiClient"
+description = '''
+Cliente modular para Minecraft NeoForge con HUD, visuales, menús personalizados, waypoints, rewind, mapa, Fight Recap, clips, mods, cosméticos 3D y emotes.
+'''
+
+[[dependencies.fabiclient]]
+modId = "neoforge"
+type = "required"
+versionRange = "[20.4,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.fabiclient]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},)"
+ordering = "NONE"
+side = "CLIENT"

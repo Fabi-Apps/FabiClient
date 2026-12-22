@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[36,)"
+license = "All rights reserved"
+issueTrackerURL = "https://github.com/Fabi-Apps/FabiClient/issues"
+
+[[mods]]
+modId = "fabiclient"
+version = "${version}"
+displayName = "FabiClient Mod"
+displayURL = "https://fabiapps.us.ci"
+logoFile = "assets/fabiclient/icon.png"
+authors = "FabiClient"
+description = '''
+Cliente modular para Minecraft Forge con HUD, visuales, menús personalizados, waypoints, rewind, mapa, Fight Recap, clips, mods, cosméticos 3D y emotes.
+'''
+
+[[dependencies.fabiclient]]
+modId = "forge"
+mandatory = true
+versionRange = "[36,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.fabiclient]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[${minecraft_version},)"
+ordering = "NONE"
+side = "CLIENT"

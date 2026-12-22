@@ -51,7 +51,7 @@ processResources {
     inputs.property "minecraft_version", project.minecraft_version
     inputs.property "loader_version", project.loader_version
 
-    filesMatching("fabric.mod.json") {
+    filesMatching(["fabric.mod.json", "quilt.mod.json", "META-INF/neoforge.mods.toml", "META-INF/mods.toml"]) {
         expand(
             "version": project.version,
             "minecraft_version": project.minecraft_version,

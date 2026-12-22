@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "quilt_loader": {
+    "group": "com.fabiclient.mod",
+    "id": "fabiclient",
+    "version": "${version}",
+    "metadata": {
+      "name": "FabiClient Mod",
+      "description": "Cliente modular para Minecraft con HUD, visuales, menús personalizados, waypoints, rewind, mapa, Fight Recap, clips, mods, cosméticos 3D y emotes.",
+      "contributors": {
+        "FabiClient": "Author"
+      },
+      "contact": {
+        "homepage": "https://fabiapps.us.ci",
+        "sources": "https://github.com/Fabi-Apps/FabiClient"
+      },
+      "license": "All rights reserved",
+      "icon": "assets/fabiclient/icon.png"
+    },
+    "intermediate_mappings": "net.fabricmc:intermediary",
+    "entrypoints": {
+      "client": "com.fabiclient.mod.FabiClientMod"
+    },
+    "depends": [
+      {
+        "id": "quilt_loader",
+        "versions": ">=0.27.0"
+      },
+      {
+        "id": "minecraft",
+        "versions": "~${minecraft_version}"
+      },
+      {
+        "id": "fabric-api",
+        "versions": "*"
+      }
+    ]
+  },
+  "mixin": "fabiclient.mixins.json"
+}

@@ -1,20 +1,15 @@
 package com.fabiclient.mod.ui.fabi;
 
 import com.fabiclient.mod.FabiClientMod;
+import com.fabiclient.mod.platform.PlatformBridge;
 import com.fabiclient.mod.ui.fabi.title.MenuKit;
 import com.fabiclient.mod.ui.fabi.util.TypingClaim;
 import com.fabiclient.mod.ui.fabi.widget.FabiDraw;
 import com.fabiclient.mod.ui.fabi.widget.FabiStyle;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
-import net.fabricmc.loader.api.metadata.ModMetadata;
-import net.fabricmc.loader.api.metadata.Person;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -41,8 +36,8 @@ public final class FabiModsScreen extends Screen {
     private final Screen parent;
     private final List<Hit> hits = new ArrayList<>();
     private final StringBuilder query = new StringBuilder();
-    private List<ModMetadata> allMods = List.of();
-    private List<ModMetadata> filtered = List.of();
+    private List<PlatformBridge.ModInfo> allMods = List.of();
+    private List<PlatformBridge.ModInfo> filtered = List.of();
     private int selectedIdx = 0;
     private int scroll = 0;
     private int maxScroll = 0;
@@ -57,10 +52,7 @@ public final class FabiModsScreen extends Screen {
     protected void init() {
         super.init();
         TypingClaim.set(this, true);
-        allMods = FabricLoader.getInstance().getAllMods().stream()
-            .map(ModContainer::getMetadata)
-            .sorted(Comparator.comparing(m -> m.getName().toLowerCase(Locale.ROOT)))
-            .toList();
+        allMods = PlatformBridge.get().installedMods();
         refilter();
     }
 
@@ -76,9 +68,9 @@ public final class FabiModsScreen extends Screen {
             filtered = allMods;
         } else {
             filtered = allMods.stream()
-                .filter(m -> m.getName().toLowerCase(Locale.ROOT).contains(q)
-                    || m.getId().toLowerCase(Locale.ROOT).contains(q)
-                    || m.getDescription().toLowerCase(Locale.ROOT).contains(q))
+                .filter(m -> m.name().toLowerCase(Locale.ROOT).contains(q)
+                    || m.id().toLowerCase(Locale.ROOT).contains(q)
+                    || m.description().toLowerCase(Locale.ROOT).contains(q))
                 .toList();
         }
         scroll = 0;
@@ -135,14 +127,14 @@ public final class FabiModsScreen extends Screen {
         gfx.enableScissor(listX, listY, listX + listW, listY + listH);
         int ry = listY - scroll;
         for (int i = 0; i < filtered.size(); i++) {
-            ModMetadata meta = filtered.get(i);
+            PlatformBridge.ModInfo meta = filtered.get(i);
             if (ry + rowH >= listY && ry <= listY + listH) {
                 boolean sel = i == selectedIdx;
                 boolean hov = MenuKit.inside(mouseX, mouseY, listX, ry, listW, rowH);
                 FabiDraw.fillRounded(gfx, listX, ry, listW, rowH, 7, sel ? 0x26FFFFFF : (hov ? 0x1AFFFFFF : 0x10FFFFFF));
                 FabiDraw.strokeRounded(gfx, listX, ry, listW, rowH, 7, sel ? 1.2f : 1f, sel ? accent : 0x16FFFFFF);
-                MenuKit.text(gfx, this.font, MenuKit.fit(this.font, MenuKit.uiBold(meta.getName()), listW - 14), listX + 8, ry + 7, MenuKit.TEXT);
-                MenuKit.text(gfx, this.font, MenuKit.small("v" + meta.getVersion().getFriendlyString() + " · " + meta.getId()), listX + 8, ry + 20, MenuKit.TEXT_2);
+                MenuKit.text(gfx, this.font, MenuKit.fit(this.font, MenuKit.uiBold(meta.name()), listW - 14), listX + 8, ry + 7, MenuKit.TEXT);
+                MenuKit.text(gfx, this.font, MenuKit.small("v" + meta.version() + " · " + meta.id()), listX + 8, ry + 20, MenuKit.TEXT_2);
                 int idx = i;
                 if (MenuKit.inside(mouseX, mouseY, listX, listY, listW, listH)) {
                     hits.add(new Hit(listX, ry, listW, rowH, () -> selectedIdx = idx));
@@ -161,20 +153,20 @@ public final class FabiModsScreen extends Screen {
         FabiDraw.strokeRounded(gfx, detX, detY, detW, detH, 9, 1f, 0x18FFFFFF);
 
         if (selectedIdx >= 0 && selectedIdx < filtered.size()) {
-            ModMetadata m = filtered.get(selectedIdx);
-            MenuKit.text(gfx, this.font, MenuKit.fit(this.font, MenuKit.uiBold(m.getName()), detW - 24), detX + 12, detY + 14, MenuKit.TEXT);
-            MenuKit.text(gfx, this.font, MenuKit.small("ID: " + m.getId() + "  ·  Versión: " + m.getVersion().getFriendlyString()), detX + 12, detY + 32, accent);
-            String authors = m.getAuthors().stream().map(Person::getName).collect(Collectors.joining(", "));
+            PlatformBridge.ModInfo m = filtered.get(selectedIdx);
+            MenuKit.text(gfx, this.font, MenuKit.fit(this.font, MenuKit.uiBold(m.name()), detW - 24), detX + 12, detY + 14, MenuKit.TEXT);
+            MenuKit.text(gfx, this.font, MenuKit.small("ID: " + m.id() + "  ·  Versión: " + m.version()), detX + 12, detY + 32, accent);
+            String authors = String.join(", ", m.authors());
             if (!authors.isEmpty()) {
                 MenuKit.text(gfx, this.font, MenuKit.fit(this.font, MenuKit.small("Autores: " + authors), detW - 24), detX + 12, detY + 48, MenuKit.TEXT_2);
             }
-            String desc = m.getDescription() == null || m.getDescription().isBlank() ? "Sin descripción." : m.getDescription();
+            String desc = m.description() == null || m.description().isBlank() ? "Sin descripción." : m.description();
             int dy = detY + 72;
             for (String line : wrap(desc, detW - 24, 9)) {
                 MenuKit.text(gfx, this.font, MenuKit.small(line), detX + 12, dy, MenuKit.TEXT);
                 dy += 12;
             }
-            if ("fabiclient".equals(m.getId())) {
+            if ("fabiclient".equals(m.id())) {
                 int bw = 110;
                 boolean bh = MenuKit.inside(mouseX, mouseY, detX + 12, detY + detH - 36, bw, 24);
                 FabiDraw.fillRounded(gfx, detX + 12, detY + detH - 36, bw, 24, 6, bh ? accent : 0x22FFFFFF);

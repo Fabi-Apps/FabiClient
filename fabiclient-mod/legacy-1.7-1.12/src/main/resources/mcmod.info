@@ -1,0 +1,13 @@
+[
+  {
+    "modid": "fabiclient",
+    "name": "FabiClient Mod (Legacy)",
+    "description": "Paquete esencial de FabiClient para Minecraft Forge 1.7.10, 1.8.9 y 1.12.2.",
+    "version": "${version}",
+    "mcversion": "${minecraft_version}",
+    "url": "https://fabiapps.us.ci",
+    "authorList": ["FabiClient"],
+    "credits": "Fabi-Apps",
+    "requiredMods": []
+  }
+]

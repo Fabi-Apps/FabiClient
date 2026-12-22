@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "fabiclient",
+  "version": "${version}",
+  "name": "FabiClient Mod (Legacy)",
+  "description": "Paquete esencial de FabiClient para Minecraft Legacy (1.7.10, 1.8.9 y 1.12.2): HUD básico, Zoom, Waypoints, Perfiles y Cuentas del launcher.",
+  "authors": [
+    "FabiClient"
+  ],
+  "contact": {
+    "homepage": "https://fabiapps.us.ci",
+    "sources": "https://github.com/Fabi-Apps/FabiClient"
+  },
+  "license": "All rights reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.fabiclient.legacy.FabiLegacyClientInit"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=8",
+    "legacy-fabric-api": "*"
+  }
+}
