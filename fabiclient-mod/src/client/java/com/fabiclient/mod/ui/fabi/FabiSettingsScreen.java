@@ -246,10 +246,9 @@ public final class FabiSettingsScreen extends Screen {
         double mx = event.x();
         double my = event.y();
         for (Object[] spot : rowSpots) {
-            String kind = (String) spot[0];
             int[] r = (int[]) spot[1];
             if (mx < r[0] || mx >= r[0] + r[2] || my < r[1] || my >= r[1] + r[3]) continue;
-            if (kind.equals("close")) {
+            if ("close".equals(spot[0])) {
                 onClose();
                 return true;
             }
@@ -268,11 +267,11 @@ public final class FabiSettingsScreen extends Screen {
                         case "menuBlur" -> cfg().menuBlur(!cfg().menuBlur());
                         case "sceneEnabled" -> {
                             FabiModule m = menuModule();
-                            if (m != null) m.setOpt("scene_enabled", !m.boolOpt("scene_enabled", true));
+                            if (m != null && m.state() != null) m.state().setOpt("scene_enabled", !m.boolOpt("scene_enabled", true));
                         }
                         case "sceneParallax" -> {
                             FabiModule m = menuModule();
-                            if (m != null) m.setOpt("scene_parallax", !m.boolOpt("scene_parallax", true));
+                            if (m != null && m.state() != null) m.state().setOpt("scene_parallax", !m.boolOpt("scene_parallax", true));
                         }
                         case "soundsEnabled" -> cfg().soundsEnabled(!cfg().soundsEnabled());
                         case "lowPcMode" -> cfg().lowPcMode(!cfg().lowPcMode());
@@ -283,13 +282,13 @@ public final class FabiSettingsScreen extends Screen {
                 case "action" -> {
                     if (row.key().equals("cycleSceneStyle")) {
                         FabiModule m = menuModule();
-                        if (m != null) {
+                        if (m != null && m.state() != null) {
                             SceneStyle cur = SceneBackdrop.choice() != null
                                     ? SceneBackdrop.choice()
                                     : SceneStyle.of(m.strOpt("scene_style", "cave"));
                             SceneStyle[] all = SceneStyle.values();
                             SceneStyle next = all[(cur.ordinal() + 1) % all.length];
-                            m.setOpt("scene_style", next.name().toLowerCase(java.util.Locale.ROOT));
+                            m.state().setOpt("scene_style", next.name().toLowerCase(java.util.Locale.ROOT));
                             SceneBackdrop.choice(next);
                             FabiClientMod.saveConfig();
                         }
