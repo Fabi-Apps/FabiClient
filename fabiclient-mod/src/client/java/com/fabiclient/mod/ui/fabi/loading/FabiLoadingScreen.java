@@ -24,7 +24,7 @@ public final class FabiLoadingScreen {
     private static final Identifier LOGO_ID = Identifier.fromNamespaceAndPath("fabiclient", "textures/loading/logo");
     private static final int LOGO_TEX_SIZE = 256;
 
-    private static final int BACKDROP_RGB = 0x0F1115;
+    private static final int BACKDROP_RGB = 0x000000;
     private static final int WHITE_RGB = 0xFFFFFF;
     private static final int DEFAULT_ACCENT_RGB = FabiConfig.DEFAULT_ACCENT & 0xFFFFFF;
 
@@ -141,17 +141,11 @@ public final class FabiLoadingScreen {
 
         int accentRgb = accentRgb();
 
-        // Fondo oscuro FabiClient limpio
+        // Fondo negro puro de FabiClient
         graphics.fill(0, 0, width, height, (bgA << 24) | BACKDROP_RGB);
 
-        // Resplandor radial sutil detrás del logotipo usando el color de acento real
         float cx = width * 0.5f;
         float cy = height * 0.455f;
-        float glowReach = Math.max(width, height) * 0.48f;
-        int glowA = Math.round(34f * alpha);
-        if (glowA > 0) {
-            FabiDraw.radialGlow(graphics, 0f, 0f, width, height, 0f, cx, cy, glowReach, (glowA << 24) | accentRgb);
-        }
 
         // Animación de entrada suave (escala + desplazamiento vertical)
         float elapsedMs = Math.max(0f, nowMs - firstFrameMs);

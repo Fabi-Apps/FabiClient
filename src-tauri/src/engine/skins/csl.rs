@@ -391,9 +391,7 @@ pub(crate) fn profile_settings(profile: &str) -> Value {
 }
 
 fn settings_in(dir: &std::path::Path) -> Value {
-    std::fs::read(dir.join("millida-settings.json")).ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(Value::Null)
+    crate::engine::read_profile_settings_in(dir).unwrap_or(Value::Null)
 }
 
 pub(crate) fn skin_mod_on(profile: &str) -> bool {

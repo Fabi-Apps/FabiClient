@@ -384,9 +384,13 @@ pub(crate) fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
 pub(crate) fn is_launcher_service_file(name: &str) -> bool {
     let low = name.to_ascii_lowercase();
     (low.starts_with("millida-") && low.ends_with(".json"))
+        || (low.starts_with("fabiclient-") && low.ends_with(".json"))
         || low == "millida-args.txt"
+        || low == "fabiclient-args.txt"
         || low == "millida-common-options.txt"
+        || low == "fabiclient-common-options.txt"
         || low.starts_with("servers.dat.millida")
+        || low.starts_with("servers.dat.fabiclient")
 }
 
 /// Copy for pack overrides: same as `copy_dir_all`, minus launcher service
@@ -495,7 +499,10 @@ mod tests {
 
     #[test]
     fn service_files_are_recognised() {
-        for n in ["millida-settings.json", "millida-pack-launch.json", "MILLIDA-args.txt", "millida-args.txt", "millida-common-options.txt", "servers.dat.millida", "servers.dat.millida.bak"] {
+        for n in [
+            "millida-settings.json", "millida-pack-launch.json", "MILLIDA-args.txt", "millida-args.txt", "millida-common-options.txt", "servers.dat.millida", "servers.dat.millida.bak",
+            "fabiclient-settings.json", "fabiclient-pack-launch.json", "FABICLIENT-args.txt", "fabiclient-args.txt", "fabiclient-common-options.txt", "servers.dat.fabiclient", "servers.dat.fabiclient.bak"
+        ] {
             assert!(is_launcher_service_file(n), "{n}");
         }
         for n in ["options.txt", "servers.dat", "millida.txt", "config.json"] {

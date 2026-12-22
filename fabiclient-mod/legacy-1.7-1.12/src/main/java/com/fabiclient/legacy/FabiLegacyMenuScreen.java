@@ -106,7 +106,7 @@ public final class FabiLegacyMenuScreen extends Screen {
         int cols = pw >= 360 ? 3 : 2;
         int gap = 6;
         int cardW = (pw - 24 - gap * (cols - 1)) / cols;
-        int cardH = 22;
+        int cardH = 20;
         int startY = py + 48;
 
         for (int i = 0; i < ids.size(); i++) {
@@ -114,7 +114,7 @@ public final class FabiLegacyMenuScreen extends Screen {
             int col = i % cols;
             int row = i / cols;
             int cx = px + 12 + col * (cardW + gap);
-            int cy = startY + row * (cardH + 5);
+            int cy = startY + row * (cardH + 4);
             if (cy + cardH > py + ph - 20) break;
 
             final boolean on = FabiLegacyMod.isModuleEnabled(id);
@@ -122,13 +122,13 @@ public final class FabiLegacyMenuScreen extends Screen {
             fill(cx, cy, cx + cardW, cy + cardH, hover ? 0xE6262C37 : 0xD91E232C);
             fill(cx, cy, cx + 2, cy + cardH, on ? accent : 0xFF2D333E);
 
-            drawWithShadow(textRenderer, prettyName(id), cx + 6, cy + 7, 0xFFF1F4F8);
+            drawWithShadow(textRenderer, prettyName(id), cx + 6, cy + 6, 0xFFF1F4F8);
 
             String pill = on ? "ON" : "OFF";
             int pillW = 24;
             int pillX = cx + cardW - pillW - 5;
-            fill(pillX, cy + 4, pillX + pillW, cy + 18, on ? accent : 0xFF2D333E);
-            drawWithShadow(textRenderer, pill, pillX + (on ? 6 : 4), cy + 7, on ? 0xFF0E1318 : 0xFF949DAD);
+            fill(pillX, cy + 3, pillX + pillW, cy + 17, on ? accent : 0xFF2D333E);
+            drawWithShadow(textRenderer, pill, pillX + (on ? 6 : 4), cy + 6, on ? 0xFF0E1318 : 0xFF949DAD);
 
             zones.add(new Zone(cx, cy, cardW, cardH, new Runnable() {
                 @Override
@@ -195,6 +195,10 @@ public final class FabiLegacyMenuScreen extends Screen {
         if ("waypoints".equals(id)) return "Waypoints";
         if ("fullbright".equals(id)) return "Fullbright";
         if ("custom_crosshair".equals(id)) return "Mira";
+        if ("mouse_buttons".equals(id)) return "Ratón";
+        if ("chunk_coords".equals(id)) return "Chunk";
+        if ("frametime_hud".equals(id)) return "Frametime";
+        if ("session_stats".equals(id)) return "Stats";
         if ("streamer_mode".equals(id)) return "Streamer";
         return id;
     }

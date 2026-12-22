@@ -226,8 +226,7 @@ pub async fn set_shaders(app: tauri::AppHandle, profile: String, on: bool) -> Re
 
 #[tauri::command(async)]
 pub fn load_profile_settings(profile: String) -> serde_json::Value {
-    std::fs::read_to_string(engine::profile_dir(&profile).join("millida-settings.json"))
-        .ok().and_then(|t| serde_json::from_str(&t).ok())
+    engine::read_profile_settings(&profile)
         .unwrap_or(serde_json::json!({"jvmArgs":"","width":0,"height":0,"javaPath":""}))
 }
 

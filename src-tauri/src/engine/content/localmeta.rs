@@ -850,20 +850,39 @@ pub fn read_file_meta(path: &Path, kind: &str, file_name: &str) -> LocalMeta {
     meta
 }
 
-fn local_meta_path(profile: &str) -> PathBuf { profile_dir(profile).join("millida-local-meta.json") }
+pub(crate) const LOCAL_META_FILE: &str = "fabiclient-local-meta.json";
+pub(crate) const LEGACY_LOCAL_META_FILE: &str = "millida-local-meta.json";
+
+fn local_meta_path(profile: &str) -> PathBuf {
+    let p = profile_dir(profile);
+    let new_p = p.join(LOCAL_META_FILE);
+    let old_p = p.join(LEGACY_LOCAL_META_FILE);
+    if !new_p.exists() && old_p.exists() {
+        let _ = std::fs::rename(&old_p, &new_p);
+    }
+    new_p
+}
 
 pub fn load_local_meta(profile: &str) -> Vec<LocalMeta> {
-    std::fs::read(local_meta_path(profile))
+    let path = local_meta_path(profile);
+    let p = profile_dir(profile);
+    std::fs::read(&path)
         .ok()
+        .or_else(|| std::fs::read(p.join(LEGACY_LOCAL_META_FILE)).ok())
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default()
 }
 
 fn save_local_meta(profile: &str, all: &[LocalMeta]) {
-    if let Some(p) = local_meta_path(profile).parent() {
+    let path = local_meta_path(profile);
+    if let Some(p) = path.parent() {
         std::fs::create_dir_all(p).ok();
     }
-    write_json_quiet(&local_meta_path(profile), all);
+    write_json_quiet(&path, all);
+    let old_p = profile_dir(profile).join(LEGACY_LOCAL_META_FILE);
+    if old_p.exists() && old_p != path {
+        let _ = std::fs::remove_file(old_p);
+    }
 }
 
 fn content_files(profile: &str, kind: &str) -> Vec<(String, PathBuf)> {

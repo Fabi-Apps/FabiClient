@@ -23,6 +23,15 @@ public final class MultiHudRenderer {
     private static double lastY;
     private static double lastZ;
     private static double smoothBps;
+    private static long lastFrameNs = -1L;
+    private static double smoothFrameMs;
+    private static double peakFrameMs;
+    private static long peakFrameAt;
+    private static boolean hasPrevDist;
+    private static double prevDistX;
+    private static double prevDistZ;
+    private static double totalDistanceM;
+    private static int maxFpsSeen;
 
     public record HudSnapshot(
         int fps,
@@ -200,10 +209,115 @@ public final class MultiHudRenderer {
             renderCrosshair(g, crossMod, sw, sh, pal);
         }
 
+        // Actualizar métricas reales de frame y distancia
+        long nowNs = System.nanoTime();
+        if (lastFrameNs > 0L) {
+            double rawMs = (nowNs - lastFrameNs) / 1_000_000.0;
+            if (rawMs > 0.2 && rawMs < 500.0) {
+                smoothFrameMs = smoothFrameMs <= 0.0 ? rawMs : (smoothFrameMs * 0.85 + rawMs * 0.15);
+                if (rawMs >= peakFrameMs || nowNs - peakFrameAt > 5_000_000_000L) {
+                    peakFrameMs = rawMs;
+                    peakFrameAt = nowNs;
+                }
+            }
+        }
+        lastFrameNs = nowNs;
+
+        if (snap.fps() > maxFpsSeen && snap.fps() < 10000) {
+            maxFpsSeen = snap.fps();
+        }
+        if (snap.inWorld()) {
+            if (hasPrevDist) {
+                double dx = snap.playerX() - prevDistX;
+                double dz = snap.playerZ() - prevDistZ;
+                double step = Math.sqrt(dx * dx + dz * dz);
+                if (step > 0.005 && step < 25.0) {
+                    totalDistanceM += step;
+                }
+            }
+            prevDistX = snap.playerX();
+            prevDistZ = snap.playerZ();
+            hasPrevDist = true;
+        } else {
+            hasPrevDist = false;
+        }
+
+        MultiModule mbMod = mods.get("mouse_buttons");
+        if (mbMod != null && mbMod.isEnabled()) {
+            renderMouseButtons(g, mbMod, cps, snap, sw, sh, panelBg, pal);
+        }
+
+        MultiModule chunkMod = mods.get("chunk_coords");
+        if (chunkMod != null && chunkMod.isEnabled() && snap.inWorld() && !maskCoords) {
+            int bx = (int) Math.floor(snap.playerX());
+            int by = (int) Math.floor(snap.playerY());
+            int bz = (int) Math.floor(snap.playerZ());
+            int cx = bx >> 4;
+            int cy = by >> 4;
+            int cz = bz >> 4;
+            String text = "Chunk: " + cx + ", " + cy + ", " + cz;
+            if (chunkMod.boolOpt("show_local", true)) {
+                text += " [" + (bx & 15) + " " + (by & 15) + " " + (bz & 15) + "]";
+            }
+            drawTag(g, chunkMod, text, sw, sh, chunkMod.boolOpt("background", true) ? panelBg : 0, pal, accentBorder);
+        }
+
+        MultiModule ftMod = mods.get("frametime_hud");
+        if (ftMod != null && ftMod.isEnabled()) {
+            String text = String.format("Frame: %.1f ms", smoothFrameMs);
+            if (ftMod.boolOpt("show_peak", false)) {
+                text += String.format(" (max %.1f)", peakFrameMs);
+            }
+            drawTag(g, ftMod, text, sw, sh, ftMod.boolOpt("background", true) ? panelBg : 0, pal, accentBorder);
+        }
+
+        MultiModule statsMod = mods.get("session_stats");
+        if (statsMod != null && statsMod.isEnabled()) {
+            StringBuilder sb = new StringBuilder();
+            if (statsMod.boolOpt("show_distance", true)) {
+                if (totalDistanceM >= 1000.0) {
+                    sb.append(String.format("%.2f km", totalDistanceM / 1000.0));
+                } else {
+                    sb.append(Math.round(totalDistanceM)).append(" m");
+                }
+            }
+            if (statsMod.boolOpt("show_clicks", true) && cps != null) {
+                if (sb.length() > 0) sb.append(" | ");
+                sb.append(cps.totalLeft() + cps.totalRight()).append(" clics");
+            }
+            if (sb.length() == 0) {
+                sb.append("Max ").append(maxFpsSeen).append(" FPS");
+            }
+            drawTag(g, statsMod, "Sesión: " + sb, sw, sh, statsMod.boolOpt("background", true) ? panelBg : 0, pal, accentBorder);
+        }
+
         MultiModule wpMod = mods.get("waypoints");
         if (wpMod != null && wpMod.isEnabled() && wpMod.boolOpt("show_hud_list", true) && snap.inWorld() && waypoints != null) {
             renderWaypointsHud(g, wpMod, waypoints, snap, sw, sh, panelBg, pal, accentBorder);
         }
+    }
+
+    private static void renderMouseButtons(
+            GuiBridge g,
+            MultiModule mod,
+            CpsTracker cps,
+            HudSnapshot snap,
+            int sw,
+            int sh,
+            int panelBg,
+            ThemeManager.Palette pal) {
+        int bx = Math.round(mod.state().x * sw);
+        int by = Math.round(mod.state().y * sh);
+        int w = 34;
+        int h = 15;
+        int gap = 2;
+        int totalW = w * 2 + gap;
+        if (bx + totalW > sw - 4) bx = Math.max(4, sw - totalW - 4);
+        boolean showCps = mod.boolOpt("show_cps", true) && cps != null;
+        String lTxt = showCps ? ("L " + cps.leftCps()) : "LMB";
+        String rTxt = showCps ? ("R " + cps.rightCps()) : "RMB";
+        drawKeyBox(g, bx, by, w, h, lTxt, snap.leftDown(), panelBg, pal);
+        drawKeyBox(g, bx + w + gap, by, w, h, rTxt, snap.rightDown(), panelBg, pal);
     }
 
     private static double updateBps(double x, double y, double z) {

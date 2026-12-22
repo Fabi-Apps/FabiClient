@@ -102,7 +102,7 @@ export function verifiedSubs(card: PresetCard): PresetSub[] {
 /** Карточка без проверенного набора: на ней «Скоро», запуска нет. */
 export const isSoon = (card: PresetCard): boolean => verifiedSubs(card).length === 0
 
-export const presetProfileName = (sub: PresetSub): string => 'Millida ' + sub.mc
+export const presetProfileName = (sub: PresetSub): string => 'FabiClient ' + sub.mc
 
 const PICK_KEY = 'm-ver-pick'
 

@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 
-use crate::engine::{content_dir, data_dir, profile_dir, SHARED_DIRS};
+use crate::engine::{content_dir, data_dir, profile_dir, read_profile_settings, SHARED_DIRS};
 
 /// GC settings shared by auto-tuning and the FPS boost mode, so the two can
 /// never drift into two different profiles for the same JVM.
@@ -298,10 +298,7 @@ pub fn clamp_to_os_reserve(ram: u32, total_mb: u64) -> u32 {
 }
 
 fn manual_ram_mb(profile: &str) -> u32 {
-    let s: serde_json::Value = std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(serde_json::Value::Null);
+    let s: serde_json::Value = read_profile_settings(profile).unwrap_or(serde_json::Value::Null);
     s["ramMb"].as_u64().unwrap_or(0) as u32
 }
 
@@ -365,10 +362,7 @@ pub fn auto_tune_on(profile: &str) -> bool {
     if !auto_tune_global_on() {
         return false;
     }
-    let s: serde_json::Value = std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(serde_json::Value::Null);
+    let s: serde_json::Value = read_profile_settings(profile).unwrap_or(serde_json::Value::Null);
     s["autoTune"].as_bool().unwrap_or(true)
 }
 
@@ -641,10 +635,7 @@ pub fn own_heap_mb(jvm_args: &str) -> u32 {
 }
 
 fn own_jvm_args(profile: &str) -> String {
-    let s: serde_json::Value = std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(serde_json::Value::Null);
+    let s: serde_json::Value = read_profile_settings(profile).unwrap_or(serde_json::Value::Null);
     s["jvmArgs"].as_str().unwrap_or("").to_string()
 }
 

@@ -308,10 +308,7 @@ pub struct FpsBoostState {
 }
 
 pub(super) fn settings_of(profile: &str) -> Value {
-    std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(Value::Null)
+    read_profile_settings(profile).unwrap_or(Value::Null)
 }
 
 pub(super) fn str_list(v: &Value) -> Vec<String> {

@@ -84,6 +84,22 @@ public final class MultiModuleRegistry {
             .addInt("gap", "Espacio", 2, 0, 6, 1, "px")
             .addBool("accent_color", "Color de acento", true);
 
+        reg(cfg, "mouse_buttons", "Botones Ratón", "Indicador compacto LMB y RMB con estado en vivo.", ModuleGroup.HUD, true, false, 0.02f, 0.44f)
+            .addBool("show_cps", "Mostrar CPS", true);
+
+        reg(cfg, "chunk_coords", "Coords Chunk", "Muestra el chunk actual y posición interna (0-15).", ModuleGroup.WORLD, true, false, 0.02f, 0.60f)
+            .addBool("show_local", "Mostrar offset local", true)
+            .addBool("background", "Fondo cristal", true);
+
+        reg(cfg, "frametime_hud", "Frametime (ms)", "Mide los milisegundos reales entre fotogramas.", ModuleGroup.HUD, true, false, 0.82f, 0.18f)
+            .addBool("show_peak", "Mostrar pico ms", false)
+            .addBool("background", "Fondo cristal", true);
+
+        reg(cfg, "session_stats", "Estadísticas Sesión", "Distancia real recorrida, clics totales y pico FPS.", ModuleGroup.HUD, true, false, 0.78f, 0.28f)
+            .addBool("show_distance", "Mostrar distancia", true)
+            .addBool("show_clicks", "Mostrar clics", true)
+            .addBool("background", "Fondo cristal", true);
+
         reg(cfg, "performance_hud", "Insignia FabiClient", "Muestra insignia compacta de FabiClient.", ModuleGroup.HUD, true, true, 0.02f, 0.95f)
             .addBool("show_version", "Mostrar versión MC", true);
     }

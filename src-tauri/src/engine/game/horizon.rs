@@ -107,10 +107,7 @@ fn host_eligibility(version: &str, loader: &str) -> Result<&'static ReleaseAsset
 /// Catalogue builds pass the pack access check and kill switch in the Java
 /// pipeline; Horizon starts before those gates, so it never runs them.
 fn catalogue_build(profile: &str) -> bool {
-    let settings = std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-        .unwrap_or(Value::Null);
+    let settings = read_profile_settings(profile).unwrap_or(Value::Null);
     trusted_pack_slug(profile).is_some() || catalog_pack_settings(&settings)
 }
 

@@ -656,7 +656,7 @@ async fn prepare_update(
         record_shipped_mods(&to)?;
         carry_player_files(&from, &to, &slug)?;
         record_pack_origin_at(&to);
-        write_json_atomic(&to.join("millida-settings.json"), &settings)
+        write_json_atomic(&to.join("fabiclient-settings.json"), &settings)
     })
     .await
     .map_err(|e| e.to_string())??;
@@ -781,8 +781,7 @@ fn read_trust() -> serde_json::Map<String, Value> {
                 if !dir.join(PACK_LAUNCH_FILE).is_file() {
                     continue;
                 }
-                let slug = std::fs::read(dir.join("millida-settings.json")).ok()
-                    .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+                let slug = crate::engine::read_profile_settings_in(&dir)
                     .and_then(|v| v["catalogPackSlug"].as_str().map(String::from))
                     .unwrap_or_default();
                 if catalog_slug_ok(&slug) {

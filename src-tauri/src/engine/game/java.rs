@@ -354,9 +354,7 @@ impl JavaVendor {
 }
 
 pub fn profile_java_vendor(profile: &str) -> JavaVendor {
-    std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+    read_profile_settings(profile)
         .and_then(|s| s["javaVendor"].as_str().and_then(JavaVendor::parse))
         .unwrap_or(JavaVendor::Temurin)
 }

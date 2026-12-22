@@ -10,13 +10,17 @@ public final class FabiLegacyCpsTracker {
     private static final long WINDOW_NANOS = 1000000000L;
     private final Deque<Long> leftClicks = new ArrayDeque<Long>();
     private final Deque<Long> rightClicks = new ArrayDeque<Long>();
+    private long totalLeft;
+    private long totalRight;
 
     public synchronized void recordLeftClick() {
         leftClicks.addLast(System.nanoTime());
+        totalLeft++;
     }
 
     public synchronized void recordRightClick() {
         rightClicks.addLast(System.nanoTime());
+        totalRight++;
     }
 
     public synchronized int leftCps() {
@@ -29,9 +33,19 @@ public final class FabiLegacyCpsTracker {
         return rightClicks.size();
     }
 
+    public synchronized long totalLeft() {
+        return totalLeft;
+    }
+
+    public synchronized long totalRight() {
+        return totalRight;
+    }
+
     public synchronized void reset() {
         leftClicks.clear();
         rightClicks.clear();
+        totalLeft = 0L;
+        totalRight = 0L;
     }
 
     private static void prune(Deque<Long> queue, long now) {

@@ -39,18 +39,35 @@ pub struct ContentEntry {
     #[serde(default)] pub file_size: u64,
 }
 
-pub(crate) const CONTENT_MANIFEST: &str = "millida-content.json";
+pub(crate) const CONTENT_MANIFEST: &str = "fabiclient-content.json";
+pub(crate) const LEGACY_CONTENT_MANIFEST: &str = "millida-content.json";
 
-pub(crate) fn content_manifest_path(profile: &str) -> PathBuf { profile_dir(profile).join(CONTENT_MANIFEST) }
+pub(crate) fn content_manifest_path(profile: &str) -> PathBuf {
+    let p = profile_dir(profile);
+    let new_p = p.join(CONTENT_MANIFEST);
+    let old_p = p.join(LEGACY_CONTENT_MANIFEST);
+    if !new_p.exists() && old_p.exists() {
+        let _ = std::fs::rename(&old_p, &new_p);
+    }
+    new_p
+}
 
 pub fn load_content_manifest(profile: &str) -> Vec<ContentEntry> {
-    std::fs::read(content_manifest_path(profile)).ok()
+    let p = profile_dir(profile);
+    let path = content_manifest_path(profile);
+    std::fs::read(&path).ok()
+        .or_else(|| std::fs::read(p.join(LEGACY_CONTENT_MANIFEST)).ok())
         .and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
 }
 
 pub fn save_content_manifest(profile: &str, v: &[ContentEntry]) {
-    if let Some(p) = content_manifest_path(profile).parent() { std::fs::create_dir_all(p).ok(); }
-    write_json_quiet(&content_manifest_path(profile), v);
+    let path = content_manifest_path(profile);
+    if let Some(p) = path.parent() { std::fs::create_dir_all(p).ok(); }
+    write_json_quiet(&path, v);
+    let old_p = profile_dir(profile).join(LEGACY_CONTENT_MANIFEST);
+    if old_p.exists() && old_p != path {
+        let _ = std::fs::remove_file(old_p);
+    }
 }
 
 /// Запись манифеста — чтение, правка, запись. Установки теперь идут по нескольку разом

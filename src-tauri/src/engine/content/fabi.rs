@@ -50,7 +50,7 @@ pub struct FabiStatus {
     pub variant: String,
     pub loader: String,
     pub game_version: String,
-    /// La versión instalada es distinta de la que publica el catálogo.
+    /// La versión del catálogo es más nueva que la instalada.
     pub update: bool,
     /// Por qué no hay variante para esta instancia (vacío cuando sí la hay).
     pub reason: String,
@@ -75,12 +75,31 @@ fn version_key(version: &str) -> Vec<u32> {
         .collect()
 }
 
+fn cmp_semver(a: &str, b: &str) -> std::cmp::Ordering {
+    let ka = version_key(a);
+    let kb = version_key(b);
+    let len = ka.len().max(kb.len());
+    for i in 0..len {
+        let va = ka.get(i).copied().unwrap_or(0);
+        let vb = kb.get(i).copied().unwrap_or(0);
+        match va.cmp(&vb) {
+            std::cmp::Ordering::Equal => continue,
+            ord => return ord,
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+fn is_newer_version(candidate: &str, installed: &str) -> bool {
+    cmp_semver(candidate, installed) == std::cmp::Ordering::Greater
+}
+
 fn version_at_least(version: &str, bound: &str) -> bool {
-    version_key(version) >= version_key(bound)
+    cmp_semver(version, bound) != std::cmp::Ordering::Less
 }
 
 fn version_below(version: &str, bound: &str) -> bool {
-    version_key(version) < version_key(bound)
+    cmp_semver(version, bound) == std::cmp::Ordering::Less
 }
 
 /// Un snapshot, un pre-release o un candidato («1.21.9-rc1», «26.2-snapshot-7»):
@@ -261,19 +280,27 @@ fn fabi_files(profile: &str) -> Vec<PathBuf> {
     out
 }
 
-/// El jar instalado: se prefiere el activo y, si hay varios, el último por nombre
-/// (el más nuevo entre los de la misma variante).
+/// El jar instalado: se prefiere el activo y, si hay varios, el de mayor versión
+/// numérica (evita que «1.9.0» gane a «1.10.1» por orden alfabético).
 fn installed_jar(profile: &str) -> Option<(PathBuf, String, String, String)> {
-    let files = fabi_files(profile);
-    let picked = files
-        .iter()
-        .rev()
-        .find(|p| !p.to_string_lossy().ends_with(".disabled"))
-        .or_else(|| files.last())?;
-    let raw = picked.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let plain = raw.strip_suffix(".disabled").unwrap_or(&raw);
-    let (client, mc) = parse_installed(plain)?;
-    Some((picked.clone(), raw, client, mc))
+    let mut best: Option<(bool, PathBuf, String, String, String)> = None;
+    for path in fabi_files(profile) {
+        let raw = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let enabled = !raw.ends_with(".disabled");
+        let plain = raw.strip_suffix(".disabled").unwrap_or(&raw);
+        let Some((client, mc)) = parse_installed(plain) else { continue };
+        let replace = match &best {
+            None => true,
+            Some((b_en, _, _, b_client, _)) => {
+                (enabled && !*b_en)
+                    || (enabled == *b_en && cmp_semver(&client, b_client) == std::cmp::Ordering::Greater)
+            }
+        };
+        if replace {
+            best = Some((enabled, path, raw, client, mc));
+        }
+    }
+    best.map(|(_, path, raw, client, mc)| (path, raw, client, mc))
 }
 
 fn profile_of(profile: &str) -> Result<Profile, String> {
@@ -314,7 +341,7 @@ pub async fn fabi_status(profile: &str) -> Result<FabiStatus, String> {
             st.url = a.url;
             st.sha256 = a.sha256;
             st.variant = a.variant;
-            st.update = !st.client.is_empty() && st.client != a.version;
+            st.update = !st.client.is_empty() && is_newer_version(&a.version, &st.client);
         }
         Err(reason) => st.reason = reason,
     }

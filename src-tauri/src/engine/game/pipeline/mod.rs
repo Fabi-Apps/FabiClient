@@ -593,10 +593,7 @@ pub(crate) async fn launch(app: AppHandle, ask: LaunchAsk, perf: LaunchPerf) -> 
     let game_version = prof.as_ref().map(|p| p.version.clone()).unwrap_or_else(|| version_id.clone());
     // Settings are read before install so a user-provided Java path can skip the
     // bundled JRE download instead of replacing it afterwards.
-    let settings: Value = std::fs::read(profile_dir(&profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(Value::Null);
+    let settings: Value = read_profile_settings(&profile).unwrap_or(Value::Null);
     // Ahead of the Java pick: a pinned Java would otherwise be downloaded for
     // a game that never runs on it.
     if let Some(native) = trusted_native_launch(&profile) {

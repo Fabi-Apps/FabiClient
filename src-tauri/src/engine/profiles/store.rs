@@ -147,9 +147,45 @@ fn dir_slug(name: &str) -> String {
     profile_dir(name).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
 }
 
+pub const PROFILE_SETTINGS_FILE: &str = "fabiclient-settings.json";
+pub const LEGACY_PROFILE_SETTINGS_FILE: &str = "millida-settings.json";
+
+/// Renombra automáticamente los archivos de perfil con prefijo «millida-» a «fabiclient-»
+/// para que la carpeta del perfil quede limpia con el nombre propio del launcher.
+pub fn migrate_profile_dir_files(dir: &std::path::Path) {
+    if !dir.is_dir() { return }
+    let pairs = [
+        ("millida-settings.json", "fabiclient-settings.json"),
+        ("millida-content.json", "fabiclient-content.json"),
+        ("millida-local-meta.json", "fabiclient-local-meta.json"),
+        ("millida-content-prefs.json", "fabiclient-content-prefs.json"),
+        ("millida-args.txt", "fabiclient-args.txt"),
+    ];
+    for (old_name, new_name) in pairs {
+        let old_p = dir.join(old_name);
+        let new_p = dir.join(new_name);
+        if old_p.exists() && !new_p.exists() {
+            let _ = std::fs::rename(&old_p, &new_p);
+        }
+    }
+}
+
+pub fn read_profile_settings(profile: &str) -> Option<Value> {
+    read_profile_settings_in(&profile_dir(profile))
+}
+
+pub fn read_profile_settings_in(dir: &std::path::Path) -> Option<Value> {
+    migrate_profile_dir_files(dir);
+    let new_p = dir.join(PROFILE_SETTINGS_FILE);
+    let old_p = dir.join(LEGACY_PROFILE_SETTINGS_FILE);
+    std::fs::read(&new_p)
+        .ok()
+        .or_else(|| std::fs::read(&old_p).ok())
+        .and_then(|b| serde_json::from_slice(&b).ok())
+}
+
 fn profile_from_dir(dir: &std::path::Path, slug: &str) -> Option<Profile> {
-    let s: Value = std::fs::read(dir.join("millida-settings.json")).ok()
-        .and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+    let s: Value = read_profile_settings_in(dir).unwrap_or(Value::Null);
     let name = match s["name"].as_str() {
         Some(n) if !n.is_empty() && dir_slug(n) == slug => n.to_string(),
         _ => slug.to_string(),
@@ -186,6 +222,7 @@ fn adopt_disk_profiles(all: &mut Vec<Profile>) -> bool {
     for e in rd.flatten() {
         let dir = e.path();
         if !dir.is_dir() { continue }
+        migrate_profile_dir_files(&dir);
         let slug = e.file_name().to_string_lossy().to_string();
         if slug.starts_with('.') || known.contains(&slug) { continue }
         let Some(p) = profile_from_dir(&dir, &slug) else { continue };
@@ -249,10 +286,15 @@ pub fn profile_dir(name: &str) -> PathBuf {
 /// only a build without one gets the ASCII name.
 fn profile_dir_in(root: &std::path::Path, name: &str) -> PathBuf {
     let legacy = root.join(legacy_dir_name(name));
-    if legacy.exists() {
-        return legacy;
+    let dir = if legacy.exists() {
+        legacy
+    } else {
+        root.join(ascii_dir_name(name))
+    };
+    if dir.is_dir() {
+        migrate_profile_dir_files(&dir);
     }
-    root.join(ascii_dir_name(name))
+    dir
 }
 
 fn legacy_dir_name(name: &str) -> String {
@@ -318,11 +360,17 @@ fn remember_profile(p: &Profile) {
 }
 
 pub(crate) fn merge_settings(profile: &str, patch: serde_json::Map<String, Value>) {
-    let p = profile_dir(profile).join("millida-settings.json");
-    let mut s: serde_json::Map<String, Value> = std::fs::read(&p).ok()
-        .and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let dir = profile_dir(profile);
+    migrate_profile_dir_files(&dir);
+    let p = dir.join(PROFILE_SETTINGS_FILE);
+    let mut s: serde_json::Map<String, Value> = read_profile_settings(profile)
+        .and_then(|v| v.as_object().cloned()).unwrap_or_default();
     for (k, v) in patch { s.insert(k, v); }
     write_json_quiet(&p, &s);
+    let legacy_p = dir.join(LEGACY_PROFILE_SETTINGS_FILE);
+    if legacy_p.exists() && legacy_p != p {
+        let _ = std::fs::remove_file(&legacy_p);
+    }
 }
 
 /// A fresh install never lands on an existing build: every version of a pack
@@ -525,8 +573,7 @@ pub async fn modpack_versions(slug: String) -> Result<Value, String> {
 }
 
 pub async fn update_modpack(app: AppHandle, profile: String, version_id: String) -> Result<Profile, String> {
-    let settings: Value = std::fs::read(profile_dir(&profile).join("millida-settings.json")).ok()
-        .and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+    let settings: Value = read_profile_settings(&profile).unwrap_or(Value::Null);
     let slug = settings["modpackSlug"].as_str().unwrap_or("").to_string();
     if slug.is_empty() { return Err("Эта сборка создана не из готовой сборки каталога".into()); }
     check_modpack_slug(&slug)?;
@@ -534,8 +581,7 @@ pub async fn update_modpack(app: AppHandle, profile: String, version_id: String)
 }
 
 pub fn modpack_info(profile: &str) -> Value {
-    let s: Value = std::fs::read(profile_dir(profile).join("millida-settings.json")).ok()
-        .and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+    let s: Value = read_profile_settings(profile).unwrap_or(Value::Null);
     serde_json::json!({
         "slug": s["modpackSlug"].as_str().unwrap_or(""),
         "versionId": s["modpackVersionId"].as_str().unwrap_or("")

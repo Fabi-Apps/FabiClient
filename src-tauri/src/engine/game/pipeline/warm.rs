@@ -67,7 +67,7 @@ pub(crate) fn stamp(profile: &str, version: (String, String, Option<String>)) ->
     let dir = profile_dir(profile);
     Stamp {
         version,
-        settings: file_stamp(&dir.join("millida-settings.json")),
+        settings: file_stamp(&dir.join("fabiclient-settings.json")).or_else(|| file_stamp(&dir.join("millida-settings.json"))),
         mods: dir_stamp(&dir.join("mods")),
         config: dir_stamp(&dir.join("config")),
     }
@@ -265,7 +265,7 @@ mod tests {
         let dir = temp_build("stamp");
         let look = || Stamp {
             version: ("1.20.1".into(), "fabric".into(), Some("0.16.10".into())),
-            settings: file_stamp(&dir.join("millida-settings.json")),
+            settings: file_stamp(&dir.join("fabiclient-settings.json")).or_else(|| file_stamp(&dir.join("millida-settings.json"))),
             mods: dir_stamp(&dir.join("mods")),
             config: dir_stamp(&dir.join("config")),
         };

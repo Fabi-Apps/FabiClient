@@ -14,14 +14,18 @@ public final class CpsTracker {
     private long peakLeftAt;
     private int peakRight;
     private long peakRightAt;
+    private long totalLeft;
+    private long totalRight;
 
     public synchronized void updateButtons(boolean leftDown, boolean rightDown) {
         long now = System.nanoTime();
         if (leftDown && !prevLeft) {
             left.addLast(now);
+            totalLeft++;
         }
         if (rightDown && !prevRight) {
             right.addLast(now);
+            totalRight++;
         }
         prevLeft = leftDown;
         prevRight = rightDown;
@@ -68,6 +72,14 @@ public final class CpsTracker {
 
     public boolean rightDown() {
         return prevRight;
+    }
+
+    public synchronized long totalLeft() {
+        return totalLeft;
+    }
+
+    public synchronized long totalRight() {
+        return totalRight;
     }
 
     private void updatePeak(int l, int r, long now) {

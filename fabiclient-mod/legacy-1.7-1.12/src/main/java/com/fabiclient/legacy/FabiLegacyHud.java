@@ -22,6 +22,12 @@ public final class FabiLegacyHud extends DrawableHelper {
     private double lastX;
     private double lastZ;
     private double smoothBps;
+    private long lastFrameNs = -1L;
+    private double smoothFrameMs;
+    private boolean hasPrevDist;
+    private double prevDistX;
+    private double prevDistZ;
+    private double totalDistanceM;
 
     private FabiLegacyHud() {}
 
@@ -152,6 +158,63 @@ public final class FabiLegacyHud extends DrawableHelper {
 
         if (FabiLegacyMod.isModuleEnabled("waypoints") && player != null && FabiLegacyMod.waypoints() != null) {
             renderWaypoints(client, cfg, player, sw, sh, bg, accent, fg);
+        }
+
+        long nowNs = System.nanoTime();
+        if (lastFrameNs > 0L) {
+            double rawMs = (nowNs - lastFrameNs) / 1000000.0;
+            if (rawMs > 0.2 && rawMs < 500.0) {
+                smoothFrameMs = smoothFrameMs <= 0.0 ? rawMs : (smoothFrameMs * 0.85 + rawMs * 0.15);
+            }
+        }
+        lastFrameNs = nowNs;
+
+        if (player != null) {
+            if (hasPrevDist) {
+                double dx = player.x - prevDistX;
+                double dz = player.z - prevDistZ;
+                double step = Math.sqrt(dx * dx + dz * dz);
+                if (step > 0.005 && step < 25.0) {
+                    totalDistanceM += step;
+                }
+            }
+            prevDistX = player.x;
+            prevDistZ = player.z;
+            hasPrevDist = true;
+        } else {
+            hasPrevDist = false;
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("mouse_buttons")) {
+            int bx = Math.round(cfg.hudX("mouse_buttons", 0.02f) * sw);
+            int by = Math.round(cfg.hudY("mouse_buttons", 0.48f) * sh);
+            FabiLegacyCpsTracker cps = FabiLegacyMod.cpsTracker();
+            String lTxt = cps != null ? ("L " + cps.leftCps()) : "LMB";
+            String rTxt = cps != null ? ("R " + cps.rightCps()) : "RMB";
+            drawKey(client, bx, by, 34, 15, lTxt, Mouse.isButtonDown(0), bg, accent, fg);
+            drawKey(client, bx + 36, by, 34, 15, rTxt, Mouse.isButtonDown(1), bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("chunk_coords") && player != null && !(FabiLegacyMod.isModuleEnabled("streamer_mode") && cfg.hideCoordsInStreamerMode())) {
+            int bx = (int) Math.floor(player.x);
+            int by = (int) Math.floor(player.y);
+            int bz = (int) Math.floor(player.z);
+            String cTxt = "Chunk: " + (bx >> 4) + ", " + (by >> 4) + ", " + (bz >> 4)
+                + " [" + (bx & 15) + " " + (by & 15) + " " + (bz & 15) + "]";
+            drawBadge(client, cTxt, cfg.hudX("chunk_coords", 0.02f), cfg.hudY("chunk_coords", 0.60f), sw, sh, bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("frametime_hud")) {
+            drawBadge(client, String.format("Frame: %.1f ms", smoothFrameMs), cfg.hudX("frametime_hud", 0.78f), cfg.hudY("frametime_hud", 0.26f), sw, sh, bg, accent, fg);
+        }
+
+        if (FabiLegacyMod.isModuleEnabled("session_stats")) {
+            String dTxt = totalDistanceM >= 1000.0
+                ? String.format("%.2f km", totalDistanceM / 1000.0)
+                : (Math.round(totalDistanceM) + " m");
+            FabiLegacyCpsTracker cps = FabiLegacyMod.cpsTracker();
+            long clicks = cps != null ? (cps.totalLeft() + cps.totalRight()) : 0L;
+            drawBadge(client, "Stats: " + dTxt + " | " + clicks + " clics", cfg.hudX("session_stats", 0.74f), cfg.hudY("session_stats", 0.32f), sw, sh, bg, accent, fg);
         }
 
         drawBadge(client, "FabiClient " + FabiLegacyMod.VERSION, 0.02f, 0.95f, sw, sh, bg, accent, 0xFFB8C4D4);

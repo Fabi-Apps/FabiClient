@@ -153,10 +153,7 @@ pub(crate) fn url_allowed(raw: &str) -> bool {
 }
 
 fn settings_of(profile: &str) -> Value {
-    let s: Value = std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or(Value::Null);
+    let s: Value = read_profile_settings(profile).unwrap_or(Value::Null);
     // Only the knobs that describe the build travel. Java paths, covers and
     // anything naming this machine stay here. JVM flags never travel: they are
     // code execution in someone else's game. Neither does the Modrinth pack
@@ -1316,9 +1313,7 @@ fn save_subscription(profile: &str, sub: &Subscription) {
 }
 
 fn subscription_of(profile: &str) -> Option<Subscription> {
-    let raw: Value = std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())?;
+    let raw: Value = read_profile_settings(profile)?;
     let sub: Subscription = serde_json::from_value(raw.get(SUB_KEY)?.clone()).ok()?;
     code_ok(&sub.code).then_some(sub)
 }

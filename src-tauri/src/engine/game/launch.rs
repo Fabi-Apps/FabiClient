@@ -1189,17 +1189,13 @@ pub(super) fn spawn_log_reader_probed(
 /// reinstalls it instead of silently dropping the build back to the automatic
 /// major.
 pub fn profile_java_major(profile: &str) -> Option<u64> {
-    std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+    read_profile_settings(profile)
         .and_then(|s| s["javaMajor"].as_u64())
         .filter(|m| JAVA_MAJORS.contains(m))
 }
 
 pub fn profile_java(profile: &str) -> Option<PathBuf> {
-    let own = std::fs::read(profile_dir(profile).join("millida-settings.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+    let own = read_profile_settings(profile)
         .and_then(|s| {
             s["javaPath"]
                 .as_str()

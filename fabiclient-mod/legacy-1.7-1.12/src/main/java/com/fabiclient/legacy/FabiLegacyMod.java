@@ -54,6 +54,10 @@ public final class FabiLegacyMod {
         "waypoints",
         "fullbright",
         "custom_crosshair",
+        "mouse_buttons",
+        "chunk_coords",
+        "frametime_hud",
+        "session_stats",
         "streamer_mode"
     ));
 

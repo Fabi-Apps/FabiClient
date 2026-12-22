@@ -4,7 +4,8 @@ use crate::engine::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-const PREFS_FILE: &str = "millida-content-prefs.json";
+pub const PREFS_FILE: &str = "fabiclient-content-prefs.json";
+pub const LEGACY_PREFS_FILE: &str = "millida-content-prefs.json";
 pub const TAG_MAX_CHARS: usize = 24;
 pub const TAGS_PER_FILE: usize = 5;
 
@@ -44,7 +45,13 @@ struct ContentPrefs {
 static PREFS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn load_at(pdir: &Path) -> ContentPrefs {
-    std::fs::read(pdir.join(PREFS_FILE))
+    let p_new = pdir.join(PREFS_FILE);
+    let p_old = pdir.join(LEGACY_PREFS_FILE);
+    if !p_new.exists() && p_old.exists() {
+        let _ = std::fs::rename(&p_old, &p_new);
+    }
+    std::fs::read(&p_new)
+        .or_else(|_| std::fs::read(&p_old))
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default()
@@ -58,6 +65,7 @@ fn edit_at<T>(pdir: &Path, f: impl FnOnce(&mut ContentPrefs) -> T) -> Result<T, 
     let _guard = PREFS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut prefs = load_at(pdir);
     let out = f(&mut prefs);
+    let _ = std::fs::remove_file(pdir.join(LEGACY_PREFS_FILE));
     write_json_atomic(&pdir.join(PREFS_FILE), &prefs)
         .map_err(|e| format!("Не удалось сохранить отметки сборки — проверь, что папка сборки доступна для записи: {}", e))?;
     Ok(out)
@@ -220,8 +228,9 @@ pub(crate) fn record_pack_origin(profile: &str) {
 
 /// Same, for a version unpacked beside the build before it takes its place.
 pub(crate) fn record_pack_origin_at(pdir: &Path) {
-    let manifest: Vec<ContentEntry> = std::fs::read(pdir.join("millida-content.json"))
+    let manifest: Vec<ContentEntry> = std::fs::read(pdir.join("fabiclient-content.json"))
         .ok()
+        .or_else(|| std::fs::read(pdir.join("millida-content.json")).ok())
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
     let mut keys: BTreeSet<String> = BTreeSet::new();

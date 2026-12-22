@@ -84,7 +84,7 @@ const PER_ENTRY: [&str; 2] = ["resourcepacks", "shaderpacks"];
 
 /// The paid content itself and what carries the launch signature never leaves
 /// with the player's files, whatever the pack or the player put there.
-const NEVER_KEEP: [&str; 13] = [
+const NEVER_KEEP: [&str; 15] = [
     "libraries",
     "mods",
     "natives",
@@ -94,6 +94,8 @@ const NEVER_KEEP: [&str; 13] = [
     "crash-reports",
     "millida-args.txt",
     "millida-settings.json",
+    "fabiclient-args.txt",
+    "fabiclient-settings.json",
     ".fabric",
     ".mixin.out",
     SHIPPED_FILE,
