@@ -230,7 +230,7 @@ jobs:
           retention-days: 7
 
   build_legacy:
-    name: Compilar Legacy Fabric (1.7-1.12 / JDK 8)
+    name: Compilar Legacy Fabric (1.7-1.12 / bytecode Java 8)
     if: ${{ inputs.phase == 'fase4' || inputs.phase == 'todas' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -238,11 +238,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup JDK 8
+      - name: Setup JDK 21 (Gradle 9.x requiere JVM 17+; salida Java 8)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "8"
+          java-version: "21"
+
+      - name: Cache Gradle Legacy
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-legacy-${{ hashFiles('fabiclient-mod/legacy-1.7-1.12/*.gradle', 'fabiclient-mod/legacy-1.7-1.12/gradle.properties', 'fabiclient-mod/gradle/wrapper/*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-legacy-
 
       - name: Compilar fabiclient-mod legacy-1.7-1.12
         working-directory: fabiclient-mod/legacy-1.7-1.12
@@ -253,9 +263,9 @@ jobs:
             ./gradlew build --no-daemon --console=plain
           elif [ -f "../gradlew" ]; then
             chmod +x ../gradlew
-            ../gradlew build --no-daemon --console=plain
+            ../gradlew build --no-daemon --console=plain -p .
           else
-            echo "::warning::No se encontró gradlew para legacy-1.7-1.12; instala Gradle 8.x o copia el wrapper."
+            echo "::warning::No se encontró gradlew para legacy-1.7-1.12."
             exit 0
           fi
 
