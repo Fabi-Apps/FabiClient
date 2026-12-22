@@ -347,7 +347,7 @@ public final class MultiMenuView {
             }
             mod.setOpt(r.key(), next);
         } else if (opt instanceof ModuleOption.Choice c) {
-            List<String> choices = c.options();
+            List<String> choices = c.choices();
             if (!choices.isEmpty()) {
                 String cur = mod.strOpt(c.key(), c.defaultValue());
                 int idx = choices.indexOf(cur);

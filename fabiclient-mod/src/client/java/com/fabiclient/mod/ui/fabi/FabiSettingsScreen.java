@@ -99,6 +99,7 @@ public final class FabiSettingsScreen extends Screen {
         out.add(new Row("section", "Menús y Fondo 3D", null, null));
         out.add(Row.toggle("Menú principal FabiClient", "customMainMenu"));
         out.add(Row.toggle("Menú de pausa FabiClient", "customPauseMenu"));
+        out.add(Row.toggle("Pantalla de carga FabiClient", "customLoadingScreen"));
         out.add(Row.toggle("Fondo 3D interactivo", "sceneEnabled"));
         out.add(Row.toggle("Escenario automático (temporada)", "sceneAutoSeason"));
         out.add(Row.action("Escenario 3D: " + sceneStyleLabel(), "cycleSceneStyle"));
@@ -192,6 +193,7 @@ public final class FabiSettingsScreen extends Screen {
                     case "capesEnabled" -> cfg().capesEnabled();
                     case "customMainMenu" -> cfg().customMainMenu();
                     case "customPauseMenu" -> cfg().customPauseMenu();
+                    case "customLoadingScreen" -> cfg().customLoadingScreen();
                     case "menuBlur" -> cfg().menuBlur();
                     case "sceneEnabled" -> menuModule() != null && menuModule().boolOpt("scene_enabled", true);
                     case "sceneAutoSeason" -> menuModule() != null && menuModule().boolOpt("scene_auto_season", false);
@@ -280,6 +282,7 @@ public final class FabiSettingsScreen extends Screen {
                         case "capesEnabled" -> cfg().capesEnabled(!cfg().capesEnabled());
                         case "customMainMenu" -> cfg().customMainMenu(!cfg().customMainMenu());
                         case "customPauseMenu" -> cfg().customPauseMenu(!cfg().customPauseMenu());
+                        case "customLoadingScreen" -> cfg().customLoadingScreen(!cfg().customLoadingScreen());
                         case "menuBlur" -> cfg().menuBlur(!cfg().menuBlur());
                         case "sceneEnabled" -> {
                             FabiModule m = menuModule();

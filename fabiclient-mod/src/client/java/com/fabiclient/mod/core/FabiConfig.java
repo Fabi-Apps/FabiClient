@@ -31,6 +31,7 @@ public final class FabiConfig {
     private boolean hideInF3 = true;
     private boolean customMainMenu = true;
     private boolean customPauseMenu = true;
+    private boolean customLoadingScreen = true;
     private boolean menuBlur = true;
     private String menuSnow = "DECEMBER"; // DECEMBER | ALWAYS | NEVER
     private boolean menuCardShown = true;
@@ -193,6 +194,8 @@ public final class FabiConfig {
     public void customMainMenu(boolean customMainMenu) { this.customMainMenu = customMainMenu; }
     public boolean customPauseMenu() { return customPauseMenu; }
     public void customPauseMenu(boolean customPauseMenu) { this.customPauseMenu = customPauseMenu; }
+    public boolean customLoadingScreen() { return customLoadingScreen; }
+    public void customLoadingScreen(boolean customLoadingScreen) { this.customLoadingScreen = customLoadingScreen; }
     public boolean menuBlur() { return menuBlur; }
     public void menuBlur(boolean menuBlur) { this.menuBlur = menuBlur; }
     public String menuSnow() { return menuSnow; }

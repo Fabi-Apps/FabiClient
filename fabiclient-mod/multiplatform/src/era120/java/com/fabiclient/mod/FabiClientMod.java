@@ -34,7 +34,7 @@ import org.slf4j.LoggerFactory;
 public final class FabiClientMod implements ClientModInitializer {
     public static final String MOD_ID = "fabiclient";
     public static final String BRAND_NAME = "FabiClient Mod";
-    public static final String VERSION = "1.9.0";
+    public static final String VERSION = "1.10.1";
     public static final Logger LOGGER = LoggerFactory.getLogger(BRAND_NAME);
 
     private static Path gameDir;

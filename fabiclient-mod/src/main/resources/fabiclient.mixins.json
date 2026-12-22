@@ -11,6 +11,7 @@
     "ClientLevelWeatherMixin",
     "FabiDisconnectMixin",
     "FabiEscapeMenuMixin",
+    "FabiLoadingOverlayMixin",
     "FabiMenuBlurMixin",
     "FabiMenuButtonMixin",
     "FabiMenuCaptionMixin",

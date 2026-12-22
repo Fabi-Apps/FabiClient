@@ -104,7 +104,7 @@ public final class FabiClientMod implements ClientModInitializer {
         MenuCommand.register();
         WorldMemory.root(gameDir.resolve(WorldMemory.FOLDER));
         WorldCapture.install();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.9.0", config.apiRoot());
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.10.1", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {

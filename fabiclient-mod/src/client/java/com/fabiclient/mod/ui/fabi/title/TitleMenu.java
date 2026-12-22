@@ -628,7 +628,7 @@ public final class TitleMenu {
 		int x0 = (width - colW) / 2;
 		int gap = large ? 7 : 5;
 		int logo = large ? 30 : 22;
-		Component brandText = large ? MenuKit.displayLg("FABI") : MenuKit.display("FABI");
+		Component brandText = large ? MenuKit.displayLg("FabiClient") : MenuKit.display("FabiClient");
 		int brandH = logo + 6 + (large ? 16 : MenuKit.H_DISPLAY);
 		int contH = large ? 34 : 26;
 		int rowH = large ? 30 : 23;
@@ -856,7 +856,7 @@ public final class TitleMenu {
 		// ---- versions, bottom-right (above vanilla's copyright line) ----
 		String mc = FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
 		String version = VERSION.contains("+") ? VERSION.substring(0, VERSION.indexOf('+')) : VERSION;
-		Component versions = MenuKit.mono("MINECRAFT " + mc + " · FABI " + version);
+		Component versions = MenuKit.mono("MINECRAFT " + mc + " · FABICLIENT " + version);
 		MenuKit.text(context, renderer, versions, width - MenuKit.width(renderer, versions) - 3, height - 21, 0x99FFFFFF);
 
 		if (essential) {
