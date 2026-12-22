@@ -189,14 +189,9 @@ jobs:
             EXTRA_ARGS="-p . -Pminecraft_version=${MC_VER}"
           fi
 
-          # Gradle 9.9.4 / Loom 1.19.7 se ejecuta con JDK 25 en el proyecto principal;
-          # para otros subproyectos usamos al menos JDK 21 si target >= 17.
-          BUILD_JDK="$JAVA_MAJOR"
-          if [ "$PROJECT_DIR" = "fabiclient-mod" ] || [ "$BUILD_JDK" -ge 25 ]; then
-            BUILD_JDK="25"
-          elif [ "$BUILD_JDK" -lt 21 ]; then
-            BUILD_JDK="21"
-          fi
+          # Gradle 9.9.4 / Loom 1.19.7 requiere JVM 25 para ejecutarse (el bytecode de salida
+          # sigue compilando con options.release=17/21/25 según la versión de Minecraft).
+          BUILD_JDK="25"
 
           {
             echo "has_project=${HAS_PROJECT}"
