@@ -23,6 +23,17 @@ dependencies {
     modImplementation "net.legacyfabric.legacy-fabric-api:legacy-fabric-api:${project.fabric_version}"
 }
 
+sourceSets {
+    main {
+        java {
+            srcDirs = [
+                'src/main/java',
+                project.minecraft_version == '1.7.10' ? 'src/v1710/java' : 'src/v189_1122/java'
+            ]
+        }
+    }
+}
+
 processResources {
     inputs.property "version", project.version
     inputs.property "minecraft_version", project.minecraft_version

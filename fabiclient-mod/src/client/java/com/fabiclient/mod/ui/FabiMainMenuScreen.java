@@ -181,7 +181,9 @@ public class FabiMainMenuScreen extends Screen {
         String name = user.getName();
         String token = user.getAccessToken();
         boolean offline = token == null || token.isBlank() || "0".equals(token);
-        String tag = offline ? "Local" : "Premium";
+        String tag = offline
+                ? FabiClientMod.lang().trOr("account.kind.offline", "Offline")
+                : FabiClientMod.lang().trOr("account.kind.license", "Licencia");
         int cw = Math.max(124, Math.min(188, font.width(name) + 48));
         int ch = 30;
         int cx = width - cw - 12;

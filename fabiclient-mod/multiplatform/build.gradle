@@ -1,0 +1,141 @@
+plugins {
+    id 'fabric-loom' version '1.19.7' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
+    id 'maven-publish'
+}
+
+def targets = [
+    '1.16.5': [fabricApi: '0.42.0+1.16',    era: 'era116', subEra: null,      javaRelease: 17, unobf: false],
+    '1.18.2': [fabricApi: '0.77.0+1.18.2',  era: 'era116', subEra: null,      javaRelease: 17, unobf: false],
+    '1.19.4': [fabricApi: '0.87.2+1.19.4',  era: 'era119', subEra: null,      javaRelease: 17, unobf: false],
+    '1.20.1': [fabricApi: '0.92.13+1.20.1', era: 'era120', subEra: 'era120_1',javaRelease: 17, unobf: false],
+    '1.20.4': [fabricApi: '0.97.3+1.20.4',  era: 'era120', subEra: 'era120_4',javaRelease: 17, unobf: false],
+    '1.21.1': [fabricApi: '0.116.17+1.21.1',era: 'era121', subEra: null,      javaRelease: 21, unobf: false],
+    '1.21.4': [fabricApi: '0.119.4+1.21.4', era: 'era121', subEra: null,      javaRelease: 21, unobf: false],
+    '26.1':   [fabricApi: '0.145.1+26.1',   era: 'era26x', subEra: null,      javaRelease: 25, unobf: true ],
+    '26.2':   [fabricApi: '0.156.0+26.2',   era: 'era26x', subEra: null,      javaRelease: 25, unobf: true ],
+    '26.3':   [fabricApi: '0.162.0+26.3',   era: 'era26x', subEra: null,      javaRelease: 25, unobf: true ],
+    '26.4':   [fabricApi: '0.169.4+26.4',   era: 'era26x', subEra: null,      javaRelease: 25, unobf: true ],
+    '26.4.1': [fabricApi: '0.170.0+26.4.1', era: 'era26x', subEra: null,      javaRelease: 25, unobf: true ],
+]
+
+def mcVer = (findProperty('minecraft_version') ?: '1.21.4').toString().trim()
+def cfg = targets[mcVer]
+if (cfg == null) {
+    throw new GradleException("Versión de Minecraft no configurada en multiplatform/build.gradle: '${mcVer}'. Disponibles: ${targets.keySet()}")
+}
+
+boolean isUnobf = cfg.unobf as boolean
+apply plugin: isUnobf ? 'net.fabricmc.fabric-loom' : 'fabric-loom'
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = "fabiclient-mod-fabric-${mcVer}"
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mcVer}"
+    if (!isUnobf) {
+        mappings loom.officialMojangMappings()
+        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc.fabric-api:fabric-api:${cfg.fabricApi}"
+    } else {
+        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${cfg.fabricApi}"
+    }
+}
+
+def sharedJavaDir = layout.buildDirectory.dir("generated/shared-java")
+def copySharedJava = tasks.register("copySharedJava", Copy) {
+    from(file("../src/client/java")) {
+        include(
+            "com/fabiclient/mod/core/AccountBridgeClient.java",
+            "com/fabiclient/mod/core/ApiClient.java",
+            "com/fabiclient/mod/core/ConfigManager.java",
+            "com/fabiclient/mod/core/FabiConfig.java",
+            "com/fabiclient/mod/core/FabiPaths.java",
+            "com/fabiclient/mod/core/LauncherBridge.java",
+            "com/fabiclient/mod/modules/ModuleGroup.java",
+            "com/fabiclient/mod/modules/ModuleOption.java",
+            "com/fabiclient/mod/modules/fabiapi/*.java",
+            "com/fabiclient/mod/platform/FabricPlatformBridge.java",
+            "com/fabiclient/mod/platform/GuiBridge.java",
+            "com/fabiclient/mod/platform/PlatformBridge.java",
+            "com/fabiclient/mod/platform/VersionSupportMatrix.java",
+            "com/fabiclient/mod/rewind/RewindClip.java",
+            "com/fabiclient/mod/ui/ThemeManager.java",
+            "com/fabiclient/mod/waypoints/Waypoint.java"
+        )
+    }
+    into(sharedJavaDir)
+}
+
+def eraSrcDirs = ["src/shared/java", "src/${cfg.era}/java"]
+if (cfg.subEra != null) {
+    eraSrcDirs.add("src/${cfg.subEra}/java")
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = eraSrcDirs
+            srcDir(sharedJavaDir)
+        }
+        resources {
+            srcDirs = ["src/shared/resources"]
+        }
+    }
+}
+
+tasks.named("compileJava") {
+    dependsOn(copySharedJava)
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", mcVer
+    inputs.property "loader_version", project.loader_version
+    inputs.property "java_version", cfg.javaRelease.toString()
+
+    from(file("../src/main/resources")) {
+        include("assets/fabiclient/icon.png", "assets/fabiclient/lang/*.json", "assets/fabiclient/menu_i18n/*.json")
+    }
+
+    filesMatching(["fabric.mod.json", "quilt.mod.json"]) {
+        expand(
+            "version": project.version,
+            "minecraft_version": mcVer,
+            "loader_version": project.loader_version,
+            "java_version": cfg.javaRelease.toString()
+        )
+    }
+}
+
+int javaRel = cfg.javaRelease as int
+JavaVersion javaVer = JavaVersion.toVersion(javaRel)
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = javaRel
+    it.options.encoding = "UTF-8"
+}
+
+java {
+    sourceCompatibility = javaVer
+    targetCompatibility = javaVer
+}
+
+jar {
+    from("../../LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}

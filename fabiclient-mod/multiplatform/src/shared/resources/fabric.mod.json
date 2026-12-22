@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "fabiclient",
+  "version": "${version}",
+  "name": "FabiClient Mod",
+  "description": "Cliente modular multi-versión para Minecraft ${minecraft_version}: HUD configurable, tema de cristal, waypoints, zoom, fullbright y puente de cuentas.",
+  "authors": [
+    "FabiClient"
+  ],
+  "contact": {
+    "homepage": "https://fabiapps.us.ci",
+    "sources": "https://github.com/Fabi-Apps/FabiClient"
+  },
+  "license": "All rights reserved",
+  "icon": "assets/fabiclient/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.fabiclient.mod.FabiClientMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  }
+}

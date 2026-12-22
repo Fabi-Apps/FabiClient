@@ -3,7 +3,7 @@
 mod.id = "fabiclient"
 mod.name = "FabiClient Mod"
 mod.group = "com.fabiclient.mod"
-mod.version = "1.8.0"
+mod.version = "1.9.0"
 
 deps.fabric_loader = "0.20.1"
 loom.version = "1.19.7"
@@ -17,15 +17,13 @@ loaders = ["fabric", "quilt"]
 
 ["1.21.4"]
 java = 21
-mappings = "yarn"
-deps.yarn_mappings = "1.21.4+build.8"
+mappings = "mojang"
 deps.fabric_api = "0.119.4+1.21.4"
 loaders = ["fabric", "quilt"]
 
 ["1.21.1"]
 java = 21
-mappings = "yarn"
-deps.yarn_mappings = "1.21.1+build.3"
+mappings = "mojang"
 deps.fabric_api = "0.116.17+1.21.1"
 loaders = ["fabric", "quilt"]
 
@@ -44,35 +42,30 @@ loaders = ["fabric", "quilt", "neoforge"]
 # --- Fase 3: intermedias + Forge/NeoForge (JDK 17) ---
 ["1.20.4"]
 java = 17
-mappings = "yarn"
-deps.yarn_mappings = "1.20.4+build.3"
-deps.fabric_api = "0.97.2+1.20.4"
+mappings = "mojang"
+deps.fabric_api = "0.97.3+1.20.4"
 loaders = ["fabric", "quilt", "neoforge"]
 
 ["1.20.1"]
 java = 17
-mappings = "yarn"
-deps.yarn_mappings = "1.20.1+build.10"
-deps.fabric_api = "0.92.2+1.20.1"
+mappings = "mojang"
+deps.fabric_api = "0.92.13+1.20.1"
 loaders = ["fabric", "quilt", "forge"]
 
 ["1.19.4"]
 java = 17
-mappings = "yarn"
-deps.yarn_mappings = "1.19.4+build.2"
+mappings = "mojang"
 deps.fabric_api = "0.87.2+1.19.4"
 loaders = ["fabric", "quilt", "forge"]
 
 ["1.18.2"]
 java = 17
-mappings = "yarn"
-deps.yarn_mappings = "1.18.2+build.4"
+mappings = "mojang"
 deps.fabric_api = "0.77.0+1.18.2"
 loaders = ["fabric", "quilt", "forge"]
 
 ["1.16.5"]
 java = 17
-mappings = "yarn"
-deps.yarn_mappings = "1.16.5+build.10"
-deps.fabric_api = "0.42.0+1.16.5"
+mappings = "mojang"
+deps.fabric_api = "0.42.0+1.16"
 loaders = ["fabric", "quilt", "forge"]

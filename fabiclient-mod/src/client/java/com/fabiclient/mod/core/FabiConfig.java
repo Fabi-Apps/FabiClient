@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.lwjgl.glfw.GLFW;
 
 public final class FabiConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -44,12 +43,12 @@ public final class FabiConfig {
     private boolean ownCosmeticsVisible = true;
     private boolean hideCosmeticsInCombat = false;
 
-    private int menuKey = GLFW.GLFW_KEY_RIGHT_SHIFT;
-    private int quickPanelKey = GLFW.GLFW_KEY_R;
-    private int zoomKey = GLFW.GLFW_KEY_C;
-    private int freelookKey = GLFW.GLFW_KEY_LEFT_ALT;
-    private int waypointKey = GLFW.GLFW_KEY_B;
-    private int emoteWheelKey = GLFW.GLFW_KEY_G;
+    private int menuKey = 344; // Right Shift
+    private int quickPanelKey = 82; // R
+    private int zoomKey = 67; // C
+    private int freelookKey = 342; // Left Alt
+    private int waypointKey = 66; // B
+    private int emoteWheelKey = 71; // G
 
     private String activeProfile = "Principal";
     private List<String> quickPanelFavourites = new ArrayList<>(List.of(

@@ -5,7 +5,8 @@ import java.util.Locale;
 public enum SceneQuality {
 	LOW("Bajo", 30, 0.75f),
 	MEDIUM("Medio", 60, 1.0f),
-	HIGH("Alto", 60, 1.75f);
+	HIGH("Alto", 60, 1.75f),
+	ULTRA("Ultra", 60, 2.0f);
 
 	private final String label;
 	final int movingFps;

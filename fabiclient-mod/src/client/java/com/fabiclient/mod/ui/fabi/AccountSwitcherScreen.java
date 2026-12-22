@@ -1,5 +1,6 @@
 package com.fabiclient.mod.ui.fabi;
 
+import com.fabiclient.mod.FabiClientMod;
 import com.fabiclient.mod.core.AccountBridgeClient;
 import com.fabiclient.mod.core.AccountBridgeClient.Account;
 import com.fabiclient.mod.ui.fabi.title.MenuInfo;
@@ -40,7 +41,7 @@ public final class AccountSwitcherScreen extends Screen {
     private int maxScroll;
 
     public AccountSwitcherScreen(Screen parent) {
-        super(Component.literal("Cuentas"));
+        super(Component.literal(FabiClientMod.lang().trOr("account.title", "Cuentas")));
         this.parent = parent;
     }
 
@@ -133,7 +134,7 @@ public final class AccountSwitcherScreen extends Screen {
         FabiDraw.strokeRounded(gfx, x, y, w, h, FabiStyle.RADIUS_WINDOW, 1f, FabiStyle.border());
 
         // Encabezado
-        Component title = MenuKit.displaySm("Cuentas");
+        Component title = MenuKit.displaySm(FabiClientMod.lang().trOr("account.title", "Cuentas"));
         MenuKit.text(gfx, this.font, title, x + 16, y + 14, FabiStyle.text());
         String sub = liveBridge ? "Sincronizado con el launcher" : "Solo lectura (abre desde el launcher para cambiar)";
         MenuKit.text(gfx, this.font, MenuKit.small(sub), x + 16, y + 27, liveBridge ? 0xFF3DDC97 : FabiStyle.textMuted());
@@ -216,7 +217,8 @@ public final class AccountSwitcherScreen extends Screen {
         int addBg = busy ? 0x1AFFFFFF : (addHover ? FabiAnim.lerpArgb(accent, 0xFFFFFFFF, 0.14f) : accent);
         int addFg = busy ? FabiStyle.textMuted() : MenuKit.onAccent();
         FabiDraw.fillRounded(gfx, listX, addY, addW, addH, 7, addBg);
-        Component addLabel = MenuKit.uiBold(liveBridge ? "+ Agregar cuenta en el launcher" : "Abrir para gestionar desde el launcher");
+        String addAccText = "+ " + FabiClientMod.lang().trOr("account.add", "Añadir cuenta") + " en el launcher";
+        Component addLabel = MenuKit.uiBold(liveBridge ? addAccText : "Abrir para gestionar desde el launcher");
         int tw = MenuKit.width(this.font, addLabel);
         MenuKit.text(gfx, this.font, addLabel, listX + (addW - tw) / 2, addY + (addH - MenuKit.H_UI) / 2, addFg);
         if (!busy && liveBridge) {

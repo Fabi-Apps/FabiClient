@@ -27,11 +27,12 @@ import java.util.concurrent.CompletableFuture;
 public final class AccountBridgeClient {
     public record Account(String id, String nick, String kind, String uuid, boolean current) {
         public String kindLabel() {
-            if (kind == null) return "Offline";
+            String offlineLabel = FabiClientMod.lang().trOr("account.kind.offline", "Offline");
+            if (kind == null) return offlineLabel;
             return switch (kind.toLowerCase(Locale.ROOT)) {
                 case "microsoft" -> "Microsoft";
                 case "millida", "tg" -> "FabiClient";
-                default -> "Offline";
+                default -> offlineLabel;
             };
         }
     }

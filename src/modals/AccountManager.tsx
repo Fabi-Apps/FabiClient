@@ -67,7 +67,7 @@ export function AccountManagerModal() {
     <div className={'modal-bg' + (modal.open ? ' open' : '') + (modal.vis ? ' vis' : '')} id="amModal" {...backdropClose(close)}>
       <div className="modal mw-sm vz-am">
         <ModalX onClick={close} />
-        <h3>{t('Аккаунты')}</h3>
+        <h3>{t('Менеджер аккаунтов')}</h3>
         <div className="vz-am-list">
           {list.length ? (
             list.map((a) => (
@@ -103,7 +103,7 @@ export function AccountManagerModal() {
             }}
           >
             <Icon id="i-plus" />
-            {t('Добавить')}
+            {t('Добавить аккаунт')}
           </button>
         </div>
       </div>

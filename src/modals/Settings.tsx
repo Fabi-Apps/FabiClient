@@ -34,6 +34,7 @@ import { VISUALS_PRESET_ON, chosenPreset, pickVisuals, resetVisualsPreset, useVi
 import type { JavaInfo, JavaRuntime, OverlayState } from '../ipc/commands'
 import { CARD_TTL_CHOICES, CARD_TTL_MS } from '../lib/overlayCards'
 import { apiErrorText } from '../lib/apiError'
+import { accKindLabel } from '../lib/format'
 import { Icon } from '../components/Icon'
 import { PxIcon } from '../components/PxIcon'
 import { Block, Group, Query, Row, Segs, Toggle } from '../components/SetKit'
@@ -1240,7 +1241,7 @@ export function Settings({ on }: { on: boolean }) {
   const activeGameAcc =
     gameAccounts.find((a) => a.id === activeAccId) || (acc && (acc.kind === 'microsoft' || acc.kind === 'offline') ? acc : null)
   const otherAccounts = activeGameAcc ? gameAccounts.filter((a) => a.id !== activeGameAcc.id) : gameAccounts
-  const kindLabel = (kind: string) => (kind === 'microsoft' ? t('Лицензия Microsoft') : t('Офлайн-аккаунт'))
+  const kindLabel = (kind: string) => accKindLabel(kind)
   const msLost = (a: Account) => a.kind === 'microsoft' && (!hasLicenseSession(a) || msTokenExpired(a))
   const selectAccount = (a: Account) => {
     useAccounts.getState().setActive(a.id)

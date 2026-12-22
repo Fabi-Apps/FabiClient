@@ -435,15 +435,15 @@ jobs:
                   try:
                       vers = fetch_versions(meta_url)
                       matches = []
-                      prefix = f"{mc_ver}+build."
+                      pat = re.compile(rf'^{re.escape(mc_ver)}(?:-pre\d+)?\+build\.(\d+)$')
                       for v in vers:
-                          if v.startswith(prefix):
-                              tail = v[len(prefix):]
-                              if tail.isdigit():
-                                  matches.append(int(tail))
+                          m = pat.match(v)
+                          if m:
+                              matches.append((int(m.group(1)), v))
                       if matches:
-                          yarn_build = str(max(matches))
-                          print(f"Yarn resuelto desde {meta_url}: {mc_ver}+build.{yarn_build}")
+                          matches.sort(key=lambda pair: pair[0])
+                          yarn_build = str(matches[-1][0])
+                          print(f"Yarn resuelto desde {meta_url}: {matches[-1][1]}")
                           break
                   except Exception as exc:
                       print(f"::warning::No se pudo consultar {meta_url}: {exc}")

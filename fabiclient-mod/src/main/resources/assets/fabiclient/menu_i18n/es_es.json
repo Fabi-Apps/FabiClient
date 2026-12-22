@@ -424,7 +424,7 @@
   "host.panel.console": "La consola y los comandos están en el panel del sitio",
   "account.title": "Cuentas",
   "account.kind.license": "Licencia",
-  "account.kind.offline": "Sin conexión",
+  "account.kind.offline": "Offline",
   "account.add": "Añadir cuenta",
   "account.restarting": "Reiniciando con esta cuenta",
   "account.add_opened": "Launcher abierto: añade la cuenta allí",

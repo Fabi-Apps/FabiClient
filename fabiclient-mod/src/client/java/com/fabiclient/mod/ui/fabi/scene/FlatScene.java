@@ -17,7 +17,8 @@ final class FlatScene {
 
 	static void draw(SceneStyle style, FabiSceneCanvas canvas, int width, int height, float seconds,
 			float mouseX, float mouseY, float pointerX, float pointerY, float fade, SceneQuality quality) {
-		float share = quality == SceneQuality.LOW ? 0.5f : (quality == SceneQuality.HIGH ? 1.4f : 1.0f);
+		float share = quality == SceneQuality.LOW ? 0.5f
+				: (quality == SceneQuality.HIGH ? 1.4f : (quality == SceneQuality.ULTRA ? 1.75f : 1.0f));
 		float shiftX = mouseX * PARALLAX;
 		float shiftY = mouseY * PARALLAX * 0.5f;
 		switch (style) {
