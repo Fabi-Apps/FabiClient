@@ -23,6 +23,8 @@ import com.fabiclient.mod.ui.HudEditorScreen;
 import com.fabiclient.mod.ui.HudMenuScreen;
 import com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge;
 import com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen;
+import com.fabiclient.mod.ui.fabi.scene.WorldCapture;
+import com.fabiclient.mod.ui.fabi.scene.WorldMemory;
 import com.fabiclient.mod.ui.QuickPanelOverlay;
 import com.fabiclient.mod.ui.ThemeManager;
 import com.fabiclient.mod.ui.ToastOverlay;
@@ -101,7 +103,9 @@ public final class FabiClientMod implements ClientModInitializer {
 
         cosmetics.refreshCatalogAsync();
         MenuCommand.register();
-        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.5.0", config.apiRoot());
+        WorldMemory.root(gameDir.resolve(WorldMemory.FOLDER));
+        WorldCapture.install();
+        LOGGER.info("{} v{} inicializado (API: {}).", BRAND_NAME, "1.6.0", config.apiRoot());
     }
 
     private static void onClientTick(Minecraft mc) {

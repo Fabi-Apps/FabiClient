@@ -7,7 +7,10 @@ package com.fabiclient.mod.ui.fabi;
 
 import com.fabiclient.mod.FabiClientMod;
 import com.fabiclient.mod.core.FabiConfig;
+import com.fabiclient.mod.modules.FabiModule;
 import com.fabiclient.mod.ui.fabi.drawer.DrawerPrefs;
+import com.fabiclient.mod.ui.fabi.scene.SceneBackdrop;
+import com.fabiclient.mod.ui.fabi.scene.SceneStyle;
 import com.fabiclient.mod.ui.fabi.title.MenuKit;
 import com.fabiclient.mod.ui.fabi.widget.FabiDraw;
 import com.fabiclient.mod.ui.fabi.widget.FabiStyle;
@@ -20,8 +23,8 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * La Configuración del cliente al estilo Velo: toggles reales del config,
- * rebinding de teclas capturando la siguiente pulsación y acceso al editor de tema.
+ * La Configuración del cliente: toggles reales del config,
+ * rebinding de teclas capturando la siguiente pulsación, editor de tema y escenas 3D.
  * Todo se guarda con {@link FabiClientMod#saveConfig()} al instante.
  */
 public final class FabiSettingsScreen extends Screen {
@@ -59,6 +62,19 @@ public final class FabiSettingsScreen extends Screen {
         return FabiClientMod.config();
     }
 
+    private static FabiModule menuModule() {
+        return FabiClientMod.modules() != null ? FabiClientMod.modules().get("menu_style") : null;
+    }
+
+    private static String sceneStyleLabel() {
+        FabiModule mod = menuModule();
+        if (mod == null) return "Cueva";
+        SceneStyle s = SceneBackdrop.choice() != null
+                ? SceneBackdrop.choice()
+                : SceneStyle.of(mod.strOpt("scene_style", "cave"));
+        return s.label();
+    }
+
     private List<Row> rows() {
         List<Row> out = new ArrayList<>();
         out.add(new Row("section", "Cosméticos", null, null));
@@ -67,9 +83,12 @@ public final class FabiSettingsScreen extends Screen {
         out.add(Row.toggle("Ocultar al recibir golpes", "hideCosmeticsInCombat"));
         out.add(Row.toggle("Skins personalizadas", "skinsEnabled"));
         out.add(Row.toggle("Capas", "capesEnabled"));
-        out.add(new Row("section", "Menús Velo", null, null));
-        out.add(Row.toggle("Menú principal Velo", "customMainMenu"));
-        out.add(Row.toggle("Menú de pausa Velo", "customPauseMenu"));
+        out.add(new Row("section", "Menús y Fondo 3D", null, null));
+        out.add(Row.toggle("Menú principal FabiClient", "customMainMenu"));
+        out.add(Row.toggle("Menú de pausa FabiClient", "customPauseMenu"));
+        out.add(Row.toggle("Fondo 3D interactivo", "sceneEnabled"));
+        out.add(Row.action("Tema 3D: " + sceneStyleLabel(), "cycleSceneStyle"));
+        out.add(Row.toggle("Paralaje con ratón", "sceneParallax"));
         out.add(Row.toggle("Desenfoque de los menús", "menuBlur"));
         out.add(Row.toggle("Sonidos de interfaz", "soundsEnabled"));
         out.add(Row.toggle("Modo PC modesto", "lowPcMode"));
@@ -159,6 +178,8 @@ public final class FabiSettingsScreen extends Screen {
                     case "customMainMenu" -> cfg().customMainMenu();
                     case "customPauseMenu" -> cfg().customPauseMenu();
                     case "menuBlur" -> cfg().menuBlur();
+                    case "sceneEnabled" -> menuModule() != null && menuModule().boolOpt("scene_enabled", true);
+                    case "sceneParallax" -> menuModule() != null && menuModule().boolOpt("scene_parallax", true);
                     case "soundsEnabled" -> cfg().soundsEnabled();
                     case "lowPcMode" -> cfg().lowPcMode();
                     default -> false;
@@ -178,7 +199,7 @@ public final class FabiSettingsScreen extends Screen {
                 note = isCapturing ? "Pulsa una tecla..." : keyName(value);
                 rowSpots.add(new Object[] {r, new int[] {rx, ry, rw, ROW_H - 2}});
             } else {
-                note = "Abrir";
+                note = r.key().equals("cycleSceneStyle") ? "Cambiar" : "Abrir";
                 rowSpots.add(new Object[] {r, new int[] {rx, ry, rw, ROW_H - 2}});
             }
             if (note != null) {
@@ -245,6 +266,14 @@ public final class FabiSettingsScreen extends Screen {
                         case "customMainMenu" -> cfg().customMainMenu(!cfg().customMainMenu());
                         case "customPauseMenu" -> cfg().customPauseMenu(!cfg().customPauseMenu());
                         case "menuBlur" -> cfg().menuBlur(!cfg().menuBlur());
+                        case "sceneEnabled" -> {
+                            FabiModule m = menuModule();
+                            if (m != null) m.setOpt("scene_enabled", !m.boolOpt("scene_enabled", true));
+                        }
+                        case "sceneParallax" -> {
+                            FabiModule m = menuModule();
+                            if (m != null) m.setOpt("scene_parallax", !m.boolOpt("scene_parallax", true));
+                        }
                         case "soundsEnabled" -> cfg().soundsEnabled(!cfg().soundsEnabled());
                         case "lowPcMode" -> cfg().lowPcMode(!cfg().lowPcMode());
                     }
@@ -252,6 +281,20 @@ public final class FabiSettingsScreen extends Screen {
                 }
                 case "bind" -> capturing = row.key();
                 case "action" -> {
+                    if (row.key().equals("cycleSceneStyle")) {
+                        FabiModule m = menuModule();
+                        if (m != null) {
+                            SceneStyle cur = SceneBackdrop.choice() != null
+                                    ? SceneBackdrop.choice()
+                                    : SceneStyle.of(m.strOpt("scene_style", "cave"));
+                            SceneStyle[] all = SceneStyle.values();
+                            SceneStyle next = all[(cur.ordinal() + 1) % all.length];
+                            m.setOpt("scene_style", next.name().toLowerCase(java.util.Locale.ROOT));
+                            SceneBackdrop.choice(next);
+                            FabiClientMod.saveConfig();
+                        }
+                        return true;
+                    }
                     if (row.key().equals("themeEditor")) {
                         this.minecraft.setScreen(new ThemeEditorScreen(this));
                         return true;

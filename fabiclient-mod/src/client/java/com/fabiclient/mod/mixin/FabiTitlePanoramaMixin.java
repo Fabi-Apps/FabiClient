@@ -1,6 +1,7 @@
 package com.fabiclient.mod.mixin;
 
 import com.fabiclient.mod.ui.fabi.FabiScreens;
+import com.fabiclient.mod.ui.fabi.title.MenuBackdrop;
 import com.fabiclient.mod.ui.fabi.title.TitleScreenTheme;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -11,23 +12,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Replaces vanilla's rotating-cubemap panorama with TitleScreenTheme#tryDrawPanorama.
- * {@code renderPanorama} is declared on Screen, not overridden by TitleScreen, so this targets
- * Screen directly. Ported from Velo Client (MIT) - see THIRD_PARTY_NOTICES.md.
+ * Replaces vanilla panorama with the animated 3D voxel scene across title, worlds,
+ * servers, and options menus. Falls back to TitleScreenTheme if 3D scene is disabled.
  */
 @Mixin(Screen.class)
 public abstract class FabiTitlePanoramaMixin {
 
     @Inject(method = "renderPanorama", at = @At("HEAD"), cancellable = true)
     private void fabiclient$panorama(GuiGraphics context, float delta, CallbackInfo ci) {
-        if (!FabiScreens.title()) {
-            return;
-        }
-        if (!(((Object) this) instanceof TitleScreen self)) {
-            return;
-        }
-        if (TitleScreenTheme.tryDrawPanorama(context, self.width, self.height)) {
+        Screen self = (Screen) (Object) this;
+        if (MenuBackdrop.draw(context, self)) {
             ci.cancel();
+            return;
+        }
+        if (FabiScreens.title() && self instanceof TitleScreen title) {
+            if (TitleScreenTheme.tryDrawPanorama(context, title.width, title.height)) {
+                ci.cancel();
+            }
         }
     }
 }

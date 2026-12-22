@@ -58,7 +58,17 @@ public final class ModuleRegistry {
         register(new SimpleFlagModule("motion_blur", ModuleGroup.VISUALS, false, "Desenfoque de Movimiento", "Aplica efecto cinematográfico suave al girar rápido.",
             b -> b.range("strength", "Intensidad", 0.1, 1.0, 0.05, 0.45, "")));
         register(new SimpleFlagModule("menu_blur", ModuleGroup.VISUALS, true, "Desenfoque de Menús", "Activa el efecto blur detrás de menús e inventarios."));
-        register(new SimpleFlagModule("menu_style", ModuleGroup.VISUALS, true, "Menús FabiClient", "Usa el menú principal y de pausa personalizados con viñeta y escenas."));
+        register(new SimpleFlagModule("menu_style", ModuleGroup.VISUALS, true, "Menús FabiClient", "Usa el menú principal y de pausa personalizados con viñeta y escenas.",
+            b -> b.toggle("scene_enabled", "Fondo 3D interactivo", true)
+                  .choice("scene_style", "Tema de escena", List.of(
+                      "CAVE", "MOUNTAINS", "OCEAN", "SAKURA", "NETHER", "WINTER",
+                      "NIGHT_FOREST", "END", "NEW_YEAR", "HALLOWEEN", "AUTUMN", "SPRING",
+                      "WORLD", "WAVES", "SNOWFALL", "DUST"
+                  ), "CAVE")
+                  .choice("scene_quality", "Calidad de escena", List.of("LOW", "MEDIUM", "HIGH", "ULTRA"), "MEDIUM")
+                  .toggle("scene_parallax", "Efecto paralaje con ratón", true)
+                  .range("scene_idle_fps", "FPS en reposo", 5, 60, 5, 15, " fps")
+                  .toggle("world_servers", "Recordar mundos y servidores", true)));
         register(new SimpleFlagModule("custom_crosshair", ModuleGroup.VISUALS, false, "Mira Personalizada", "Reemplaza la mira clásica por cruz o punto personalizable.",
             b -> b.choice("shape", "Forma", List.of("CROSS", "DOT", "CIRCLE"), "CROSS")
                   .range("size", "Tamaño", 2, 12, 1, 5, " px")

@@ -837,7 +837,7 @@ public final class TitleMenu {
 		// ---- versions, bottom-right (above vanilla's copyright line) ----
 		String mc = FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
 		String version = VERSION.contains("+") ? VERSION.substring(0, VERSION.indexOf('+')) : VERSION;
-		Component versions = MenuKit.mono("MINECRAFT " + mc + " · VELO " + version);
+		Component versions = MenuKit.mono("MINECRAFT " + mc + " · FABI " + version);
 		MenuKit.text(context, renderer, versions, width - MenuKit.width(renderer, versions) - 3, height - 21, 0x99FFFFFF);
 
 		if (essential) {
