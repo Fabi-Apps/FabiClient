@@ -18,11 +18,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.client.Minecraft;
 
 /**
- * Connects the mod to the launcher's loopback AccountBridge (src-tauri/src/engine/accounts/bridge.rs)
- * so the in-game account switcher always shares the exact same account list, active account,
- * additions, removals, and switches as the FabiClient launcher.
+ * Conecta el mod con el puente local del launcher (src-tauri/src/engine/accounts/bridge.rs)
+ * para compartir la lista de cuentas, agregar o eliminar cuentas y cambiar de sesión
+ * dinámicamente sin reiniciar el juego.
  */
 public final class AccountBridgeClient {
     public record Account(String id, String nick, String kind, String uuid, boolean current) {
@@ -45,6 +46,7 @@ public final class AccountBridgeClient {
 
     private static final String ENV_API = "FABICLIENT_LAUNCHER_API";
     private static final String ENV_KEY = "FABICLIENT_LAUNCHER_KEY";
+    private static final String ENV_KIND = "FABICLIENT_ACCOUNT_KIND";
     private static final String HEADER_KEY = "X-FabiClient-Key";
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
@@ -52,14 +54,26 @@ public final class AccountBridgeClient {
             .connectTimeout(Duration.ofSeconds(4))
             .build();
 
+    private static volatile String currentKind = System.getenv(ENV_KIND);
+
     private AccountBridgeClient() {
+    }
+
+    public static String currentKindHint() {
+        String kind = currentKind;
+        return (kind == null || kind.isBlank()) ? "offline" : kind.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public static void noteCurrentKind(String kind) {
+        if (kind != null && !kind.isBlank()) {
+            currentKind = kind.trim().toLowerCase(Locale.ROOT);
+        }
     }
 
     private static String bridgeUrl() {
         String raw = System.getenv(ENV_API);
         if (raw == null || raw.isBlank()) return null;
         String trimmed = raw.trim().replaceAll("/+$", "");
-        // Never send the launch key outside loopback.
         if (!trimmed.startsWith("http://127.0.0.1:") && !trimmed.startsWith("http://localhost:")) {
             return null;
         }
@@ -93,57 +107,149 @@ public final class AccountBridgeClient {
                 HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
                 if (resp.statusCode() == 200) {
                     List<Account> parsed = parseListJson(resp.body(), true);
+                    syncCurrentKindFrom(parsed);
                     return new ListResult(parsed, true, null);
                 }
                 FabiClientMod.LOGGER.warn("AccountBridge /v1/accounts devolvió HTTP {}", resp.statusCode());
-                List<Account> fallback = readLauncherStoreFallback();
+                List<Account> fallback = markCurrentBySession(readLauncherStoreFallback());
                 return new ListResult(fallback, false, "El puente del launcher respondió HTTP " + resp.statusCode());
             } catch (Exception e) {
                 FabiClientMod.LOGGER.warn("No se pudo conectar con AccountBridge del launcher: {}", e.getMessage());
-                List<Account> fallback = readLauncherStoreFallback();
+                List<Account> fallback = markCurrentBySession(readLauncherStoreFallback());
                 return new ListResult(fallback, false, "No se pudo conectar con el launcher");
             }
         }
-        List<Account> fallback = readLauncherStoreFallback();
+        List<Account> fallback = markCurrentBySession(readLauncherStoreFallback());
         return new ListResult(fallback, false, null);
     }
 
-    public static CompletableFuture<ActionResult> switchAccountAsync(String id) {
+    private static void syncCurrentKindFrom(List<Account> list) {
+        for (Account acc : list) {
+            if (acc.current()) {
+                noteCurrentKind(acc.kind());
+                return;
+            }
+        }
+    }
+
+    private static List<Account> markCurrentBySession(List<Account> list) {
+        Minecraft mc = Minecraft.getInstance();
+        String activeNick = (mc != null && mc.getUser() != null) ? mc.getUser().getName() : "";
+        if (activeNick == null || activeNick.isBlank()) {
+            syncCurrentKindFrom(list);
+            return list;
+        }
+        List<Account> out = new ArrayList<>(list.size());
+        for (Account acc : list) {
+            boolean cur = activeNick.equalsIgnoreCase(acc.nick());
+            if (cur) {
+                noteCurrentKind(acc.kind());
+            }
+            out.add(new Account(acc.id(), acc.nick(), acc.kind(), acc.uuid(), cur));
+        }
+        return out;
+    }
+
+    /**
+     * Cambia dinámicamente de cuenta en memoria sin reiniciar el juego.
+     * Si el puente del launcher está activo, usa /v1/accounts/switch-live para obtener
+     * el token actualizado (en Microsoft) y sincronizar accounts.json.
+     */
+    public static CompletableFuture<ActionResult> switchAccountLiveAsync(Account account) {
+        if (account == null) {
+            return CompletableFuture.completedFuture(new ActionResult(false, false, "Cuenta no válida."));
+        }
         return CompletableFuture.supplyAsync(() -> {
             String base = bridgeUrl();
             String key = bridgeKey();
-            if (base == null || key == null) {
-                return new ActionResult(false, false, "Abre el juego desde el launcher para cambiar de cuenta.");
-            }
-            try {
-                JsonObject body = new JsonObject();
-                body.addProperty("id", id);
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create(base + "/v1/accounts/switch"))
-                        .timeout(Duration.ofSeconds(25))
-                        .header(HEADER_KEY, key)
-                        .header("Content-Type", "application/json")
-                        .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
-                        .build();
-                HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                int code = resp.statusCode();
-                if (code == 200) {
-                    return new ActionResult(true, true, "Esta cuenta ya está activa.");
+            boolean isOffline = account.kind() == null || "offline".equalsIgnoreCase(account.kind());
+
+            if (base != null && key != null) {
+                try {
+                    JsonObject body = new JsonObject();
+                    body.addProperty("id", account.id());
+                    HttpRequest req = HttpRequest.newBuilder()
+                            .uri(URI.create(base + "/v1/accounts/switch-live"))
+                            .timeout(Duration.ofSeconds(25))
+                            .header(HEADER_KEY, key)
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
+                            .build();
+                    HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                    int code = resp.statusCode();
+                    if (code == 200) {
+                        JsonObject json = JsonParser.parseString(resp.body()).getAsJsonObject();
+                        boolean same = json.has("same") && json.get("same").getAsBoolean();
+                        if (same) {
+                            return new ActionResult(true, true, "Esta cuenta ya está activa.");
+                        }
+                        String nick = str(json, "nick").isBlank() ? account.nick() : str(json, "nick");
+                        String kind = str(json, "kind").isBlank() ? account.kind() : str(json, "kind");
+                        String uuid = str(json, "uuid").isBlank() ? account.uuid() : str(json, "uuid");
+                        String xuid = str(json, "xuid");
+                        String accessToken = str(json, "accessToken");
+                        return applySessionOnMainThread(nick, uuid, kind, accessToken, xuid, true);
+                    }
+                    if (code == 404 || code == 405) {
+                        // Launcher anterior sin switch-live: permitir cambio en vivo para offline.
+                        if (isOffline) {
+                            return applySessionOnMainThread(account.nick(), account.uuid(), "offline", "0", "", false);
+                        }
+                        return new ActionResult(false, false, "Actualiza el launcher para cambiar cuentas Microsoft sin reiniciar.");
+                    }
+                    String err = parseError(resp.body());
+                    return switch (err) {
+                        case "expired" -> new ActionResult(false, false, "La sesión de Microsoft expiró. Vuelve a iniciar sesión en el launcher.");
+                        case "busy" -> new ActionResult(false, false, "Ya hay un cambio de cuenta en curso.");
+                        case "unknown" -> new ActionResult(false, false, "Esa cuenta ya no existe en el launcher.");
+                        default -> new ActionResult(false, false, "No se pudo cambiar de cuenta (HTTP " + code + ").");
+                    };
+                } catch (Exception e) {
+                    if (isOffline) {
+                        return applySessionOnMainThread(account.nick(), account.uuid(), "offline", "0", "", false);
+                    }
+                    return new ActionResult(false, false, "Error de conexión con el launcher.");
                 }
-                if (code == 202) {
-                    return new ActionResult(true, false, "Cambiando de cuenta... el juego se reiniciará.");
-                }
-                String err = parseError(resp.body());
-                return switch (err) {
-                    case "expired" -> new ActionResult(false, false, "La sesión de Microsoft expiró. Vuelve a iniciar sesión en el launcher.");
-                    case "busy" -> new ActionResult(false, false, "Ya hay un cambio de cuenta en curso.");
-                    case "no-launch" -> new ActionResult(false, false, "No se encontró el último lanzamiento para reiniciar.");
-                    case "unknown" -> new ActionResult(false, false, "Esa cuenta ya no existe en el launcher.");
-                    default -> new ActionResult(false, false, "No se pudo cambiar de cuenta (HTTP " + code + ").");
-                };
-            } catch (Exception e) {
-                return new ActionResult(false, false, "Error de conexión con el launcher.");
             }
+
+            if (isOffline) {
+                return applySessionOnMainThread(account.nick(), account.uuid(), "offline", "0", "", false);
+            }
+            return new ActionResult(false, false, "Abre el juego desde el launcher para cambiar cuentas Microsoft sin reiniciar.");
+        });
+    }
+
+    private static ActionResult applySessionOnMainThread(String nick, String uuid, String kind, String accessToken, String xuid, boolean syncedWithLauncher) {
+        CompletableFuture<Boolean> applied = new CompletableFuture<>();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) {
+            return new ActionResult(false, false, "Cliente de Minecraft no disponible.");
+        }
+        mc.execute(() -> applied.complete(LiveSessionSwitcher.apply(mc, nick, uuid, kind, accessToken, xuid)));
+        try {
+            boolean ok = applied.get();
+            if (!ok) {
+                return new ActionResult(false, false, "No se pudo aplicar la nueva sesión.");
+            }
+            boolean inRemoteServer = mc.level != null && !mc.isSingleplayer();
+            if (inRemoteServer) {
+                return new ActionResult(true, false, "Cuenta cambiada a " + nick + ". Reconéctate al servidor para entrar con ella.");
+            }
+            String suffix = syncedWithLauncher ? " (sincronizado con el launcher)." : " en esta sesión.";
+            return new ActionResult(true, false, "Cuenta cambiada dinámicamente a " + nick + suffix);
+        } catch (Exception e) {
+            return new ActionResult(false, false, "No se pudo completar el cambio de sesión.");
+        }
+    }
+
+    public static CompletableFuture<ActionResult> switchAccountAsync(String id) {
+        return listAccountsAsync().thenCompose(res -> {
+            for (Account acc : res.accounts()) {
+                if (acc.id().equals(id)) {
+                    return switchAccountLiveAsync(acc);
+                }
+            }
+            return CompletableFuture.completedFuture(new ActionResult(false, false, "No se encontró esa cuenta."));
         });
     }
 

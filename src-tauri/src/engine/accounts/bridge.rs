@@ -54,7 +54,13 @@ impl AccountBridge {
         listener.set_nonblocking(true).ok()?;
         let port = listener.local_addr().ok()?.port();
         let key = new_key();
-        let shared = Arc::new(Shared { app: app.clone(), profile: profile.to_string(), current: account_id.to_string(), port, key: key.clone() });
+        let shared = Arc::new(Shared {
+            app: app.clone(),
+            profile: profile.to_string(),
+            current: std::sync::Mutex::new(account_id.to_string()),
+            port,
+            key: key.clone(),
+        });
         let task = tauri::async_runtime::spawn(serve(listener, shared));
         let kind = if matches!(kind, "microsoft" | "millida" | "offline") { kind } else { "offline" };
         Some(AccountBridge { link: AccountLink { api: format!("http://127.0.0.1:{port}"), key, kind: kind.to_string() }, task })
@@ -74,10 +80,21 @@ impl Drop for AccountBridge {
 struct Shared {
     app: AppHandle,
     profile: String,
-    /// Id of the account the game was started as; empty when the launch named none.
-    current: String,
+    /// Id de la cuenta activa en esta instancia del juego (se actualiza en vivo con switch-live).
+    current: std::sync::Mutex<String>,
     port: u16,
     key: String,
+}
+
+impl Shared {
+    fn current_id(&self) -> String {
+        self.current.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn set_current_id(&self, id: &str) {
+        let mut guard = self.current.lock().unwrap_or_else(|e| e.into_inner());
+        *guard = id.to_string();
+    }
 }
 
 fn new_key() -> String {
@@ -254,9 +271,10 @@ async fn route(sh: &Shared, req: Request) -> (u16, Value) {
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/v1/accounts") => list(sh),
         ("POST", "/v1/accounts/switch") => switch(sh, &req.body).await,
+        ("POST", "/v1/accounts/switch-live") => switch_live(sh, &req.body).await,
         ("POST", "/v1/accounts/add") => add(sh),
         ("POST", "/v1/accounts/remove") => remove(sh, &req.body),
-        (_, "/v1/accounts" | "/v1/accounts/switch" | "/v1/accounts/add" | "/v1/accounts/remove") => (405, json!({ "error": "method" })),
+        (_, "/v1/accounts" | "/v1/accounts/switch" | "/v1/accounts/switch-live" | "/v1/accounts/add" | "/v1/accounts/remove") => (405, json!({ "error": "method" })),
         _ => (404, json!({ "error": "path" })),
     }
 }
@@ -268,7 +286,8 @@ fn id_of(body: &[u8]) -> Option<String> {
 
 fn list(sh: &Shared) -> (u16, Value) {
     let book = store::load().unwrap_or_default();
-    (200, store::public_list(&book, &sh.current))
+    let cur = sh.current_id();
+    (200, store::public_list(&book, &cur))
 }
 
 /// The window hears the new list (the launcher's own screens follow the game's changes).
@@ -284,9 +303,10 @@ fn add(sh: &Shared) -> (u16, Value) {
 
 fn remove(sh: &Shared, body: &[u8]) -> (u16, Value) {
     let Some(id) = id_of(body) else { return (400, json!({ "error": "id" })) };
+    let cur = sh.current_id();
     let mut refused = None;
     let changed = store::change(|b| {
-        let current = if sh.current.is_empty() { b.active.clone() } else { sh.current.clone() };
+        let current = if cur.is_empty() { b.active.clone() } else { cur.clone() };
         match store::remove_row(b, &id, &current) {
             Ok(()) => true,
             Err(e) => {
@@ -377,11 +397,64 @@ async fn session_ready(app: &AppHandle, id: &str, kind: &str) -> bool {
     }
 }
 
+async fn switch_live(sh: &Shared, body: &[u8]) -> (u16, Value) {
+    let Some(id) = id_of(body) else { return (400, json!({ "error": "id" })) };
+    let Some(book) = store::load() else { return (404, json!({ "error": "unknown" })) };
+    let Some(row) = store::find(&book, &id).cloned() else { return (404, json!({ "error": "unknown" })) };
+    let cur = sh.current_id();
+    let current = if cur.is_empty() { book.active.as_str() } else { cur.as_str() };
+    let kind = row["kind"].as_str().unwrap_or("offline").to_string();
+    let nick = row["nick"].as_str().unwrap_or_default().to_string();
+    let uuid = row["uuid"].as_str().unwrap_or_default().to_string();
+    let xuid = row["xuid"].as_str().unwrap_or_default().to_string();
+    if id == current {
+        return (200, json!({ "ok": true, "same": true, "id": id, "nick": nick, "kind": kind, "uuid": uuid, "xuid": xuid }));
+    }
+    let Some(_slot) = SwitchSlot::take() else { return (409, json!({ "error": "busy" })) };
+    if !session_ready(&sh.app, &id, &kind).await {
+        return (409, json!({ "error": "expired" }));
+    }
+    let fresh_book = store::load().unwrap_or(book);
+    let fresh_row = store::find(&fresh_book, &id).cloned().unwrap_or(row);
+    let fresh_nick = fresh_row["nick"].as_str().unwrap_or(&nick).to_string();
+    let fresh_uuid = fresh_row["uuid"].as_str().unwrap_or(&uuid).to_string();
+    let fresh_xuid = fresh_row["xuid"].as_str().unwrap_or(&xuid).to_string();
+    let access_token = if kind == "microsoft" {
+        match mc_token(&id) {
+            Some(tok) => tok,
+            None => return (409, json!({ "error": "expired" })),
+        }
+    } else {
+        "0".to_string()
+    };
+    match store::change(|b| {
+        let moved = b.active != id;
+        b.active = id.clone();
+        moved
+    }) {
+        Ok(updated) => announce(&sh.app, &updated),
+        Err(e) => return (500, json!({ "error": e })),
+    }
+    sh.set_current_id(&id);
+    crate::background::emit_main(&sh.app, "accounts:switched", json!({ "profile": sh.profile, "id": id }));
+    (200, json!({
+        "ok": true,
+        "same": false,
+        "id": id,
+        "nick": fresh_nick,
+        "kind": kind,
+        "uuid": fresh_uuid,
+        "xuid": fresh_xuid,
+        "accessToken": access_token,
+    }))
+}
+
 async fn switch(sh: &Shared, body: &[u8]) -> (u16, Value) {
     let Some(id) = id_of(body) else { return (400, json!({ "error": "id" })) };
     let Some(book) = store::load() else { return (404, json!({ "error": "unknown" })) };
     let Some(row) = store::find(&book, &id).cloned() else { return (404, json!({ "error": "unknown" })) };
-    let current = if sh.current.is_empty() { book.active.as_str() } else { sh.current.as_str() };
+    let cur = sh.current_id();
+    let current = if cur.is_empty() { book.active.as_str() } else { cur.as_str() };
     if id == current {
         return (200, json!({ "ok": true, "same": true }));
     }
@@ -399,6 +472,7 @@ async fn switch(sh: &Shared, body: &[u8]) -> (u16, Value) {
         Ok(book) => announce(&sh.app, &book),
         Err(e) => return (500, json!({ "error": e })),
     }
+    sh.set_current_id(&id);
     let app = sh.app.clone();
     let profile = sh.profile.clone();
     let nick = row["nick"].as_str().unwrap_or_default().to_string();

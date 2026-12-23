@@ -5,125 +5,285 @@
  **************************************************************************/
 package com.fabiclient.mod.ui.fabi;
 
+import com.fabiclient.mod.FabiClientMod;
+import com.fabiclient.mod.core.FabiConfig;
+import com.fabiclient.mod.core.FabiPaths;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.fabiclient.mod.core.FabiPaths;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 /**
- * Which of vanilla's screens Velo replaces with its own (Settings > Velo screens). Each one can be switched back to the
- * vanilla screen on its own; stored in {@code config/velo-screens.json}, which the launcher writes too (first-setup
- * choice "Velo or vanilla screens") - so it is re-read when it changes.
- *
- * <p>Until 1.6.0 these switches lived in {@code config/screens.json}, which is also the Velo+ Customize look: its
- * {@code "title": {...}} object made the switches unreadable (so Title / Pause never stayed on Vanilla) and saving a
- * switch wiped the Customize look. The old values are taken over once.
+ * Preferencias de pantallas de FabiClient frente a las estándar de Minecraft.
+ * Se persisten en {@code config/fabiclient/fabiclient-screens.json} y se mantienen
+ * sincronizadas con {@link FabiConfig#customMainMenu()} y {@link FabiConfig#customPauseMenu()}.
  */
 public final class FabiScreens {
 
-        private static final java.util.prefs.Preferences PREFS =
-                java.util.prefs.Preferences.userNodeForPackage(FabiScreens.class);
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-        private FabiScreens() {
-        }
+    private static boolean loaded;
+    private static long lastStamp = Long.MIN_VALUE;
+    private static long checkedAt;
 
-        /** The Velo-style title screen - off: Minecraft's own. */
-        public static boolean title() {
-                return com.fabiclient.mod.FabiClientMod.menuStyleEnabled() && PREFS.getBoolean("title", true);
-        }
+    private static boolean title = true;
+    private static boolean pause = true;
+    private static boolean advancements = true;
+    private static boolean controls = true;
+    private static boolean statistics = true;
+    private static boolean resourcePacks = true;
+    private static boolean servers = true;
+    private static boolean worlds = true;
+    private static boolean dialogs = true;
 
-        public static void setTitle(boolean on) {
-                PREFS.putBoolean("title", on);
-        }
+    private FabiScreens() {
+    }
 
-        /** The Velo-style pause menu - off: Minecraft's own. */
-        public static boolean pause() {
-                return com.fabiclient.mod.FabiClientMod.menuStyleEnabled() && PREFS.getBoolean("pause", true);
-        }
+    private static Path file() {
+        return FabiPaths.config().resolve("fabiclient-screens.json");
+    }
 
-        public static void setPause(boolean on) {
-                PREFS.putBoolean("pause", on);
+    private static long stamp(Path path) {
+        try {
+            return Files.exists(path) ? Files.getLastModifiedTime(path).toMillis() ^ Files.size(path) : 0L;
+        } catch (Exception ignored) {
+            return 0L;
         }
+    }
 
-        public static boolean advancements() {
-                return PREFS.getBoolean("advancements", true);
+    private static synchronized void load() {
+        long now = System.currentTimeMillis();
+        if (loaded && now - checkedAt < 500L) {
+            return;
         }
+        checkedAt = now;
+        Path path = file();
+        long current = stamp(path);
+        if (loaded && current == lastStamp) {
+            return;
+        }
+        loaded = true;
+        lastStamp = current;
 
-        public static void setAdvancements(boolean on) {
-                PREFS.putBoolean("advancements", on);
+        FabiConfig cfg = FabiClientMod.config();
+        if (current == 0L) {
+            if (cfg != null) {
+                title = cfg.customMainMenu();
+                pause = cfg.customPauseMenu();
+            }
+            return;
         }
+        try {
+            JsonObject o = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
+            title = bool(o, "title", cfg != null ? cfg.customMainMenu() : true);
+            pause = bool(o, "pause", cfg != null ? cfg.customPauseMenu() : true);
+            advancements = bool(o, "advancements", true);
+            controls = bool(o, "controls", true);
+            statistics = bool(o, "statistics", true);
+            resourcePacks = bool(o, "resourcePacks", true);
+            servers = bool(o, "servers", true);
+            worlds = bool(o, "worlds", true);
+            dialogs = bool(o, "dialogs", true);
+        } catch (Exception ignored) {
+            lastStamp = Long.MIN_VALUE + 1L;
+        }
+    }
 
-        public static boolean controls() {
-                return PREFS.getBoolean("controls", true);
+    private static boolean bool(JsonObject o, String key, boolean fallback) {
+        try {
+            return o.has(key) && o.get(key).isJsonPrimitive() ? o.get(key).getAsBoolean() : fallback;
+        } catch (Exception ignored) {
+            return fallback;
         }
+    }
 
-        public static void setControls(boolean on) {
-                PREFS.putBoolean("controls", on);
+    private static synchronized void save() {
+        Path path = file();
+        JsonObject o = new JsonObject();
+        o.addProperty("title", title);
+        o.addProperty("pause", pause);
+        o.addProperty("advancements", advancements);
+        o.addProperty("controls", controls);
+        o.addProperty("statistics", statistics);
+        o.addProperty("resourcePacks", resourcePacks);
+        o.addProperty("servers", servers);
+        o.addProperty("worlds", worlds);
+        o.addProperty("dialogs", dialogs);
+        try {
+            Files.createDirectories(path.getParent());
+            Path tmp = path.resolveSibling("fabiclient-screens.json.tmp");
+            Files.writeString(tmp, GSON.toJson(o), StandardCharsets.UTF_8);
+            try {
+                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+            lastStamp = stamp(path);
+            checkedAt = System.currentTimeMillis();
+            loaded = true;
+        } catch (Exception e) {
+            FabiClientMod.LOGGER.warn("No se pudo guardar fabiclient-screens.json", e);
         }
+    }
 
-        public static boolean statistics() {
-                return PREFS.getBoolean("statistics", true);
-        }
+    /** Pantalla principal de FabiClient (desactivada: pantalla estándar de Minecraft). */
+    public static boolean title() {
+        load();
+        FabiConfig cfg = FabiClientMod.config();
+        return FabiClientMod.menuStyleEnabled() && (cfg == null ? title : cfg.customMainMenu()) && title;
+    }
 
-        public static void setStatistics(boolean on) {
-                PREFS.putBoolean("statistics", on);
-        }
+    /** Preferencia guardada de la pantalla principal sin depender del módulo menu_style. */
+    public static boolean titleEnabled() {
+        load();
+        FabiConfig cfg = FabiClientMod.config();
+        return cfg != null ? cfg.customMainMenu() : title;
+    }
 
-        public static boolean resourcePacks() {
-                return PREFS.getBoolean("resourcePacks", true);
+    public static void setTitle(boolean on) {
+        load();
+        title = on;
+        FabiConfig cfg = FabiClientMod.config();
+        if (cfg != null) {
+            cfg.customMainMenu(on);
+            FabiClientMod.saveConfig();
         }
+        save();
+    }
 
-        public static void setResourcePacks(boolean on) {
-                PREFS.putBoolean("resourcePacks", on);
-        }
+    /** Menú de pausa de FabiClient (desactivado: menú estándar de Minecraft). */
+    public static boolean pause() {
+        load();
+        FabiConfig cfg = FabiClientMod.config();
+        return FabiClientMod.menuStyleEnabled() && (cfg == null ? pause : cfg.customPauseMenu()) && pause;
+    }
 
-        public static boolean servers() {
-                return PREFS.getBoolean("servers", true);
-        }
+    /** Preferencia guardada del menú de pausa sin depender del módulo menu_style. */
+    public static boolean pauseEnabled() {
+        load();
+        FabiConfig cfg = FabiClientMod.config();
+        return cfg != null ? cfg.customPauseMenu() : pause;
+    }
 
-        public static void setServers(boolean on) {
-                PREFS.putBoolean("servers", on);
+    public static void setPause(boolean on) {
+        load();
+        pause = on;
+        FabiConfig cfg = FabiClientMod.config();
+        if (cfg != null) {
+            cfg.customPauseMenu(on);
+            FabiClientMod.saveConfig();
         }
+        save();
+    }
 
-        public static boolean worlds() {
-                return PREFS.getBoolean("worlds", true);
-        }
+    public static boolean advancements() {
+        load();
+        return advancements;
+    }
 
-        public static void setWorlds(boolean on) {
-                PREFS.putBoolean("worlds", on);
-        }
+    public static void setAdvancements(boolean on) {
+        load();
+        advancements = on;
+        save();
+    }
 
-        public static boolean levels() {
-                return PREFS.getBoolean("worlds", true);
-        }
+    public static boolean controls() {
+        load();
+        return controls;
+    }
 
-        public static void setLevels(boolean on) {
-                PREFS.putBoolean("worlds", on);
-        }
+    public static void setControls(boolean on) {
+        load();
+        controls = on;
+        save();
+    }
 
-        public static boolean dialogs() {
-                return PREFS.getBoolean("dialogs", true);
-        }
+    public static boolean statistics() {
+        load();
+        return statistics;
+    }
 
-        public static void setDialogs(boolean on) {
-                PREFS.putBoolean("dialogs", on);
-        }
+    public static void setStatistics(boolean on) {
+        load();
+        statistics = on;
+        save();
+    }
 
-        public static void setAll(boolean velo) {
-                PREFS.putBoolean("advancements", velo);
-                PREFS.putBoolean("controls", velo);
-                PREFS.putBoolean("statistics", velo);
-                PREFS.putBoolean("resourcePacks", velo);
-                PREFS.putBoolean("title", velo);
-                PREFS.putBoolean("pause", velo);
-                PREFS.putBoolean("servers", velo);
-                PREFS.putBoolean("worlds", velo);
-                PREFS.putBoolean("dialogs", velo);
+    public static boolean resourcePacks() {
+        load();
+        return resourcePacks;
+    }
+
+    public static void setResourcePacks(boolean on) {
+        load();
+        resourcePacks = on;
+        save();
+    }
+
+    public static boolean servers() {
+        load();
+        return servers;
+    }
+
+    public static void setServers(boolean on) {
+        load();
+        servers = on;
+        save();
+    }
+
+    public static boolean worlds() {
+        load();
+        return worlds;
+    }
+
+    public static void setWorlds(boolean on) {
+        load();
+        worlds = on;
+        save();
+    }
+
+    public static boolean levels() {
+        return worlds();
+    }
+
+    public static void setLevels(boolean on) {
+        setWorlds(on);
+    }
+
+    public static boolean dialogs() {
+        load();
+        return dialogs;
+    }
+
+    public static void setDialogs(boolean on) {
+        load();
+        dialogs = on;
+        save();
+    }
+
+    public static void setAll(boolean fabiclient) {
+        load();
+        advancements = fabiclient;
+        controls = fabiclient;
+        statistics = fabiclient;
+        resourcePacks = fabiclient;
+        title = fabiclient;
+        pause = fabiclient;
+        servers = fabiclient;
+        worlds = fabiclient;
+        dialogs = fabiclient;
+        FabiConfig cfg = FabiClientMod.config();
+        if (cfg != null) {
+            cfg.customMainMenu(fabiclient);
+            cfg.customPauseMenu(fabiclient);
+            FabiClientMod.saveConfig();
         }
+        save();
+    }
 }

@@ -6,15 +6,68 @@
 package com.fabiclient.mod.ui.fabi.util;
 
 import com.fabiclient.mod.FabiClientMod;
+import com.fabiclient.mod.core.FabiConfig;
+import com.fabiclient.mod.core.FabiPaths;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
-import java.util.prefs.Preferences;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
-/** FabiClient shim for Velo's UiPrefs (interface sounds + title music switches). */
+/** Preferencias persistentes de interfaz (sonidos de menú y música de pantalla principal). */
 public final class UiPrefs {
 
-    private static final Preferences PREFS = Preferences.userNodeForPackage(UiPrefs.class);
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static boolean loaded;
+    private static boolean titleMusic;
 
     private UiPrefs() {
+    }
+
+    private static Path file() {
+        return FabiPaths.config().resolve("ui-prefs.json");
+    }
+
+    private static synchronized void load() {
+        if (loaded) {
+            return;
+        }
+        loaded = true;
+        Path path = file();
+        if (!Files.exists(path)) {
+            return;
+        }
+        try {
+            JsonObject o = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (o != null && o.has("titleMusic") && o.get("titleMusic").isJsonPrimitive()) {
+                titleMusic = o.get("titleMusic").getAsBoolean();
+            }
+        } catch (Exception ignored) {
+            titleMusic = false;
+        }
+    }
+
+    private static synchronized void save() {
+        Path path = file();
+        JsonObject o = new JsonObject();
+        o.addProperty("titleMusic", titleMusic);
+        try {
+            Files.createDirectories(path.getParent());
+            Path tmp = path.resolveSibling("ui-prefs.json.tmp");
+            Files.writeString(tmp, GSON.toJson(o), StandardCharsets.UTF_8);
+            try {
+                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (Exception e) {
+            FabiClientMod.LOGGER.warn("No se pudo guardar ui-prefs.json", e);
+        }
     }
 
     public static boolean sounds() {
@@ -22,14 +75,23 @@ public final class UiPrefs {
     }
 
     public static void setSounds(boolean on) {
-        PREFS.putBoolean("sounds", on);
+        FabiConfig cfg = FabiClientMod.config();
+        if (cfg != null) {
+            cfg.soundsEnabled(on);
+            FabiClientMod.saveConfig();
+        }
     }
 
     public static boolean titleMusic() {
-        return PREFS.getBoolean("titleMusic", false);
+        load();
+        return titleMusic;
     }
 
     public static void setTitleMusic(boolean on) {
-        PREFS.putBoolean("titleMusic", on);
+        load();
+        if (titleMusic != on) {
+            titleMusic = on;
+            save();
+        }
     }
 }

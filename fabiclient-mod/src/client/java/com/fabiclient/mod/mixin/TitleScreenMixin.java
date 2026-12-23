@@ -3,11 +3,12 @@ package com.fabiclient.mod.mixin;
 import com.fabiclient.mod.ui.fabi.FabiScreens;
 import com.fabiclient.mod.ui.fabi.title.TitleMenu;
 import com.fabiclient.mod.ui.fabi.title.TitleScreenTheme;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,16 +16,18 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
- * The Velo title screen glue - drawn by {@link TitleMenu}: adds FabiClient's own clickable entries,
- * tells the menu which buttons are vanilla's (by real translation key) and lets it stop vanilla from
- * painting what the menu paints. Ported from Velo Client (MIT) - see THIRD_PARTY_NOTICES.md.
+ * Integración de la pantalla principal de FabiClient: oculta el texto de versión de
+ * Minecraft/Fabric y el aviso de copyright inferior de Mojang, sustituyéndolos por
+ * la línea centrada de FabiClient en {@link TitleMenu}.
  */
 @Mixin(TitleScreen.class)
 public abstract class TitleScreenMixin {
@@ -59,6 +62,10 @@ public abstract class TitleScreenMixin {
             if (child instanceof Button widget && TitleScreenTheme.TITLE_KEY_ORDER.contains(String.valueOf(fabiclient$keyOf(widget.getMessage())))) {
                 TitleMenu.adopt(widget);
             }
+            if (child instanceof AbstractWidget widget && fabiclient$isCopyrightWidget(widget)) {
+                widget.visible = false;
+                widget.active = false;
+            }
         }
     }
 
@@ -68,6 +75,45 @@ public abstract class TitleScreenMixin {
             return;
         }
         TitleMenu.beforeVanilla();
+        TitleScreen self = (TitleScreen) (Object) this;
+        List<Renderable> renderables = ((ScreenAccessMixin) (Object) this).fabiclient$renderables();
+        for (var child : self.children()) {
+            if (child instanceof AbstractWidget widget && fabiclient$isCopyrightWidget(widget)) {
+                widget.visible = false;
+                widget.active = false;
+                renderables.remove(widget);
+            }
+        }
+    }
+
+    @Redirect(
+        method = "render",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"
+        ),
+        require = 0
+    )
+    private void fabiclient$hideVanillaVersionText(GuiGraphics graphics, Font font, String text, int x, int y, int color) {
+        if (FabiScreens.title() && fabiclient$isBottomVanillaText(text, y)) {
+            return;
+        }
+        graphics.drawString(font, text, x, y, color);
+    }
+
+    @Redirect(
+        method = "render",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V"
+        ),
+        require = 0
+    )
+    private void fabiclient$hideVanillaVersionTextShadow(GuiGraphics graphics, Font font, String text, int x, int y, int color, boolean dropShadow) {
+        if (FabiScreens.title() && fabiclient$isBottomVanillaText(text, y)) {
+            return;
+        }
+        graphics.drawString(font, text, x, y, color, dropShadow);
     }
 
     @Inject(method = "render", at = @At("RETURN"))
@@ -101,9 +147,33 @@ public abstract class TitleScreenMixin {
 
             @Override
             public AbstractWidget ukulib() {
-                return null; // ukulib is a Velo-specific third party button - not present in FabiClient
+                return null;
             }
         });
+    }
+
+    @Unique
+    private boolean fabiclient$isBottomVanillaText(String text, int y) {
+        TitleScreen self = (TitleScreen) (Object) this;
+        if (y >= self.height - 16) {
+            return true;
+        }
+        if (text == null) {
+            return false;
+        }
+        String lower = text.toLowerCase(Locale.ROOT);
+        return lower.startsWith("minecraft ") || lower.contains("copyright mojang") || lower.contains("distribu");
+    }
+
+    @Unique
+    private static boolean fabiclient$isCopyrightWidget(AbstractWidget widget) {
+        String key = fabiclient$keyOf(widget.getMessage());
+        if ("title.credits".equals(key)) {
+            return true;
+        }
+        String text = widget.getMessage() != null ? widget.getMessage().getString() : "";
+        String lower = text.toLowerCase(Locale.ROOT);
+        return lower.contains("copyright") || lower.contains("mojang") || lower.contains("distribu");
     }
 
     @Unique

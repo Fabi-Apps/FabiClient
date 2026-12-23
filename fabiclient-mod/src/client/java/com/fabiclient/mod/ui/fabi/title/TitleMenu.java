@@ -506,7 +506,7 @@ public final class TitleMenu {
 		slideIn(context, open, step++, align);
 		if (showName) {
 			int head = iconSize;
-			PlayerHeads.draw(context, uuid, name, x, footerY, head);
+			PlayerHeads.draw(context, uuid, name, com.fabiclient.mod.core.AccountBridgeClient.currentKindHint(), x, footerY, head);
 			FabiDraw.strokeRounded(context, x - 1, footerY - 1, head + 2, head + 2, 4, MenuKit.accent());
 			int blockH = MenuKit.H_UI * 2 + 3;
 			int ty = footerY + (iconSize - blockH) / 2;
@@ -844,7 +844,7 @@ public final class TitleMenu {
 		FabiDraw.fillRounded(context, pxl, pyl, pillW, pillH, pr, FabiAnim.lerpArgb(0xB80C0B0F, 0xD0141318, fHover));
 		FabiDraw.strokeRounded(context, pxl, pyl, pillW, pillH, pr, FabiAnim.lerpArgb(0x26FFFFFF, (accent & 0xFFFFFF) | 0x99000000, fHover));
 		if (name != null && !name.isEmpty()) {
-			PlayerHeads.draw(context, uuid, name, pxl + inset, pyl + inset, head);
+			PlayerHeads.draw(context, uuid, name, com.fabiclient.mod.core.AccountBridgeClient.currentKindHint(), pxl + inset, pyl + inset, head);
 		}
 		int tx = pxl + inset + head + 8;
 		int line = MenuKit.H_UI + 2;
@@ -853,11 +853,11 @@ public final class TitleMenu {
 		MenuKit.icon(context, "d_chev_u", pxl + pillW - 9 - inset - 2, pyl + (pillH - 9) / 2, 9, 0xFFB8B6BE);
 		context.pose().popMatrix();
 
-		// ---- versions, bottom-right (above vanilla's copyright line) ----
-		String mc = FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
+		// ---- versión centrada en la parte inferior ----
 		String version = VERSION.contains("+") ? VERSION.substring(0, VERSION.indexOf('+')) : VERSION;
-		Component versions = MenuKit.mono("MINECRAFT " + mc + " · FABICLIENT " + version);
-		MenuKit.text(context, renderer, versions, width - MenuKit.width(renderer, versions) - 3, height - 21, 0x99FFFFFF);
+		Component footerText = MenuKit.mono("FabiClient · v" + version);
+		int fw = MenuKit.width(renderer, footerText);
+		MenuKit.text(context, renderer, footerText, (width - fw) / 2, height - 11, 0xB8FFFFFF);
 
 		if (essential) {
 			anchorAroundForEssential(byKey, width, x0, x0 + colW);

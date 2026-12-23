@@ -5,12 +5,38 @@
  **************************************************************************/
 package com.fabiclient.mod.ui.fabi.util;
 
-/** FabiClient shim for Velo's MenuKeySync (launcher-side menu key display). */
+import com.fabiclient.mod.FabiClientMod;
+import com.fabiclient.mod.core.FabiConfig;
+import com.mojang.blaze3d.platform.InputConstants;
+
+/** Sincronización y guardado real de la tecla que abre el menú de FabiClient. */
 public final class MenuKeySync {
 
     private MenuKeySync() {
     }
 
+    public static void setCode(int keyCode) {
+        if (keyCode <= 0) {
+            return;
+        }
+        FabiConfig cfg = FabiClientMod.config();
+        if (cfg != null) {
+            cfg.menuKey(keyCode);
+            FabiClientMod.saveConfig();
+        }
+    }
+
     public static void set(String keyName) {
+        if (keyName == null || keyName.isBlank()) {
+            return;
+        }
+        try {
+            InputConstants.Key key = InputConstants.getKey(keyName);
+            if (key != null && key.getValue() > 0) {
+                setCode(key.getValue());
+            }
+        } catch (Exception ignored) {
+            // Nombre de tecla no reconocido
+        }
     }
 }

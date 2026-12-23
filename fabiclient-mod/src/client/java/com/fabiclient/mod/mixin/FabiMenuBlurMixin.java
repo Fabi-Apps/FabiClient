@@ -4,6 +4,7 @@ import com.fabiclient.mod.FabiClientMod;
 import com.fabiclient.mod.ui.EmoteWheelOverlay;
 import com.fabiclient.mod.ui.HudEditorScreen;
 import com.fabiclient.mod.ui.QuickPanelOverlay;
+import com.fabiclient.mod.ui.fabi.FabiSettingsScreen;
 import com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen;
 import com.fabiclient.mod.ui.fabi.glass.GlassPrefs;
 import com.fabiclient.mod.ui.fabi.scene.SceneBackdrop;
@@ -37,7 +38,8 @@ public abstract class FabiMenuBlurMixin {
         if (screen instanceof HudEditorScreen
                 || screen instanceof QuickPanelOverlay
                 || screen instanceof EmoteWheelOverlay
-                || screen instanceof QuickWaypointScreen) {
+                || screen instanceof QuickWaypointScreen
+                || screen instanceof FabiSettingsScreen) {
             cir.setReturnValue(0);
             return;
         }

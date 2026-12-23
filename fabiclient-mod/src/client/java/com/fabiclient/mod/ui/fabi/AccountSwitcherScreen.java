@@ -54,6 +54,7 @@ public final class AccountSwitcherScreen extends Screen {
         loading = true;
         statusMessage = null;
         statusIsError = false;
+        PlayerHeads.clearFailed();
         AccountBridgeClient.listAccountsAsync().thenAccept(res -> {
             Minecraft mc = this.minecraft != null ? this.minecraft : Minecraft.getInstance();
             mc.execute(() -> {
@@ -78,12 +79,19 @@ public final class AccountSwitcherScreen extends Screen {
         busy = true;
         statusMessage = "Cambiando a " + acc.nick() + "...";
         statusIsError = false;
-        AccountBridgeClient.switchAccountAsync(acc.id()).thenAccept(res -> {
+        AccountBridgeClient.switchAccountLiveAsync(acc).thenAccept(res -> {
             Minecraft mc = this.minecraft != null ? this.minecraft : Minecraft.getInstance();
             mc.execute(() -> {
                 this.busy = false;
                 this.statusMessage = res.message();
                 this.statusIsError = !res.ok();
+                if (res.ok()) {
+                    List<Account> updated = new ArrayList<>(this.accounts.size());
+                    for (Account row : this.accounts) {
+                        updated.add(new Account(row.id(), row.nick(), row.kind(), row.uuid(), row.id().equals(acc.id())));
+                    }
+                    this.accounts = updated;
+                }
             });
         });
     }
@@ -233,13 +241,15 @@ public final class AccountSwitcherScreen extends Screen {
         FabiDraw.fillRounded(gfx, rx, ry, rw, ROW_H, 8, bg);
         FabiDraw.strokeRounded(gfx, rx, ry, rw, ROW_H, 8, acc.current() ? 1.2f : 1f, border);
 
-        // Cabeza del jugador
+        // Cabeza del jugador (Supabase, Mojang UUID o Mojang nick)
         int headSize = 24;
-        PlayerHeads.draw(gfx, acc.uuid(), acc.nick(), rx + 7, ry + (ROW_H - headSize) / 2, headSize);
+        PlayerHeads.draw(gfx, acc.uuid(), acc.nick(), acc.kind(), rx + 7, ry + (ROW_H - headSize) / 2, headSize);
 
         // Nombre y tipo de cuenta
         int tx = rx + 7 + headSize + 9;
-        int rightReserve = acc.current() ? 66 : (canMutate ? 84 : 24);
+        boolean canSwitchOffline = "offline".equalsIgnoreCase(acc.kind());
+        boolean showSwitch = !acc.current() && (canMutate || canSwitchOffline);
+        int rightReserve = acc.current() ? 66 : (canMutate ? 84 : (canSwitchOffline ? 60 : 24));
         Component name = MenuKit.fit(this.font, MenuKit.uiBold(acc.nick()), Math.max(40, rw - (tx - rx) - rightReserve));
         MenuKit.text(gfx, this.font, name, tx, ry + 9, MenuKit.TEXT);
         String meta = sessionOnly ? "Sesión actual" : acc.kindLabel();
@@ -255,6 +265,7 @@ public final class AccountSwitcherScreen extends Screen {
             return;
         }
 
+        int useRight = rx + rw - 8;
         if (canMutate) {
             int delSize = 20;
             int delX = rx + rw - 8 - delSize;
@@ -263,10 +274,13 @@ public final class AccountSwitcherScreen extends Screen {
             FabiDraw.fillRounded(gfx, delX, delY, delSize, delSize, 6, delHover ? 0x55FF4A5E : 0x1AFFFFFF);
             MenuKit.icon(gfx, "trash", delX + 5, delY + 5, 10, delHover ? 0xFFFFFFFF : MenuKit.TEXT_2);
             hits.add(new Hit(delX, delY, delSize, delSize, () -> removeAccount(acc)));
+            useRight = delX - 6;
+        }
 
+        if (showSwitch) {
             int useW = 46;
             int useH = 20;
-            int useX = delX - useW - 6;
+            int useX = useRight - useW;
             int useY = ry + (ROW_H - useH) / 2;
             boolean useHover = MenuKit.inside(mouseX, mouseY, useX, useY, useW, useH);
             FabiDraw.fillRounded(gfx, useX, useY, useW, useH, 6, useHover ? accent : 0x26FFFFFF);
