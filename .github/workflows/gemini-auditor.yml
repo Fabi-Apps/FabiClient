@@ -44,8 +44,8 @@ jobs:
           python3 - << 'EOF'
           import os, json, pathlib, urllib.request, urllib.error
 
-          objetivo = os.environ["OBJETIVO"]
-          accion = os.environ["ACCION_SALIDA"]
+          objetivo = os.environ["OBJETIVO"].strip().lstrip("\\")
+          accion = os.environ["ACCION_SALIDA"].strip().lstrip("\\")
           modelo = "gemini-3.5-flash-lite"
 
           extensiones = {
@@ -71,13 +71,13 @@ jobs:
           def explorar_carpeta(carpeta):
               base = pathlib.Path(carpeta)
               if not base.exists():
+                  print(f"Aviso: la carpeta '{carpeta}' no existe.")
                   return
               for root, dirs, files in os.walk(base):
                   dirs[:] = [d for d in dirs if d not in ignorar_dirs]
                   for f in sorted(files):
                       agregar_archivo(pathlib.Path(root) / f)
 
-          # 1. Selección exacta según el objetivo elegido
           if objetivo in ("launcher", "ambos"):
               explorar_carpeta("src-tauri")
               explorar_carpeta("src")
@@ -88,7 +88,6 @@ jobs:
           if objetivo in ("mod", "ambos"):
               explorar_carpeta("fabiclient-mod")
 
-          # Eliminar duplicados manteniendo orden
           vistos = set()
           rutas_unicas = []
           for p in archivos_seleccionados:
