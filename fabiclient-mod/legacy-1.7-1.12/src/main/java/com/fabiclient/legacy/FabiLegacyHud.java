@@ -57,7 +57,7 @@ public final class FabiLegacyHud extends DrawableHelper {
         Entity player = LegacyBridge.player(client);
 
         if (FabiLegacyMod.isModuleEnabled("fps")) {
-            drawBadge(client, "FPS: " + client.currentFps, cfg.hudX("fps", 0.02f), cfg.hudY("fps", 0.02f), sw, sh, bg, accent, fg);
+            drawBadge(client, "FPS: " + client.getFps(), cfg.hudX("fps", 0.02f), cfg.hudY("fps", 0.02f), sw, sh, bg, accent, fg);
         }
 
         if (FabiLegacyMod.isModuleEnabled("cps")) {

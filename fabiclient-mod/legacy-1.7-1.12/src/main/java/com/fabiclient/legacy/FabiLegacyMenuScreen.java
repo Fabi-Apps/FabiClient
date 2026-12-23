@@ -72,9 +72,10 @@ public final class FabiLegacyMenuScreen extends Screen {
                 }
                 String worldKey = FabiLegacyClientInit.currentWorldKey(mc);
                 int idx = FabiLegacyMod.waypoints().list(worldKey, player.dimension).size() + 1;
+                String wpId = "wp_" + System.currentTimeMillis();
                 int col = ACCENTS[idx % ACCENTS.length];
                 FabiLegacyMod.waypoints().add(new FabiLegacyWaypoints.Waypoint(
-                    "Punto #" + idx, worldKey, player.dimension, player.x, player.y, player.z, col, true
+                    wpId, "Punto #" + idx, worldKey, player.dimension, player.x, player.y, player.z, col, true
                 ));
                 notifyMsg("Waypoint guardado en " + Math.round(player.x) + ", " + Math.round(player.y) + ", " + Math.round(player.z));
             }

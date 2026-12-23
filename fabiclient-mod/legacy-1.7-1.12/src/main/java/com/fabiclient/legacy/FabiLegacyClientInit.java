@@ -115,8 +115,9 @@ public final class FabiLegacyClientInit implements ClientModInitializer {
         if (wpDown && !prevWaypointDown && FabiLegacyMod.isModuleEnabled("waypoints") && player != null) {
             String worldKey = currentWorldKey(client);
             int idx = FabiLegacyMod.waypoints().list(worldKey, player.dimension).size() + 1;
+            String wpId = "wp_" + System.currentTimeMillis();
             FabiLegacyMod.waypoints().add(new FabiLegacyWaypoints.Waypoint(
-                "Punto #" + idx, worldKey, player.dimension, player.x, player.y, player.z, 0x5EC46D, true
+                wpId, "Punto #" + idx, worldKey, player.dimension, player.x, player.y, player.z, 0x5EC46D, true
             ));
         }
         prevWaypointDown = wpDown;
