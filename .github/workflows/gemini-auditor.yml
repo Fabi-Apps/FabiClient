@@ -150,15 +150,11 @@ jobs:
 
           seleccionados = []
           if objetivo in ("launcher", "ambos"):
-              seleccionados.extend(explorar_carpeta("src-tauri/src"))
+              seleccionados.extend(explorar_carpeta("src-tauri"))
               seleccionados.extend(explorar_carpeta("src"))
               for item in sorted(pathlib.Path(".").iterdir()):
                   if es_archivo_valido(item):
                       seleccionados.append(item)
-              for cfg in ["src-tauri/Cargo.toml", "src-tauri/tauri.conf.json"]:
-                  cp = pathlib.Path(cfg)
-                  if cp.exists():
-                      seleccionados.append(cp)
 
           if objetivo in ("mod", "ambos"):
               seleccionados.extend(explorar_carpeta("fabiclient-mod"))
