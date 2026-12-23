@@ -99,7 +99,6 @@ jobs:
 
           codigo_recopilado = []
           total_chars = 0
-          # Límite seguro dentro del millón de tokens de gemini-3.5-flash-lite
           LIMITE_CHARS = 2400000
 
           for p in rutas_unicas:
@@ -126,24 +125,31 @@ jobs:
           if accion == "pull_request":
               instruccion_pr = (
                   "\nIMPORTANTE PARA PULL REQUEST:\n"
-                  "Elige la corrección o mejora MÁS importante, real y segura de aplicar en UN solo archivo existente "
-                  "de los que recibiste arriba. Al final de tu respuesta, entrega el contenido COMPLETO de ese archivo "
-                  "ya corregido usando EXACTAMENTE estas etiquetas:\n"
+                  "De todos los hallazgos, elige la mejora de rendimiento, seguridad o corrección MÁS impactante y segura "
+                  "de aplicar en UN solo archivo existente. Al final del informe, entrega el contenido COMPLETO de ese archivo "
+                  "ya optimizado usando EXACTAMENTE este formato (sin bloques ``` dentro de las etiquetas):\n"
                   "===FILE_START:ruta/exacta/del/archivo===\n"
-                  "<contenido completo del archivo corregido sin bloques markdown ```>\n"
+                  "<contenido completo del archivo corregido>\n"
                   "===FILE_END===\n"
               )
 
           prompt = (
-              f"Eres un arquitecto y revisor senior de software auditando el módulo '{objetivo}' de FabiClient "
-              "(un launcher en Tauri/Rust + React/TypeScript y un mod multi-versión de Minecraft en Java/Gradle).\n"
-              "Analiza TODO el código entregado buscando:\n"
-              "1. Bugs reales, errores de concurrencia, fugas de memoria o fallos de compilación/ejecución.\n"
-              "2. Problemas de rendimiento (renderizado, HUD, manejo de procesos, I/O o red).\n"
-              "3. Mejoras concretas de arquitectura, seguridad o limpieza de código.\n\n"
-              "Si el código está correcto y no hay hallazgos relevantes, responde únicamente: SIN_HALLAZGOS\n"
-              "Si encuentras problemas o mejoras útiles, redacta un informe claro en español indicando la ruta exacta "
-              "de cada archivo afectado y una explicación técnica concreta.\n"
+              f"Eres un ingeniero principal especializado en seguridad, optimización y arquitectura de software "
+              f"auditando el módulo '{objetivo}' de FabiClient (Launcher en Tauri/Rust + React/TypeScript y Mod multi-versión de Minecraft en Java).\n\n"
+              "Realiza una auditoría profunda y práctica organizada exactamente en estas 4 secciones:\n"
+              "## 1. ⚡ Rendimiento y Optimización\n"
+              "- Launcher: bloqueos en el hilo principal de Rust/UI, re-renders innecesarios en React, lecturas/escrituras de disco síncronas o manejo ineficiente de procesos/descargas.\n"
+              "- Mod: asignaciones de objetos dentro del bucle de renderizado (FPS/HUD/tick), fugas de memoria o texturas, mezcla innecesaria entre versiones legacy y modernas.\n\n"
+              "## 2. 🛡️ Seguridad y Estabilidad\n"
+              "- Validación de rutas (Path Traversal al extraer mods/archivos), permisos excesivos en `tauri.conf.json` / capabilities, manejo seguro de tokens/cuentas, ejecución de comandos externos, manejo de excepciones silenciosas o race conditions.\n\n"
+              "## 3. 🐛 Bugs Potenciales y Casos Borde\n"
+              "- Errores lógicos, recursos sin cerrar (streams/conexiones), incompatibilidades entre Windows/Linux/macOS o versiones de Minecraft.\n\n"
+              "## 4. 💡 Sugerencias de Arquitectura y Nuevas Ideas\n"
+              "- Mejoras concretas de experiencia de usuario (UX), refactorizaciones que reduzcan código duplicado y funcionalidades útiles que encajen con el proyecto.\n\n"
+              "Reglas:\n"
+              "- Cita siempre la ruta exacta del archivo y el método/componente afectado.\n"
+              "- Prioriza hallazgos reales y accionables sobre consejos genéricos.\n"
+              "- Si absolutamente todo está perfecto, responde únicamente: SIN_HALLAZGOS\n"
               f"{instruccion_pr}\n"
               f"CÓDIGO DEL REPOSITORIO ({objetivo}):\n{contexto}"
           )
@@ -195,7 +201,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: |
           gh issue create \
-            --title "🤖 Auditoría Gemini 3.5 Flash-Lite (${{ inputs.objetivo }}): Hallazgos y mejoras" \
+            --title "🤖 Auditoría Gemini (${{ inputs.objetivo }}): Rendimiento, Seguridad y Mejoras" \
             --body-file gemini_report.md
 
       - name: Crear Pull Request con la mejora propuesta
@@ -203,17 +209,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: |
-          BRANCH="gemini-fix-${{ inputs.objetivo }}-${{ github.run_number }}"
+          BRANCH="gemini-audit-${{ inputs.objetivo }}-${{ github.run_number }}"
           git config user.name "gemini-bot[bot]"
           git config user.email "gemini-bot[bot]@github.com"
           git checkout -b "$BRANCH"
           git add "${{ steps.gemini.outputs.pr_file }}"
-          git commit -m "fix(${{ inputs.objetivo }}): mejora sugerida por Gemini 3.5 Flash-Lite"
+          git commit -m "perf/security(${{ inputs.objetivo }}): optimización sugerida por Gemini 3.5 Flash-Lite"
           git push origin "$BRANCH"
 
           sed '/===FILE_START:/,$d' gemini_report.md > pr_body.md
           gh pr create \
-            --title "🤖 Fix/Mejora Gemini (${{ inputs.objetivo }}): ${{ steps.gemini.outputs.pr_file }}" \
+            --title "🤖 Auditoría Gemini (${{ inputs.objetivo }}): ${{ steps.gemini.outputs.pr_file }}" \
             --body-file pr_body.md \
             --base main \
             --head "$BRANCH"
