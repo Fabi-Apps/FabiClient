@@ -50,10 +50,22 @@ public final class TextureCache {
      */
     /** Tamaño real en píxeles de cada textura cargada (clave = la misma de getOrRequest). */
     private final java.util.Map<String, int[]> sizes = new ConcurrentHashMap<>();
+    private final java.util.Map<Identifier, int[]> sizesById = new ConcurrentHashMap<>();
 
     /** [width, height] de la textura registrada con esa clave, o null si aún no llegó. */
     public int[] sizeOf(String key) {
         return key == null ? null : sizes.get(key);
+    }
+
+    /** [width, height] de la textura registrada con ese Identifier, o null si aún no se conoce. */
+    public int[] sizeOfId(Identifier id) {
+        return id == null ? null : sizesById.get(id);
+    }
+
+    /** Limpia los fallos en memoria para permitir reintentar descargas al recargar el armario. */
+    public void clearFailed() {
+        failedUntil.clear();
+        bundledMissing.clear();
     }
 
     /** Dimensiones de un PNG leyendo solo la cabecera IHDR. */
@@ -79,14 +91,17 @@ public final class TextureCache {
             return null;
         }
         Identifier id = Identifier.fromNamespaceAndPath(FabiClientMod.MOD_ID, clean);
-        bundledReady.put(clean, id);
-        try (InputStream in = getClass().getResourceAsStream(resourcePath)) {
+        try (InputStream in = loader.getResourceAsStream(full)) {
             if (in != null) {
                 int[] dims = pngSize(in.readAllBytes());
-                if (dims != null) sizes.put(clean, dims);
+                if (dims != null) {
+                    sizes.put(clean, dims);
+                    sizesById.put(id, dims);
+                }
             }
         } catch (Exception ignored) {
         }
+        bundledReady.put(clean, id);
         return id;
     }
 
@@ -113,15 +128,31 @@ public final class TextureCache {
                 return;
             }
             mc.execute(() -> {
-                try (NativeImage img = NativeImage.read(new ByteArrayInputStream(png))) {
-                    sizes.put(key, new int[] { img.getWidth(), img.getHeight() });
+                NativeImage img = null;
+                boolean transferred = false;
+                try {
+                    img = NativeImage.read(new ByteArrayInputStream(png));
+                    if (img == null || img.getWidth() <= 0 || img.getHeight() <= 0) {
+                        failedUntil.put(key, System.currentTimeMillis());
+                        return;
+                    }
+                    int[] dims = new int[] { img.getWidth(), img.getHeight() };
                     String safePath = "dynamic/" + Integer.toHexString(key.hashCode()) + "_" + Math.abs(resolvedSource.hashCode());
                     Identifier id = Identifier.fromNamespaceAndPath(FabiClientMod.MOD_ID, safePath);
                     DynamicTexture tex = new DynamicTexture(() -> "fabiclient:" + key, img);
+                    transferred = true; // DynamicTexture asume la propiedad del NativeImage
                     mc.getTextureManager().register(id, tex);
+                    sizes.put(key, dims);
+                    sizesById.put(id, dims);
                     ready.put(key, id);
                     failedUntil.remove(key);
                 } catch (Exception e) {
+                    if (img != null && !transferred) {
+                        try {
+                            img.close();
+                        } catch (Exception ignored) {
+                        }
+                    }
                     failedUntil.put(key, System.currentTimeMillis());
                     FabiClientMod.LOGGER.debug("Textura inválida para {}", key, e);
                 } finally {
@@ -135,7 +166,7 @@ public final class TextureCache {
     private byte[] loadBytes(String source) {
         if (source.startsWith("data:image/png;base64,")) {
             try {
-                return Base64.getDecoder().decode(source.substring("data:image/png;base64,".length()));
+                return Base64.getDecoder().decode(source.substring("data:image/png;base64,".length()).trim());
             } catch (IllegalArgumentException ignored) {
                 return null;
             }

@@ -97,6 +97,48 @@
       "slot": "EFFECT",
       "rarity": "free",
       "model": "geometry.effect_blossom"
+    },
+    {
+      "id": "fabi_weapon_balisong",
+      "name": "Navaja mariposa",
+      "slot": "ARMS",
+      "rarity": "free",
+      "model": "weapon_balisong"
+    },
+    {
+      "id": "fabi_weapon_bayonet",
+      "name": "Bayoneta",
+      "slot": "ARMS",
+      "rarity": "free",
+      "model": "weapon_bayonet"
+    },
+    {
+      "id": "fabi_weapon_karambit",
+      "name": "Karambit",
+      "slot": "ARMS",
+      "rarity": "free",
+      "model": "weapon_karambit"
+    },
+    {
+      "id": "fabi_weapon_katana",
+      "name": "Katana",
+      "slot": "ARMS",
+      "rarity": "free",
+      "model": "weapon_katana"
+    },
+    {
+      "id": "fabi_weapon_neon_sword",
+      "name": "Espada de neón",
+      "slot": "ARMS",
+      "rarity": "plus",
+      "model": "weapon_neon_sword"
+    },
+    {
+      "id": "fabi_weapon_sakura_katana",
+      "name": "Katana sakura",
+      "slot": "ARMS",
+      "rarity": "plus",
+      "model": "weapon_sakura_katana"
     }
   ]
 }

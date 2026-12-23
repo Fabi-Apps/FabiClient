@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Comparator;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
@@ -49,8 +51,11 @@ public final class CosmeticsService {
     private final Set<String> modelLoading = ConcurrentHashMap.newKeySet();
     private final Map<String, Long> modelFailedAt = new ConcurrentHashMap<>();
     private final Map<String, String> assetAliasByModel = new ConcurrentHashMap<>();
+    private final Map<String, String> lastTextureKeyById = new ConcurrentHashMap<>();
+    private final AtomicInteger catalogVersion = new AtomicInteger(0);
 
     private volatile boolean catalogLoaded = false;
+    private volatile boolean catalogLoading = false;
     private volatile long lastBatchQueryAt = 0L;
     private volatile String boundWornKey = "";
 
@@ -101,10 +106,16 @@ public final class CosmeticsService {
     }
 
     private void rebuildOrdered() {
+        List<CosmeticItem> sorted = new ArrayList<>(catalogById.values());
+        sorted.sort(Comparator
+            .comparingInt((CosmeticItem it) -> it.slot.ordinal())
+            .thenComparing((CosmeticItem it) -> !(it.local || ownedIds.contains(it.id)))
+            .thenComparing(it -> it.name == null ? "" : it.name.toLowerCase(Locale.ROOT)));
         synchronized (orderedCatalog) {
             orderedCatalog.clear();
-            orderedCatalog.addAll(catalogById.values());
+            orderedCatalog.addAll(sorted);
         }
+        catalogVersion.incrementAndGet();
     }
 
     private void registerAssetAlias(CosmeticItem item) {
@@ -116,23 +127,53 @@ public final class CosmeticsService {
         }
     }
 
+    public int catalogVersion() {
+        return catalogVersion.get();
+    }
+
+    public boolean isCatalogLoading() {
+        return catalogLoading;
+    }
+
+    public void clearFailedTextures() {
+        textures.clearFailed();
+        modelFailedAt.clear();
+    }
+
     public void refreshCatalogAsync() {
+        catalogLoading = true;
         api.async(() -> {
-            ApiClient.Reply ownedReply = api.get("/cosmetics/owned", true);
-            if (ownedReply.ok() && ownedReply.body() != null) {
-                parseOwned(ownedReply.body());
+            try {
+                ApiClient.Reply ownedReply = api.get("/cosmetics/owned", true);
+                if (ownedReply.ok() && ownedReply.body() != null) {
+                    parseOwned(ownedReply.body());
+                    rebuildOrdered();
+                }
+                ApiClient.Reply catReply = api.get("/cosmetics/catalog?lang=es", true);
+                if (!catReply.ok() || catReply.body() == null || catReply.body().isBlank()) {
+                    catReply = api.get("/cosmetics/catalog", true);
+                }
+                if (catReply.ok() && catReply.body() != null) {
+                    parseCatalog(catReply.body());
+                    catalogLoaded = true;
+                }
+                syncLocalPlayerFromApi();
+            } finally {
+                catalogLoading = false;
+                catalogVersion.incrementAndGet();
             }
-            ApiClient.Reply catReply = api.get("/cosmetics/catalog", true);
-            if (catReply.ok() && catReply.body() != null) {
-                parseCatalog(catReply.body());
-                catalogLoaded = true;
-            }
-            syncLocalPlayerFromApi();
         });
     }
 
     public CosmeticItem catalogItem(String id) {
         return id == null ? null : catalogById.get(id);
+    }
+
+    /** Todos los cosméticos disponibles en el catálogo (integrados, locales y servidor), en orden estable. */
+    public List<CosmeticItem> allCatalogItems() {
+        synchronized (orderedCatalog) {
+            return new ArrayList<>(orderedCatalog);
+        }
     }
 
     /** Todos los cosméticos que el jugador posee (de la API + locales), en orden de catálogo. */
@@ -146,8 +187,25 @@ public final class CosmeticsService {
         return out;
     }
 
+    public int ownedCount() {
+        int count = 0;
+        synchronized (orderedCatalog) {
+            for (CosmeticItem it : orderedCatalog) {
+                if (it.local || ownedIds.contains(it.id)) count++;
+            }
+        }
+        return count;
+    }
+
     public boolean isOwned(String id) {
         return id != null && ownedIds.contains(id);
+    }
+
+    /** Copia instantánea de todo lo que lleva equipado localmente el jugador (para la vista previa 3D). */
+    public List<CosmeticItem.Equipped> localEquipped() {
+        synchronized (localWorn) {
+            return new ArrayList<>(localWorn.values());
+        }
     }
 
     /** Lo que lleva equipado en ese slot (local, lo mismo que se renderiza). */
@@ -157,12 +215,41 @@ public final class CosmeticsService {
         }
     }
 
-    /** Preview del catálogo (imagen de tienda de Millida) para las tarjetas del armario. */
+    /** [width, height] reales de una textura por su Identifier, o null si aún no se conoce. */
+    public int[] textureSizeOf(Identifier id) {
+        return textures.sizeOfId(id);
+    }
+
+    /**
+     * Preview del catálogo para las tarjetas del armario.
+     * Orden: previewUrl (si está lista) -> PNG empaquetado -> textureUrl -> textura embebida (.bbmodel) -> CDN.
+     * Mientras la imagen remota se descarga, cae a la textura local o embebida para evitar tarjetas vacías.
+     */
     public Identifier previewTexture(CosmeticItem item) {
         if (item == null) return null;
-        String url = !item.previewUrl.isBlank() ? item.previewUrl : item.textureUrl;
-        if (url.isBlank()) return null;
-        return textures.getOrRequest("cosmetic-preview:" + item.id, TextureCache.normalizeHost(url));
+        Identifier remotePreview = null;
+        if (!item.previewUrl.isBlank()) {
+            remotePreview = textures.getOrRequest("cosmetic-preview:" + item.id, TextureCache.normalizeHost(item.previewUrl));
+            if (remotePreview != null) return remotePreview;
+        }
+        for (String base : assetNamesFor(item, item.id)) {
+            Identifier bundled = textures.bundled("textures/cosmetics/" + base + ".png");
+            if (bundled != null) return bundled;
+        }
+        if (!item.textureUrl.isBlank()) {
+            Identifier tex = textures.getOrRequest("cosmetic:" + item.id, TextureCache.normalizeHost(item.textureUrl));
+            if (tex != null) return tex;
+        }
+        String embedded = embeddedTextureFor(item, item.id);
+        if (embedded != null) {
+            Identifier tex = textures.getOrRequest("cosmetic:embedded:" + item.id, embedded);
+            if (tex != null) return tex;
+        }
+        if (item.previewUrl.isBlank() && item.textureUrl.isBlank() && !item.local) {
+            String fallback = ApiClient.CDN_BASE + "/cosmetics/textures/" + item.id + ".png";
+            return textures.getOrRequest("cosmetic:" + item.id, fallback);
+        }
+        return null;
     }
 
     /** Equipa (o actualiza) con una variante concreta: el armario la elige con clic derecho. */
@@ -230,6 +317,7 @@ public final class CosmeticsService {
                 if (selfId != null) {
                     playerEquipped.put(selfId, new ArrayList<>(localWorn.values()));
                 }
+                catalogVersion.incrementAndGet();
             }
             FabiClientMod.skinResolver().applyWornSkinResponse(mc, root);
         } catch (Exception e) {
@@ -539,34 +627,34 @@ public final class CosmeticsService {
         if (eq == null || eq.id() == null || eq.id().isBlank()) return null;
         String id = eq.id();
         CosmeticItem item = catalogById.get(id);
-        textureKeyUsed = null;
 
         // 1. Textura de variante
         String variantSource = item != null ? item.variantTexture(eq.variant()) : "";
         if (!variantSource.isBlank()) {
-            Identifier variantTex = textures.getOrRequest(
-                "cosmetic:" + id + ":v:" + eq.variant(),
-                TextureCache.normalizeHost(variantSource));
+            String key = "cosmetic:" + id + ":v:" + eq.variant();
+            Identifier variantTex = textures.getOrRequest(key, TextureCache.normalizeHost(variantSource));
             if (variantTex != null) {
-                textureKeyUsed = "cosmetic:" + id + ":v:" + eq.variant();
+                lastTextureKeyById.put(id, key);
                 return variantTex;
             }
         }
 
         // 2. Textura empaquetada en el mod (sin red)
         for (String base : assetNamesFor(item, id)) {
-            Identifier bundled = textures.bundled("textures/cosmetics/" + base + ".png");
+            String key = "textures/cosmetics/" + base + ".png";
+            Identifier bundled = textures.bundled(key);
             if (bundled != null) {
-                textureKeyUsed = "textures/cosmetics/" + base + ".png";
+                lastTextureKeyById.put(id, key);
                 return bundled;
             }
         }
 
         // 3. textureUrl del catálogo
         if (item != null && !item.textureUrl.isBlank()) {
-            Identifier tex = textures.getOrRequest("cosmetic:" + id, TextureCache.normalizeHost(item.textureUrl));
+            String key = "cosmetic:" + id;
+            Identifier tex = textures.getOrRequest(key, TextureCache.normalizeHost(item.textureUrl));
             if (tex != null) {
-                textureKeyUsed = "cosmetic:" + id;
+                lastTextureKeyById.put(id, key);
                 return tex;
             }
         }
@@ -574,26 +662,28 @@ public final class CosmeticsService {
         // 4. Textura embebida en el modelo (.bbmodel con data URI)
         String embedded = embeddedTextureFor(item, id);
         if (embedded != null) {
-            Identifier tex = textures.getOrRequest("cosmetic:embedded:" + id, embedded);
+            String key = "cosmetic:embedded:" + id;
+            Identifier tex = textures.getOrRequest(key, embedded);
             if (tex != null) {
-                textureKeyUsed = "cosmetic:embedded:" + id;
+                lastTextureKeyById.put(id, key);
                 return tex;
             }
         }
 
         // 5. Fallback en el CDN propio
+        String key = "cosmetic:" + id;
         String fallback = ApiClient.CDN_BASE + "/cosmetics/textures/" + id + ".png";
-        Identifier fallbackTex = textures.getOrRequest("cosmetic:" + id, fallback);
-        textureKeyUsed = "cosmetic:" + id;
+        Identifier fallbackTex = textures.getOrRequest(key, fallback);
+        if (fallbackTex != null) {
+            lastTextureKeyById.put(id, key);
+        }
         return fallbackTex;
     }
 
-    /** Clave de textura usada en la última llamada a getCosmeticTexture para ese id. */
-    private volatile String textureKeyUsed;
-
     /** [width, height] reales de la textura de ese cosmético, o null si aún no se cargó. */
     public int[] textureSize(String id) {
-        return textures.sizeOf(textureKeyUsed);
+        if (id == null) return null;
+        return textures.sizeOf(lastTextureKeyById.get(id));
     }
 
     private String embeddedTextureFor(CosmeticItem item, String fallbackId) {

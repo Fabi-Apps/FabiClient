@@ -32,19 +32,23 @@ public final class CosmeticRenderLayer extends RenderLayer<AvatarRenderState, Pl
         if (!cfg.cosmeticsEnabled() || state.isSpectator) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        Entity entity = mc.level.getEntity(state.id);
-        if (!(entity instanceof Player player) || player.isInvisible()) return;
+        List<CosmeticItem.Equipped> worn;
+        if (com.fabiclient.mod.ui.fabi.widget.MenuAvatar.is(state.id)) {
+            worn = FabiClientMod.cosmetics().localEquipped();
+        } else {
+            if (mc.level == null) return;
+            Entity entity = mc.level.getEntity(state.id);
+            if (!(entity instanceof Player player) || player.isInvisible()) return;
 
-        UUID uuid = player.getUUID();
-        if (mc.player != null && uuid.equals(mc.player.getUUID()) && !cfg.ownCosmeticsVisible()) {
-            return;
+            UUID uuid = player.getUUID();
+            if (mc.player != null && uuid.equals(mc.player.getUUID()) && !cfg.ownCosmeticsVisible()) {
+                return;
+            }
+            if (cfg.hideCosmeticsInCombat() && player.hurtTime > 0) {
+                return;
+            }
+            worn = FabiClientMod.cosmetics().equippedFor(uuid);
         }
-        if (cfg.hideCosmeticsInCombat() && player.hurtTime > 0) {
-            return;
-        }
-
-        List<CosmeticItem.Equipped> worn = FabiClientMod.cosmetics().equippedFor(uuid);
         if (worn.isEmpty()) return;
 
         float timeSec = state.ageInTicks / 20.0f;

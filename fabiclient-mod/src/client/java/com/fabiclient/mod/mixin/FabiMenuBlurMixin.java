@@ -8,6 +8,7 @@ import com.fabiclient.mod.ui.fabi.FabiSettingsScreen;
 import com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen;
 import com.fabiclient.mod.ui.fabi.glass.GlassPrefs;
 import com.fabiclient.mod.ui.fabi.scene.SceneBackdrop;
+import com.fabiclient.mod.ui.fabi.store.WardrobeScreen;
 import com.fabiclient.mod.ui.fabi.widget.FabiStyle;
 import com.fabiclient.mod.ui.fabi.window.FabiWindow;
 import com.fabiclient.mod.waypoints.QuickWaypointScreen;
@@ -39,7 +40,8 @@ public abstract class FabiMenuBlurMixin {
                 || screen instanceof QuickPanelOverlay
                 || screen instanceof EmoteWheelOverlay
                 || screen instanceof QuickWaypointScreen
-                || screen instanceof FabiSettingsScreen) {
+                || screen instanceof FabiSettingsScreen
+                || screen instanceof WardrobeScreen) {
             cir.setReturnValue(0);
             return;
         }

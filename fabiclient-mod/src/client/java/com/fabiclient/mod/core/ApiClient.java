@@ -143,7 +143,10 @@ public final class ApiClient {
             if (Files.isRegularFile(diskFile)) {
                 long age = System.currentTimeMillis() - Files.getLastModifiedTime(diskFile).toMillis();
                 if (age < maxAgeMillis) {
-                    return Files.readAllBytes(diskFile);
+                    byte[] cached = Files.readAllBytes(diskFile);
+                    if (cached.length >= 8) {
+                        return cached;
+                    }
                 }
             }
         } catch (IOException ignored) {
@@ -154,7 +157,7 @@ public final class ApiClient {
             .GET();
         try {
             HttpResponse<byte[]> res = http.send(req.build(), HttpResponse.BodyHandlers.ofByteArray());
-            if (res.statusCode() >= 200 && res.statusCode() < 300 && res.body() != null && res.body().length > 0) {
+            if (res.statusCode() >= 200 && res.statusCode() < 300 && res.body() != null && res.body().length >= 8) {
                 try {
                     Files.write(diskFile, res.body());
                 } catch (IOException ignored) {
@@ -162,11 +165,15 @@ public final class ApiClient {
                 return res.body();
             }
             if (Files.isRegularFile(diskFile)) {
-                return Files.readAllBytes(diskFile);
+                byte[] cached = Files.readAllBytes(diskFile);
+                if (cached.length >= 8) return cached;
             }
         } catch (Exception ignored) {
             try {
-                if (Files.isRegularFile(diskFile)) return Files.readAllBytes(diskFile);
+                if (Files.isRegularFile(diskFile)) {
+                    byte[] cached = Files.readAllBytes(diskFile);
+                    if (cached.length >= 8) return cached;
+                }
             } catch (IOException ignored2) {
             }
         }
