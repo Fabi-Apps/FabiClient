@@ -147,14 +147,17 @@ jobs:
           def prioridad_ruta(p: pathlib.Path) -> tuple:
               s = p.as_posix()
               if "demo.ts" in s or "preview.ts" in s or "legacy-1.7-1.12" in s or "/src/data/" in s:
-                  tier = 3
+                  tier = 4
               elif any(k in s for k in (
+                  "src-tauri/src/lib.rs",
+                  "src-tauri/src/secrets.rs",
                   "/src-tauri/src/commands/",
-                  "/src-tauri/src/engine/",
-                  "/src-tauri/voice/src/",
+                  "/src-tauri/src/engine/core/",
+                  "/src-tauri/src/engine/accounts/",
+                  "/src-tauri/src/engine/game/",
                   "/src/ipc/",
                   "/src/state/",
-                  "/src/lib/",
+                  "/src/App.tsx",
                   "/com/fabiclient/mod/core/",
                   "/com/fabiclient/mod/mixin/",
                   "/com/fabiclient/mod/modules/",
@@ -162,13 +165,21 @@ jobs:
                   "/com/fabiclient/mod/cosmetics/",
                   "/com/fabiclient/mod/combat/",
                   "/com/fabiclient/mod/rewind/",
-                  "/multiplatform/src/shared/"
               )):
                   tier = 0
-              elif s.endswith((".java", ".rs", ".ts", ".tsx")):
+              elif any(k in s for k in (
+                  "/src-tauri/src/engine/",
+                  "/src-tauri/voice/src/",
+                  "/src/screens/",
+                  "/src/modals/",
+                  "/src/lib/",
+                  "/multiplatform/src/shared/",
+              )):
                   tier = 1
-              else:
+              elif s.endswith((".java", ".rs", ".ts", ".tsx")):
                   tier = 2
+              else:
+                  tier = 3
               return (tier, s)
 
           seleccionados = []
@@ -238,7 +249,7 @@ jobs:
 
           # Lotes de ~180K caracteres (~45K-55K tokens) para caber cómodamente en el límite de 250K TPM
           MAX_CHARS_LOTE = 180000
-          MAX_LOTES = 8
+          MAX_LOTES = 12
           lotes = []
           lote_actual = []
           chars_actual = 0
@@ -259,8 +270,32 @@ jobs:
           if lote_actual and len(lotes) < MAX_LOTES:
               lotes.append("".join(lote_actual))
 
+          # Contexto arquitectónico real de FabiClient para evitar falsos positivos y enfocar la auditoría
+          contexto_fabiclient = (
+              "CONTEXTO DE ARQUITECTURA DE FABICLIENT:\n"
+              "1. LAUNCHER (Tauri 2 / Rust + React 19 / TypeScript):\n"
+              "   - Regla de frontera estricta: `src/**` (webview React/TS) SOLO maneja UI, estado visual e `invoke()`/`listen()`. "
+              "Nunca debe manejar secretos ni acceder directo al sistema de archivos; todo lo de disco, procesos, tokens y red va en Rust.\n"
+              "   - `src-tauri/src/lib.rs` registra los comandos IPC (~135 comandos) y configura el protocolo `asset:` (`allow_assets`), tray y panic hook.\n"
+              "   - `src-tauri/src/commands/**` son wrappers delgados hacia `src-tauri/src/engine/**`.\n"
+              "   - `src-tauri/src/secrets.rs` almacena tokens (`acc:<id>`, `msr:<id>`); el frontend solo recibe presencia (`session_presence`), nunca el token real.\n"
+              "   - `src-tauri/src/engine/core/`: `http.rs` (cliente HTTP único), `safepath.rs` (`safe_join`, `safe_child`, `safe_file_name` para rutas no confiables), "
+              "`dedup.rs` (almacenamiento compartido por hard links `objects/<xx>/<sha1>`), `archive.rs`, `jobs.rs`, `selfheal.rs`.\n"
+              "   - `src-tauri/src/engine/accounts/`: `microsoft.rs` (flujo dispositivo Xbox Live/XSTS/MC), `millida.rs` (módulo con nombre heredado que apunta a `api.fabiapps.us.ci/v2`), `session.rs`.\n"
+              "   - `src-tauri/src/engine/game/`, `content/`, `profiles/`, `skins/`: instalación, lanzamiento JVM, Modrinth/CurseForge, mundos NBT, importación/exportación `.mrpack`, backups, Discord RPC y Voice (`src-tauri/voice/src`).\n"
+              "   - Convenciones intencionales (NO reportar como bugs): nombres heredados `millida*`, `milli.rs`, `MILLIDA_MS_CLIENT_ID`, `millida-settings.json` son intencionales por compatibilidad; "
+              "`cloud.rs` / `cloud_pull` es herencia sin servicio cloud activo en FabiClient.\n"
+              "2. MOD DE MINECRAFT (`fabiclient-mod/`, Fabric Java 21 + soporte multi-versión):\n"
+              "   - `fabiclient-mod/src/client/java/com/fabiclient/mod/`: núcleo (`core/`), mixins (`mixin/`), módulos HUD/combate/utilidad (`modules/`), "
+              "menús clásicos y pantallas custom (`ui/fabi/`, `FabiSettingsScreen`, `FabiMessageScreen`, `FabiAccountsScreen`, `FabiDrawerScreen`, `SceneBackdrop`), "
+              "cosméticos/armario (`cosmetics/`), `rewind/`, `waypoints/`, `worldmap/`.\n"
+              "   - `fabiclient-mod/multiplatform/` (`shared`, `era116`..`era26x`, `forge`, `neoforge`): adaptadores multi-versión.\n"
+              "   - Sincroniza cuentas dinámicamente con el launcher sin reiniciar Minecraft, persiste ajustes en `FabiConfig` y renderiza HUD/escenas 3D en el cliente.\n"
+              "   - Qué vigilar especialmente: asignaciones/IO en disco dentro de ticks o `render()`, fugas de texturas OpenGL/buffers/hilos, race conditions en descarga de skins/cosméticos, "
+              "panics `.unwrap()` en comandos Tauri, bloqueo del runtime async en Rust, memory leaks en listeners React/event buses, validación de rutas/zip-slip/SSRFs."
+          )
+
           # Modelos Free Tier compatibles con generateContent (todos con 250K TPM)
-          # Primero los de 500 RPD y luego los de 20 RPD
           modelos_compatibles = [
               "gemini-3.5-flash-lite",
               "gemini-3.1-flash-lite",
@@ -324,7 +359,6 @@ jobs:
 
           def llamar_gemini(prompt_text: str, temp: float = 0.15, max_tokens: int = 8192) -> str:
               ultimo_error = None
-              # Hasta 2 rondas completas por todos los modelos disponibles
               for ronda in range(2):
                   ahora = time.time()
                   candidatos = [
@@ -338,7 +372,7 @@ jobs:
                           break
                       proximo = min(modelo_cooldown_hasta.get(m, ahora + 60) for m in activos)
                       espera = max(5, int(proximo - ahora) + 2)
-                      print(f"Todos los modelos están en pausa temporal por RPM/TPM. Esperando {espera}s...")
+                      print(f"Todos los modelos están en pausa temporal. Esperando {espera}s...")
                       time.sleep(espera)
                       ahora = time.time()
                       candidatos = [
@@ -352,7 +386,6 @@ jobs:
                           "x-goog-api-key": api_key
                       }
                       gen_cfg = {"maxOutputTokens": max_tokens}
-                      # gemini-helium y gemini-4-* no aceptan temperature/top_p
                       if not (m_actual.startswith("gemini-helium") or m_actual.startswith("gemini-4-")):
                           gen_cfg["temperature"] = temp
 
@@ -380,13 +413,11 @@ jobs:
                           ultimo_error = f"[{m_actual}] HTTP {e.code}: {body}"
                           body_low = body.lower()
 
-                          # Modelo inexistente o sin acceso/cuota cero: descartar para toda la corrida
                           if e.code in (400, 403, 404) or "limit: 0" in body_low:
                               print(f"Modelo {m_actual} no compatible o sin cuota ({e.code}). Probando siguiente modelo...")
                               modelos_agotados_permanente.add(m_actual)
                               continue
 
-                          # Cuota agotada (429): distinguir entre límite diario (RPD) vs límite por minuto (RPM/TPM)
                           if e.code == 429:
                               if any(k in body_low for k in ("perday", "requests_per_day", "daily", "rpd")):
                                   print(f"Cuota diaria agotada en {m_actual}. Cambiando al siguiente modelo...")
@@ -398,17 +429,16 @@ jobs:
                                   modelo_cooldown_hasta[m_actual] = time.time() + espera
                               continue
 
-                          # Fallo transitorio del servidor (5xx)
                           if e.code in (500, 502, 503, 504):
-                              print(f"Error temporal {e.code} en {m_actual}. Cambiando al siguiente modelo...")
-                              modelo_cooldown_hasta[m_actual] = time.time() + 20
+                              print(f"Error temporal {e.code} en {m_actual} (pausa 45s). Cambiando al siguiente modelo...")
+                              modelo_cooldown_hasta[m_actual] = time.time() + 45
                               continue
 
                           raise RuntimeError(ultimo_error)
                       except Exception as e:
                           ultimo_error = f"[{m_actual}] {e}"
                           print(f"Error de red/respuesta en {m_actual}: {e}. Cambiando al siguiente modelo...")
-                          modelo_cooldown_hasta[m_actual] = time.time() + 15
+                          modelo_cooldown_hasta[m_actual] = time.time() + 30
                           continue
 
               raise RuntimeError(ultimo_error or "Todos los modelos compatibles agotaron su cuota o fallaron")
@@ -438,11 +468,12 @@ jobs:
               print(f"Analizando lote {idx}/{len(lotes)} ({len(contexto_lote)} caracteres)...")
               prompt_lote = (
                   f"Eres un ingeniero principal y auditor experto revisando el lote {idx}/{len(lotes)} "
-                  f"del módulo '{objetivo}' de FabiClient (Launcher Tauri/Rust + React/TS y Mod Minecraft Fabric Java 21).\n"
-                  f"{criterio_enfoque}\n\n"
+                  f"del módulo '{objetivo}' de FabiClient.\n"
+                  f"{contexto_fabiclient}\n\n"
+                  f"OBJETIVO DEL ANÁLISIS: {criterio_enfoque}\n\n"
                   "Reglas estrictas:\n"
                   "- Reporta SOLO problemas reales y verificables en el código recibido. No inventes archivos ni símbolos.\n"
-                  "- Ignora código de prueba o comentarios menores sin impacto.\n"
+                  "- Respeta las convenciones intencionales de FabiClient descritas arriba para evitar falsos positivos.\n"
                   "- Para cada hallazgo indica: Severidad ([CRÍTICO], [ALTO], [MEDIO], [BAJO]), Categoría "
                   "(Bug, Rendimiento, Fuga de Memoria, Concurrencia, Seguridad, Arquitectura), Archivo exacto y símbolo/método, "
                   "qué ocurre exactamente, por qué afecta al usuario/FPS/estabilidad y la solución concreta recomendada.\n"
@@ -466,7 +497,7 @@ jobs:
                       "\nIMPORTANTE PARA PULL REQUEST:\n"
                       "Además del informe final, selecciona UNA única mejora o corrección de alto impacto, 100% segura "
                       "y autocontenida en UN solo archivo existente. NO entregues código incompleto ni fragmentos; "
-                      "necesito el archivo exacto del repositorio para aplicarlo.\n"
+                      "necesito el archivo exacto del repositorio para aplicarlo sin romper firmas públicas ni la frontera IPC/seguridad de FabiClient.\n"
                       "Si el tamaño lo permite, entrega el archivo COMPLETO al final usando EXACTAMENTE estas etiquetas:\n"
                       "===FILE_START:ruta/exacta/del/archivo===\n"
                       "<contenido completo del archivo corregido sin bloques markdown ```>\n"
@@ -476,6 +507,7 @@ jobs:
               prompt_final = (
                   f"Eres el arquitecto principal consolidando la auditoría de '{objetivo}' de FabiClient "
                   f"(enfoque '{enfoque}', {archivos_en_lotes}/{archivos_totales} archivos en {len(lotes)} lotes).\n"
+                  f"{contexto_fabiclient}\n\n"
                   "Unifica los hallazgos de los lotes eliminando duplicados y descartando falsos positivos.\n"
                   "Genera un informe final en español bien estructurado en Markdown con:\n"
                   "1. Resumen ejecutivo (conteo por severidad).\n"
@@ -492,7 +524,7 @@ jobs:
                   if "===FILE_START:" not in respuesta or "===FILE_END===" not in respuesta:
                       time.sleep(8)
                       prompt_fix = (
-                          "Basándote en el siguiente informe de auditoría, elige el UNICO archivo existente con la mejora/corrección "
+                          "Basándote en el siguiente informe de auditoría de FabiClient, elige el UNICO archivo existente con la mejora/corrección "
                           "más segura y valiosa. Responde ÚNICAMENTE con el nombre exacto de la ruta en la primera línea (`ARCHIVO: ruta`) "
                           "y una breve descripción en 2 líneas.\n\n" + respuesta[:12000]
                       )
@@ -505,6 +537,7 @@ jobs:
                               orig = p_elegida.read_text(encoding="utf-8", errors="ignore")
                               time.sleep(8)
                               prompt_rewrite = (
+                                  f"{contexto_fabiclient}\n\n"
                                   f"Aplica únicamente las mejoras/correcciones reales del informe sobre `{ruta_elegida}` "
                                   "sin romper firmas públicas ni cambiar lógica no relacionada.\n"
                                   "Devuelve ÚNICAMENTE el archivo completo entre estas etiquetas (sin ```):\n"
