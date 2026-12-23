@@ -14,17 +14,28 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public final class QuickWaypointScreen extends Screen {
+    private final Screen parent;
     private final StringBuilder name = new StringBuilder();
     private int colorIdx = 0;
 
     public QuickWaypointScreen() {
+        this(null);
+    }
+
+    public QuickWaypointScreen(Screen parent) {
         super(Component.literal("Nuevo Marcador"));
+        this.parent = parent;
         if (net.minecraft.client.Minecraft.getInstance().player != null) {
             int n = FabiClientMod.waypoints().list(
                 FabiClientMod.waypoints().currentScope(net.minecraft.client.Minecraft.getInstance())
             ).size() + 1;
             name.append("Punto ").append(n);
         }
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics gfx, int mouseX, int mouseY, float delta) {
+        // Sin blur ni oscurecimiento adicional de Minecraft
     }
 
     @Override
@@ -76,7 +87,7 @@ public final class QuickWaypointScreen extends Screen {
         }
         if (UiGfx.hit(evt.x(), evt.y(), x + 12, y + 84, 102, 20)) {
             UiAudio.close();
-            minecraft.setScreen(null);
+            minecraft.setScreen(parent);
             return true;
         }
         if (UiGfx.hit(evt.x(), evt.y(), x + w - 114, y + 84, 102, 20)) {
@@ -89,7 +100,7 @@ public final class QuickWaypointScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent evt) {
         if (evt.key() == GLFW.GLFW_KEY_ESCAPE) {
-            minecraft.setScreen(null);
+            minecraft.setScreen(parent);
             return true;
         }
         if (evt.key() == GLFW.GLFW_KEY_ENTER || evt.key() == GLFW.GLFW_KEY_KP_ENTER) {
@@ -118,7 +129,7 @@ public final class QuickWaypointScreen extends Screen {
             UiAudio.toggle(true);
             ToastOverlay.push("Waypoint creado", wp.name, wp.color);
         }
-        minecraft.setScreen(null);
+        minecraft.setScreen(parent);
     }
 
     @Override

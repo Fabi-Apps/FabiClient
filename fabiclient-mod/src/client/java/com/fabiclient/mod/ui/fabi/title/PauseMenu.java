@@ -85,6 +85,8 @@ public final class PauseMenu {
 	private static HotspotButton settingsBtn;
 	private static HotspotButton wardrobe;
 	private static HotspotButton accountsBtn;
+	private static HotspotButton waypointsBtn;
+	private static HotspotButton hudEditorBtn;
 	private static HotspotButton bug;
 	private static HotspotButton tabFavorites;
 	private static HotspotButton tabRecent;
@@ -115,15 +117,17 @@ public final class PauseMenu {
 		openedAt = System.nanoTime();
 		GLASS_RECTS.clear();   // the panels of the last time it was open sit where the opening animation isn't yet
 		Minecraft client = Minecraft.getInstance();
-		fabiMenu = new HotspotButton(Component.literal("FabiClient menu"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen()));
+		fabiMenu = new HotspotButton(Component.literal("Menú FabiClient"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen()));
 		settingsBtn = new HotspotButton(Component.literal("Ajustes FabiClient"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.FabiSettingsScreen(screen)));
 		wardrobe = new HotspotButton(Component.literal("Armario"), () -> client.setScreen(new WardrobeScreen(screen)));
 		accountsBtn = new HotspotButton(Component.literal("Cuentas"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.AccountSwitcherScreen(screen)));
-		bug = new HotspotButton(Component.literal("Report a bug"), () -> client.setScreen(new BugReportScreen(screen)));
-		tabFavorites = new HotspotButton(Component.literal("Favorites"), () -> showRecent = false);
-		tabRecent = new HotspotButton(Component.literal("Recent"), () -> showRecent = true);
-		allModules = new HotspotButton(Component.literal("All modules"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen().full()));
-		clip = new HotspotButton(Component.literal("Save clip"), PauseMenu::saveClip);
+		waypointsBtn = new HotspotButton(Component.literal("Waypoints"), () -> client.setScreen(new com.fabiclient.mod.waypoints.WaypointsScreen(screen)));
+		hudEditorBtn = new HotspotButton(Component.literal("Editor HUD"), () -> client.setScreen(new com.fabiclient.mod.ui.HudEditorScreen(screen)));
+		bug = new HotspotButton(Component.literal("Reportar fallo"), () -> client.setScreen(new BugReportScreen(screen)));
+		tabFavorites = new HotspotButton(Component.literal("Favoritos"), () -> showRecent = false);
+		tabRecent = new HotspotButton(Component.literal("Recientes"), () -> showRecent = true);
+		allModules = new HotspotButton(Component.literal("Todos los módulos"), () -> client.setScreen(new com.fabiclient.mod.ui.fabi.drawer.FabiDrawerScreen().full()));
+		clip = new HotspotButton(Component.literal("Guardar clip"), PauseMenu::saveClip);
 		toggles.clear();
 		for (int i = 0; i < 6; i++) {
 			int index = i;
@@ -133,7 +137,7 @@ public final class PauseMenu {
 				}
 			}));
 		}
-		List<AbstractWidget> all = new ArrayList<>(List.of(fabiMenu, settingsBtn, wardrobe, accountsBtn, bug, tabFavorites, tabRecent, allModules, clip));
+		List<AbstractWidget> all = new ArrayList<>(List.of(fabiMenu, settingsBtn, wardrobe, accountsBtn, waypointsBtn, hudEditorBtn, bug, tabFavorites, tabRecent, allModules, clip));
 		all.addAll(toggles);
 		PROXIES.clear();
 		List<String> proxied = new ArrayList<>(List.of("menu.returnToGame", "menu.disconnect", "menu.returnToMenu", UKULIB));
@@ -422,8 +426,10 @@ public final class PauseMenu {
 		}
 
 		List<Row> rows = new ArrayList<>();
-		rows.add(new Row(fabiMenu, "FabiClient menu", "grid", MenuInfo.menuKey()));
+		rows.add(new Row(fabiMenu, "Menú FabiClient", "grid", MenuInfo.menuKey()));
 		rows.add(new Row(settingsBtn, "Ajustes FabiClient", "settings", null));
+		rows.add(new Row(waypointsBtn, "Waypoints", "waypoints", null));
+		rows.add(new Row(hudEditorBtn, "Editor HUD", "hud", null));
 		for (String key : MAIN) {
 			if (byKey.containsKey(key)) {
 				rows.add(new Row(byKey.get(key), label(byKey.get(key)), ICONS.get(key), KEYS.get(key)));
@@ -436,7 +442,7 @@ public final class PauseMenu {
 				rows.add(modsRow);
 			}
 		}
-		rows.add(new Row(bug, "Report a bug", "bug", null));
+		rows.add(new Row(bug, "Reportar fallo", "bug", null));
 		List<Row> serverRows = new ArrayList<>();
 		for (String key : SERVER) {
 			if (byKey.containsKey(key)) {
@@ -736,7 +742,7 @@ public final class PauseMenu {
 			ry += rowH;
 		}
 		MenuKit.hairline(context, x + 8, ry + 3, w - 16);
-		Component all = MenuKit.uiBold("All modules  ›");
+		Component all = MenuKit.uiBold("Todos los módulos  ›");
 		int allW = MenuKit.width(renderer, all);
 		allModules.place(x + 8, ry + 6, allW, 12, true);
 		MenuKit.text(context, renderer, all, x + 10, ry + 8,

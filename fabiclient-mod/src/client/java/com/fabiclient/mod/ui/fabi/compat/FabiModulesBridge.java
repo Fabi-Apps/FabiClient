@@ -134,7 +134,8 @@ public final class FabiModulesBridge {
             }
             if (opt instanceof ModuleOption.Range r) {
                 return new ConfigField.SliderField(labelOf(r), r.min(), r.max(), () -> mod.numOpt(r.key(), r.defaultValue()),
-                        v -> mod.state().setOpt(r.key(), v), v -> r.suffix().isEmpty() ? String.valueOf(Math.round(v)) : Math.round(v) + r.suffix());
+                        v -> mod.state().setOpt(r.key(), v),
+                        v -> (r.step() < 1.0 ? String.format(java.util.Locale.ROOT, "%.1f", v) : String.valueOf(Math.round(v))) + r.suffix());
             }
             if (opt instanceof ModuleOption.Choice c) {
                 return new ConfigField.ChoiceField(labelOf(c), c.choices(), () -> mod.strOpt(c.key(), c.defaultValue()),

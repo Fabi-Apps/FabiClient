@@ -30,6 +30,11 @@ public final class EmoteWheelOverlay extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics gfx, int mouseX, int mouseY, float delta) {
+        // Sin blur para mantener visible la partida
+    }
+
+    @Override
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float delta) {
         ThemeManager.Palette p = ThemeManager.current(FabiClientMod.config());
         List<String> slots = FabiClientMod.config().emoteWheel();

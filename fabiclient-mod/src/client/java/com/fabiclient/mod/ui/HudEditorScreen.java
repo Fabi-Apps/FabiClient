@@ -24,6 +24,14 @@ public final class HudEditorScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics gfx, int mouseX, int mouseY, float delta) {
+        // Sin blur ni oscurecimiento para ver el mundo claramente al mover el HUD
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+
+    @Override
     public void render(GuiGraphics gfx, int mouseX, int mouseY, float delta) {
         ThemeManager.Palette p = ThemeManager.current(FabiClientMod.config());
         gfx.fill(0, 0, width, height, 0x55090B10);

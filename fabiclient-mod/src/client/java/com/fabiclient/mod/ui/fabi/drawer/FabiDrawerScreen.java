@@ -328,6 +328,7 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 	// Behind the full menu the game's own blur runs (no black overlay); 1.21.1 blurs at the start of render().
 	@Override
 	public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+		blurPrepared = false;
 		blurFrame = decideBlurFrame();
 		if (promoMatte()) {
 			context.fill(0, 0, this.width, this.height, 0xFF000000);   // promo capture: the menu alone, over black
@@ -338,6 +339,7 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 			hudBehind = hudUnderBlur(context, delta);
 		}
 		if (blurFrame) {
+			blurPrepared = com.fabiclient.mod.ui.fabi.glass.SharpFrame.prepareBoth();
 			com.fabiclient.mod.ui.fabi.glass.SharpFrame.newLayer(context);   // so the blur (and the sharp copy) includes the HUD
 			this.renderBlurredBackground(context);
 		}
@@ -363,6 +365,7 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 	 * a frame): only at the monitor's refresh rate; the frames in between reuse the last blurred picture behind the glass.
 	 */
 	private boolean blurFrame;
+	private boolean blurPrepared;
 	private long lastBlurNanos;
 
 	private boolean decideBlurFrame() {
@@ -379,13 +382,8 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 	}
 
 	private static long blurIntervalNanos() {
-		int hz = 0;
-		try {
-		} catch (RuntimeException | LinkageError e) {
-			hz = 0;
-		}
 		// behind frosted glass 60 updates a second look the same as more (a blur frame costs ~2 ms)
-		return 1_000_000_000L / Math.min(60, Math.max(30, hz <= 0 ? 60 : hz));
+		return 1_000_000_000L / 60L;
 	}
 
 	/** The HUD elements, drawn before the blur so the glass frosts them too (the edit outlines go on top later). */
@@ -445,8 +443,8 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 	public static boolean benchNoBlur;
 
 	public int blurRadius() {
-		if (benchNoBlur || classic()) {
-			return 0;   // Classic: solid panels, nothing behind them to frost
+		if (benchNoBlur || classic() || dragging != null || resizing != null || ghost != null) {
+			return 0;   // Classic or moving/resizing HUD: keep the world fully sharp and visible
 		}
 		// the panel gets a lighter blur (the HUD stays crisp on top); it lifts when the panel slides away to place things
 		float e = easeInOut(expandAnim);
@@ -964,8 +962,8 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 			int gw = Math.round(gr[2] * k);
 			int gh = Math.round(gr[3] * k);
 			if (blurFrame) {
-				// a real blur this frame: the sharp copy around the glass (the game stays clear), the blurred one kept for later
-				if (com.fabiclient.mod.ui.fabi.glass.SharpFrame.prepareBoth()) {
+				// a real blur this frame: the sharp copy around the glass (only if captured cleanly)
+				if (blurPrepared) {
 					com.fabiclient.mod.ui.fabi.glass.SharpFrame.drawOutside(context, this.width, this.height, gx, gy, gw, gh, Math.round(gRad * k));
 				}
 			} else {
@@ -2461,8 +2459,8 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 
 	// ---- dock + More
 
-	private static final String[][] DOCK_ITEMS = {{"skins", "d_shirt", "Locker"}, {"friends", "d_users", "Cuentas"}, {"clips", "d_video", "Clips"},
-			{"map", "d_map", "World Map"}, {"settings", "d_sliders", "Settings"}};
+	private static final String[][] DOCK_ITEMS = {{"skins", "d_shirt", "Armario"}, {"friends", "d_users", "Cuentas"}, {"clips", "d_video", "Clips"},
+			{"map", "d_map", "Mapa"}, {"waypoints", "d_waypoint", "Waypoints"}, {"settings", "d_sliders", "Ajustes"}};
 
 
 

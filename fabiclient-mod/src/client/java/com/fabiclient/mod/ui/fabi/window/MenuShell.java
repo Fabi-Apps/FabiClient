@@ -70,7 +70,7 @@ public final class MenuShell {
 		out.add(new Entry("clips", "clips", "Clips y Capturas", false, p -> new com.fabiclient.mod.ui.fabi.MediaScreen(p)));
 		out.add(new Entry("fight_recap", "fight_recap", "Fight Recap (K)", false, p -> new com.fabiclient.mod.ui.fabi.FightRecapScreen(p)));
 		out.add(new Entry("map", "map", "Mapa (M)", false, p -> new com.fabiclient.mod.ui.fabi.WorldMapScreen(p)));
-		out.add(new Entry("waypoints", "waypoints", "Waypoints", false, p -> new com.fabiclient.mod.waypoints.QuickWaypointScreen()));
+		out.add(new Entry("waypoints", "waypoints", "Waypoints", false, p -> new com.fabiclient.mod.waypoints.WaypointsScreen(p)));
 		out.add(new Entry("profiles", "profiles", "Perfiles", true, p -> new com.fabiclient.mod.ui.fabi.ProfileScreen(p)));
 		out.add(new Entry("themes", "theme_editor", "Temas", true, p -> new com.fabiclient.mod.ui.fabi.ThemeEditorScreen(p)));
 		out.add(new Entry("settings", "settings", "Ajustes", true, p -> new com.fabiclient.mod.ui.fabi.SettingsTabScreen(p)));

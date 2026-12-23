@@ -38,6 +38,8 @@ public final class SharpFrame {
 
 	private static Object tex;
 	private static Object blurredTex;
+	/** The sharp copy holds a real frame of the current size (false right after the textures were (re)made). */
+	private static boolean sharpValid;
 	/** The blurred copy holds a real blurred frame of the current size (false right after the textures were (re)made). */
 	private static boolean blurredValid;
 
@@ -83,18 +85,19 @@ public final class SharpFrame {
 			int w = main.getWidth(0);
 			int h = main.getHeight(0);
 			if (tex == null || w != texW || h != texH) {
-				var gpu = com.mojang.blaze3d.systems.RenderSystem.getDevice().createTexture(() -> "Velo glass sharp frame",
+				var gpu = com.mojang.blaze3d.systems.RenderSystem.getDevice().createTexture(() -> "FabiClient glass sharp frame",
 						GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
 						main.getFormat(), w, h, 1, 1);
 				Tex made = new Tex(gpu);
 				Minecraft.getInstance().getTextureManager().register(ID, made);
 				tex = made;
-				var gpu2 = com.mojang.blaze3d.systems.RenderSystem.getDevice().createTexture(() -> "Velo glass blurred frame",
+				var gpu2 = com.mojang.blaze3d.systems.RenderSystem.getDevice().createTexture(() -> "FabiClient glass blurred frame",
 						GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
 						main.getFormat(), w, h, 1, 1);
 				Tex made2 = new Tex(gpu2);
 				Minecraft.getInstance().getTextureManager().register(BLURRED_ID, made2);
 				blurredTex = made2;
+				sharpValid = false;     // a new (empty) texture: never draw it until capture() fills it
 				blurredValid = false;   // a new (empty) texture: nothing to reuse until the next blur fills it
 				texW = w;
 				texH = h;
@@ -140,6 +143,16 @@ public final class SharpFrame {
 			return;
 		}
 		com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(main, ((Tex) tex).gpu(), 0, 0, 0, 0, 0, texW, texH);
+		sharpValid = true;
+	}
+
+	/** Whether a real sharp frame of the current screen size has been captured. */
+	public static boolean hasSharp() {
+		if (VULKANMOD || tex == null || !sharpValid || texW <= 0 || !blurActive()) {
+			return false;
+		}
+		var main = main();
+		return main != null && main.getWidth(0) == texW && main.getHeight(0) == texH;
 	}
 
 	/**
@@ -152,7 +165,7 @@ public final class SharpFrame {
 
 	/** Like {@link #drawOutside(GuiGraphics, int, int, int, int, int, int)} for a rounded menu: the corners outside its curve stay sharp too. */
 	public static void drawOutside(GuiGraphics context, int screenW, int screenH, int x, int y, int w, int h, int radius) {
-		if (texW == 0 || screenW <= 0 || screenH <= 0) {
+		if (!hasSharp() || screenW <= 0 || screenH <= 0) {
 			return;
 		}
 		corners(context, ID, screenW, screenH, x, y, w, h, radius);
@@ -234,7 +247,7 @@ public final class SharpFrame {
 	 * {x, y, w, h} (gui pixels). Needs {@link #prepareBoth} this frame.
 	 */
 	public static void drawSharpExcept(GuiGraphics context, int screenW, int screenH, java.util.List<int[]> rects) {
-		if (texW == 0 || screenW <= 0 || screenH <= 0) {
+		if (!hasSharp() || !hasBlurred() || screenW <= 0 || screenH <= 0) {
 			return;
 		}
 		strip(context, ID, screenW, screenH, 0, 0, screenW, screenH);

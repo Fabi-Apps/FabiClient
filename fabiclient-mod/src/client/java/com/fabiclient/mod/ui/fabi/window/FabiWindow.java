@@ -76,6 +76,8 @@ public abstract class FabiWindow extends Screen {
 	// 2026-11-24 glass: in a world, the game's own blur behind the window - not vanilla's dark gradient on top of it
 	@Override
 	public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+		blurredNow = false;
+		blurPrepared = false;
 		if (Minecraft.getInstance().level != null) {
 			if (FabiStyle.classic()) {
 				return;   // Classic: solid window, no blur - the dim below darkens the game instead
@@ -83,6 +85,9 @@ public abstract class FabiWindow extends Screen {
 			if (reuseBlur()) {
 				reusingBlur = true;
 				return;
+			}
+			if (glassLook()) {
+				blurPrepared = com.fabiclient.mod.ui.fabi.glass.SharpFrame.prepareBoth();
 			}
 			this.renderBlurredBackground(context);
 			blurredNow = true;
@@ -100,6 +105,7 @@ public abstract class FabiWindow extends Screen {
 
 	/** Set when this frame's background blurred the game (then only the window keeps it - see SharpFrame). */
 	private boolean blurredNow;
+	private boolean blurPrepared;
 	/** This frame skips the blur and shows the last blurred copy behind the window (SharpFrame.Pacer). */
 	private boolean reusingBlur;
 	private final com.fabiclient.mod.ui.fabi.glass.SharpFrame.Pacer blurPacer = new com.fabiclient.mod.ui.fabi.glass.SharpFrame.Pacer();
@@ -293,7 +299,7 @@ public abstract class FabiWindow extends Screen {
 
 		if (blurredNow) {
 			blurredNow = false;
-			if (glassLook() && com.fabiclient.mod.ui.fabi.glass.SharpFrame.prepareBoth()) {
+			if (glassLook() && blurPrepared) {
 				// frosted only behind the window, the game around it stays sharp (the blurred copy is kept for the next frames)
 				com.fabiclient.mod.ui.fabi.glass.SharpFrame.drawOutside(context, this.width, this.height, windowX, windowY, windowWidth, windowHeight,
 						Math.round(com.fabiclient.mod.ui.fabi.glass.GlassPrefs.radius(14f)));

@@ -49,4 +49,14 @@ public final class GameRendererMixin {
             ci.cancel();
         }
     }
+
+    @Inject(method = "processBlurEffect", at = @At("HEAD"), require = 0)
+    private void fabiclient$keepSharpFrame(CallbackInfo ci) {
+        com.fabiclient.mod.ui.fabi.glass.SharpFrame.capture();
+    }
+
+    @Inject(method = "processBlurEffect", at = @At("TAIL"), require = 0)
+    private void fabiclient$keepBlurredFrame(CallbackInfo ci) {
+        com.fabiclient.mod.ui.fabi.glass.SharpFrame.captureBlurred();
+    }
 }
