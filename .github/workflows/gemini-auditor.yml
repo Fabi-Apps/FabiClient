@@ -72,11 +72,11 @@ jobs:
           python3 - << 'EOF'
           import os, re, json, time, pathlib, subprocess, urllib.request, urllib.error
 
-          objetivo = os.environ["OBJETIVO"]
-          accion = os.environ["ACCION_SALIDA"]
-          modelo = os.environ["MODELO"]
-          enfoque = os.environ.get("ENFOQUE", "todo")
-          solo_recientes = os.environ.get("SOLO_RECIENTES", "false").lower() == "true"
+          objetivo = os.environ["OBJETIVO"].strip()
+          accion = os.environ["ACCION_SALIDA"].strip()
+          modelo = os.environ["MODELO"].strip()
+          enfoque = os.environ.get("ENFOQUE", "todo").strip()
+          solo_recientes = os.environ.get("SOLO_RECIENTES", "false").strip().lower() == "true"
 
           api_key = os.environ.get("GEMINI_API_KEY", "").strip()
           if not api_key:
@@ -205,10 +205,9 @@ jobs:
               archivos_con_texto.append((ruta_str, txt))
 
           if not archivos_con_texto:
-              print("No se encontraron archivos válidos para analizar.")
+              print(f"No se encontraron archivos válidos para analizar (objetivo='{objetivo}').")
               exit(1)
 
-          # Lotes ajustados al límite de 250,000 tokens/minuto del Free Tier (~260k chars <= ~95k tokens)
           MAX_CHARS_LOTE = 260000
           MAX_LOTES = 6
           lotes = []
@@ -233,7 +232,7 @@ jobs:
           print(f"Archivos encontrados ({objetivo}): {archivos_totales} | Lotes a procesar: {len(lotes)} con {modelo}")
 
           def llamar_gemini(prompt_text: str, temp: float = 0.15, max_tokens: int = 8192) -> str:
-              url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+              url = f"https://googleapis.com{modelo}:generateContent"
               headers = {
                   "Content-Type": "application/json",
                   "x-goog-api-key": api_key
@@ -264,7 +263,6 @@ jobs:
                       body = e.read().decode("utf-8", errors="ignore")
                       ultimo_error = f"HTTP {e.code}: {body}"
                       if e.code in (429, 500, 502, 503, 504) and intento < 4:
-                          # Extraer tiempo exacto recomendado por Gemini ("Please retry in 38.8s" o "retryDelay": "38s")
                           m_wait = re.search(r"retry in (\d+(?:\.\d+)?)s|\"retryDelay\":\s*\"(\d+)s\"", body, re.IGNORECASE)
                           if m_wait:
                               espera = int(float(m_wait.group(1) or m_wait.group(2))) + 5
