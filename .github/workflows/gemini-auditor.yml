@@ -474,6 +474,7 @@ jobs:
                   "Reglas estrictas:\n"
                   "- Reporta SOLO problemas reales y verificables en el código recibido. No inventes archivos ni símbolos.\n"
                   "- Respeta las convenciones intencionales de FabiClient descritas arriba para evitar falsos positivos.\n"
+                  "- Si una función ya implementa límite de profundidad/tamaño, o usa `spawn_blocking` para decodificar/redimensionar imágenes o IO síncrono, NO lo reportes como fallo.\n"
                   "- Para cada hallazgo indica: Severidad ([CRÍTICO], [ALTO], [MEDIO], [BAJO]), Categoría "
                   "(Bug, Rendimiento, Fuga de Memoria, Concurrencia, Seguridad, Arquitectura), Archivo exacto y símbolo/método, "
                   "qué ocurre exactamente, por qué afecta al usuario/FPS/estabilidad y la solución concreta recomendada.\n"
@@ -492,18 +493,6 @@ jobs:
               time.sleep(8)
               combinado = "\n\n".join(hallazgos_lotes)
               instruccion_pr = ""
-              if accion == "pull_request":
-                  instruccion_pr = (
-                      "\nIMPORTANTE PARA PULL REQUEST:\n"
-                      "Además del informe final, selecciona UNA única mejora o corrección de alto impacto, 100% segura "
-                      "y autocontenida en UN solo archivo existente. NO entregues código incompleto ni fragmentos; "
-                      "necesito el archivo exacto del repositorio para aplicarlo sin romper firmas públicas ni la frontera IPC/seguridad de FabiClient.\n"
-                      "Si el tamaño lo permite, entrega el archivo COMPLETO al final usando EXACTAMENTE estas etiquetas:\n"
-                      "===FILE_START:ruta/exacta/del/archivo===\n"
-                      "<contenido completo del archivo corregido sin bloques markdown ```>\n"
-                      "===FILE_END===\n"
-                  )
-
               prompt_final = (
                   f"Eres el arquitecto principal consolidando la auditoría de '{objetivo}' de FabiClient "
                   f"(enfoque '{enfoque}', {archivos_en_lotes}/{archivos_totales} archivos en {len(lotes)} lotes).\n"
@@ -514,42 +503,44 @@ jobs:
                   "2. Hallazgos ordenados por severidad: **Crítico**, **Alto**, **Medio**, **Bajo**.\n"
                   "3. Sección dedicada de **Oportunidades rápidas de rendimiento** (mayor mejora de FPS/RAM/latencia con menor riesgo).\n"
                   "Cada punto debe incluir ruta exacta del archivo, método/función, causa raíz y cambio recomendado.\n"
-                  "Si tras filtrar falsos positivos no queda nada real, responde únicamente: SIN_HALLAZGOS\n"
-                  f"{instruccion_pr}\n"
+                  "Si tras filtrar falsos positivos no queda nada real, responde únicamente: SIN_HALLAZGOS\n\n"
                   f"HALLAZGOS PRELIMINARES:\n{combinado}"
               )
               respuesta = llamar_gemini(prompt_final, temp=0.1, max_tokens=8192)
 
+              # En modo PR, siempre leer el archivo REAL completo desde disco antes de aplicar un cambio
               if accion == "pull_request" and respuesta != "SIN_HALLAZGOS":
-                  if "===FILE_START:" not in respuesta or "===FILE_END===" not in respuesta:
-                      time.sleep(8)
-                      prompt_fix = (
-                          "Basándote en el siguiente informe de auditoría de FabiClient, elige el UNICO archivo existente con la mejora/corrección "
-                          "más segura y valiosa. Responde ÚNICAMENTE con el nombre exacto de la ruta en la primera línea (`ARCHIVO: ruta`) "
-                          "y una breve descripción en 2 líneas.\n\n" + respuesta[:12000]
-                      )
-                      eleccion = llamar_gemini(prompt_fix, temp=0.1, max_tokens=512)
-                      m_arch = re.search(r"ARCHIVO:\s*([^\s`]+)", eleccion)
-                      if m_arch:
-                          ruta_elegida = m_arch.group(1).strip()
-                          p_elegida = pathlib.Path(ruta_elegida)
-                          if p_elegida.is_file() and p_elegida.stat().st_size <= 90000:
-                              orig = p_elegida.read_text(encoding="utf-8", errors="ignore")
-                              time.sleep(8)
-                              prompt_rewrite = (
-                                  f"{contexto_fabiclient}\n\n"
-                                  f"Aplica únicamente las mejoras/correcciones reales del informe sobre `{ruta_elegida}` "
-                                  "sin romper firmas públicas ni cambiar lógica no relacionada.\n"
-                                  "Devuelve ÚNICAMENTE el archivo completo entre estas etiquetas (sin ```):\n"
-                                  f"===FILE_START:{ruta_elegida}===\n"
-                                  "<archivo completo>\n"
-                                  "===FILE_END===\n\n"
-                                  f"INFORME:\n{respuesta[:12000]}\n\n"
-                                  f"ARCHIVO ACTUAL ({ruta_elegida}):\n{orig}"
-                              )
-                              parche = llamar_gemini(prompt_rewrite, temp=0.1, max_tokens=8192)
-                              if "===FILE_START:" in parche and "===FILE_END===" in parche:
-                                  respuesta = respuesta + "\n\n" + parche
+                  time.sleep(8)
+                  prompt_fix = (
+                      "Basándote en el siguiente informe de auditoría de FabiClient, elige el UNICO archivo existente con la mejora/corrección "
+                      "más segura y valiosa (preferiblemente < 400 líneas para editarlo íntegro sin truncamientos). "
+                      "Responde ÚNICAMENTE con el nombre exacto de la ruta en la primera línea (`ARCHIVO: ruta`) "
+                      "y una breve descripción en 2 líneas.\n\n" + respuesta[:12000]
+                  )
+                  eleccion = llamar_gemini(prompt_fix, temp=0.1, max_tokens=512)
+                  m_arch = re.search(r"ARCHIVO:\s*([^\s`]+)", eleccion)
+                  if m_arch:
+                      ruta_elegida = m_arch.group(1).strip()
+                      p_elegida = pathlib.Path(ruta_elegida)
+                      if p_elegida.is_file() and p_elegida.stat().st_size <= 45000:
+                          orig = p_elegida.read_text(encoding="utf-8", errors="ignore")
+                          time.sleep(8)
+                          prompt_rewrite = (
+                              f"{contexto_fabiclient}\n\n"
+                              f"Aplica únicamente las mejoras/correcciones reales del informe sobre `{ruta_elegida}`.\n"
+                              "REGLAS OBLIGATORIAS:\n"
+                              "- CONSERVA TODO el código existente, imports, structs, funciones públicas, métodos y tests que no deban cambiar.\n"
+                              "- NUNCA resumas, omitas ni reemplaces el archivo por un stub.\n"
+                              "- Devuelve ÚNICAMENTE el archivo COMPLETO entre estas etiquetas (sin ```):\n"
+                              f"===FILE_START:{ruta_elegida}===\n"
+                              "<archivo completo>\n"
+                              "===FILE_END===\n\n"
+                              f"INFORME:\n{respuesta[:12000]}\n\n"
+                              f"ARCHIVO ACTUAL ({ruta_elegida}):\n{orig}"
+                          )
+                          parche = llamar_gemini(prompt_rewrite, temp=0.1, max_tokens=8192)
+                          if "===FILE_START:" in parche and "===FILE_END===" in parche:
+                              respuesta = respuesta + "\n\n" + parche
 
           modelos_str = " -> ".join(modelos_usados) if modelos_usados else modelo_inicial
 
@@ -598,11 +589,23 @@ jobs:
               es_seguro = os.path.commonpath([str(base_dir), str(destino)]) == str(base_dir)
               if destino.is_file() and es_seguro and len(nuevo_codigo.strip()) > 20:
                   original = destino.read_text(encoding="utf-8", errors="ignore")
-                  if nuevo_codigo != original:
+                  lineas_orig = max(1, len(original.splitlines()))
+                  lineas_new = len(nuevo_codigo.splitlines())
+                  # Candado anti-truncamiento: rechazar si el parche reduce drásticamente el archivo
+                  no_truncado = (
+                      lineas_new >= int(lineas_orig * 0.7)
+                      and len(nuevo_codigo) >= int(len(original) * 0.65)
+                  )
+                  if nuevo_codigo != original and no_truncado:
                       destino.write_text(nuevo_codigo, encoding="utf-8")
                       with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                           out.write("pr_ready=true\n")
                           out.write(f"pr_file={ruta_objetivo}\n")
+                  elif not no_truncado:
+                      print(
+                          f"Parche descartado por seguridad: {ruta_objetivo} pasó de "
+                          f"{lineas_orig} líneas a {lineas_new} líneas."
+                      )
           EOF
 
       - name: Crear Issue con los hallazgos
