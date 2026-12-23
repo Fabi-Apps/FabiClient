@@ -62,12 +62,12 @@ jobs:
       - name: Recopilar código y auditar con Gemini
         id: gemini
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OBJETIVO: ${{ inputs.objetivo }}
-          ACCION_SALIDA: ${{ inputs.accion_salida }}
-          MODELO: ${{ inputs.modelo }}
-          ENFOQUE: ${{ inputs.enfoque }}
-          SOLO_RECIENTES: ${{ inputs.solo_recientes }}
+          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+          OBJETIVO: \${{ inputs.objetivo }}
+          ACCION_SALIDA: \${{ inputs.accion_salida }}
+          MODELO: \${{ inputs.modelo }}
+          ENFOQUE: \${{ inputs.enfoque }}
+          SOLO_RECIENTES: \${{ inputs.solo_recientes }}
         run: |
           python3 - << 'EOF'
           import os, re, json, time, pathlib, subprocess, urllib.request, urllib.error
@@ -96,7 +96,7 @@ jobs:
               ".git", ".gradle", "build", "target", "node_modules",
               ".idea", ".vscode", ".aistudio", "gradle", "dist", "icons",
               "locales", "lang", "fonts", "textures", "models", "sounds",
-              "assets", "public", "Velo Client Ejemplo", "millida-mod-decompiled"
+              "assets", "public", "vendor", "Velo Client Ejemplo", "millida-mod-decompiled"
           }
           ignorar_archivos = {
               "Cargo.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"
@@ -138,7 +138,7 @@ jobs:
 
           def prioridad_ruta(p: pathlib.Path) -> tuple:
               s = p.as_posix()
-              if "/vendor/" in s or "demo.ts" in s or "legacy-1.7-1.12" in s:
+              if "demo.ts" in s or "legacy-1.7-1.12" in s:
                   tier = 3
               elif "/mixin/" in s or "/ui/fabi/" in s or "/modules/" in s or "/commands/" in s or "/engine/" in s or "/hooks/" in s or "/lib/" in s:
                   tier = 0
@@ -177,7 +177,6 @@ jobs:
               if filtradas:
                   rutas_unicas = filtradas
 
-          # Pre-escaneo rápido de señales de alerta para guiar mejor a Gemini
           senales = []
           patrones_alerta = [
               ("catch_vacio", re.compile(r"catch\s*\([^)]*\)\s*\{\s*\}")),
@@ -196,8 +195,8 @@ jobs:
                   continue
               if not txt.strip():
                   continue
-              if len(txt) > 160000:
-                  txt = txt[:160000] + "\n/* ...archivo truncado por longitud... */\n"
+              if len(txt) > 120000:
+                  txt = txt[:120000] + "\n/* ...archivo truncado por longitud... */\n"
               ruta_str = p.as_posix()
               for nombre_p, pat in patrones_alerta:
                   count = len(pat.findall(txt))
@@ -209,8 +208,8 @@ jobs:
               print("No se encontraron archivos válidos para analizar.")
               exit(1)
 
-          # Dividir en lotes sin cortar archivos grandes importantes fuera del alcance
-          MAX_CHARS_LOTE = 480000
+          # Lotes ajustados al límite de 250,000 tokens/minuto del Free Tier (~260k chars <= ~95k tokens)
+          MAX_CHARS_LOTE = 260000
           MAX_LOTES = 6
           lotes = []
           lote_actual = []
@@ -231,7 +230,7 @@ jobs:
               lotes.append("".join(lote_actual))
 
           archivos_totales = len(archivos_con_texto)
-          print(f"Archivos analizados ({objetivo}): {archivos_totales} en {len(lotes)} lote(s) con {modelo}")
+          print(f"Archivos encontrados ({objetivo}): {archivos_totales} | Lotes a procesar: {len(lotes)} con {modelo}")
 
           def llamar_gemini(prompt_text: str, temp: float = 0.15, max_tokens: int = 8192) -> str:
               url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
@@ -248,7 +247,7 @@ jobs:
               }).encode("utf-8")
 
               ultimo_error = None
-              for intento in range(1, 4):
+              for intento in range(1, 5):
                   req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
                   try:
                       with urllib.request.urlopen(req, timeout=240) as resp:
@@ -264,14 +263,21 @@ jobs:
                   except urllib.error.HTTPError as e:
                       body = e.read().decode("utf-8", errors="ignore")
                       ultimo_error = f"HTTP {e.code}: {body}"
-                      if e.code in (429, 500, 502, 503, 504) and intento < 3:
-                          time.sleep(intento * 8)
+                      if e.code in (429, 500, 502, 503, 504) and intento < 4:
+                          # Extraer tiempo exacto recomendado por Gemini ("Please retry in 38.8s" o "retryDelay": "38s")
+                          m_wait = re.search(r"retry in (\d+(?:\.\d+)?)s|\"retryDelay\":\s*\"(\d+)s\"", body, re.IGNORECASE)
+                          if m_wait:
+                              espera = int(float(m_wait.group(1) or m_wait.group(2))) + 5
+                          else:
+                              espera = 65
+                          print(f"Límite temporal alcanzado (HTTP {e.code}). Esperando {espera}s antes de reintentar ({intento}/4)...")
+                          time.sleep(espera)
                           continue
                       raise RuntimeError(ultimo_error)
                   except Exception as e:
                       ultimo_error = str(e)
-                      if intento < 3:
-                          time.sleep(intento * 6)
+                      if intento < 4:
+                          time.sleep(15)
                           continue
                       raise RuntimeError(ultimo_error)
               raise RuntimeError(ultimo_error or "Error desconocido llamando a Gemini")
@@ -296,6 +302,10 @@ jobs:
 
           hallazgos_lotes = []
           for idx, contexto_lote in enumerate(lotes, start=1):
+              if idx > 1:
+                  print("Pausando 35s entre lotes para respetar cuota de tokens por minuto...")
+                  time.sleep(35)
+              print(f"Analizando lote {idx}/{len(lotes)} ({len(contexto_lote)} caracteres)...")
               prompt_lote = (
                   f"Eres un ingeniero principal y auditor experto revisando el lote {idx}/{len(lotes)} "
                   f"del módulo '{objetivo}' de FabiClient (Launcher Tauri/Rust + React/TS y Mod Minecraft Fabric Java 21).\n"
@@ -317,6 +327,8 @@ jobs:
           if not hallazgos_lotes:
               respuesta = "SIN_HALLAZGOS"
           else:
+              print("Pausando 35s antes de consolidar el informe final...")
+              time.sleep(35)
               combinado = "\n\n".join(hallazgos_lotes)
               instruccion_pr = ""
               if accion == "pull_request":
@@ -324,7 +336,7 @@ jobs:
                       "\nIMPORTANTE PARA PULL REQUEST:\n"
                       "Además del informe final, selecciona UNA única mejora o corrección de alto impacto, 100% segura "
                       "y autocontenida en UN solo archivo existente. NO entregues código incompleto ni fragmentos; "
-                      "necesito buscar el archivo exacto del repositorio para aplicarlo.\n"
+                      "necesito el archivo exacto del repositorio para aplicarlo.\n"
                       "Si el tamaño lo permite, entrega el archivo COMPLETO al final usando EXACTAMENTE estas etiquetas:\n"
                       "===FILE_START:ruta/exacta/del/archivo===\n"
                       "<contenido completo del archivo corregido sin bloques markdown ```>\n"
@@ -346,9 +358,9 @@ jobs:
               )
               respuesta = llamar_gemini(prompt_final, temp=0.1, max_tokens=8192)
 
-              # En modo PR, si la consolidación no incluyó el archivo completo o lo truncó, generarlo dirigido sobre el archivo elegido
               if accion == "pull_request" and respuesta != "SIN_HALLAZGOS":
                   if "===FILE_START:" not in respuesta or "===FILE_END===" not in respuesta:
+                      time.sleep(20)
                       prompt_fix = (
                           "Basándote en el siguiente informe de auditoría, elige el UNICO archivo existente con la mejora/corrección "
                           "más segura y valiosa. Responde ÚNICAMENTE con el nombre exacto de la ruta en la primera línea (`ARCHIVO: ruta`) "
@@ -361,6 +373,7 @@ jobs:
                           p_elegida = pathlib.Path(ruta_elegida)
                           if p_elegida.is_file() and p_elegida.stat().st_size <= 90000:
                               orig = p_elegida.read_text(encoding="utf-8", errors="ignore")
+                              time.sleep(20)
                               prompt_rewrite = (
                                   f"Aplica únicamente las mejoras/correcciones reales del informe sobre `{ruta_elegida}` "
                                   "sin romper firmas públicas ni cambiar lógica no relacionada.\n"
@@ -378,7 +391,6 @@ jobs:
           with open("gemini_report.md", "w", encoding="utf-8") as f:
               f.write(respuesta)
 
-          # Guardar también versión segura para GitHub Issue (límite 65536 chars)
           if len(respuesta) > 64000:
               issue_body = respuesta[:63500] + "\n\n---\n*Informe recortado por el límite de tamaño de GitHub Issues. Revisa el Job Summary para ver más detalles.*"
           else:
@@ -404,7 +416,6 @@ jobs:
               fin_code = respuesta.index("===FILE_END===", inicio_code)
               nuevo_codigo = respuesta[inicio_code:fin_code].strip("\n") + "\n"
 
-              # Limpiar posibles bloques markdown residuales si el modelo los incluyó
               if nuevo_codigo.startswith("```"):
                   lineas = nuevo_codigo.splitlines()
                   if lineas and lineas[0].startswith("```"):
