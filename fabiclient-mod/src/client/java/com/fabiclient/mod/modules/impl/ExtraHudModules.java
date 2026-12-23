@@ -6,11 +6,13 @@ import com.fabiclient.mod.modules.FabiModule;
 import com.fabiclient.mod.modules.ModuleGroup;
 import com.fabiclient.mod.modules.ModuleOption;
 import com.fabiclient.mod.ui.ThemeManager;
-import com.fabiclient.mod.ui.UiGfx;
+import com.fabiclient.mod.ui.fabi.hud.HudLook;
+import com.fabiclient.mod.ui.fabi.widget.FabiDraw;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -22,8 +24,8 @@ import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Additional real, draggable, scalable HUD modules ported for FabiClient's Right Shift menu.
- * Every displayed metric is sampled live from Minecraft / JVM (no fabricated values).
+ * Módulos HUD adicionales de FabiClient rediseñados al estilo visual de Velo Client.
+ * Todas las métricas se leen en tiempo real de Minecraft / JVM.
  */
 public final class ExtraHudModules {
 
@@ -71,6 +73,8 @@ public final class ExtraHudModules {
     }
 
     public static abstract class SimpleHudBadge extends FabiModule {
+        private static final int DEF_TEXT = 0xFFF1F5F9;
+        private static final int DEF_BG = 0x9912151B;
         private final String title;
         private final String desc;
 
@@ -79,8 +83,8 @@ public final class ExtraHudModules {
             this.title = title;
             this.desc = desc;
             addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
-            addOption(new ModuleOption.Color("text_color", "opt.hud.text_color", "Color del texto", 0xFFF1F5F9));
-            addOption(new ModuleOption.Color("bg_color", "opt.hud.bg_color", "Color de fondo", 0x9912151B));
+            addOption(new ModuleOption.Color("text_color", "opt.hud.text_color", "Color del texto", DEF_TEXT));
+            addOption(new ModuleOption.Color("bg_color", "opt.hud.bg_color", "Color de fondo", DEF_BG));
         }
 
         @Override public String fallbackTitle() { return title; }
@@ -89,23 +93,23 @@ public final class ExtraHudModules {
 
         @Override
         public void renderHud(GuiGraphics gfx, Minecraft mc, ThemeManager.Palette p, float sw, float sh, boolean preview) {
-            String t = text(mc, preview);
-            if (t == null || t.isEmpty()) return;
-            int padX = 6;
-            int padY = 4;
-            int w = mc.font.width(t) + padX * 2;
-            int h = 8 + padY * 2;
+            String raw = text(mc, preview);
+            if (raw == null || raw.isEmpty()) return;
+
+            String[] parts = HudLook.splitStat(raw);
+            boolean drawBg = boolOpt("bg", true) && HudLook.hasBackground();
+            int customBg = intOpt("bg_color", DEF_BG);
+            int textCol = HudLook.own(intOpt("text_color", DEF_TEXT), DEF_TEXT, 0xFFFFFFFF);
+            int w = HudLook.statWidth(parts[0], parts[1], drawBg);
+            int h = HudLook.statHeight(drawBg);
             setRenderedSize(w, h);
+
             int x = Math.round(normX() * sw);
             int y = Math.round(normY() * sh);
-            float sc = scale();
             gfx.pose().pushMatrix();
             gfx.pose().translate(x, y);
-            gfx.pose().scale(sc, sc);
-            if (boolOpt("bg", true)) {
-                UiGfx.panel(gfx, 0, 0, w, h, intOpt("bg_color", 0x9912151B), p.border(), p.pixel());
-            }
-            gfx.drawString(mc.font, t, padX, padY, intOpt("text_color", p.text()), true);
+            gfx.pose().scale(scale(), scale());
+            HudWidgets.drawBadge(gfx, 0, 0, parts[0], parts[1], textCol, drawBg, customBg, DEF_BG, w, h);
             gfx.pose().popMatrix();
         }
     }
@@ -130,7 +134,7 @@ public final class ExtraHudModules {
         @Override protected String text(Minecraft mc, boolean preview) {
             double r = FightRecapTracker.lastReach();
             if (r <= 0.0 && !preview) return "";
-            return String.format("%.2f bloques", r);
+            return String.format(Locale.ROOT, "%.2f b", r);
         }
     }
 
@@ -200,11 +204,11 @@ public final class ExtraHudModules {
                 "Height Limit", "Bloques restantes hasta el límite superior de construcción y el vacío.");
         }
         @Override protected String text(Minecraft mc, boolean preview) {
-            if (mc.player == null || mc.level == null) return preview ? "Techo: -- | Vacío: --" : "";
+            if (mc.player == null || mc.level == null) return preview ? "Techo -- | Vacío --" : "";
             int y = mc.player.blockPosition().getY();
             int toTop = mc.level.getMaxY() - y;
             int toVoid = y - mc.level.getMinY();
-            return "Techo: " + toTop + " | Vacío: " + toVoid;
+            return "Techo " + toTop + " | Vacío " + toVoid;
         }
     }
 
@@ -217,7 +221,7 @@ public final class ExtraHudModules {
             long secs = (System.currentTimeMillis() - SESSION_START_MS) / 1000L;
             long h = secs / 3600L;
             long m = (secs % 3600L) / 60L;
-            return String.format("%dh %02dm · %d muertes", h, m, sessionDeaths);
+            return String.format(Locale.ROOT, "%dh %02dm · %d muertes", h, m, sessionDeaths);
         }
     }
 
@@ -278,73 +282,99 @@ public final class ExtraHudModules {
         }
         @Override protected String text(Minecraft mc, boolean preview) {
             if (mc.level == null || mc.options == null) return preview ? "RD: --" : "";
-            return "RD: " + mc.options.renderDistance().get() + " chunks";
+            return "RD: " + mc.options.renderDistance().get() + " ch";
         }
     }
 
     public static final class AttackIndicatorModule extends FabiModule {
+        private static final int DEF_COLOR = 0xFF6FE39A;
+
         public AttackIndicatorModule() {
             super("attack_indicator", ModuleGroup.COMBAT, false, true, 0.47f, 0.54f);
-            addOption(new ModuleOption.Color("color", "opt.attack_indicator.color", "Color de barra", 0xFF5EC46D));
+            addOption(new ModuleOption.Color("color", "opt.attack_indicator.color", "Color de barra", DEF_COLOR));
         }
         @Override public String fallbackTitle() { return "Attack Indicator"; }
         @Override public String fallbackDescription() { return "Barra de recarga de ataque bajo la mira."; }
         @Override public void renderHud(GuiGraphics gfx, Minecraft mc, ThemeManager.Palette p, float sw, float sh, boolean preview) {
-            float prog = mc.player == null ? (preview ? 0.7f : 0f) : mc.player.getAttackStrengthScale(0f);
+            float prog = mc.player == null ? (preview ? 0.72f : 0f) : mc.player.getAttackStrengthScale(0f);
             if (!preview && prog >= 0.99f) return;
-            int w = 44;
-            int h = 5;
+            int w = 48;
+            int h = 6;
             setRenderedSize(w, h);
             int x = Math.round(normX() * sw);
             int y = Math.round(normY() * sh);
-            gfx.fill(x, y, x + w, y + h, 0x9912151B);
-            gfx.fill(x + 1, y + 1, x + 1 + Math.round((w - 2) * Math.max(0f, Math.min(1f, prog))), y + h - 1,
-                intOpt("color", p.accent()));
+            int col = HudLook.own(intOpt("color", DEF_COLOR), DEF_COLOR, HudLook.accent()) | 0xFF000000;
+            gfx.pose().pushMatrix();
+            gfx.pose().translate(x, y);
+            gfx.pose().scale(scale(), scale());
+            FabiDraw.fillRounded(gfx, 0, 0, w, h, 3, 0x800E1016);
+            FabiDraw.strokeRounded(gfx, 0, 0, w, h, 3, 0x26FFFFFF);
+            int fillW = Math.round((w - 2) * Math.max(0f, Math.min(1f, prog)));
+            if (fillW > 0) {
+                FabiDraw.fillRounded(gfx, 1, 1, Math.max(4, fillW), h - 2, 2, col);
+            }
+            gfx.pose().popMatrix();
         }
     }
 
     public static final class FrameTimeGraphModule extends FabiModule {
+        private static final int DEF_COLOR = 0xFF6FE39A;
+
         public FrameTimeGraphModule() {
             super("frame_time_graph", ModuleGroup.UTILITY, false, true, 0.78f, 0.80f);
             addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
             addOption(new ModuleOption.Range("samples", "opt.frametime.samples", "Muestras", 20, 120, 10, 60, ""));
-            addOption(new ModuleOption.Color("line_color", "opt.frametime.color", "Color de gráfica", 0xFF5EC46D));
+            addOption(new ModuleOption.Color("line_color", "opt.frametime.color", "Color de gráfica", DEF_COLOR));
         }
         @Override public String fallbackTitle() { return "Frame Time Graph"; }
         @Override public String fallbackDescription() { return "Gráfica en tiempo real del tiempo por fotograma (ms)."; }
         @Override public void renderHud(GuiGraphics gfx, Minecraft mc, ThemeManager.Palette p, float sw, float sh, boolean preview) {
             long now = System.nanoTime();
+            int maxSamples = Math.max(20, Math.min(120, (int) Math.round(numOpt("samples", 60))));
             if (lastFrameNs != 0L) {
                 float ms = Math.min(100f, (now - lastFrameNs) / 1_000_000f);
                 FRAME_TIMES_MS.addLast(ms);
-                while (FRAME_TIMES_MS.size() > 60) FRAME_TIMES_MS.pollFirst();
+                while (FRAME_TIMES_MS.size() > maxSamples) FRAME_TIMES_MS.pollFirst();
             }
             lastFrameNs = now;
 
-            int w = 104;
-            int h = 34;
+            int w = 112;
+            int h = 40;
             setRenderedSize(w, h);
             int x = Math.round(normX() * sw);
             int y = Math.round(normY() * sh);
-            UiGfx.panel(gfx, x, y, w, h, 0x9912151B, p.border(), p.pixel());
+            int okCol = HudLook.own(intOpt("line_color", DEF_COLOR), DEF_COLOR, HudLook.accent()) | 0xFF000000;
+
+            gfx.pose().pushMatrix();
+            gfx.pose().translate(x, y);
+            gfx.pose().scale(scale(), scale());
+            if (boolOpt("bg", true)) {
+                HudLook.stylePanel(gfx, 0, 0, w, h, 8);
+            }
             int idx = 0;
             float lastMs = 0f;
+            int barArea = w - 12;
             for (Float ms : FRAME_TIMES_MS) {
                 lastMs = ms;
-                int bh = Math.max(1, Math.min(h - 12, Math.round(ms * 0.45f)));
-                int col = ms > 33f ? 0xFFFF5E6C : (ms > 16.7f ? 0xFFFFC53D : p.accent());
-                gfx.fill(x + 4 + idx, y + h - 3 - bh, x + 5 + idx, y + h - 3, col);
+                int bh = Math.max(1, Math.min(h - 16, Math.round(ms * 0.50f)));
+                int col = ms > 33f ? 0xFFFF5E6C : (ms > 16.7f ? 0xFFFFC53D : okCol);
+                gfx.fill(6 + idx, h - 4 - bh, 7 + idx, h - 4, col);
                 idx++;
-                if (idx >= w - 8) break;
+                if (idx >= barArea) break;
             }
-            gfx.drawString(mc.font, String.format("%.1f ms", lastMs), x + 4, y + 3, p.text(), false);
+            String num = String.format(Locale.ROOT, "%.1f", lastMs);
+            HudLook.draw(gfx, num, 7, 5, 0xFFFFFFFF);
+            HudLook.drawLabel(gfx, "ms", 7 + HudLook.measure(num) + 3, 5, HudLook.MUTED_TEXT);
+            gfx.pose().popMatrix();
         }
     }
 
     public static final class ModuleListModule extends FabiModule {
+        private static final int DEF_COLOR = 0xFFE0262E;
+
         public ModuleListModule() {
             super("module_list", ModuleGroup.HUD, false, true, 0.84f, 0.14f);
-            addOption(new ModuleOption.Color("color", "opt.module_list.color", "Color del acento", 0xFF5EC46D));
+            addOption(new ModuleOption.Color("color", "opt.module_list.color", "Color del acento", DEF_COLOR));
         }
         @Override public String fallbackTitle() { return "Module List"; }
         @Override public String fallbackDescription() { return "Lista en pantalla de los módulos activos de FabiClient."; }
@@ -355,55 +385,92 @@ public final class ExtraHudModules {
                     names.add(m.fallbackTitle());
                 }
             }
-            names.sort((a, b) -> Integer.compare(mc.font.width(b), mc.font.width(a)));
+            names.sort((a, b) -> Integer.compare(HudLook.measure(b), HudLook.measure(a)));
             int max = Math.min(12, names.size());
             if (max == 0 && !preview) return;
-            int w = 96;
-            int h = Math.max(14, max * 10 + 4);
+            if (max == 0) names.add("FabiClient");
+            max = Math.min(12, names.size());
+
+            int rowH = HudLook.lineHeight() + 5;
+            int gap = 2;
+            int maxW = 60;
+            for (int i = 0; i < max; i++) {
+                maxW = Math.max(maxW, HudLook.measure(names.get(i)) + 15);
+            }
+            int totalH = max * (rowH + gap) - gap;
+            setRenderedSize(maxW, totalH);
+
             int x = Math.round(normX() * sw);
             int y = Math.round(normY() * sh);
-            int acc = intOpt("color", p.accent());
+            int acc = HudLook.own(intOpt("color", DEF_COLOR), DEF_COLOR, HudLook.accent()) | 0xFF000000;
+
+            gfx.pose().pushMatrix();
+            gfx.pose().translate(x, y);
+            gfx.pose().scale(scale(), scale());
             for (int i = 0; i < max; i++) {
                 String n = names.get(i);
-                int nw = mc.font.width(n);
-                w = Math.max(w, nw + 8);
-                int ly = y + i * 10;
-                gfx.fill(x, ly, x + nw + 6, ly + 10, 0x88101218);
-                gfx.fill(x + nw + 4, ly, x + nw + 6, ly + 10, acc);
-                gfx.drawString(mc.font, n, x + 2, ly + 1, p.text(), true);
+                int nw = HudLook.measure(n) + 15;
+                int lx = maxW - nw;
+                int ly = i * (rowH + gap);
+                HudLook.stylePanel(gfx, lx, ly, nw, rowH, 5);
+                FabiDraw.fillRounded(gfx, maxW - 3, ly + 2, 2, rowH - 4, 1, acc);
+                HudLook.draw(gfx, n, lx + 6, ly + 2, 0xFFFFFFFF);
             }
-            setRenderedSize(w, h);
+            gfx.pose().popMatrix();
         }
     }
 
     public static final class ActionBarLogModule extends FabiModule {
+        private static final int DEF_BG = 0x8812151B;
+
         public ActionBarLogModule() {
             super("actionbar_log", ModuleGroup.HUD, false, true, 0.35f, 0.78f);
             addOption(new ModuleOption.Toggle("bg", "opt.hud.bg", "Fondo del panel", true));
             addOption(new ModuleOption.Range("max_lines", "opt.actionbar.max_lines", "Máx. líneas", 1, 5, 1, 5, ""));
-            addOption(new ModuleOption.Color("bg_color", "opt.hud.bg_color", "Color de fondo", 0x8812151B));
+            addOption(new ModuleOption.Color("bg_color", "opt.hud.bg_color", "Color de fondo", DEF_BG));
         }
         @Override public String fallbackTitle() { return "Action Bar Log"; }
         @Override public String fallbackDescription() { return "Historial corto de los últimos mensajes de la action bar."; }
         @Override public void renderHud(GuiGraphics gfx, Minecraft mc, ThemeManager.Palette p, float sw, float sh, boolean preview) {
             if (ACTION_BAR_LOG.isEmpty() && !preview) return;
+            int maxLines = Math.max(1, Math.min(5, (int) Math.round(numOpt("max_lines", 5))));
+            List<String> lines = new ArrayList<>();
+            for (String m : ACTION_BAR_LOG) {
+                lines.add(m);
+                if (lines.size() >= maxLines) break;
+            }
+            int rowH = HudLook.lineHeight() + 3;
+            int w = 132;
+            for (String s : lines) {
+                w = Math.max(w, Math.min(260, HudLook.measureLabel(s) + 16));
+            }
+            int h = Math.max(rowH + 10, lines.size() * rowH + 10);
+            setRenderedSize(w, h);
+
             int x = Math.round(normX() * sw);
             int y = Math.round(normY() * sh);
-            int w = 140;
-            int h = Math.max(16, ACTION_BAR_LOG.size() * 10 + 6);
-            setRenderedSize(w, h);
-            if (boolOpt("bg", true)) {
-                UiGfx.panel(gfx, x, y, w, h, intOpt("bg_color", 0x8812151B), p.border(), p.pixel());
-            }
-            if (ACTION_BAR_LOG.isEmpty()) {
-                gfx.drawString(mc.font, "Sin mensajes aún", x + 5, y + 4, p.muted(), false);
-            } else {
-                int i = 0;
-                for (String m : ACTION_BAR_LOG) {
-                    gfx.drawString(mc.font, m, x + 5, y + 4 + i * 10, p.text(), false);
-                    i++;
+            boolean drawBg = boolOpt("bg", true) && HudLook.hasBackground();
+            int customBg = intOpt("bg_color", DEF_BG);
+
+            gfx.pose().pushMatrix();
+            gfx.pose().translate(x, y);
+            gfx.pose().scale(scale(), scale());
+            if (drawBg) {
+                if (customBg != DEF_BG) {
+                    HudLook.tintedPanel(gfx, 0, 0, w, h, 8, customBg, 0x24FFFFFF);
+                } else {
+                    HudLook.stylePanel(gfx, 0, 0, w, h, 8);
                 }
             }
+            if (lines.isEmpty()) {
+                HudLook.drawLabel(gfx, "Sin mensajes aún", 8, 5, HudLook.MUTED_TEXT);
+            } else {
+                for (int i = 0; i < lines.size(); i++) {
+                    String fitted = HudLook.fit(lines.get(i), w - 16);
+                    HudLook.drawLabel(gfx, fitted, 8, 5 + i * rowH, i == 0 ? 0xFFFFFFFF : HudLook.MUTED_TEXT);
+                }
+            }
+            gfx.pose().popMatrix();
         }
     }
 
@@ -467,20 +534,24 @@ public final class ExtraHudModules {
             if (toggled) mc.options.keyShift.setDown(true);
         }
         @Override protected String text(Minecraft mc, boolean preview) {
-            return (toggled || preview) ? "[Agachado]" : "";
+            return (toggled || preview) ? "Agachado" : "";
         }
     }
 
     public static final class MouseButtonsModule extends FabiModule {
+        private static final int DEF_PRESSED = 0xFFE0262E;
+        private static final int DEF_IDLE = 0x9912151B;
+        private static final int DEF_TEXT = 0xFFF1F5F9;
+
         public MouseButtonsModule() {
             super("mouse_buttons", ModuleGroup.HUD, false, true, 0.015f, 0.72f);
             addOption(new ModuleOption.Choice("style", "opt.mouse_buttons.style", "Estilo",
-                List.of("Boxes", "Text", "Mouse"), "Mouse"));
+                List.of("Mouse", "Boxes", "Text"), "Mouse"));
             addOption(new ModuleOption.Toggle("show_cps", "opt.mouse_buttons.show_cps", "Mostrar CPS", true));
-            addOption(new ModuleOption.Toggle("show_body", "opt.mouse_buttons.show_body", "Caja inferior (Boxes)", true));
-            addOption(new ModuleOption.Color("pressed_color", "opt.mouse_buttons.pressed_color", "Color pulsado", 0xFF5EC46D));
-            addOption(new ModuleOption.Color("idle_color", "opt.mouse_buttons.idle_color", "Color inactivo", 0x9912151B));
-            addOption(new ModuleOption.Color("text_color", "opt.mouse_buttons.text_color", "Color de texto", 0xFFF1F5F9));
+            addOption(new ModuleOption.Toggle("show_body", "opt.mouse_buttons.show_body", "Caja inferior (Boxes)", false));
+            addOption(new ModuleOption.Color("pressed_color", "opt.mouse_buttons.pressed_color", "Color pulsado", DEF_PRESSED));
+            addOption(new ModuleOption.Color("idle_color", "opt.mouse_buttons.idle_color", "Color inactivo", DEF_IDLE));
+            addOption(new ModuleOption.Color("text_color", "opt.mouse_buttons.text_color", "Color de texto", DEF_TEXT));
         }
 
         @Override public String fallbackTitle() { return "Mouse Buttons"; }
@@ -497,43 +568,139 @@ public final class ExtraHudModules {
             int rCps = HudWidgets.cpsCount(false);
             String style = strOpt("style", "Mouse");
             boolean showCps = boolOpt("show_cps", true);
-            boolean showBody = boolOpt("show_body", true);
-            int pressedCol = intOpt("pressed_color", 0xFF5EC46D);
-            int idleCol = intOpt("idle_color", 0x9912151B);
-            int textCol = intOpt("text_color", 0xFFF1F5F9);
+            boolean showBody = boolOpt("show_body", false);
+            int pressedCol = HudLook.own(intOpt("pressed_color", DEF_PRESSED), DEF_PRESSED, HudLook.accent()) | 0xFF000000;
+            int idleCol = intOpt("idle_color", DEF_IDLE);
+            boolean customIdle = idleCol != DEF_IDLE;
+            int textCol = HudLook.own(intOpt("text_color", DEF_TEXT), DEF_TEXT, 0xFFFFFFFF);
 
             int x = Math.round(normX() * sw);
             int y = Math.round(normY() * sh);
             float sc = scale();
 
+            if ("Text".equalsIgnoreCase(style)) {
+                String val = lCps + " | " + rCps;
+                String unit = showCps ? "CPS" : "";
+                if (!showCps) val = "LMB | RMB";
+                int w = HudLook.statWidth(val, unit, true);
+                int h = HudLook.statHeight(true);
+                setRenderedSize(w, h);
+                gfx.pose().pushMatrix();
+                gfx.pose().translate(x, y);
+                gfx.pose().scale(sc, sc);
+                HudWidgets.drawBadge(gfx, 0, 0, val, unit, (lDown || rDown || mDown) ? pressedCol : textCol,
+                    true, customIdle ? idleCol : 0x9912151B, 0x9912151B, w, h);
+                gfx.pose().popMatrix();
+                return;
+            }
+
+            if ("Mouse".equalsIgnoreCase(style)) {
+                int w = 42;
+                int h = 58;
+                int split = 28;
+                int half = w / 2;
+                int radius = HudLook.rounded() ? (w / 2 - 2) : 3;
+                setRenderedSize(w, h);
+
+                gfx.pose().pushMatrix();
+                gfx.pose().translate(x, y);
+                gfx.pose().scale(sc, sc);
+                if (customIdle) {
+                    HudLook.tintedPanel(gfx, 0, 0, w, h, radius, idleCol, 0x26FFFFFF);
+                } else {
+                    HudLook.stylePanel(gfx, 0, 0, w, h, radius);
+                }
+                gfx.pose().popMatrix();
+
+                // Recorte en coordenadas de pantalla para iluminar cada mitad redondeada sin desbordarse.
+                if (lDown) {
+                    gfx.enableScissor(x, y, x + Math.round(half * sc), y + Math.round(split * sc));
+                    try {
+                        gfx.pose().pushMatrix();
+                        gfx.pose().translate(x, y);
+                        gfx.pose().scale(sc, sc);
+                        FabiDraw.fillRounded(gfx, 0, 0, w, h, radius, pressedCol);
+                        gfx.pose().popMatrix();
+                    } finally {
+                        gfx.disableScissor();
+                    }
+                }
+                if (rDown) {
+                    gfx.enableScissor(x + Math.round(half * sc), y, x + Math.round(w * sc), y + Math.round(split * sc));
+                    try {
+                        gfx.pose().pushMatrix();
+                        gfx.pose().translate(x, y);
+                        gfx.pose().scale(sc, sc);
+                        FabiDraw.fillRounded(gfx, 0, 0, w, h, radius, pressedCol);
+                        gfx.pose().popMatrix();
+                    } finally {
+                        gfx.disableScissor();
+                    }
+                }
+
+                gfx.pose().pushMatrix();
+                gfx.pose().translate(x, y);
+                gfx.pose().scale(sc, sc);
+                gfx.fill(half, 2, half + 1, split, 0x44FFFFFF);
+                gfx.fill(2, split, w - 2, split + 1, 0x44FFFFFF);
+                FabiDraw.strokeRounded(gfx, 0, 0, w, h, radius, 0x30FFFFFF);
+
+                int wheelW = 5;
+                int wheelH = 10;
+                int wheelX = half - 2;
+                int wheelY = 5;
+                FabiDraw.fillRounded(gfx, wheelX - 1, wheelY - 1, wheelW + 2, wheelH + 2, 3, 0x77000000);
+                FabiDraw.fillRounded(gfx, wheelX, wheelY, wheelW, wheelH, 2, mDown ? pressedCol : 0xDDFFFFFF);
+
+                if (showCps) {
+                    String lTxt = String.valueOf(lCps);
+                    String rTxt = String.valueOf(rCps);
+                    int ty = split - HudLook.lineHeight() - 3;
+                    HudLook.draw(gfx, lTxt, (half - 2 - HudLook.measure(lTxt)) / 2, ty, textCol);
+                    HudLook.draw(gfx, rTxt, half + 2 + (half - 2 - HudLook.measure(rTxt)) / 2, ty, textCol);
+                    String lbl = "CPS";
+                    HudLook.drawLabel(gfx, lbl, half - HudLook.measureLabel(lbl) / 2,
+                        split + (h - split - HudLook.lineHeight()) / 2, HudLook.MUTED_TEXT);
+                }
+                gfx.pose().popMatrix();
+                return;
+            }
+
+            // Estilo Boxes (Velo)
+            int w = 40;
+            int split = 25;
+            int h = showBody ? 52 : split;
+            int bw = (w - 3) / 2;
+            int r = HudLook.rounded() ? 6 : 2;
+            setRenderedSize(w, h);
+
             gfx.pose().pushMatrix();
             gfx.pose().translate(x, y);
             gfx.pose().scale(sc, sc);
-            if ("Text".equalsIgnoreCase(style)) {
-                String txt = (showCps ? "LMB " + lCps + " | RMB " + rCps : "LMB | RMB") + (mDown ? " | MMB" : "");
-                int w = mc.font.width(txt) + 10;
-                int h = 16;
-                setRenderedSize(w, h);
-                UiGfx.panel(gfx, 0, 0, w, h, (lDown || rDown || mDown) ? pressedCol : idleCol, p.border(), p.pixel());
-                gfx.drawString(mc.font, txt, 5, 4, textCol, false);
+            if (lDown) {
+                FabiDraw.fillRounded(gfx, 0, 0, bw, split, r, pressedCol);
+            } else if (customIdle) {
+                HudLook.tintedPanel(gfx, 0, 0, bw, split, r, idleCol, 0x24FFFFFF);
             } else {
-                boolean isMouse = "Mouse".equalsIgnoreCase(style);
-                int w = isMouse ? 40 : 38;
-                int h = isMouse ? 56 : (showBody ? 54 : 26);
-                setRenderedSize(w, h);
-                int split = isMouse ? 27 : 26;
-                int bw = (w - 2) / 2;
-                UiGfx.panel(gfx, 0, 0, bw, split, lDown ? pressedCol : idleCol, p.border(), p.pixel());
-                UiGfx.panel(gfx, bw + 2, 0, w - bw - 2, split, rDown ? pressedCol : idleCol, p.border(), p.pixel());
-                String lTxt = showCps ? String.valueOf(lCps) : "L";
-                String rTxt = showCps ? String.valueOf(rCps) : "R";
-                gfx.drawString(mc.font, lTxt, (bw - mc.font.width(lTxt)) / 2, (split - 8) / 2, textCol, false);
-                gfx.drawString(mc.font, rTxt, bw + 2 + ((w - bw - 2) - mc.font.width(rTxt)) / 2, (split - 8) / 2, textCol, false);
-                if (isMouse || showBody) {
-                    UiGfx.panel(gfx, 0, split + 2, w, h - split - 2, idleCol, p.border(), p.pixel());
-                    if (isMouse) {
-                        gfx.fill(w / 2 - 2, 4, w / 2 + 2, 13, mDown ? pressedCol : 0xAA000000);
-                    }
+                HudLook.stylePanel(gfx, 0, 0, bw, split, r);
+            }
+            if (rDown) {
+                FabiDraw.fillRounded(gfx, bw + 3, 0, w - bw - 3, split, r, pressedCol);
+            } else if (customIdle) {
+                HudLook.tintedPanel(gfx, bw + 3, 0, w - bw - 3, split, r, idleCol, 0x24FFFFFF);
+            } else {
+                HudLook.stylePanel(gfx, bw + 3, 0, w - bw - 3, split, r);
+            }
+            String lTxt = showCps ? String.valueOf(lCps) : "L";
+            String rTxt = showCps ? String.valueOf(rCps) : "R";
+            int ty = (split - HudLook.lineHeight()) / 2;
+            HudLook.draw(gfx, lTxt, (bw - HudLook.measure(lTxt)) / 2, ty, textCol);
+            HudLook.draw(gfx, rTxt, bw + 3 + (w - bw - 3 - HudLook.measure(rTxt)) / 2, ty, textCol);
+            if (showBody) {
+                if (customIdle) {
+                    HudLook.tintedPanel(gfx, 0, split + 3, w, h - split - 3, r, idleCol, 0x24FFFFFF);
+                } else {
+                    HudLook.stylePanel(gfx, 0, split + 3, w, h - split - 3, r);
                 }
             }
             gfx.pose().popMatrix();
@@ -585,7 +752,7 @@ public final class ExtraHudModules {
             int x = Math.round(normX() * sw);
             int y = Math.round(normY() * sh);
             if (boolOpt("bg", false) || preview) {
-                UiGfx.panel(gfx, x, y, boxW, boxH, 0x6612151B, p.border(), p.pixel());
+                HudLook.stylePanel(gfx, x, y, boxW, boxH, 8);
             }
             InventoryScreen.renderEntityInInventoryFollowsMouse(
                 gfx,

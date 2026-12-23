@@ -17,10 +17,17 @@ public final class HudManager {
     public static void renderScaled(GuiGraphics context, HudModule hud, int screenWidth, int screenHeight, float tickDelta) {
         try {
             HudPosition pos = hud.position();
-            int scaledWidth = Math.round(hud.width() * pos.scale());
-            int scaledHeight = Math.round(hud.height() * pos.scale());
-            int x = pos.resolveX(screenWidth, scaledWidth);
-            int y = pos.resolveY(screenHeight, scaledHeight);
+            int x;
+            int y;
+            if (hud instanceof com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge.HudAdapter ha) {
+                x = Math.round(ha.fabi().normX() * screenWidth);
+                y = Math.round(ha.fabi().normY() * screenHeight);
+            } else {
+                int scaledWidth = Math.round(hud.width() * pos.scale());
+                int scaledHeight = Math.round(hud.height() * pos.scale());
+                x = pos.resolveX(screenWidth, scaledWidth);
+                y = pos.resolveY(screenHeight, scaledHeight);
+            }
             hud.render(context, x, y, tickDelta);
         } catch (RuntimeException ignored) {
         }

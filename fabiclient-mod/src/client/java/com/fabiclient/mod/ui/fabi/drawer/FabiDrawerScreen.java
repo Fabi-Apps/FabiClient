@@ -329,18 +329,15 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 	@Override
 	public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		blurPrepared = false;
+		hudBehind = false;
 		blurFrame = decideBlurFrame();
 		if (promoMatte()) {
 			context.fill(0, 0, this.width, this.height, 0xFF000000);   // promo capture: the menu alone, over black
 			hudBehind = true;
-		} else if (blurOn()) {
-			// the HUD first, always: on a blur frame it gets frosted behind the glass; in between the reused blurred picture
-			// covers it inside the glass (drawn live on top it flickered sharp/frosted)
-			hudBehind = hudUnderBlur(context, delta);
 		}
 		if (blurFrame) {
 			blurPrepared = com.fabiclient.mod.ui.fabi.glass.SharpFrame.prepareBoth();
-			com.fabiclient.mod.ui.fabi.glass.SharpFrame.newLayer(context);   // so the blur (and the sharp copy) includes the HUD
+			com.fabiclient.mod.ui.fabi.glass.SharpFrame.newLayer(context);
 			this.renderBlurredBackground(context);
 		}
 	}
@@ -369,16 +366,8 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 	private long lastBlurNanos;
 
 	private boolean decideBlurFrame() {
-		if (!blurOn()) {
-			return false;
-		}
-		long now = System.nanoTime();
-		boolean need = !com.fabiclient.mod.ui.fabi.glass.SharpFrame.hasBlurred() || now - lastBlurNanos >= blurIntervalNanos()
-				|| openAnim < 0.999f || morphT < 0.999f || pending != null;
-		if (need) {
-			lastBlurNanos = now;
-		}
-		return need;
+		// Evita alternar entre fotogramas con desenfoque en vivo y copias cacheadas viejas (causaba parpadeo).
+		return blurOn();
 	}
 
 	private static long blurIntervalNanos() {
@@ -1029,11 +1018,25 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 		return Math.round(hud.height() * hud.position().scale());
 	}
 
+	private int hudX(HudModule hud, int w) {
+		if (hud instanceof com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge.HudAdapter ha) {
+			return Math.round(ha.fabi().normX() * this.width);
+		}
+		return hud.position().resolveX(this.width, w);
+	}
+
+	private int hudY(HudModule hud, int h) {
+		if (hud instanceof com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge.HudAdapter ha) {
+			return Math.round(ha.fabi().normY() * this.height);
+		}
+		return hud.position().resolveY(this.height, h);
+	}
+
 	private void renderHud(GuiGraphics context, int mouseX, int mouseY, float delta) {
 		boolean elementsDrawn = hudBehind;
 		hudBehind = false;
 		if (!elementsDrawn) {
-			com.fabiclient.mod.ui.fabi.hud.HudAutoLayout.update(this.width, this.height);   // (already done under the blur otherwise)
+			com.fabiclient.mod.ui.fabi.hud.HudAutoLayout.update(this.width, this.height);
 		}
 		if (dragging != null && dragMoved) {
 			context.fill(this.width / 2, 0, this.width / 2 + 1, this.height, 0x50FFFFFF);
@@ -1042,16 +1045,17 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 		HudModule labelled = null;
 		int[] box = null;
 		for (HudModule hud : hudModules()) {
-			int w = sw(hud);
-			int h = sh(hud);
-			int x = hud.position().resolveX(this.width, w);
-			int y = hud.position().resolveY(this.height, h);
 			if (!elementsDrawn) {
 				drawElement(context, hud, delta);
 			}
+			// Calcula tamaño y posición después de dibujar para que el recuadro coincida siempre en el mismo fotograma.
+			int w = sw(hud);
+			int h = sh(hud);
+			int x = hudX(hud, w);
+			int y = hudY(hud, h);
 			boolean active = hud == dragging || hud == resizing || hud == selected;
 			boolean hover = !overDrawer(mouseX / k, mouseY / k) && mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-			float t = animTo("hud:" + hud.id(), active ? 1f : hover ? 0.6f : 0f, 9f);   // own key: a HUD module's toggle animates too
+			float t = animTo("hud:" + hud.id(), active ? 1f : hover ? 0.6f : 0f, 9f);
 			if (t > 0.02f) {
 				FabiDraw.strokeRounded(context, x - 3, y - 3, w + 6, h + 6, 4, FabiUi.withAlpha(WHITE, Math.round(255 * t)));
 			}
@@ -2504,8 +2508,8 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 			int h = sh(hud);
 			int gx = (int) Math.round(mouseU * k) - w / 2;
 			int gy = (int) Math.round(mouseV * k) - h / 2;
-			int cx = hud.position().resolveX(this.width, w);
-			int cy = hud.position().resolveY(this.height, h);
+			int cx = hudX(hud, w);
+			int cy = hudY(hud, h);
 			ModuleScenes.pop(c);
 			ModuleScenes.push(c);
 			ModuleScenes.move(c, gx - cx, gy - cy);
@@ -2901,8 +2905,8 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 			HudModule hud = huds.get(i);
 			int w = sw(hud);
 			int h = sh(hud);
-			int x = hud.position().resolveX(this.width, w);
-			int y = hud.position().resolveY(this.height, h);
+			int x = hudX(hud, w);
+			int y = hudY(hud, h);
 			if ((hud == selected || hud == resizing) && Math.abs(mx - (x + w)) <= 7 && Math.abs(my - (y + h)) <= 7) {
 				resizing = hud;
 				resizeGrabX = x + w - mx;
@@ -2961,13 +2965,14 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 		if (resizing != null) {
 			int w = sw(resizing);
 			int h = sh(resizing);
-			int x = resizing.position().resolveX(this.width, w);
-			int y = resizing.position().resolveY(this.height, h);
+			int x = hudX(resizing, w);
+			int y = hudY(resizing, h);
 			float fromW = resizing.width() > 0 ? ((float) click.x() + resizeGrabX - x) / resizing.width() : 1f;
 			float fromH = resizing.height() > 0 ? ((float) click.y() + resizeGrabY - y) / resizing.height() : 1f;
-			resizing.position().setScale(Math.max(0.3f, Math.min(4f, Math.max(fromW, fromH))));
+			resizing.position().setScale(Math.max(0.5f, Math.min(2.5f, Math.max(fromW, fromH))));
 			if (resizing instanceof com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge.HudAdapter ha) {
 				ha.syncBackToFabi();
+				ha.refreshFromFabi();
 			}
 			dragMoved = true;
 			return true;
@@ -2975,13 +2980,15 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 		if (dragging != null) {
 			int w = sw(dragging);
 			int h = sh(dragging);
-			int nx = (int) click.x() - dragOffsetX;
-			int ny = (int) click.y() - dragOffsetY;
-			dragging.position().set(this.width > w ? nx / (float) (this.width - w) : 0f, this.height > h ? ny / (float) (this.height - h) : 0f);
-			dragging.position().setPlaced(true);
+			int nx = Math.max(0, Math.min(Math.max(0, this.width - w), (int) click.x() - dragOffsetX));
+			int ny = Math.max(0, Math.min(Math.max(0, this.height - h), (int) click.y() - dragOffsetY));
 			if (dragging instanceof com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge.HudAdapter ha) {
-				ha.syncBackToFabi();
+				ha.fabi().setPosition(nx / (float) Math.max(1, this.width), ny / (float) Math.max(1, this.height));
+				ha.refreshFromFabi();
+			} else {
+				dragging.position().set(this.width > w ? nx / (float) (this.width - w) : 0f, this.height > h ? ny / (float) (this.height - h) : 0f);
 			}
+			dragging.position().setPlaced(true);
 			dragMoved = true;
 			return true;
 		}
@@ -3019,13 +3026,15 @@ public final class FabiDrawerScreen extends Screen implements com.fabiclient.mod
 				}
 				int w = Math.max(20, sw(hud));
 				int h = Math.max(8, sh(hud));
-				int nx = (int) click.x() - w / 2;
-				int ny = (int) click.y() - h / 2;
-				hud.position().set(this.width > w ? Math.max(0, nx) / (float) (this.width - w) : 0f, this.height > h ? Math.max(0, ny) / (float) (this.height - h) : 0f);
-				hud.position().setPlaced(true);
+				int nx = Math.max(0, Math.min(Math.max(0, this.width - w), (int) click.x() - w / 2));
+				int ny = Math.max(0, Math.min(Math.max(0, this.height - h), (int) click.y() - h / 2));
 				if (hud instanceof com.fabiclient.mod.ui.fabi.compat.FabiModulesBridge.HudAdapter ha) {
-					ha.syncBackToFabi();
+					ha.fabi().setPosition(nx / (float) Math.max(1, this.width), ny / (float) Math.max(1, this.height));
+					ha.refreshFromFabi();
+				} else {
+					hud.position().set(this.width > w ? nx / (float) (this.width - w) : 0f, this.height > h ? ny / (float) (this.height - h) : 0f);
 				}
+				hud.position().setPlaced(true);
 				selected = hud;
 				FabiProfileStore.saveActive();
 			} else if (!moved) {

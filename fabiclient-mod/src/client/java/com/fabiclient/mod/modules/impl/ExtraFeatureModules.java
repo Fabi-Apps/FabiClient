@@ -20,7 +20,6 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class ExtraFeatureModules {
 
-    private static boolean prevCopyDown;
     private static boolean prevReloadDown;
     private static boolean prevMapDown;
     private static boolean prevRecapDown;
@@ -30,7 +29,6 @@ public final class ExtraFeatureModules {
 
     public static void tickHotkeys(Minecraft mc) {
         if (mc == null || mc.screen != null) {
-            prevCopyDown = false;
             prevReloadDown = false;
             prevMapDown = false;
             prevRecapDown = false;
@@ -38,18 +36,6 @@ public final class ExtraFeatureModules {
             return;
         }
         var mods = FabiClientMod.modules();
-
-        FabiModule copyMod = mods.get("copy_coordinates");
-        if (copyMod != null && copyMod.isEnabled() && mc.player != null) {
-            int k = copyMod.intOpt("key", GLFW.GLFW_KEY_C);
-            boolean down = k > 0 && InputConstants.isKeyDown(mc.getWindow(), k);
-            if (down && !prevCopyDown) {
-                String coords = Math.round(mc.player.getX()) + " " + Math.round(mc.player.getY()) + " " + Math.round(mc.player.getZ());
-                mc.keyboardHandler.setClipboard(coords);
-                ToastOverlay.push("Coordenadas copiadas", coords, FabiClientMod.config().accentColor());
-            }
-            prevCopyDown = down;
-        }
 
         FabiModule reloadMod = mods.get("resource_reload_hotkeys");
         if (reloadMod != null && reloadMod.isEnabled()) {
@@ -185,8 +171,6 @@ public final class ExtraFeatureModules {
             b -> b.choice("format", "Formato", List.of("HEX", "MINIMESSAGE", "LEGACY"), "HEX").toggle("auto_copy", "Copiar al elegir", true)));
         reg.accept(new SimpleFlagModule("command_keybinds", ModuleGroup.UTILITY, false, "Command Keybinds", "Asigna teclas para ejecutar comandos rápidos.",
             b -> b.keybind("slot1_key", "Tecla comando 1", 0).toggle("confirm", "Confirmar envío", false)));
-        reg.accept(new SimpleFlagModule("copy_coordinates", ModuleGroup.UTILITY, true, "Copy Coordinates", "Copia tus coordenadas X/Y/Z al portapapeles con una tecla.",
-            b -> b.keybind("key", "Copiar coords", GLFW.GLFW_KEY_C)));
         reg.accept(new SimpleFlagModule("emoji_chat", ModuleGroup.UTILITY, false, "Emoji Chat", "Convierte :shortcodes: y muestra emojis en el chat.",
             b -> b.toggle("shortcodes", "Convertir :shortcodes:", true).toggle("suggestions", "Sugerir al escribir", true)));
         reg.accept(new SimpleFlagModule("fast_grow", ModuleGroup.WORLD, false, "Fast Grow", "Un jugador: acelera el crecimiento de cultivos.",
@@ -343,9 +327,9 @@ public final class ExtraFeatureModules {
         // --- Módulos faltantes de Velo Client (SIN Friends, Party, Groups, Hosting, Voice Chat, Velo Network) ---
         reg.accept(new ExtraHudModules.MouseButtonsModule());
         reg.accept(new ExtraHudModules.MiniPlayerModule());
-        reg.accept(new SimpleFlagModule("hud_style", ModuleGroup.HUD, false, "HUD Style", "Fuente, fondo y color de acento global para el HUD.",
+        reg.accept(new SimpleFlagModule("hud_style", ModuleGroup.HUD, true, "HUD Style", "Fuente, fondo y color de acento global para el HUD.",
             b -> b.choice("font", "Fuente", List.of("Inter", "Sora", "Space Grotesk", "Poppins", "IBM Plex Sans", "JetBrains Mono", "Audiowide", "Minecraft"), "Inter")
-                  .choice("background", "Fondo", List.of("None", "Glass", "Solid"), "None")
+                  .choice("background", "Fondo", List.of("None", "Glass", "Solid"), "Glass")
                   .color("accent", "Acento", 0xFFE0262E)
                   .toggle("shadow", "Sombra de texto", true)
                   .toggle("rounded", "Esquinas redondeadas", true)));
