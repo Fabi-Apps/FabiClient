@@ -18,6 +18,7 @@
     "FabiMenuMotionMixin",
     "FabiMenuScreenTitleMixin",
     "FabiMenuSliderMixin",
+    "FabiMessageScreenMixin",
     "FabiMenuWorldRowMixin",
     "FabiOptionsScreenMixin",
     "FabiTitleLogoMixin",

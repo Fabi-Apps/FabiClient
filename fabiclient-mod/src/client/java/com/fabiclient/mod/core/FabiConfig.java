@@ -33,6 +33,7 @@ public final class FabiConfig {
     private boolean customPauseMenu = true;
     private boolean customLoadingScreen = true;
     private boolean menuBlur = true;
+    private boolean menuAnimations = true;
     private String menuSnow = "DECEMBER"; // DECEMBER | ALWAYS | NEVER
     private boolean menuCardShown = true;
     private String menuTheme = "fabiclient_dark"; // fabiclient_dark | midnight | nord | monochrome | emerald | sunset | fabiclient
@@ -198,6 +199,8 @@ public final class FabiConfig {
     public void customLoadingScreen(boolean customLoadingScreen) { this.customLoadingScreen = customLoadingScreen; }
     public boolean menuBlur() { return menuBlur; }
     public void menuBlur(boolean menuBlur) { this.menuBlur = menuBlur; }
+    public boolean menuAnimations() { return menuAnimations; }
+    public void menuAnimations(boolean menuAnimations) { this.menuAnimations = menuAnimations; }
     public String menuSnow() { return menuSnow; }
     public void menuSnow(String menuSnow) { this.menuSnow = menuSnow; }
     public boolean menuCardShown() { return menuCardShown; }

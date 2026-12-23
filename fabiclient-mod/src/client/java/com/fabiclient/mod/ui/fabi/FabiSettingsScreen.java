@@ -184,7 +184,8 @@ public final class FabiSettingsScreen extends Screen {
             case MENUS -> {
                 out.add(Row.toggle("Menú principal FabiClient", "Usa el menú de inicio propio en lugar del estándar de Minecraft.", "customMainMenu"));
                 out.add(Row.toggle("Menú de pausa FabiClient", "Usa el menú de pausa propio con accesos rápidos.", "customPauseMenu"));
-                out.add(Row.toggle("Pantalla de carga FabiClient", "Muestra la pantalla de carga oscura de FabiClient.", "customLoadingScreen"));
+                out.add(Row.toggle("Pantalla de carga FabiClient", "Muestra el diseño de FabiClient en las pantallas de carga, guardado y estado.", "customLoadingScreen"));
+                out.add(Row.toggle("Animaciones de menús", "Activa las transiciones de entrada en menús principales y el movimiento del fondo 3D.", "menuAnimations"));
                 out.add(Row.toggle("Fondo 3D interactivo", "Habilita los escenarios en tiempo real detrás de los menús.", "sceneEnabled"));
                 out.add(Row.toggle("Escenario automático", "Cambia el escenario 3D según la temporada del año.", "sceneAutoSeason"));
                 out.add(Row.select("Escenario 3D", "Selecciona el fondo mostrado en los menús principales.", "cycleSceneStyle"));
@@ -412,6 +413,7 @@ public final class FabiSettingsScreen extends Screen {
             case "sceneAutoSeason" -> menuModule() != null && menuModule().boolOpt("scene_auto_season", false);
             case "sceneParallax" -> menuModule() != null && menuModule().boolOpt("scene_parallax", true);
             case "menuBlur" -> cfg().menuBlur();
+            case "menuAnimations" -> cfg().menuAnimations();
             case "soundsEnabled" -> cfg().soundsEnabled();
             case "titleMusic" -> UiPrefs.titleMusic();
             case "lowPcMode" -> cfg().lowPcMode();
@@ -452,6 +454,11 @@ public final class FabiSettingsScreen extends Screen {
                     case "customPauseMenu" -> FabiScreens.setPause(!FabiScreens.pauseEnabled());
                     case "customLoadingScreen" -> cfg().customLoadingScreen(!cfg().customLoadingScreen());
                     case "menuBlur" -> cfg().menuBlur(!cfg().menuBlur());
+                    case "menuAnimations" -> {
+                        boolean next = !cfg().menuAnimations();
+                        cfg().menuAnimations(next);
+                        SceneBackdrop.motion(next);
+                    }
                     case "soundsEnabled" -> UiPrefs.setSounds(!UiPrefs.sounds());
                     case "titleMusic" -> UiPrefs.setTitleMusic(!UiPrefs.titleMusic());
                     case "lowPcMode" -> cfg().lowPcMode(!cfg().lowPcMode());

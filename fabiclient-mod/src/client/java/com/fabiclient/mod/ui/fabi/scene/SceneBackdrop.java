@@ -106,13 +106,29 @@ public final class SceneBackdrop {
 		return this.drawScene(stage, canvas, guiWidth, guiHeight, windowWidth, windowHeight, shot, mouseX, mouseY);
 	}
 
+	public boolean drawSeasonal(BlockStage stage, FabiSceneCanvas canvas, int guiWidth, int guiHeight,
+			int windowWidth, int windowHeight, SceneShot shot, float mouseX, float mouseY) {
+		this.onScreen = 0.0f;
+		this.askedAt = System.nanoTime();
+		if (canvas == null || guiWidth <= 0 || guiHeight <= 0) {
+			return false;
+		}
+		this.settings();
+		SceneStyle wanted = transitionStyle();
+		return this.drawSceneWithStyle(stage, canvas, guiWidth, guiHeight, windowWidth, windowHeight, shot, mouseX, mouseY, wanted);
+	}
+
 	private boolean drawScene(BlockStage stage, FabiSceneCanvas canvas, int guiWidth, int guiHeight,
 			int windowWidth, int windowHeight, SceneShot shot, float mouseX, float mouseY) {
 		if (canvas == null || guiWidth <= 0 || guiHeight <= 0 || !sceneEnabled()) {
 			return false;
 		}
 		this.settings();
-		SceneStyle wanted = this.style;
+		return this.drawSceneWithStyle(stage, canvas, guiWidth, guiHeight, windowWidth, windowHeight, shot, mouseX, mouseY, this.style);
+	}
+
+	private boolean drawSceneWithStyle(BlockStage stage, FabiSceneCanvas canvas, int guiWidth, int guiHeight,
+			int windowWidth, int windowHeight, SceneShot shot, float mouseX, float mouseY, SceneStyle wanted) {
 		if (!wanted.flat() && (stage == null || this.stageFailed)) {
 			return false;
 		}
@@ -277,6 +293,24 @@ public final class SceneBackdrop {
 			return SceneStyle.seasonal();
 		}
 		return SceneStyle.of(state.strOpt("scene_style", "cave"));
+	}
+
+	private static SceneStyle transitionStyle() {
+		FabiModule state = FabiClientMod.modules() != null ? FabiClientMod.modules().get("menu_style") : null;
+		boolean autoSeason = state != null && state.boolOpt("scene_auto_season", false);
+		if (autoSeason) {
+			return SceneStyle.seasonal();
+		}
+		if (choice != null && choice != SceneStyle.CAVE) {
+			return choice;
+		}
+		if (state != null) {
+			SceneStyle stored = SceneStyle.of(state.strOpt("scene_style", "cave"));
+			if (stored != SceneStyle.CAVE) {
+				return stored;
+			}
+		}
+		return SceneStyle.seasonal();
 	}
 
 	private void settings() {

@@ -69,6 +69,34 @@ public final class MenuBackdrop {
 		return drawn;
 	}
 
+	public static boolean drawMessageBackdrop(GuiGraphics graphics, Screen screen) {
+		Minecraft client = Minecraft.getInstance();
+		if (client == null || screen == null || client.getWindow() == null) {
+			return false;
+		}
+		Window window = client.getWindow();
+		int screenWidth = window.getScreenWidth();
+		int screenHeight = window.getScreenHeight();
+		int fbWidth = window.getWidth();
+		int fbHeight = window.getHeight();
+		float mouseX = screenWidth > 0 ? (float) (client.mouseHandler.xpos() / (double) screenWidth * 2.0 - 1.0) : 0.0f;
+		float mouseY = screenHeight > 0 ? (float) (client.mouseHandler.ypos() / (double) screenHeight * 2.0 - 1.0) : 0.0f;
+		try {
+			return SceneBackdrop.shared().drawSeasonal(
+					MenuWorld.stage(),
+					PAINT.bind(graphics),
+					screen.width,
+					screen.height,
+					fbWidth,
+					fbHeight,
+					SceneShot.TITLE,
+					mouseX,
+					mouseY);
+		} finally {
+			PAINT.unbind();
+		}
+	}
+
 	public static SceneShot shot(Screen screen) {
 		if (screen instanceof TitleScreen) {
 			return SceneShot.TITLE;

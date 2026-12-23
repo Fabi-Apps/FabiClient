@@ -106,6 +106,18 @@ public final class FabiLoadingScreen {
         return logoTexture;
     }
 
+    public static Identifier sharedLogoTexture() {
+        return ensureLogo();
+    }
+
+    public static int sharedLogoWidth() {
+        return logoWidth;
+    }
+
+    public static int sharedLogoHeight() {
+        return logoHeight;
+    }
+
     public static void render(
         GuiGraphics graphics,
         int width,

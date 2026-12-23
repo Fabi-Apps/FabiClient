@@ -75,6 +75,7 @@ public final class FabiClientMod implements ClientModInitializer {
     public void onInitializeClient() {
         gameDir = FabricLoader.getInstance().getGameDir();
         config = FabiConfig.load(gameDir);
+        com.fabiclient.mod.ui.fabi.scene.SceneBackdrop.motion(config.menuAnimations());
         FabiPaths.init(gameDir);
         bridge = new LauncherBridge(gameDir);
         if (bridge.apiBase() != null && !bridge.apiBase().isBlank()) {

@@ -1,0 +1,228 @@
+name: Auditoría de Código con Gemini (Launcher / Mod)
+
+on:
+  workflow_dispatch:
+    inputs:
+      objetivo:
+        description: '¿Qué módulo quieres auditar?'
+        required: true
+        type: choice
+        default: 'mod'
+        options:
+          - launcher
+          - mod
+          - ambos
+      accion_salida:
+        description: '¿Qué crear si Gemini encuentra errores o mejoras?'
+        required: true
+        type: choice
+        default: 'issue'
+        options:
+          - issue
+          - pull_request
+      modelo:
+        description: 'Modelo de Gemini a utilizar'
+        required: true
+        type: choice
+        default: 'gemini-2.5-flash'
+        options:
+          - gemini-2.5-flash
+          - gemini-2.5-pro
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Recopilar código y analizar con Gemini
+        id: gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OBJETIVO: ${{ inputs.objetivo }}
+          ACCION_SALIDA: ${{ inputs.accion_salida }}
+          MODELO: ${{ inputs.modelo }}
+        run: |
+          python3 - << 'EOF'
+          import os, json, pathlib, urllib.request, urllib.error
+
+          objetivo = os.environ["OBJETIVO"]
+          accion = os.environ["ACCION_SALIDA"]
+          modelo = os.environ["MODELO"]
+
+          extensiones = {
+              ".rs", ".ts", ".tsx", ".js", ".jsx", ".java", ".kt",
+              ".gradle", ".kts", ".json", ".toml", ".yml", ".yaml", ".sh", ".ps1"
+          }
+          ignorar_dirs = {
+              ".git", ".gradle", "build", "target", "node_modules",
+              ".idea", ".vscode", "gradle", "dist", "icons",
+              "Velo Client Ejemplo"
+          }
+          ignorar_archivos = {"Cargo.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"}
+
+          archivos_seleccionados = []
+
+          def agregar_archivo(ruta_path):
+              if ruta_path.name in ignorar_archivos:
+                  return
+              if ruta_path.suffix.lower() not in extensiones:
+                  return
+              archivos_seleccionados.append(ruta_path)
+
+          def explorar_carpeta(carpeta):
+              base = pathlib.Path(carpeta)
+              if not base.exists():
+                  return
+              for root, dirs, files in os.walk(base):
+                  dirs[:] = [d for d in dirs if d not in ignorar_dirs]
+                  for f in sorted(files):
+                      agregar_archivo(pathlib.Path(root) / f)
+
+          # 1. Selección exacta según el objetivo elegido
+          if objetivo in ("launcher", "ambos"):
+              explorar_carpeta("src-tauri")
+              explorar_carpeta("src")
+              # Explorar archivos de configuración en la raíz (package.json, tsconfig.json, etc.)
+              for item in sorted(pathlib.Path(".").iterdir()):
+                  if item.is_file():
+                      agregar_archivo(item)
+
+          if objetivo in ("mod", "ambos"):
+              explorar_carpeta("fabiclient-mod")
+
+          # Eliminar duplicados manteniendo orden
+          vistos = set()
+          rutas_unicas = []
+          for p in archivos_seleccionados:
+              s = p.as_posix()
+              if s not in vistos:
+                  vistos.add(s)
+                  rutas_unicas.append(p)
+
+          codigo_recopilado = []
+          total_chars = 0
+          LIMITE_CHARS = 750000
+
+          for p in rutas_unicas:
+              try:
+                  contenido = p.read_text(encoding="utf-8", errors="ignore")
+                  if not contenido.strip():
+                      continue
+                  bloque = f"\n=== ARCHIVO: {p.as_posix()} ===\n{contenido}\n"
+                  if total_chars + len(bloque) > LIMITE_CHARS:
+                      break
+                  codigo_recopilado.append(bloque)
+                  total_chars += len(bloque)
+              except Exception:
+                  pass
+
+          contexto = "".join(codigo_recopilado)
+          print(f"Archivos incluidos ({objetivo}): {len(codigo_recopilado)} | Caracteres: {total_chars}")
+
+          if not contexto.strip():
+              print("No se encontraron archivos válidos para analizar.")
+              exit(1)
+
+          instruccion_pr = ""
+          if accion == "pull_request":
+              instruccion_pr = (
+                  "\nIMPORTANTE PARA PULL REQUEST:\n"
+                  "Elige la corrección o mejora MÁS importante, real y segura de aplicar en UN solo archivo existente "
+                  "de los que recibiste arriba. Al final de tu respuesta, entrega el contenido COMPLETO de ese archivo "
+                  "ya corregido usando EXACTAMENTE estas etiquetas:\n"
+                  "===FILE_START:ruta/exacta/del/archivo===\n"
+                  "<contenido completo del archivo corregido sin bloques markdown ```>\n"
+                  "===FILE_END===\n"
+              )
+
+          prompt = (
+              f"Eres un arquitecto y revisor senior de software auditando el módulo '{objetivo}' de FabiClient "
+              "(un launcher en Tauri/Rust + React/TypeScript y un mod multi-versión de Minecraft en Java/Gradle).\n"
+              "Analiza TODO el código entregado buscando:\n"
+              "1. Bugs reales, errores de concurrencia, fugas de memoria o fallos de compilación/ejecución.\n"
+              "2. Problemas de rendimiento (renderizado, HUD, manejo de procesos, I/O o red).\n"
+              "3. Mejoras concretas de arquitectura, seguridad o limpieza de código.\n\n"
+              "Si el código está correcto y no hay hallazgos relevantes, responde únicamente: SIN_HALLAZGOS\n"
+              "Si encuentras problemas o mejoras útiles, redacta un informe claro en español indicando la ruta exacta "
+              "de cada archivo afectado y una explicación técnica concreta.\n"
+              f"{instruccion_pr}\n"
+              f"CÓDIGO DEL REPOSITORIO ({objetivo}):\n{contexto}"
+          )
+
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+          headers = {
+              "Content-Type": "application/json",
+              "x-goog-api-key": os.environ["GEMINI_API_KEY"]
+          }
+          payload = json.dumps({
+              "contents": [{"parts": [{"text": prompt}]}]
+          }).encode("utf-8")
+
+          req = urllib.request.Request(url, data=payload, headers=headers, method="POST")
+          try:
+              with urllib.request.urlopen(req, timeout=240) as resp:
+                  data = json.loads(resp.read().decode("utf-8"))
+          except urllib.error.HTTPError as e:
+              print("Error HTTP de Gemini:", e.code, e.read().decode("utf-8", errors="ignore"))
+              exit(1)
+
+          respuesta = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+          with open("gemini_report.md", "w", encoding="utf-8") as f:
+              f.write(respuesta)
+
+          encontro = "false" if respuesta == "SIN_HALLAZGOS" else "true"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"encontro={encontro}\n")
+
+          if accion == "pull_request" and "===FILE_START:" in respuesta and "===FILE_END===" in respuesta:
+              inicio_tag = respuesta.index("===FILE_START:") + len("===FILE_START:")
+              fin_ruta = respuesta.index("===", inicio_tag)
+              ruta_objetivo = respuesta[inicio_tag:fin_ruta].strip()
+              inicio_code = fin_ruta + 3
+              fin_code = respuesta.index("===FILE_END===", inicio_code)
+              nuevo_codigo = respuesta[inicio_code:fin_code].lstrip("\n")
+
+              if os.path.exists(ruta_objetivo):
+                  pathlib.Path(ruta_objetivo).write_text(nuevo_codigo, encoding="utf-8")
+                  with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                      out.write("pr_ready=true\n")
+                      out.write(f"pr_file={ruta_objetivo}\n")
+          EOF
+
+      - name: Crear Issue con los hallazgos
+        if: steps.gemini.outputs.encontro == 'true' && inputs.accion_salida == 'issue'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "🤖 Auditoría Gemini (${{ inputs.objetivo }}): Hallazgos y mejoras" \
+            --body-file gemini_report.md
+
+      - name: Crear Pull Request con la mejora propuesta
+        if: steps.gemini.outputs.encontro == 'true' && inputs.accion_salida == 'pull_request' && steps.gemini.outputs.pr_ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="gemini-fix-${{ inputs.objetivo }}-${{ github.run_number }}"
+          git config user.name "gemini-bot[bot]"
+          git config user.email "gemini-bot[bot]@github.com"
+          git checkout -b "$BRANCH"
+          git add "${{ steps.gemini.outputs.pr_file }}"
+          git commit -m "fix(${{ inputs.objetivo }}): mejora sugerida por Gemini AI"
+          git push origin "$BRANCH"
+
+          sed '/===FILE_START:/,$d' gemini_report.md > pr_body.md
+          gh pr create \
+            --title "🤖 Fix/Mejora Gemini (${{ inputs.objetivo }}): ${{ steps.gemini.outputs.pr_file }}" \
+            --body-file pr_body.md \
+            --base main \
+            --head "$BRANCH"
