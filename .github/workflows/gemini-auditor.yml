@@ -62,12 +62,12 @@ jobs:
       - name: Recopilar código y auditar con Gemini
         id: gemini
         env:
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-          OBJETIVO: \${{ inputs.objetivo }}
-          ACCION_SALIDA: \${{ inputs.accion_salida }}
-          MODELO: \${{ inputs.modelo }}
-          ENFOQUE: \${{ inputs.enfoque }}
-          SOLO_RECIENTES: \${{ inputs.solo_recientes }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OBJETIVO: ${{ inputs.objetivo }}
+          ACCION_SALIDA: ${{ inputs.accion_salida }}
+          MODELO: ${{ inputs.modelo }}
+          ENFOQUE: ${{ inputs.enfoque }}
+          SOLO_RECIENTES: ${{ inputs.solo_recientes }}
         run: |
           python3 - << 'EOF'
           import os, re, json, time, pathlib, subprocess, urllib.request, urllib.error
@@ -89,17 +89,20 @@ jobs:
               ".vsh", ".fsh", ".glsl"
           }
           config_json_permitidos = {
-              "package.json", "tsconfig.json", "tauri.conf.json",
-              "fabric.mod.json", "fabiclient.mixins.json", "capabilities.json"
+              "package.json", "tsconfig.json",
+              "tauri.conf.json", "tauri.macos.conf.json", "tauri.release.conf.json",
+              "fabric.mod.json", "fabiclient.mixins.json", "default.json"
           }
           ignorar_dirs = {
               ".git", ".gradle", "build", "target", "node_modules",
               ".idea", ".vscode", ".aistudio", "gradle", "dist", "icons",
-              "locales", "lang", "fonts", "textures", "models", "sounds",
-              "assets", "public", "vendor", "Velo Client Ejemplo", "millida-mod-decompiled"
+              "locales", "lang", "i18n", "menu_i18n", "fonts", "textures",
+              "models", "sounds", "assets", "public", "media", "screenshots",
+              "docs", "vendor", "examples", "tests",
+              "Velo Client Ejemplo", "millida-mod-decompiled"
           }
           ignorar_archivos = {
-              "Cargo.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"
+              "Cargo.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock"
           }
 
           def es_archivo_valido(p: pathlib.Path) -> bool:
@@ -128,7 +131,7 @@ jobs:
           def archivos_recientes():
               try:
                   out = subprocess.check_output(
-                      ["git", "diff", "--name-only", "HEAD~15..HEAD"],
+                      ["git", "log", "-n", "15", "--name-only", "--pretty=format:"],
                       stderr=subprocess.DEVNULL,
                       text=True
                   )
@@ -138,9 +141,24 @@ jobs:
 
           def prioridad_ruta(p: pathlib.Path) -> tuple:
               s = p.as_posix()
-              if "demo.ts" in s or "legacy-1.7-1.12" in s:
+              if "demo.ts" in s or "preview.ts" in s or "legacy-1.7-1.12" in s or "/src/data/" in s:
                   tier = 3
-              elif "/mixin/" in s or "/ui/fabi/" in s or "/modules/" in s or "/commands/" in s or "/engine/" in s or "/hooks/" in s or "/lib/" in s:
+              elif any(k in s for k in (
+                  "/src-tauri/src/commands/",
+                  "/src-tauri/src/engine/",
+                  "/src-tauri/voice/src/",
+                  "/src/ipc/",
+                  "/src/state/",
+                  "/src/lib/",
+                  "/com/fabiclient/mod/core/",
+                  "/com/fabiclient/mod/mixin/",
+                  "/com/fabiclient/mod/modules/",
+                  "/com/fabiclient/mod/ui/fabi/",
+                  "/com/fabiclient/mod/cosmetics/",
+                  "/com/fabiclient/mod/combat/",
+                  "/com/fabiclient/mod/rewind/",
+                  "/multiplatform/src/shared/"
+              )):
                   tier = 0
               elif s.endswith((".java", ".rs", ".ts", ".tsx")):
                   tier = 1
@@ -150,11 +168,20 @@ jobs:
 
           seleccionados = []
           if objetivo in ("launcher", "ambos"):
-              seleccionados.extend(explorar_carpeta("src-tauri"))
+              seleccionados.extend(explorar_carpeta("src-tauri/src"))
+              seleccionados.extend(explorar_carpeta("src-tauri/voice/src"))
+              seleccionados.extend(explorar_carpeta("src-tauri/capabilities"))
               seleccionados.extend(explorar_carpeta("src"))
-              for item in sorted(pathlib.Path(".").iterdir()):
-                  if es_archivo_valido(item):
-                      seleccionados.append(item)
+              seleccionados.extend(explorar_carpeta("scripts"))
+              for cfg in (
+                  "package.json", "tsconfig.json", "vite.config.ts",
+                  "src-tauri/Cargo.toml", "src-tauri/build.rs",
+                  "src-tauri/tauri.conf.json", "src-tauri/tauri.macos.conf.json",
+                  "src-tauri/tauri.release.conf.json", "src-tauri/voice/Cargo.toml"
+              ):
+                  cp = pathlib.Path(cfg)
+                  if es_archivo_valido(cp):
+                      seleccionados.append(cp)
 
           if objetivo in ("mod", "ambos"):
               seleccionados.extend(explorar_carpeta("fabiclient-mod"))
@@ -209,6 +236,7 @@ jobs:
           lotes = []
           lote_actual = []
           chars_actual = 0
+          archivos_en_lotes = 0
 
           for ruta_str, txt in archivos_con_texto:
               bloque = f"\n=== ARCHIVO: {ruta_str} ===\n{txt}\n"
@@ -220,15 +248,19 @@ jobs:
                   chars_actual = 0
               lote_actual.append(bloque)
               chars_actual += len(bloque)
+              archivos_en_lotes += 1
 
           if lote_actual and len(lotes) < MAX_LOTES:
               lotes.append("".join(lote_actual))
 
           archivos_totales = len(archivos_con_texto)
-          print(f"Archivos encontrados ({objetivo}): {archivos_totales} | Lotes a procesar: {len(lotes)} con {modelo}")
+          print(
+              f"Archivos encontrados ({objetivo}): {archivos_totales} | "
+              f"Incluidos: {archivos_en_lotes} en {len(lotes)} lote(s) con {modelo}"
+          )
 
           def llamar_gemini(prompt_text: str, temp: float = 0.15, max_tokens: int = 8192) -> str:
-              url = f"https://googleapis.com{modelo}:generateContent"
+              url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
               headers = {
                   "Content-Type": "application/json",
                   "x-goog-api-key": api_key
@@ -339,7 +371,7 @@ jobs:
 
               prompt_final = (
                   f"Eres el arquitecto principal consolidando la auditoría de '{objetivo}' de FabiClient "
-                  f"(modelo {modelo}, enfoque '{enfoque}', {archivos_totales} archivos en {len(lotes)} lotes).\n"
+                  f"(modelo {modelo}, enfoque '{enfoque}', {archivos_en_lotes}/{archivos_totales} archivos en {len(lotes)} lotes).\n"
                   "Unifica los hallazgos de los lotes eliminando duplicados y descartando falsos positivos.\n"
                   "Genera un informe final en español bien estructurado en Markdown con:\n"
                   "1. Resumen ejecutivo (conteo por severidad).\n"
@@ -396,6 +428,7 @@ jobs:
           if summary_path:
               with open(summary_path, "a", encoding="utf-8") as sf:
                   sf.write(f"# Auditoría Gemini ({objetivo} · {modelo})\n\n")
+                  sf.write(f"- Archivos analizados: {archivos_en_lotes} de {archivos_totales} en {len(lotes)} lote(s)\n\n")
                   sf.write(respuesta[:120000] + "\n")
 
           encontro = "false" if respuesta.strip() == "SIN_HALLAZGOS" else "true"
@@ -420,7 +453,8 @@ jobs:
 
               base_dir = pathlib.Path(".").resolve()
               destino = (base_dir / ruta_objetivo).resolve()
-              if destino.is_file() and str(destino).startswith(str(base_dir)) and len(nuevo_codigo.strip()) > 20:
+              es_seguro = os.path.commonpath([str(base_dir), str(destino)]) == str(base_dir)
+              if destino.is_file() and es_seguro and len(nuevo_codigo.strip()) > 20:
                   original = destino.read_text(encoding="utf-8", errors="ignore")
                   if nuevo_codigo != original:
                       destino.write_text(nuevo_codigo, encoding="utf-8")
@@ -442,13 +476,14 @@ jobs:
         if: steps.gemini.outputs.encontro == 'true' && inputs.accion_salida == 'pull_request' && steps.gemini.outputs.pr_ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          PR_FILE: ${{ steps.gemini.outputs.pr_file }}
         run: |
           BRANCH="gemini-fix-${{ inputs.objetivo }}-${{ github.run_number }}"
           BASE_BRANCH="${{ github.event.repository.default_branch }}"
           git config user.name "gemini-bot[bot]"
           git config user.email "gemini-bot[bot]@github.com"
           git checkout -b "$BRANCH"
-          git add "${{ steps.gemini.outputs.pr_file }}"
+          git add -- "$PR_FILE"
           if git diff --cached --quiet; then
             echo "No hay cambios reales para enviar en PR."
             exit 0
@@ -459,7 +494,7 @@ jobs:
           sed '/===FILE_START:/,$d' gemini_report.md > pr_body.md
           head -c 63500 pr_body.md > pr_body_safe.md
           gh pr create \
-            --title "🤖 Fix/Mejora Gemini (${{ inputs.objetivo }}): ${{ steps.gemini.outputs.pr_file }}" \
+            --title "🤖 Fix/Mejora Gemini (${{ inputs.objetivo }}): $PR_FILE" \
             --body-file pr_body_safe.md \
             --base "$BASE_BRANCH" \
             --head "$BRANCH"
